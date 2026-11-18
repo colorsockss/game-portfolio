@@ -29,9 +29,10 @@ npm-debug.log*
 /idle/server/*.sqlite-*
 /idle/server/backup/
 
-# MMO 서버의 로컬 SQLite 데이터베이스(dotnet run --project mmo/server/src)
+# MMO 서버의 로컬 SQLite 데이터베이스(dotnet run --project mmo/server/src)와, 형식이 바뀌어 옆으로 옮긴 옛 파일(<파일>.v<버전>-<시각>)
 /mmo/server/*.sqlite
 /mmo/server/*.sqlite-*
+/mmo/server/*.sqlite.v*
 
 # MMO C# 프로젝트의 빌드 결과물(dotnet build, dotnet test)
 /mmo/**/bin/
