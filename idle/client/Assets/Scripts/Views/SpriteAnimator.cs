@@ -25,6 +25,13 @@ namespace PortfolioIdleRpg.Views
         /// <summary>재생 중인 클립. 아직 없으면 null이다.</summary>
         public SpriteClip Clip => _clip;
 
+        /// <summary>지금 렌더러에 넣은 프레임의 피벗 기준 발사점을 읽는다.</summary>
+        internal bool TryGetLaunchOffset(out Vector2 offset)
+        {
+            offset = default;
+            return (_clip != null) && _clip.TryGetLaunchOffset(_shown, out offset);
+        }
+
         /// <summary>반복하지 않는 클립이 끝까지 재생되었으면 true.</summary>
         public bool Finished => (_clip != null) && !_clip.Loop && (_time >= _clip.Duration);
 

@@ -1,0 +1,765 @@
+{
+ "frames": [
+  {
+   "filename": "roar 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 1",
+   "frame": {
+    "x": 36,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 2",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 3",
+   "frame": {
+    "x": 108,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 4",
+   "frame": {
+    "x": 144,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 5",
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 6",
+   "frame": {
+    "x": 0,
+    "y": 38,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 7",
+   "frame": {
+    "x": 36,
+    "y": 38,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 8",
+   "frame": {
+    "x": 72,
+    "y": 38,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 9",
+   "frame": {
+    "x": 108,
+    "y": 38,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 10",
+   "frame": {
+    "x": 144,
+    "y": 38,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 11",
+   "frame": {
+    "x": 180,
+    "y": 38,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 12",
+   "frame": {
+    "x": 0,
+    "y": 76,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 13",
+   "frame": {
+    "x": 36,
+    "y": 76,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 14",
+   "frame": {
+    "x": 72,
+    "y": 76,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 15",
+   "frame": {
+    "x": 108,
+    "y": 76,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 16",
+   "frame": {
+    "x": 144,
+    "y": 76,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 17",
+   "frame": {
+    "x": 180,
+    "y": 76,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 18",
+   "frame": {
+    "x": 0,
+    "y": 114,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 19",
+   "frame": {
+    "x": 36,
+    "y": 114,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 20",
+   "frame": {
+    "x": 72,
+    "y": 114,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 21",
+   "frame": {
+    "x": 108,
+    "y": 114,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 22",
+   "frame": {
+    "x": 144,
+    "y": 114,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 23",
+   "frame": {
+    "x": 180,
+    "y": 114,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 24",
+   "frame": {
+    "x": 0,
+    "y": 152,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 25",
+   "frame": {
+    "x": 36,
+    "y": 152,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 26",
+   "frame": {
+    "x": 72,
+    "y": 152,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 27",
+   "frame": {
+    "x": 108,
+    "y": 152,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 28",
+   "frame": {
+    "x": 144,
+    "y": 152,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 29",
+   "frame": {
+    "x": 180,
+    "y": 152,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 30",
+   "frame": {
+    "x": 0,
+    "y": 190,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 31",
+   "frame": {
+    "x": 36,
+    "y": 190,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  },
+  {
+   "filename": "roar 32",
+   "frame": {
+    "x": 72,
+    "y": 190,
+    "w": 36,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 38
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "roar.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 216,
+   "h": 228
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "roar",
+    "from": 0,
+    "to": 32,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "idle/compact-burst",
+   "name": "Compact burst",
+   "fps": 24,
+   "loop": false,
+   "frames": 33,
+   "frameSize": [
+    36,
+    38
+   ],
+   "pivot": [
+    18,
+    33
+   ],
+   "columns": 6
+  }
+ }
+}

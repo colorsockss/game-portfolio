@@ -9,12 +9,12 @@ using Object = UnityEngine.Object;
 namespace PortfolioIdleRpg.Editor
 {
     /// <summary>
-    /// 배우와 발사체의 클립 묶음(Assets/Battle/Clips의 hero, monster, boss, summon, projectiles)을 만든다. 그림
+    /// 배우의 클립 묶음(Assets/Battle/Clips의 hero, monster, boss, summon 등)을 만든다. 그림
     /// (ActorArt, Assets/Battle/Actors/묶음 이름)이 있는 묶음은 그 그림의 프레임을 쓰고, 없는 묶음은 그림이 생기기 전(62–63)까지
     /// 쓰는 임시 클립을 코드로 그린다. Names에 없는 그림 폴더에는 걷기를 포함하고, special.png가 있으면 보스 전용 공격도
-    /// 더한다. 임시 그림 한 프레임은 24×24 픽셀이고 대기의 몸이 약 14픽셀(1유닛)이다. 흰 몸에 어두운 눈과 표시를 그려 ActorView가 입히는
+    /// 더한다. 임시 그림 한 프레임은 24×24 픽셀이고 대기의 몸이 약 14픽셀이다. 흰 몸에 어두운 눈과 표시를 그려 ActorView가 입히는
     /// 색이 몸에만 보이게 한다. 텍스처와 스프라이트는 묶음 에셋의 하위 에셋이다. 다시 실행하면 같은 경로의
-    /// 묶음을 다시 그리므로 묶음의 GUID는 그대로이고, 하위 에셋은 새로 만든다.
+    /// 묶음을 다시 그리며 이름·크기·밀도가 맞는 하위 에셋과 묶음의 GUID를 유지한다.
     /// </summary>
     internal static class ActorClips
     {
@@ -24,13 +24,7 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>프레임 한 변의 픽셀 수. 몸 밖의 휘두름 자국과 반짝임이 들어갈 만큼 몸보다 크다.</summary>
         private const int FrameSize = 24;
 
-        /// <summary>배우의 유닛당 픽셀 수. 대기의 몸(14픽셀)이 도형 배우처럼 한 변 1유닛이다.</summary>
-        private const int PixelsPerUnit = 14;
-
-        /// <summary>발사체의 유닛당 픽셀 수. 프레임 한 변이 1유닛이다.</summary>
-        private const int ProjectilePixelsPerUnit = 24;
-
-        /// <summary>몸의 바닥이 놓이는 픽셀 줄. 대기의 몸이 프레임(피벗) 가운데에 온다.</summary>
+        /// <summary>아래에서 센 몸의 바닥이자 세로 피벗의 픽셀 줄.</summary>
         private const int Ground = 6;
 
         /// <summary>몸의 테두리 색.</summary>
@@ -83,37 +77,17 @@ namespace PortfolioIdleRpg.Editor
             Roar,
         }
 
-        /// <summary>프레임에 그리는 것. Body 밖은 발사체다.</summary>
-        private enum Shape
-        {
-            /// <summary>배우의 몸(크기, 옮김, 눈, 표시).</summary>
-            Body,
-
-            /// <summary>오른쪽을 향한 화살.</summary>
-            Arrow,
-
-            /// <summary>빛나는 구(화염구).</summary>
-            Orb,
-
-            /// <summary>출렁이는 덩어리(독).</summary>
-            Blob,
-
-            /// <summary>구덩이가 있는 바위(운석).</summary>
-            Rock,
-        }
-
         /// <summary>Tools/Battle/Build Prefabs가 프리팹보다 먼저 부른다.</summary>
-        /// <returns>Names 순서의 배우 묶음 뒤에 몬스터 그림의 묶음, 그리고 발사체 묶음.</returns>
-        internal static (SpriteClipSet[] Actors, SpriteClipSet Projectiles) Build()
+        /// <returns>Names 순서의 배우 묶음 뒤에 몬스터 그림의 묶음.</returns>
+        internal static SpriteClipSet[] Build()
         {
             CreateFolders(Folder);
             var sets = new List<SpriteClipSet>
             {
-                ActorArt.Has("hero") ? SaveArt("hero", Hero()) : Save("hero", PixelsPerUnit, Hero()),
-                Save("monster", PixelsPerUnit, Monster()),
-                Save("boss", PixelsPerUnit, Boss()),
-                // 모든 원본은 오른쪽을 보고, ActorView.Setup의 방향에 따라 몸만 반전한다.
-                Save("summon", PixelsPerUnit, Monster()),
+                ActorArt.Has("hero") ? SaveArt("hero", Hero()) : Save("hero", Hero()),
+                Save("monster", Monster()),
+                Save("boss", Boss()),
+                Save("summon", Monster()),
             };
             foreach (string name in ActorArt.Sets().Where(name => !Names.Contains(name)))
             {
@@ -121,18 +95,25 @@ namespace PortfolioIdleRpg.Editor
                 clips.Add(Walk());
                 sets.Add(SaveArt(name, clips));
             }
-            return (sets.ToArray(), Save("projectiles", ProjectilePixelsPerUnit, Projectiles()));
+            return sets.ToArray();
         }
 
-        /// <summary>발사체: 0번 구(이름이 맞는 클립이 없을 때), 화살, 독 덩어리, 운석. 모두 반복한다.</summary>
-        /// <returns>클립의 명세.</returns>
-        private static List<ClipSpec> Projectiles() => new List<ClipSpec>
+        /// <summary>외부 시트에서 임포트한 클립을 저장한다. 기존 묶음의 GUID를 유지한다.</summary>
+        internal static SpriteClipSet SaveImported(string name, SpriteClip[] clips)
         {
-            new ClipSpec("orb", 8f, true, -1) { new Frame(Shape.Orb, 0), new Frame(Shape.Orb, 1) },
-            new ClipSpec("arrow", 8f, true, -1) { new Frame(Shape.Arrow, 0), new Frame(Shape.Arrow, 1) },
-            new ClipSpec("blob", 6f, true, -1) { new Frame(Shape.Blob, 0), new Frame(Shape.Blob, 1) },
-            new ClipSpec("rock", 6f, true, -1) { new Frame(Shape.Rock, 0), new Frame(Shape.Rock, 1) },
-        };
+            SpriteClipSet set = Prepare(name);
+            var serialized = new SerializedObject(set);
+            SerializedProperty list = serialized.FindProperty("_clips");
+            list.arraySize = clips.Length;
+            for (var i = 0; i < clips.Length; i++)
+            {
+                SpriteClip clip = clips[i];
+                SetClip(list.GetArrayElementAtIndex(i), clip.Name, clip.FramesPerSecond, clip.Loop,
+                    clip.ImpactFrame, clip.Frames, clip._launchPoints);
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return set;
+        }
 
         /// <summary>영웅: 걷기, 공격, 시전, 피격, 사망. 화면 밖에서 나오지 않아 등장 클립이 없다.</summary>
         /// <returns>클립의 명세.</returns>
@@ -234,23 +215,30 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>오른쪽을 보는 원본으로 묶음 하나를 그려 에셋으로 저장한다.</summary>
         /// <param name="name">묶음(에셋)의 이름.</param>
-        /// <param name="pixelsPerUnit">스프라이트의 유닛당 픽셀 수.</param>
         /// <param name="clips">클립의 명세.</param>
         /// <returns>저장한 묶음.</returns>
-        private static SpriteClipSet Save(string name, int pixelsPerUnit, List<ClipSpec> clips)
+        private static SpriteClipSet Save(string name, List<ClipSpec> clips)
         {
-            SpriteClipSet set = Prepare(name);
+            SpriteClipSet set = Prepare(name, clearSubAssets: false);
+            Object[] existing = AssetDatabase.LoadAllAssetRepresentationsAtPath(AssetDatabase.GetAssetPath(set));
+            var unused = new HashSet<Object>(existing);
             int count = 0;
             foreach (ClipSpec clip in clips)
                 count += clip.Frames.Count;
-            var texture = new Texture2D(FrameSize * count, FrameSize, TextureFormat.RGBA32, false)
+            int width = FrameSize * count;
+            Texture2D texture = existing.OfType<Texture2D>().FirstOrDefault(candidate =>
+                (candidate.width == width) && (candidate.height == FrameSize) && candidate.isReadable);
+            if (texture == null)
             {
-                name = name,
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp,
-            };
+                texture = new Texture2D(width, FrameSize, TextureFormat.RGBA32, false) { name = name };
+                AssetDatabase.AddObjectToAsset(texture, set);
+            }
+            unused.Remove(texture);
+            texture.filterMode = FilterMode.Point;
+            texture.wrapMode = TextureWrapMode.Clamp;
             texture.SetPixels32(new Color32[texture.width * texture.height]);
-            AssetDatabase.AddObjectToAsset(texture, set);
+            ILookup<string, Sprite> existingSprites = existing.OfType<Sprite>().ToLookup(sprite => sprite.name);
+            var pivot = new Vector2(FrameSize * 0.5f, Ground);
 
             var serialized = new SerializedObject(set);
             SerializedProperty list = serialized.FindProperty("_clips");
@@ -262,18 +250,30 @@ namespace PortfolioIdleRpg.Editor
                 var sprites = new Sprite[clip.Frames.Count];
                 for (int f = 0; f < clip.Frames.Count; f++)
                 {
-                    Draw(texture, column * FrameSize, clip.Frames[f]);
-                    sprites[f] = Sprite.Create(
-                        texture, new Rect(column * FrameSize, 0f, FrameSize, FrameSize),
-                        new Vector2(0.5f, 0.5f), pixelsPerUnit, 0, SpriteMeshType.FullRect);
-                    sprites[f].name = $"{name}_{clip.Name}_{f}";
-                    AssetDatabase.AddObjectToAsset(sprites[f], set);
+                    int left = column * FrameSize;
+                    Draw(texture, left, clip.Frames[f]);
+                    var rect = new Rect(left, 0f, FrameSize, FrameSize);
+                    string spriteName = $"{name}_{clip.Name}_{f}";
+                    Sprite sprite = existingSprites[spriteName].FirstOrDefault(candidate =>
+                        (candidate.texture == texture) && (candidate.rect == rect)
+                        && (candidate.pixelsPerUnit == BattleArt.WorldPixelsPerUnit) && (candidate.pivot == pivot));
+                    if (sprite == null)
+                    {
+                        sprite = Sprite.Create(texture, rect, pivot / FrameSize,
+                            BattleArt.WorldPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                        sprite.name = spriteName;
+                        AssetDatabase.AddObjectToAsset(sprite, set);
+                    }
+                    unused.Remove(sprite);
+                    sprites[f] = sprite;
                     column++;
                 }
                 SetClip(list.GetArrayElementAtIndex(c), clip, sprites);
             }
             texture.Apply();
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            RemoveSubAssets(unused);
+            EditorUtility.SetDirty(texture);
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             return set;
@@ -288,22 +288,28 @@ namespace PortfolioIdleRpg.Editor
         /// <returns>저장한 묶음.</returns>
         private static SpriteClipSet SaveArt(string name, List<ClipSpec> clips)
         {
+            int groundRow = ActorArt.ReadGroundRow(name);
             SpriteClipSet set = Prepare(name);
             var serialized = new SerializedObject(set);
             SerializedProperty list = serialized.FindProperty("_clips");
             list.arraySize = clips.Count;
             for (int c = 0; c < clips.Count; c++)
-                SetClip(list.GetArrayElementAtIndex(c), clips[c], ActorArt.Import(name, clips[c].Name, clips[c].Frames.Count));
+            {
+                ClipSpec clip = clips[c];
+                Sprite[] frames = ActorArt.Import(name, clip.Name, clip.Frames.Count, groundRow);
+                SetClip(list.GetArrayElementAtIndex(c), clip, frames, ReadLaunchPoints(name, clip.Name, frames));
+            }
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             return set;
         }
 
-        /// <summary>경로의 묶음을 불러오거나 만들고, 전에 그린 하위 에셋(텍스처, 스프라이트)을 지운다.</summary>
+        /// <summary>경로의 묶음을 불러오거나 만들고, 필요하면 전에 그린 하위 에셋을 지운다.</summary>
         /// <param name="name">묶음(에셋)의 이름.</param>
-        /// <returns>빈 묶음.</returns>
-        private static SpriteClipSet Prepare(string name)
+        /// <param name="clearSubAssets">외부 시트를 읽을 때 임시 그림을 지운다.</param>
+        /// <returns>저장할 묶음.</returns>
+        private static SpriteClipSet Prepare(string name, bool clearSubAssets = true)
         {
             string path = $"{Folder}/{name}.asset";
             var set = AssetDatabase.LoadAssetAtPath<SpriteClipSet>(path);
@@ -312,25 +318,79 @@ namespace PortfolioIdleRpg.Editor
                 set = ScriptableObject.CreateInstance<SpriteClipSet>();
                 AssetDatabase.CreateAsset(set, path);
             }
-            foreach (Object old in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
+            if (clearSubAssets)
+                RemoveSubAssets(AssetDatabase.LoadAllAssetRepresentationsAtPath(path));
+            return set;
+        }
+
+        /// <summary>묶음에서 더 이상 참조하지 않는 하위 에셋을 지운다.</summary>
+        private static void RemoveSubAssets(IEnumerable<Object> assets)
+        {
+            foreach (Object old in assets)
             {
                 AssetDatabase.RemoveObjectFromAsset(old);
                 Object.DestroyImmediate(old, true);
             }
-            return set;
         }
 
         /// <summary>묶음의 클립 칸 하나를 명세와 프레임으로 채운다.</summary>
         /// <param name="entry">묶음의 _clips 원소.</param>
         /// <param name="clip">클립의 명세.</param>
         /// <param name="sprites">프레임 스프라이트.</param>
-        private static void SetClip(SerializedProperty entry, ClipSpec clip, Sprite[] sprites)
+        /// <param name="launchPoints">프레임별 손 위치. 없으면 대기 실루엣에서 정한다.</param>
+        private static void SetClip(
+            SerializedProperty entry, ClipSpec clip, Sprite[] sprites, SpriteClip.LaunchPoint[] launchPoints = null) =>
+            SetClip(entry, clip.Name, clip.FramesPerSecond, clip.Loop, clip.ImpactFrame, sprites, launchPoints);
+
+        /// <summary>배우와 시트에서 임포트한 효과가 같은 직렬화 형식으로 저장된다.</summary>
+        private static void SetClip(
+            SerializedProperty entry, string name, float framesPerSecond, bool loop, int impactFrame,
+            Sprite[] sprites, SpriteClip.LaunchPoint[] launchPoints)
         {
-            entry.FindPropertyRelative("Name").stringValue = clip.Name;
-            entry.FindPropertyRelative("FramesPerSecond").floatValue = clip.FramesPerSecond;
-            entry.FindPropertyRelative("Loop").boolValue = clip.Loop;
-            entry.FindPropertyRelative("ImpactFrame").intValue = clip.ImpactFrame;
+            entry.FindPropertyRelative("Name").stringValue = name;
+            entry.FindPropertyRelative("FramesPerSecond").floatValue = framesPerSecond;
+            entry.FindPropertyRelative("Loop").boolValue = loop;
+            entry.FindPropertyRelative("ImpactFrame").intValue = impactFrame;
             Fields.Set(entry.FindPropertyRelative("Frames"), sprites);
+            SerializedProperty points = entry.FindPropertyRelative(nameof(SpriteClip._launchPoints));
+            points.arraySize = launchPoints?.Length ?? 0;
+            for (int i = 0; i < points.arraySize; i++)
+            {
+                SerializedProperty point = points.GetArrayElementAtIndex(i);
+                point.FindPropertyRelative(nameof(SpriteClip.LaunchPoint.Frame)).intValue = launchPoints[i].Frame;
+                point.FindPropertyRelative(nameof(SpriteClip.LaunchPoint.X)).intValue = launchPoints[i].X;
+                point.FindPropertyRelative(nameof(SpriteClip.LaunchPoint.Y)).intValue = launchPoints[i].Y;
+            }
+        }
+
+        /// <summary>시트와 같은 폴더의 선택적인 손 좌표를 읽고 프레임 범위와 픽셀 위치를 확인한다.</summary>
+        private static SpriteClip.LaunchPoint[] ReadLaunchPoints(string actor, string clip, Sprite[] frames)
+        {
+            string path = $"{ActorArt.Folder}/{actor}/{clip}.launch.json";
+            if (!File.Exists(path))
+                return null;
+            ActorLaunchData data = JsonUtility.FromJson<ActorLaunchData>(File.ReadAllText(path));
+            if (data?.Points == null)
+                throw new InvalidDataException($"Missing launch points in {path}.");
+
+            var seen = new HashSet<int>();
+            foreach (SpriteClip.LaunchPoint point in data.Points)
+            {
+                if ((point.Frame < 0) || (point.Frame >= frames.Length) || !seen.Add(point.Frame))
+                    throw new InvalidDataException($"Invalid or duplicate launch frame {point.Frame} in {path}.");
+                Rect cell = frames[point.Frame].rect;
+                if ((point.X < 0) || (point.Y < 0) || (point.X >= cell.width) || (point.Y >= cell.height))
+                    throw new InvalidDataException($"Launch pixel outside frame {point.Frame} in {path}.");
+            }
+            return data.Points;
+        }
+
+        /// <summary>손 위치가 지정된 프레임의 목록.</summary>
+        [System.Serializable]
+        private sealed class ActorLaunchData
+        {
+            /// <summary>클립에 저장할 프레임별 손 위치.</summary>
+            public SpriteClip.LaunchPoint[] Points = null;
         }
 
         /// <summary>프레임 하나를 텍스처의 <paramref name="left"/> 열부터 그린다.</summary>
@@ -339,12 +399,6 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="frame">프레임의 명세.</param>
         private static void Draw(Texture2D texture, int left, Frame frame)
         {
-            if (frame.Shape != Shape.Body)
-            {
-                DrawProjectile(texture, left, frame.Shape, frame.Phase);
-                return;
-            }
-
             // 몸은 가운데에서 오른쪽으로 dx만큼 옮긴 사각형이고 모서리 한 픽셀씩을 깎는다.
             int x0 = left + ((FrameSize - frame.Width) / 2) + frame.DeltaX;
             int y0 = Ground + frame.DeltaY;
@@ -423,75 +477,6 @@ namespace PortfolioIdleRpg.Editor
             }
         }
 
-        /// <summary>발사체 프레임 하나를 프레임 가운데에 그린다. 화살은 오른쪽을 향하고 ProjectileView가 돌린다.</summary>
-        /// <param name="texture">그릴 텍스처.</param>
-        /// <param name="left">프레임의 왼쪽 픽셀 열.</param>
-        /// <param name="shape">그릴 것.</param>
-        /// <param name="phase">반복 클립의 몇째 프레임인지(0, 1).</param>
-        private static void DrawProjectile(Texture2D texture, int left, Shape shape, int phase)
-        {
-            int middle = FrameSize / 2;
-            switch (shape)
-            {
-                case Shape.Arrow:
-                    for (int x = left + 4; x <= left + 17; x++)
-                    {
-                        Put(texture, left, x, middle, Color.white);
-                        Put(texture, left, x, middle - 1, s_outline);
-                    }
-                    // 촉은 오른쪽으로 좁아지는 삼각형이다.
-                    for (int step = 0; step < 4; step++)
-                    {
-                        for (int y = middle - 3 + step; y <= middle + 2 - step; y++)
-                            Put(texture, left, left + 18 + step, y, Color.white);
-                    }
-                    // 깃은 두 프레임에 걸쳐 한 칸씩 흔들린다.
-                    for (int x = left + 3 + phase; x <= left + 5 + phase; x++)
-                    {
-                        Put(texture, left, x, middle + 2, s_outline);
-                        Put(texture, left, x, middle - 3, s_outline);
-                    }
-                    break;
-                case Shape.Orb:
-                    Ellipse(texture, left, middle, middle, 5 + phase, 5 + phase);
-                    Put(texture, left, left + middle - 2, middle + 2, s_feature);
-                    break;
-                case Shape.Blob:
-                    Ellipse(texture, left, middle, middle, 5 + phase, 5 - phase);
-                    Put(texture, left, left + middle, middle - 6 + phase, Color.white);
-                    break;
-                case Shape.Rock:
-                    Ellipse(texture, left, middle, middle, 8, 8);
-                    int turn = (phase == 0) ? 1 : -1;
-                    Put(texture, left, left + middle - (3 * turn), middle + 2, s_feature);
-                    Put(texture, left, left + middle + (2 * turn), middle - 3, s_feature);
-                    Put(texture, left, left + middle + (3 * turn), middle + 3, s_feature);
-                    break;
-            }
-        }
-
-        /// <summary>흰 타원을 테두리와 함께 칠한다.</summary>
-        /// <param name="texture">그릴 텍스처.</param>
-        /// <param name="left">프레임의 왼쪽 픽셀 열.</param>
-        /// <param name="centerX">프레임 안의 가운데 열.</param>
-        /// <param name="centerY">가운데 줄.</param>
-        /// <param name="radiusX">가로 반지름(픽셀).</param>
-        /// <param name="radiusY">세로 반지름(픽셀).</param>
-        private static void Ellipse(Texture2D texture, int left, int centerX, int centerY, int radiusX, int radiusY)
-        {
-            for (int x = -radiusX; x <= radiusX; x++)
-            {
-                for (int y = -radiusY; y <= radiusY; y++)
-                {
-                    float distance = ((x * x) / (float)(radiusX * radiusX)) + ((y * y) / (float)(radiusY * radiusY));
-                    // 가장자리의 한 점씩 튀어나온 픽셀은 버린다.
-                    if (distance > 0.92f)
-                        continue;
-                    Put(texture, left, left + centerX + x, centerY + y, (distance > 0.6f) ? s_outline : Color.white);
-                }
-            }
-        }
-
         /// <summary>프레임 안의 픽셀 하나를 칠한다. 프레임 밖이면 칠하지 않는다.</summary>
         /// <param name="texture">그릴 텍스처.</param>
         /// <param name="left">프레임의 왼쪽 픽셀 열.</param>
@@ -562,19 +547,9 @@ namespace PortfolioIdleRpg.Editor
                 GetEnumerator();
         }
 
-        /// <summary>프레임 하나의 명세: 몸의 크기와 옮김, 눈, 표시. 발사체면 그 모양과 차례다.</summary>
+        /// <summary>프레임 하나의 명세: 몸의 크기와 옮김, 눈, 표시.</summary>
         private readonly struct Frame
         {
-            /// <summary>발사체 프레임을 만든다.</summary>
-            /// <param name="shape">발사체의 모양.</param>
-            /// <param name="phase">반복 클립의 몇째 프레임인지(0, 1).</param>
-            public Frame(Shape shape, int phase)
-                : this(0, 0, 0, 0, Eyes.None, Mark.None)
-            {
-                Shape = shape;
-                Phase = phase;
-            }
-
             /// <summary>프레임을 만든다.</summary>
             /// <param name="width">몸의 너비(픽셀).</param>
             /// <param name="height">몸의 높이(픽셀).</param>
@@ -590,8 +565,6 @@ namespace PortfolioIdleRpg.Editor
                 DeltaY = deltaY;
                 Eyes = eyes;
                 Mark = mark;
-                Shape = Shape.Body;
-                Phase = 0;
             }
 
             /// <summary>몸의 너비(픽셀).</summary>
@@ -611,12 +584,6 @@ namespace PortfolioIdleRpg.Editor
 
             /// <summary>더 그리는 표시.</summary>
             public Mark Mark { get; }
-
-            /// <summary>그리는 것. Body면 위의 몸이다.</summary>
-            public Shape Shape { get; }
-
-            /// <summary>발사체 반복 클립의 몇째 프레임인지.</summary>
-            public int Phase { get; }
         }
     }
 }

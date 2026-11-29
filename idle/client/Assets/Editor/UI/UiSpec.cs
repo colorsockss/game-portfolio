@@ -76,52 +76,55 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>
         /// 메인 화면의 아래 탭 위에 붙는 판(아래 판)을 시작한다. 팝업과 달리 화면을 덮는 바탕이 없어 전투와 메인 화면이 그대로
-        /// 보이고 눌리며, 판은 아래 탭 바로 위에서 <paramref name="height"/>만큼 올라오는 크림색 면이다(<see cref="UiParts.AddSheet"/>).
+        /// 보이고 눌리며, 판은 아래 탭과 영웅 띠 사이를 채우는 청회색 면이다(<see cref="UiParts.AddSheet"/>).
         /// 아래 판은 화면 레이어에 열리고, 다른 탭을 누르면 바뀌며, 같은 탭이나 뒤로 가기로 닫는다(presentation/screens.ts).
         /// </summary>
         /// <param name="name">프리팹 이름.</param>
-        /// <param name="height">판 높이.</param>
         /// <returns>명세.</returns>
-        internal static UiSpec Sheet(string name, float height)
+        internal static UiSpec Sheet(string name)
         {
             UiTheme theme = UiTheme.Load();
             var root = new GameObject(name, typeof(RectTransform), typeof(ViewRefs));
             UiPrefabs.Stretch((RectTransform)root.transform, Vector2.zero, Vector2.zero);
             // 판 밖의 탭은 받지 않고 판 안의 탭은 면이 막아 뒤의 전투 화면이 눌리지 않게 한다.
-            return new UiSpec(root, UiParts.AddSheet(root.transform, theme, "Panel", height), theme, true);
+            return new UiSpec(root, UiParts.AddSheet(root.transform, theme, "Panel"), theme, true);
         }
 
-        /// <summary>닫기 버튼(빨간 동그라미 안의 X 아이콘)의 한 변.</summary>
-        private const float CloseSize = 84f;
+        /// <summary>닫기 버튼을 누를 수 있는 너비.</summary>
+        private const float CloseSize = 100f;
 
         /// <summary>
         /// 위쪽 머리: 왼쪽의 제목 글자(판 위의 글자, 버튼처럼 보이지 않게 바탕이 없음)와 그 아래 구분선. 팝업은 오른쪽에 닫기
-        /// 버튼(글자 없이 빨간 동그라미 안의 X 아이콘 ui_close)이 있고, 아래 판은 같은 탭이나 뒤로 가기로 닫으므로 없다. 제목
+        /// 버튼(글자 없이 철제 틀 안의 X 아이콘 ui_close)이 있고, 아래 판은 같은 탭이나 뒤로 가기로 닫으므로 없다. 제목
         /// 글자는 비어 있고 항목 titleLabel(팝업은 closeButton도)이 된다.
         /// </summary>
         /// <returns>명세.</returns>
         internal UiSpec Header()
         {
+            float height = _sheet ? _theme.HeaderHeight : UiIcons.SmallSize + 10f;
             TMP_Text title = UiPrefabs.AddText(_panel, "Title", TextStyle.Ink, new Vector2(0f, 1f), Vector2.one);
-            title.rectTransform.offsetMin = new Vector2(_theme.Padding + 8f, -(_theme.HeaderHeight - 8f));
+            title.rectTransform.offsetMin = new Vector2(_theme.Padding + 8f, -(height - 8f));
             title.rectTransform.offsetMax = new Vector2(-_theme.Padding, -8f);
             title.alignment = TextAlignmentOptions.MidlineLeft;
-            title.fontSize = _theme.TitleSize;
+            _theme.ApplyFont(title, _theme.TitleSize, ink: true);
             Image rule = UiPrefabs.AddImage(_panel, "TitleRule", _theme.Rule);
             rule.raycastTarget = false;
             rule.rectTransform.anchorMin = new Vector2(0f, 1f);
             rule.rectTransform.anchorMax = Vector2.one;
-            rule.rectTransform.offsetMin = new Vector2(_theme.Padding, -_theme.HeaderHeight);
-            rule.rectTransform.offsetMax = new Vector2(-_theme.Padding, -(_theme.HeaderHeight - 4f));
+            rule.rectTransform.offsetMin = new Vector2(_theme.Padding, -height);
+            rule.rectTransform.offsetMax = new Vector2(-_theme.Padding, -(height - 10f));
             Ref("titleLabel", title);
-            _top = _theme.HeaderHeight;
+            _top = height;
             if (_sheet)
                 return this;
 
-            Image icon = UiIcons.AddFixed(_panel, "CloseButton", UiIcons.Get("ui_close"));
-            UiPrefabs.Place(icon, Vector2.one, new Vector2(-(_theme.Padding - 6f), -(_theme.HeaderHeight - CloseSize) / 2f), new Vector2(CloseSize, CloseSize));
-            icon.raycastTarget = true;
-            var close = icon.gameObject.AddComponent<Button>();
+            title.rectTransform.offsetMax = new Vector2(-(_theme.Padding + CloseSize), -8f);
+            Image hit = UiPrefabs.AddImage(_panel, "CloseButton", Color.clear);
+            UiPrefabs.Place(hit, Vector2.one, new Vector2(-10f, 0f),
+                new Vector2(CloseSize, height));
+            Image icon = UiIcons.AddFixed(hit.transform, "Icon", UiIcons.Get("ui_close", small: true));
+            UiPrefabs.Place(icon, new Vector2(0.5f, 0.5f), Vector2.zero, UiIcons.s_smallRect);
+            var close = hit.gameObject.AddComponent<Button>();
             close.targetGraphic = icon;
             close.colors = _theme.ButtonColors;
             return Ref("closeButton", close);
@@ -157,11 +160,16 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>탭 막대를 쌓는다(<see cref="UiParts.AddTabs"/>).</summary>
         /// <param name="name">항목 이름.</param>
+        /// <param name="height">탭 높이. 생략하면 테마 높이다.</param>
+        /// <param name="gap">앞 요소와의 간격. 생략하면 테마 간격이다.</param>
+        /// <param name="labelInset">지정하면 글자 양옆 여백을 바꾼다.</param>
+        /// <param name="labelSize">지정하면 탭 글자에 다른 테마 글자 크기를 쓴다.</param>
         /// <returns>명세.</returns>
-        internal UiSpec Tabs(string name)
+        internal UiSpec Tabs(
+            string name, float? height = null, float? gap = null, float? labelInset = null, float? labelSize = null)
         {
-            TabBar tabs = UiParts.AddTabs(_panel, ObjectName(name));
-            StackRow((RectTransform)tabs.transform, _theme.TabHeight, null);
+            TabBar tabs = UiParts.AddTabs(_panel, ObjectName(name), labelInset, labelSize);
+            StackRow((RectTransform)tabs.transform, height ?? _theme.TabHeight, gap);
             return Ref(name, tabs);
         }
 
@@ -172,11 +180,12 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="name">항목 이름.</param>
         /// <param name="template">칸 프리팹. 꺼 둔 틀로 넣는다.</param>
         /// <param name="height">줄 높이.</param>
+        /// <param name="gap">앞 요소와의 간격. 생략하면 테마 간격이다.</param>
         /// <returns>명세.</returns>
-        internal UiSpec Row(string name, GameObject template, float height)
+        internal UiSpec Row(string name, GameObject template, float height, float? gap = null)
         {
             ViewList list = AddViewList(name, template, vertical: false);
-            StackRow((RectTransform)list.transform, height, null);
+            StackRow((RectTransform)list.transform, height, gap);
             return Ref(name, list);
         }
 
@@ -225,13 +234,16 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="name">항목 이름.</param>
         /// <param name="style">글자 모양.</param>
         /// <param name="alignment">정렬.</param>
+        /// <param name="configure">본문의 배치와 모양을 더 정한다.</param>
         /// <returns>명세.</returns>
-        internal UiSpec Body(string name, TextStyle style, TextAlignmentOptions alignment)
+        internal UiSpec Body(
+            string name, TextStyle style, TextAlignmentOptions alignment, System.Action<TMP_Text> configure = null)
         {
             TMP_Text text = UiPrefabs.AddText(_panel, ObjectName(name), style, Vector2.zero, Vector2.one);
             text.textWrappingMode = TextWrappingModes.Normal;
             text.alignment = alignment;
             FillRest(text.rectTransform);
+            configure?.Invoke(text);
             return Ref(name, text);
         }
 
@@ -244,7 +256,7 @@ namespace PortfolioIdleRpg.Editor
         /// <returns>명세.</returns>
         internal UiSpec Footer(float height, params (string Name, ButtonStyle Style, float Width)[] buttons)
         {
-            float margin = _theme.Padding + 10f;
+            float margin = _sheet ? _theme.Spacing : _theme.Padding + 10f;
             for (var i = 0; i < buttons.Length; i++)
             {
                 (string name, ButtonStyle style, float width) = buttons[i];
@@ -268,11 +280,12 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="name">항목 이름.</param>
         /// <param name="height">판 높이.</param>
         /// <param name="configure">판 안을 채운다.</param>
+        /// <param name="inset">패널 바닥에서 첫 판까지의 간격. 생략하면 테마 여백이다.</param>
         /// <returns>명세.</returns>
-        internal UiSpec Dock(string name, float height, System.Action<RectTransform> configure)
+        internal UiSpec Dock(string name, float height, System.Action<RectTransform> configure, float? inset = null)
         {
             RectTransform dock = UiPrefabs.AddRect(_panel, ObjectName(name));
-            float bottom = (_bottom > 0f) ? _bottom + _theme.Spacing : _theme.Padding;
+            float bottom = (_bottom > 0f) ? _bottom + _theme.Spacing : inset ?? _theme.Padding;
             dock.anchorMin = Vector2.zero;
             dock.anchorMax = new Vector2(1f, 0f);
             dock.pivot = new Vector2(0.5f, 0f);

@@ -1,0 +1,71 @@
+{
+  "stageName": "화염 드래곤의 둥지",
+  "source": "lava-imagegen.png",
+  "generationTool": "Codex image_gen",
+  "generationTerms": "https://openai.com/policies/terms-of-use/",
+  "generationSize": [
+    1536,
+    1024
+  ],
+  "snapTool": "Sprite Fusion Pixel Snapper",
+  "snapLicense": "https://github.com/Hugo-Dz/spritefusion-pixel-snapper/blob/02f9315d73d3219274d17767b36d9a231a6b1f4b/LICENSE",
+  "history": [
+    {
+      "attempt": 1,
+      "prompt": "Use case: stylized-concept. Create a new, single opaque game environment tile for a dark-fantasy pixel art side-on battle stage, the Fire Dragon's Nest. Reference image is the approved meadow: follow only its staging, scale and pixel clustering. Rebuild the scene as a volcanic basin. Output landscape 1536x1024 (1.5:1): authentic VERY low-resolution grid of hard-edged, large, approximately 10x10 image-pixel square texels, flat connected pixel clusters, no antialiasing, no within-pixel detail.\nComposition, top to bottom: smoke-banded ash-red and dark maroon sky with a sparse scattering of little orange embers. The distant horizon is about 42% down, with receding cinder-gray ridges. Rows circa 47-70 (45-66% height): clearly visible broad lava channels and pools. Make them unmistakably molten: broad filled orange bodies with bright yellow-orange cores several texels thick, burnt red edges and solid irregular black crust islands. Interrupt pools with low crust banks and clusters of tall jagged black basalt spires. Use dynamic stepped shapes and local red bounce light, no neon haze. Place a weathered dragon skull and a small repeating set of hornlike ribs well above the ground line, off-center, soot-darkened ash brown with muted bone highlights. Lava is the #1 visual accent; keep sky and bones much darker than magma. Keep defining features distributed in the central 75% with horizontal lava outflows near each side.\nAbsolute layout rule: the entire bottom 30%, starting at y about 715 in the output (row 74 of 106), is a continuous horizontal dry walking shelf, muted desaturated charcoal plum with scarce low-contrast broad stepped patches, running full width to the bottom. No lava, orange pixels, bones, or protruding loose rubble in that band. The line at y about 715 is a level, slightly staggered shallow shelf lip, close to horizontal everywhere. The character feet would go around y=830 (row 86); leave it quiet and empty, with the same shallow framing as the sample, never a road leading into depth. Match material and elevation on the left and right edges for horizontal wrapping, keeping large distinctive props away from those edges. No actors, no dragon alive, no UI, no lettering, no frame.",
+      "reference": "../meadow.png (최근접 이웃으로 8배 확대)",
+      "detectedPixelSize": 12.5,
+      "autoSnappedSize": [
+        124,
+        81
+      ],
+      "result": "자연 격자가 굵어 필요한 텍셀 수를 확보할 수 없었습니다."
+    },
+    {
+      "attempt": 2,
+      "prompt": "Use case: precise-object-edit. This supplied Fire Dragon’s Nest image is the artwork draft. Render a fresh, finer-grid pixel-art version of the same dark-fantasy background, keeping the composition, red ash sky with a few floating embers, rich orange pools with yellow center streaks and dark cooled crust islands, towering black basalt needles, and the ash-brown skull and ribs. One landscape 1536×1024 full-bleed opaque image. The only requested adjustment is pixel resolution: create it on a perfectly consistent square grid of approximately 9×9 image-pixel blocks (about 170 columns and 114 rows of fine square texels across the full canvas). The draft’s chunky steps are about 12–13 image pixels. Redraw the outlines and interior shapes using NEW visibly smaller square steps, not smoothing; every edge must land on a 9-px grid and all dithering must be on this same grid. Use the smaller squares to shape appealing craggy ledges, broad flat clusters with a few distinct pinpoint highlights, and weathered bones. Hard-edged square pixels everywhere, without antialiasing or fine noise. Preserve the horizontal side-on perspective and match left/right edge elevation and colors for tiling. The upper 42% is ash sky and hazy ridges; all bright molten lava and jagged rock props are in the distance and middle, entirely above 69% frame height. At 69% begin a continuous horizontal cool dry charcoal-plum walking floor, broad and very low-contrast, all the way to the bottom. No flame, bright marks or props in the bottom 31%. Environment only; no characters, no text, no frames.",
+      "reference": "1차 생성 원본",
+      "detectedPixelSize": 12.5,
+      "autoSnappedSize": [
+        123,
+        83
+      ],
+      "result": "구도를 유지한 재생성에서도 자연 격자가 목표보다 굵었습니다."
+    },
+    {
+      "attempt": 3,
+      "prompt": "Use case: stylized-concept. Make a final production tile of the Fire Dragon's Nest, using the supplied gridded artwork as a direct reconstruction guide. Every block in the supplied guide is a single square 10px sample cell. TRACE THE EXACT 10x10 PIXEL LATTICE of that guide, keep its very fine stair steps. Every output color patch must be a union of those squares, including sky edges, ribs, rock facets and embers, with 10-px single square highlights. You may polish the silhouettes and palette on that exact lattice. Target canvas 1536×1024, approximately 152 blocks wide and 105 blocks high. Flat hard square color clusters. No filters, smoothed edges, tiny texture, blur, gradients or painterly rendering. Keep the ash-red sky and a few embers, the atmospheric ridge horizon at 42%, jagged ink-black basalt rock and smoke-stained dragon skull and ribs, and several clearly glowing bright orange pools with rich bright yellow-orange centers and irregular black crust islands. Localize the brightest color to the body of the lava, with narrower dark burnt-orange shores. The lava and bones sit entirely behind a traversable level ledge that begins at 70 percent and fills the bottom 30 percent, all flat desaturated dusky charcoal, with broad low-contrast stone patches. Scatter a few subtle horizontal stone marks for depth within that same dark color family. Draw the left and right edges as a naturally continuous piece of the same landscape, especially the horizon, lava channels and shelf edge. Full-bleed game background only, no symbols, lettering, border, or actors.",
+      "reference": "2차 생성본을 32색, 9.75px 지정 스냅으로 151×108에 맞추고 최근접 이웃 10배로 확대한 격자 가이드",
+      "detectedPixelSize": 10,
+      "autoSnappedSize": [
+        152,
+        107
+      ],
+      "result": "채택"
+    }
+  ],
+  "finalSize": [
+    144,
+    106
+  ],
+  "processing": {
+    "pixelSizeOverride": null,
+    "snapPaletteColors": 32,
+    "finalPaletteColors": 30,
+    "cropLeft": 2,
+    "cropTop": 3,
+    "padBottom": 2,
+    "horizonRowApprox": 45,
+    "footLine": 86,
+    "description": "스냅한 격자에서 144열을 취하고 아래쪽에 모자란 두 행을 끝에서 반사해 채웠습니다. 이음매의 양쪽 끝 열은 같은 색으로 맞추고 주변 최대 8열은 기존 팔레트로 이었습니다."
+  },
+  "nearLayer": {
+    "edgeRow": 73,
+    "groundRgb": [
+      "3d2b36",
+      "402d38"
+    ],
+    "edgeOpaquePixels": 99,
+    "description": "0~72행은 투명합니다. 73행에서는 지정한 땅 색의 픽셀만 남겼습니다. 74~105행은 전부 남겼으며 불투명한 픽셀의 좌표와 RGB는 원경과 같습니다."
+  }
+}

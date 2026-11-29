@@ -121,7 +121,9 @@ export function createUiStack({ ui, resources, context }: UiStackOptions) {
    * `prefab`을 불러와 그 레이어의 기존 뷰 위에 올린다. 준비되기 전에 `owner`가 닫혔으면 undefined로
    * 이행하고, 프리팹을 불러오지 못하면 reject한다.
    */
-  async function open(prefab: string, owner: Scope, { layer = "screen", back }: OpenOptions = {}): Promise<OpenView | undefined> {
+  async function open(
+    prefab: string, owner: Scope, { layer = "screen", back }: OpenOptions = {}, bind?: (opened: OpenView) => void,
+  ): Promise<OpenView | undefined> {
     const scope = createScope();
     owner.add(() => scope.dispose());
     const close = () => scope.dispose();
@@ -146,8 +148,12 @@ export function createUiStack({ ui, resources, context }: UiStackOptions) {
       const instance = ui.create(asset, layer);
       held.add(() => instance.destroy());
       dismiss = () => instance.dismiss();
+      const opened = { root: instance.root, scope, close };
+      // 열린 뷰를 알리거나 입력 차단을 풀기 전에 버튼과 레이블부터 연결한다.
+      bind?.(opened);
+      if (scope.disposed) return undefined;
       scope.add(track({ prefab, layer, root: instance.root, back: back ?? (layer === "popup" ? close : undefined) }));
-      return { root: instance.root, scope, close };
+      return opened;
     } catch (error) {
       close();
       throw error;
@@ -160,17 +166,11 @@ export function createUiStack({ ui, resources, context }: UiStackOptions) {
    * 뷰를 열고 `vm`에 연결한다. 바인딩은 뷰의 스코프에 있으므로 뷰가 닫히면 끝나고, 뷰와 맞지
    * 않는 프리팹은 다시 닫히고 reject한다.
    */
-  async function show<VM>(
+  function show<VM>(
     view: View<VM>, vm: VM, owner: Scope, options?: Pick<OpenOptions, "back">,
   ): Promise<OpenView | undefined> {
-    const opened = await open(view.prefab, owner, { ...options, layer: view.layer });
-    try {
-      if (opened) view.bind(opened.scope, opened.root, vm, context);
-    } catch (error) {
-      opened?.close();
-      throw error;
-    }
-    return opened;
+    return open(view.prefab, owner, { ...options, layer: view.layer },
+      opened => view.bind(opened.scope, opened.root, vm, context));
   }
 
   /**

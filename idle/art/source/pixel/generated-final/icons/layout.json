@@ -1,0 +1,373 @@
+{
+ "cell": 512,
+ "cols": 3,
+ "rows": 2,
+ "actors": {
+  "fire_dragon": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 384
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 384
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "special": {
+    "frames": 5,
+    "frameSize": 384
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 384
+   }
+  },
+  "forest_boar": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 384
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 384
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 384
+   }
+  },
+  "frost_wolf": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 384
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 384
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 384
+   }
+  },
+  "goblin_archer": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 256
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 256
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 256
+   }
+  },
+  "goblin_scout": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 256
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 256
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 256
+   }
+  },
+  "goblin_shaman": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 256
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 256
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 256
+   }
+  },
+  "green_slime": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 384
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 384
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 384
+   }
+  },
+  "hero": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 256
+   },
+   "cast": {
+    "frames": 4,
+    "frameSize": 256
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 256
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 256
+   }
+  },
+  "ogre_chief": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 256
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 256
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "special": {
+    "frames": 5,
+    "frameSize": 256
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 256
+   }
+  },
+  "poison_slime": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 384
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 384
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 384
+   }
+  },
+  "rock_golem": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 256
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 256
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 256
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 256
+   }
+  },
+  "spirit_wolf": {
+   "attack": {
+    "frames": 4,
+    "frameSize": 384
+   },
+   "die": {
+    "frames": 3,
+    "frameSize": 384
+   },
+   "enter": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "hit": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "idle": {
+    "frames": 2,
+    "frameSize": 384
+   },
+   "walk": {
+    "frames": 4,
+    "frameSize": 384
+   }
+  }
+ },
+ "icon": 256,
+ "iconCols": 6,
+ "iconRows": 4,
+ "iconSheets": [
+  [
+   "currency_exp",
+   "currency_gold",
+   "effect_attackUp",
+   "effect_burn",
+   "effect_cleanse",
+   "effect_moveSlow",
+   "effect_poison",
+   "effect_regen",
+   "effect_shield",
+   "effect_slow",
+   "effect_stun",
+   "main_equipment",
+   "main_inventory",
+   "main_logout",
+   "main_rebirth",
+   "main_settings",
+   "main_skills",
+   "main_upgrade",
+   "skill_fireball",
+   "skill_heal",
+   "skill_roar",
+   "skill_slash",
+   "skill_volley",
+   "skill_wolf"
+  ],
+  [
+   "slot_accessory",
+   "slot_armor",
+   "slot_weapon",
+   "stat_attack",
+   "stat_critChance",
+   "stat_maxHp",
+   "ui_boss",
+   "ui_close",
+   "ui_level",
+   "ui_lock",
+   "ui_next",
+   "ui_prev",
+   "ui_spinner"
+  ]
+ ]
+}

@@ -1,0 +1,809 @@
+{
+ "frames": [
+  {
+   "filename": "death 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 1",
+   "frame": {
+    "x": 21,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 2",
+   "frame": {
+    "x": 42,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 3",
+   "frame": {
+    "x": 63,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 4",
+   "frame": {
+    "x": 84,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 5",
+   "frame": {
+    "x": 105,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 6",
+   "frame": {
+    "x": 0,
+    "y": 18,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 7",
+   "frame": {
+    "x": 21,
+    "y": 18,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 8",
+   "frame": {
+    "x": 42,
+    "y": 18,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 9",
+   "frame": {
+    "x": 63,
+    "y": 18,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 10",
+   "frame": {
+    "x": 84,
+    "y": 18,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 11",
+   "frame": {
+    "x": 105,
+    "y": 18,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 12",
+   "frame": {
+    "x": 0,
+    "y": 36,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 13",
+   "frame": {
+    "x": 21,
+    "y": 36,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 14",
+   "frame": {
+    "x": 42,
+    "y": 36,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 15",
+   "frame": {
+    "x": 63,
+    "y": 36,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 16",
+   "frame": {
+    "x": 84,
+    "y": 36,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 17",
+   "frame": {
+    "x": 105,
+    "y": 36,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 18",
+   "frame": {
+    "x": 0,
+    "y": 54,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 19",
+   "frame": {
+    "x": 21,
+    "y": 54,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 20",
+   "frame": {
+    "x": 42,
+    "y": 54,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 21",
+   "frame": {
+    "x": 63,
+    "y": 54,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 22",
+   "frame": {
+    "x": 84,
+    "y": 54,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 23",
+   "frame": {
+    "x": 105,
+    "y": 54,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 24",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 25",
+   "frame": {
+    "x": 21,
+    "y": 72,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 26",
+   "frame": {
+    "x": 42,
+    "y": 72,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 27",
+   "frame": {
+    "x": 63,
+    "y": 72,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 28",
+   "frame": {
+    "x": 84,
+    "y": 72,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 29",
+   "frame": {
+    "x": 105,
+    "y": 72,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 30",
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 31",
+   "frame": {
+    "x": 21,
+    "y": 90,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 32",
+   "frame": {
+    "x": 42,
+    "y": 90,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 33",
+   "frame": {
+    "x": 63,
+    "y": 90,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  },
+  {
+   "filename": "death 34",
+   "frame": {
+    "x": 84,
+    "y": 90,
+    "w": 21,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 18
+   },
+   "duration": 48
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "death.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 126,
+   "h": 108
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "death",
+    "from": 0,
+    "to": 34,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "spawn/poof",
+   "name": "Poof",
+   "fps": 21,
+   "loop": false,
+   "frames": 35,
+   "frameSize": [
+    21,
+    18
+   ],
+   "pivot": [
+    10,
+    15
+   ],
+   "columns": 6
+  }
+ }
+}

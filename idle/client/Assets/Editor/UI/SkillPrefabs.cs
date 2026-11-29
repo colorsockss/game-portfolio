@@ -19,19 +19,22 @@ namespace PortfolioIdleRpg.Editor
     public static class SkillPrefabs
     {
         /// <summary>슬롯 줄의 높이.</summary>
-        private const float SlotHeight = 230f;
+        private const float SlotHeight = 150f;
 
         /// <summary>목록 칸의 높이.</summary>
-        private const float CellHeight = 160f;
+        private const float CellHeight = 176f;
 
         /// <summary>칸 왼쪽 아이콘 칸의 한 변.</summary>
-        private const float TileSize = 128f;
+        private const float TileSize = 144f;
 
         /// <summary>칸의 글자가 시작하는 자리(아이콘 칸 오른쪽).</summary>
-        private const float TextLeft = 166f;
+        private const float TextLeft = 172f;
 
         /// <summary>칸 오른쪽 버튼 하나의 너비.</summary>
-        private const float ButtonWidth = 170f;
+        private const float ButtonWidth = 208f;
+
+        /// <summary>칸 오른쪽 버튼 사이의 간격.</summary>
+        private const float ButtonGap = 12f;
 
         /// <summary>SkillSlot.prefab, SkillCell.prefab과 그것을 쓰는 SkillScreen.prefab을 만든다.</summary>
         [MenuItem("Tools/UI/Build Skill Prefabs")]
@@ -43,8 +46,8 @@ namespace PortfolioIdleRpg.Editor
         }
 
         /// <summary>
-        /// 슬롯 줄의 칸 하나: 칸 전체가 고르는 버튼이고, 속성 색 칸 안에 장착한 스킬의 아이콘과 레벨, 칸 위에 슬롯 이름, 아래에
-        /// 스킬 이름이 있으며 고른 슬롯이면 주황 테두리가 켜진다. ViewRefs 항목은 labelText, nameText, levelText, icon, tint,
+        /// 슬롯 줄의 칸 하나: 칸 전체가 고르는 버튼이다. 아이콘 위에 슬롯 이름, 아래에 스킬 이름과 레벨을 따로 표시한다.
+        /// 고른 슬롯이면 주황 테두리가 켜진다. ViewRefs 항목은 labelText, nameText, levelText, icon, tint,
         /// selectedMark, selectButton이다.
         /// </summary>
         /// <returns>저장한 프리팹.</returns>
@@ -58,25 +61,24 @@ namespace PortfolioIdleRpg.Editor
                 background.color = Color.clear;
                 var button = root.GetComponent<Button>();
 
-                TMP_Text label = UiPrefabs.AddText(root.transform, "Label", TextStyle.InkSmall, new Vector2(0f, 1f), Vector2.one);
+                TMP_Text label = UiPrefabs.AddText(root.transform, "Label", TextStyle.InkLabel, Vector2.up, Vector2.one);
                 label.rectTransform.offsetMin = new Vector2(0f, -40f);
                 Image selected = UiParts.AddFrame(root.transform, "SelectedMark", theme.TileSprite, theme.Accent);
-                UiPrefabs.Place(selected, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(TileSize + 20f, TileSize + 20f));
+                const float compactTile = 100f;
+                UiPrefabs.Place(selected, new Vector2(0f, 1f), new Vector2(0f, -40f), new Vector2(110f, 110f));
                 Image tile = UiParts.AddFrame(root.transform, "Tile", theme.TileSprite, theme.Elements[0]);
-                UiPrefabs.Place(tile, new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(TileSize, TileSize));
+                UiPrefabs.Place(tile, new Vector2(0f, 1f), new Vector2(5f, -45f), Vector2.one * compactTile);
                 TintView tint = UiParts.AddTint(tile, theme.Elements);
                 button.targetGraphic = tile;
-                IconView icon = UiIcons.Add(tile.transform, "Icon");
-                UiPrefabs.Stretch((RectTransform)icon.transform, new Vector2(18f, 22f), new Vector2(-18f, -14f));
-                TMP_Text level = UiPrefabs.AddText(tile.transform, "Level", theme.CaptionSize, new Vector2(0f, 1f), Vector2.one);
-                level.rectTransform.offsetMin = new Vector2(10f, -40f);
-                level.alignment = TextAlignmentOptions.TopLeft;
-                TMP_Text skillName = UiPrefabs.AddText(root.transform, "Name", TextStyle.Ink, Vector2.zero, new Vector2(1f, 0f));
-                skillName.rectTransform.offsetMax = new Vector2(0f, 50f);
-                skillName.fontSize = theme.SmallSize;
-                skillName.enableAutoSizing = true;
-                skillName.fontSizeMin = theme.TinySize;
-                skillName.fontSizeMax = theme.SmallSize;
+                IconView icon = UiIcons.Add(tile.transform, "Icon", small: true);
+                TMP_Text level = UiPrefabs.AddText(root.transform, "Level", TextStyle.InkLabel, Vector2.zero, Vector2.right);
+                level.rectTransform.offsetMin = new Vector2(115f, 10f);
+                level.rectTransform.offsetMax = new Vector2(0f, 55f);
+                TMP_Text skillName = UiPrefabs.AddText(root.transform, "Name", TextStyle.InkLabel, Vector2.zero, Vector2.right);
+                skillName.rectTransform.offsetMin = new Vector2(115f, 55f);
+                skillName.rectTransform.offsetMax = new Vector2(0f, 110f);
+                skillName.color = theme.Ink;
+                skillName.overflowMode = TextOverflowModes.Ellipsis;
 
                 return new (string Name, Object Target)[]
                 {
@@ -87,7 +89,7 @@ namespace PortfolioIdleRpg.Editor
         }
 
         /// <summary>
-        /// 스킬 목록의 칸 프리팹(크림색 줄). 왼쪽에 속성 색 아이콘 칸, 그 오른쪽에 이름과 레벨, 상태와 다음 비용, 오른쪽 끝에 동작
+        /// 스킬 목록의 칸 프리팹(철제 줄). 왼쪽에 속성 색 아이콘 칸, 그 오른쪽에 이름과 레벨, 상태와 다음 비용, 오른쪽 끝에 동작
         /// 버튼(배우기·장착·해제가 같은 자리에 겹쳐 하나만 보임)과 레벨업 버튼이 있다.
         /// </summary>
         /// <returns>저장한 프리팹의 ViewRefs.</returns>
@@ -106,23 +108,30 @@ namespace PortfolioIdleRpg.Editor
                 UiPrefabs.Place(tile, new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(TileSize, TileSize));
                 TintView tint = UiParts.AddTint(tile, theme.Elements);
                 IconView icon = UiIcons.Add(tile.transform, "Icon");
-                UiPrefabs.Stretch((RectTransform)icon.transform, new Vector2(18f, 22f), new Vector2(-18f, -14f));
-                TMP_Text skillName = UiPrefabs.AddText(
-                    background.transform, "Name", TextStyle.Ink, new Vector2(0f, 0.5f), new Vector2(0.48f, 1f));
-                skillName.rectTransform.offsetMin = new Vector2(TextLeft, 0f);
-                skillName.alignment = TextAlignmentOptions.BottomLeft;
-                skillName.fontSize = theme.LabelSize;
-                TMP_Text level = UiPrefabs.AddText(
-                    background.transform, "Level", TextStyle.InkSmall, Vector2.zero, new Vector2(0.48f, 0.5f));
-                level.rectTransform.offsetMin = new Vector2(TextLeft, 0f);
-                level.alignment = TextAlignmentOptions.TopLeft;
-                TMP_Text state = UiPrefabs.AddText(
-                    background.transform, "State", TextStyle.InkSmall, new Vector2(0.48f, 0.5f), new Vector2(0.66f, 1f));
-                state.alignment = TextAlignmentOptions.BottomLeft;
+                // 글자는 아이콘과 두 버튼 사이의 너비를 함께 쓴다. 이름 뒤의 두 줄에는 레벨·상태와 비용을 둔다.
+                float textRight = -((2f * ButtonWidth) + ButtonGap + 28f);
+                TMP_Text skillName = UiPrefabs.AddText(background.transform, "Name", TextStyle.InkLabel, Vector2.up, Vector2.one);
+                skillName.rectTransform.offsetMin = new Vector2(TextLeft, -64f);
+                skillName.rectTransform.offsetMax = new Vector2(textRight, -12f);
+                skillName.color = theme.Ink;
+                skillName.alignment = TextAlignmentOptions.MidlineLeft;
+                skillName.overflowMode = TextOverflowModes.Ellipsis;
+                TMP_Text level = UiPrefabs.AddText(background.transform, "Level", TextStyle.InkSmall, Vector2.up, Vector2.up);
+                level.rectTransform.offsetMin = new Vector2(TextLeft, -108f);
+                level.rectTransform.offsetMax = new Vector2(TextLeft + 180f, -64f);
+                level.alignment = TextAlignmentOptions.MidlineLeft;
+                TMP_Text state = UiPrefabs.AddText(background.transform, "State", TextStyle.InkSmall, Vector2.up, Vector2.one);
+                state.rectTransform.offsetMin = new Vector2(TextLeft + 184f, -108f);
+                state.rectTransform.offsetMax = new Vector2(textRight, -64f);
+                state.alignment = TextAlignmentOptions.MidlineRight;
+                state.overflowMode = TextOverflowModes.Ellipsis;
                 state.color = theme.GoodInk;
-                TMP_Text cost = UiPrefabs.AddText(
-                    background.transform, "Cost", TextStyle.InkSmall, new Vector2(0.48f, 0f), new Vector2(0.66f, 0.5f));
-                cost.alignment = TextAlignmentOptions.TopLeft;
+                TMP_Text cost = UiPrefabs.AddText(background.transform, "Cost", TextStyle.InkSmall, Vector2.up, Vector2.one);
+                cost.rectTransform.offsetMin = new Vector2(TextLeft, -152f);
+                cost.rectTransform.offsetMax = new Vector2(textRight, -108f);
+                cost.alignment = TextAlignmentOptions.MidlineLeft;
+                cost.overflowMode = TextOverflowModes.Ellipsis;
+                cost.color = theme.Ink;
 
                 // 오른쪽 끝이 레벨업, 그 왼쪽이 동작 버튼 자리다.
                 Button levelUp = AddButton(background.transform, "LevelUpButton", ButtonStyle.Positive, 0);
@@ -151,16 +160,22 @@ namespace PortfolioIdleRpg.Editor
         private static Button AddButton(Transform parent, string name, ButtonStyle style, int column)
         {
             Button button = UiParts.AddButton(parent, name, style);
-            float x = -16f - (column * (ButtonWidth + 12f));
-            UiPrefabs.Place(button, new Vector2(1f, 0.5f), new Vector2(x, 0f), new Vector2(ButtonWidth, 100f));
+            float x = -16f - (column * (ButtonWidth + ButtonGap));
+            UiPrefabs.Place(button, new Vector2(1f, 0.5f), new Vector2(x, 0f), new Vector2(ButtonWidth, 112f));
+            UiTheme theme = UiTheme.Load();
+            TMP_Text label = UiPrefabs.LabelOf(button);
+            theme.ApplyFont(label, theme.LabelSize);
+            label.color = theme.Text;
+            label.rectTransform.offsetMin = new Vector2(12f, 16f);
+            label.rectTransform.offsetMax = new Vector2(-12f, 0f);
             return button;
         }
 
-        /// <summary>메인 화면 아래 탭 위의 큰 판(제목, 슬롯 줄, 스킬 목록)을 만든다.</summary>
+        /// <summary>메인 화면 아래 탭 위의 판(제목, 슬롯 줄, 스킬 목록)을 만든다.</summary>
         /// <param name="slot">슬롯 줄의 칸 프리팹. 꺼 둔 틀로 넣는다.</param>
         /// <param name="cell">스킬 목록의 칸 프리팹.</param>
         private static void BuildScreen(GameObject slot, ViewRefs cell) =>
-            UiSpec.Sheet("SkillScreen", ScreenPrefabs.SheetHeight("skills"))
+            UiSpec.Sheet("SkillScreen")
                 .Header()
                 .Row("slots", slot, SlotHeight)
                 .List("skills", cell)

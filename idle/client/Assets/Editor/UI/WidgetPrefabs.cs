@@ -19,7 +19,7 @@ namespace PortfolioIdleRpg.Editor
     public static class WidgetPrefabs
     {
         /// <summary>재화 칸의 너비.</summary>
-        private const float SlotWidth = 330f;
+        private const float SlotWidth = 328f;
 
         /// <summary>재화 칸의 높이. 아이콘이 이만한 정사각형이다.</summary>
         private const float SlotHeight = 84f;
@@ -57,14 +57,14 @@ namespace PortfolioIdleRpg.Editor
 
                 // 알약은 칸의 위아래를 조금 비워 아이콘이 알약 밖으로 걸친다.
                 Image pill = UiParts.AddFrame(root.transform, "Pill", theme.PillSprite, theme.Pill);
-                UiPrefabs.Stretch(pill.rectTransform, new Vector2(20f, 8f), new Vector2(0f, -8f));
+                UiPrefabs.Stretch(pill.rectTransform, new Vector2(20f, 0f), Vector2.zero);
                 TMP_Text label = UiPrefabs.AddText(root.transform, "Name", TextStyle.Small, Vector2.zero, Vector2.up);
                 label.rectTransform.offsetMin = new Vector2(36f, 0f);
                 label.rectTransform.offsetMax = new Vector2(130f, 0f);
                 label.alignment = TextAlignmentOptions.MidlineLeft;
                 // 재화 바는 이름 대신 아이콘을, 장비의 능력치 칸은 아이콘 없이 이름을 보인다(같은 자리).
-                IconView icon = UiIcons.Add(root.transform, "Icon");
-                UiPrefabs.Place(icon, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(SlotHeight, SlotHeight));
+                IconView icon = UiIcons.Add(root.transform, "Icon", small: true);
+                UiPrefabs.Place(icon, new Vector2(0f, 0.5f), new Vector2(8f, 2f), UiIcons.s_smallRect);
 
                 TMP_Text amount = UiPrefabs.AddText(root.transform, "Amount", theme.LabelSize, Vector2.zero, Vector2.one);
                 amount.rectTransform.offsetMin = new Vector2(110f, 0f);
@@ -133,19 +133,43 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>제목, 모은 시간, 오른 레벨, 받은 아이템 줄과 받기 버튼을 가진 보상 팝업을 만든다.</summary>
         /// <param name="theme">테마.</param>
-        private static void BuildRewardPopup(UiTheme theme) =>
-            UiSpec.Popup("RewardPopup", 900f, 1000f)
-                .Space(20f)
-                .Text("titleLabel", TextStyle.Title, 100f)
-                .Text("durationText", TextStyle.InkLabel, 70f, gap: 0f)
-                .Text("levelText", TextStyle.Ink, 80f, gap: 10f, configure: text =>
-                {
-                    text.fontSize = theme.TitleSize;
-                    text.color = theme.GoodInk;
-                })
-                .Footer(130f, ("ok", ButtonStyle.Positive, 400f))
-                .Body("itemsText", TextStyle.Ink, TextAlignmentOptions.Top)
-                .Save();
+        private static void BuildRewardPopup(UiTheme theme)
+        {
+            UiSpec spec = UiSpec.Popup("RewardPopup", UiTheme.RewardWidth, 0f);
+            var layout = spec.Panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            int padding = Mathf.RoundToInt(theme.Padding);
+            layout.padding = new RectOffset(padding, padding, padding, padding);
+            layout.spacing = theme.Spacing;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            spec.Panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            TMP_Text title = AddRewardText(spec.Panel, "TitleLabel", TextStyle.Title);
+            TMP_Text duration = AddRewardText(spec.Panel, "DurationText", TextStyle.InkLabel);
+            TMP_Text level = AddRewardText(spec.Panel, "LevelText", TextStyle.Ink);
+            theme.ApplyFont(level, theme.TitleSize, ink: true);
+            level.color = theme.GoodInk;
+            TMP_Text items = AddRewardText(spec.Panel, "ItemsText", TextStyle.Ink);
+            items.textWrappingMode = TextWrappingModes.Normal;
+
+            Button button = UiParts.AddButton(spec.Panel, "OkButton", ButtonStyle.Positive);
+            var buttonSize = button.gameObject.AddComponent<LayoutElement>();
+            buttonSize.preferredWidth = UiTheme.s_rewardButtonSize.x;
+            buttonSize.preferredHeight = UiTheme.s_rewardButtonSize.y;
+            spec.Ref("titleLabel", title).Ref("durationText", duration).Ref("levelText", level)
+                .Ref("itemsText", items).Ref("okButton", button).Ref("okLabel", UiPrefabs.LabelOf(button)).Save();
+        }
+
+        /// <summary>줄의 너비를 먼저 정하고, 실제 글자와 줄바꿈을 재서 높이를 구한다.</summary>
+        private static TMP_Text AddRewardText(Transform panel, string name, TextStyle style)
+        {
+            TMP_Text text = UiPrefabs.AddText(panel, name, style, Vector2.zero, Vector2.one);
+            text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            return text;
+        }
 
         /// <summary>
         /// 아래 패널 바로 위에 뜨는 토스트를 만든다. 처음에는 투명하고 탭을 받지 않아서, 앱 내내 열어 두어도 아래
@@ -157,7 +181,7 @@ namespace PortfolioIdleRpg.Editor
             UiPrefabs.SaveView("Toast", new[] { typeof(CanvasGroup), typeof(Image), typeof(Toast) }, root =>
             {
                 UiPrefabs.Place(
-                    root.transform, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(900f, 110f));
+                    root.transform, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(900f, 130f));
                 var group = root.GetComponent<CanvasGroup>();
                 group.alpha = 0f;
                 group.blocksRaycasts = false;
@@ -166,9 +190,10 @@ namespace PortfolioIdleRpg.Editor
                 UiParts.Paint(background, theme.PillSprite, theme.Pill);
                 background.raycastTarget = false;
 
-                TMP_Text label = UiPrefabs.AddText(root.transform, "Text", theme.LabelSize, Vector2.zero, Vector2.one);
+                TMP_Text label = UiPrefabs.AddText(root.transform, "Text", TextStyle.Body, Vector2.zero, Vector2.one);
                 label.rectTransform.offsetMin = new Vector2(theme.Padding, 0f);
                 label.rectTransform.offsetMax = new Vector2(-theme.Padding, 0f);
+                label.textWrappingMode = TextWrappingModes.Normal;
 
                 var toast = root.GetComponent<Toast>();
                 Fields.Wire(toast, ("_group", group), ("_label", label));
@@ -192,21 +217,22 @@ namespace PortfolioIdleRpg.Editor
             {
                 UiPrefabs.Place(
                     root.transform, new Vector2(0.5f, 1f),
-                    new Vector2(0f, -(ScreenPrefabs.HudHeight + ScreenPrefabs.StageBarHeight + 16f)), new Vector2(720f, 100f));
+                    new Vector2(0f, -(ScreenPrefabs.HudHeight + ScreenPrefabs.StageBarHeight + 16f)), new Vector2(720f, 120f));
                 var background = root.GetComponent<Image>();
                 UiParts.Paint(background, theme.PillSprite, theme.Pill);
                 background.raycastTarget = false;
 
-                Image spinner = UiIcons.AddFixed(root.transform, "Spinner", UiIcons.Get("ui_spinner"));
-                UiPrefabs.Place(spinner, new Vector2(0f, 0.5f), new Vector2(66f, 0f), new Vector2(76f, 76f));
+                Image spinner = UiIcons.AddFixed(root.transform, "Spinner", UiIcons.Get("ui_spinner", small: true));
+                UiPrefabs.Place(spinner, new Vector2(0f, 0.5f), new Vector2(60f, 2f), UiIcons.s_smallRect);
                 // 가운데를 축으로 돈다.
                 spinner.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                spinner.gameObject.AddComponent<Spinner>();
+                UiParts.AddPixelSpin(spinner, "LoadingSpinner", 0.25f);
 
-                TMP_Text message = UiPrefabs.AddText(root.transform, "Message", theme.LabelSize, Vector2.zero, Vector2.one);
+                TMP_Text message = UiPrefabs.AddText(root.transform, "Message", TextStyle.Body, Vector2.zero, Vector2.one);
                 message.rectTransform.offsetMin = new Vector2(124f, 0f);
                 message.rectTransform.offsetMax = new Vector2(-theme.Padding, 0f);
                 message.alignment = TextAlignmentOptions.Left;
+                message.textWrappingMode = TextWrappingModes.Normal;
 
                 return new (string Name, Object Target)[]
                 {
@@ -236,8 +262,8 @@ namespace PortfolioIdleRpg.Editor
                 background.raycastTarget = false;
 
                 TMP_Text message = UiPrefabs.AddText(root.transform, "Message", TextStyle.Label, Vector2.zero, Vector2.one);
-                message.fontSize = theme.BodySize;
-                UiPrefabs.Place(message, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(960f, 160f));
+                theme.ApplyFont(message, theme.BodySize);
+                UiPrefabs.Place(message, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(900f, 160f));
                 message.textWrappingMode = TextWrappingModes.Normal;
 
                 (Image track, Image fill) = UiParts.AddGauge(root.transform, "ProgressBar");

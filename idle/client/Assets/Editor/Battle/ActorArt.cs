@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using PortfolioIdleRpg.Views;
 using UnityEditor;
 using UnityEditor.U2D.Sprites;
 using UnityEngine;
@@ -9,8 +10,7 @@ namespace PortfolioIdleRpg.Editor
 {
     /// <summary>
     /// 배우의 그림(Assets/Battle/Actors/묶음 이름/클립 이름.png)을 클립 프레임으로 임포트한다. 그림은 정사각 프레임을 왼쪽부터
-    /// 가로로 이은 한 장이고, 발은 프레임 중심보다 64픽셀 아래, 대기 첫 프레임의 몸은 150픽셀이다(idle/docs/art.md).
-    /// 피벗이 프레임 가운데라서 ActorClips의 임시 그림과 같은 자리에 같은 크기(몸 1유닛)로 선다.
+    /// 가로로 이은 픽셀 아트 시트다. 가로 피벗은 가운데, 세로 피벗은 첫 대기 프레임의 접지선에 둔다.
     /// </summary>
     internal static class ActorArt
     {
@@ -18,10 +18,19 @@ namespace PortfolioIdleRpg.Editor
         internal const string Folder = "Assets/Battle/Actors";
 
         /// <summary>프레임 한 변의 최소 픽셀 수. 가로로 넓은 동작은 더 큰 정사각 여백을 쓴다.</summary>
-        private const int MinimumFrameSize = 256;
+        private const int MinimumFrameSize = 16;
 
-        /// <summary>유닛당 픽셀 수. 대기의 몸(150픽셀)이 임시 그림처럼 1유닛이다.</summary>
-        private const int PixelsPerUnit = 150;
+        /// <summary>
+        /// 월드보다 촘촘하게 그린 묶음의 PPU. 영웅은 48칸 격자(키 45픽셀)로 그려 25 PPU로 보인다(화면 키 약 32텍셀).
+        /// 없는 묶음은 월드 PPU다.
+        /// </summary>
+        private static readonly Dictionary<string, int> s_pixelsPerUnit = new Dictionary<string, int> { ["hero"] = 25 };
+
+        /// <summary>묶음의 그림을 임포트할 PPU.</summary>
+        /// <param name="set">클립 묶음의 이름.</param>
+        /// <returns>그 묶음의 PPU. 따로 정하지 않았으면 월드 PPU.</returns>
+        internal static int PixelsPerUnit(string set) =>
+            s_pixelsPerUnit.TryGetValue(set, out int pixelsPerUnit) ? pixelsPerUnit : BattleArt.WorldPixelsPerUnit;
 
         /// <summary>이 묶음의 그림이 있는지.</summary>
         /// <param name="set">클립 묶음의 이름.</param>
@@ -34,6 +43,33 @@ namespace PortfolioIdleRpg.Editor
             ? AssetDatabase.GetSubFolders(Folder).Select(Path.GetFileName)
             : Enumerable.Empty<string>();
 
+        /// <summary>첫 대기 프레임의 가장 낮은 불투명 행 아래 경계를 시트 위에서 센다.</summary>
+        internal static int ReadGroundRow(string set)
+        {
+            string path = $"{Folder}/{set}/idle.png";
+            var texture = new Texture2D(2, 2);
+            try
+            {
+                if (!texture.LoadImage(File.ReadAllBytes(path)) || (texture.width < texture.height))
+                    throw new InvalidDataException($"Cannot read actor idle sheet {path}.");
+
+                Color32[] pixels = texture.GetPixels32();
+                for (int row = 0; row < texture.height; row++)
+                {
+                    for (int column = 0; column < texture.height; column++)
+                    {
+                        if (pixels[(row * texture.width) + column].a >= 128)
+                            return texture.height - row;
+                    }
+                }
+                throw new InvalidDataException($"The first idle frame in {path} has no opaque pixels.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
         /// <summary>
         /// 클립 하나의 그림을 임포트 설정과 프레임 자르기까지 맞추고 프레임을 차례로 돌려준다. 다시 해도 같은 이름의 프레임은
         /// 같은 스프라이트 ID를 써서 묶음의 참조가 그대로다.
@@ -41,8 +77,9 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="set">클립 묶음의 이름.</param>
         /// <param name="clip">클립 이름(파일 이름).</param>
         /// <param name="frames">프레임 수. 그림의 너비가 이것과 맞지 않으면 던진다.</param>
+        /// <param name="groundRow">시트 위에서 센 이 배우의 공용 접지선.</param>
         /// <returns>프레임 스프라이트.</returns>
-        internal static Sprite[] Import(string set, string clip, int frames)
+        internal static Sprite[] Import(string set, string clip, int frames, int groundRow)
         {
             string path = $"{Folder}/{set}/{clip}.png";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -52,18 +89,20 @@ namespace PortfolioIdleRpg.Editor
             int frameSize = height;
             if ((frameSize < MinimumFrameSize) || (width != frameSize * frames))
                 throw new InvalidDataException($"{path} is {width}x{height}, expected {frames} square frames of at least {MinimumFrameSize}px");
+            if (groundRow > frameSize)
+                throw new InvalidDataException($"Idle ground row {groundRow} is outside {path}.");
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.spritePixelsPerUnit = PixelsPerUnit;
+            importer.spritePixelsPerUnit = PixelsPerUnit(set);
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             importer.wrapMode = TextureWrapMode.Clamp;
-            importer.filterMode = FilterMode.Bilinear;
-            // 프리팹이 모든 묶음을 참조해 시트가 한꺼번에 올라가므로 압축한다(무압축이면 74장에 약 87 MiB).
-            importer.textureCompression = TextureImporterCompression.Compressed;
-            Slice(importer, set, clip, frames, frameSize);
+            importer.filterMode = FilterMode.Point;
+            // 작은 픽셀 아트 시트의 색과 외곽선을 보존한다.
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            Slice(importer, set, clip, frames, frameSize, groundRow);
             importer.SaveAndReimport();
 
             Dictionary<string, Sprite> sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>()
@@ -71,13 +110,14 @@ namespace PortfolioIdleRpg.Editor
             return Enumerable.Range(0, frames).Select(i => sprites[FrameName(set, clip, i)]).ToArray();
         }
 
-        /// <summary>그림을 왼쪽부터 프레임 칸으로 자른다. 피벗은 칸 가운데다.</summary>
+        /// <summary>그림을 왼쪽부터 프레임 칸으로 자르고 피벗을 픽셀 경계에 둔다.</summary>
         /// <param name="importer">그림의 임포터.</param>
         /// <param name="set">클립 묶음의 이름.</param>
         /// <param name="clip">클립 이름.</param>
         /// <param name="frames">프레임 수.</param>
         /// <param name="frameSize">시트 높이로 정한 정사각 프레임의 한 변.</param>
-        private static void Slice(TextureImporter importer, string set, string clip, int frames, int frameSize)
+        /// <param name="groundRow">모든 클립이 공유하는 접지선.</param>
+        private static void Slice(TextureImporter importer, string set, string clip, int frames, int frameSize, int groundRow)
         {
             var factory = new SpriteDataProviderFactories();
             factory.Init();
@@ -89,6 +129,8 @@ namespace PortfolioIdleRpg.Editor
 
             // 이름이 같은 프레임은 전의 ID를 그대로 써서, 묶음이 가리키는 스프라이트가 바뀌지 않게 한다.
             Dictionary<string, GUID> ids = provider.GetSpriteRects().ToDictionary(rect => rect.name, rect => rect.spriteID);
+            float center = (frameSize / 2) / (float)frameSize;
+            float pivotY = (frameSize - groundRow) / (float)frameSize;
             SpriteRect[] rects = Enumerable.Range(0, frames).Select(i =>
             {
                 string name = FrameName(set, clip, i);
@@ -96,8 +138,8 @@ namespace PortfolioIdleRpg.Editor
                 {
                     name = name,
                     rect = new Rect(i * frameSize, 0f, frameSize, frameSize),
-                    alignment = SpriteAlignment.Center,
-                    pivot = new Vector2(0.5f, 0.5f),
+                    alignment = SpriteAlignment.Custom,
+                    pivot = new Vector2(center, pivotY),
                     spriteID = ids.TryGetValue(name, out GUID id) ? id : GUID.Generate(),
                 };
             }).ToArray();

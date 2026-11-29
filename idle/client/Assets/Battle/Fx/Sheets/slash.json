@@ -1,0 +1,724 @@
+{
+ "frames": [
+  {
+   "filename": "slash 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 1",
+   "frame": {
+    "x": 33,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 2",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 3",
+   "frame": {
+    "x": 99,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 4",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 5",
+   "frame": {
+    "x": 0,
+    "y": 25,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 6",
+   "frame": {
+    "x": 33,
+    "y": 25,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 7",
+   "frame": {
+    "x": 66,
+    "y": 25,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 8",
+   "frame": {
+    "x": 99,
+    "y": 25,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 9",
+   "frame": {
+    "x": 132,
+    "y": 25,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 10",
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 11",
+   "frame": {
+    "x": 33,
+    "y": 50,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 12",
+   "frame": {
+    "x": 66,
+    "y": 50,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 13",
+   "frame": {
+    "x": 99,
+    "y": 50,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 14",
+   "frame": {
+    "x": 132,
+    "y": 50,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 15",
+   "frame": {
+    "x": 0,
+    "y": 75,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 16",
+   "frame": {
+    "x": 33,
+    "y": 75,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 17",
+   "frame": {
+    "x": 66,
+    "y": 75,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 18",
+   "frame": {
+    "x": 99,
+    "y": 75,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 19",
+   "frame": {
+    "x": 132,
+    "y": 75,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 20",
+   "frame": {
+    "x": 0,
+    "y": 100,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 21",
+   "frame": {
+    "x": 33,
+    "y": 100,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 22",
+   "frame": {
+    "x": 66,
+    "y": 100,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  },
+  {
+   "filename": "slash 23",
+   "frame": {
+    "x": 99,
+    "y": 100,
+    "w": 33,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 25
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "slash.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 165,
+   "h": 125
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "slash",
+    "from": 0,
+    "to": 23,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "melee/sword-slash",
+   "name": "Sword slash",
+   "fps": 30,
+   "loop": false,
+   "frames": 24,
+   "frameSize": [
+    33,
+    25
+   ],
+   "pivot": [
+    10,
+    22
+   ],
+   "columns": 5,
+   "act": {
+    "windup": 0.55,
+    "recovery": 0.10999999999999999,
+    "onBody": false,
+    "targets": [
+     58
+    ],
+    "hits": [
+     {
+      "t": 0.06,
+      "freeze": 0.14,
+      "shake": 0.18,
+      "amp": 2,
+      "push": 2.8
+     }
+    ],
+    "poses": [
+     {
+      "t": -0.55,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 12,
+       "fy": -21,
+       "bx": 9,
+       "by": -21,
+       "ffx": 7,
+       "fbx": -7,
+       "weapon": "sword",
+       "sa": -0.85,
+       "x": -8
+      }
+     },
+     {
+      "t": -0.3,
+      "how": "smooth",
+      "pose": {
+       "crouch": 4,
+       "fx": -7,
+       "fy": -35,
+       "bx": 9,
+       "by": -25,
+       "ffx": 9,
+       "fbx": -8,
+       "weapon": "sword",
+       "sa": -2.65,
+       "x": -8,
+       "lean": -4,
+       "armsFront": true
+      }
+     },
+     {
+      "t": -0.08,
+      "how": "smooth",
+      "pose": {
+       "crouch": 5,
+       "fx": -7,
+       "fy": -35,
+       "bx": 9,
+       "by": -25,
+       "ffx": 9,
+       "fbx": -8,
+       "weapon": "sword",
+       "sa": -2.65,
+       "x": -8,
+       "lean": -5,
+       "armsFront": true
+      }
+     },
+     {
+      "t": 0,
+      "how": "snap",
+      "pose": {
+       "crouch": 2,
+       "fx": 16,
+       "fy": -37,
+       "bx": -7,
+       "by": -24,
+       "ffx": 11,
+       "fbx": -10,
+       "weapon": "sword",
+       "sa": -1.45,
+       "x": 0,
+       "lean": 3,
+       "ghost": 1
+      }
+     },
+     {
+      "t": 0.06,
+      "how": "snap",
+      "pose": {
+       "crouch": 5,
+       "fx": 20,
+       "fy": -21,
+       "bx": -9,
+       "by": -24,
+       "ffx": 13,
+       "fbx": -10,
+       "weapon": "sword",
+       "sa": 0.62,
+       "x": 2,
+       "lean": 5,
+       "toeB": true
+      }
+     },
+     {
+      "t": 0.3,
+      "how": "smooth",
+      "pose": {
+       "crouch": 6,
+       "fx": 20,
+       "fy": -21,
+       "bx": -9,
+       "by": -24,
+       "ffx": 13,
+       "fbx": -10,
+       "weapon": "sword",
+       "sa": 0.62,
+       "x": 3,
+       "lean": 5,
+       "toeB": true
+      }
+     },
+     {
+      "t": 0.58,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 15,
+       "fy": -21,
+       "bx": -5,
+       "by": -21,
+       "ffx": 9,
+       "fbx": -7,
+       "weapon": "sword",
+       "sa": 0.1,
+       "x": 1
+      }
+     },
+     {
+      "t": 0.86,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 12,
+       "fy": -21,
+       "bx": 9,
+       "by": -21,
+       "ffx": 7,
+       "fbx": -7,
+       "weapon": "sword",
+       "sa": -0.85,
+       "x": -8
+      }
+     }
+    ]
+   }
+  }
+ }
+}

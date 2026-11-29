@@ -1,0 +1,435 @@
+{
+ "frames": [
+  {
+   "filename": "arrow 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 1",
+   "frame": {
+    "x": 35,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 2",
+   "frame": {
+    "x": 70,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 3",
+   "frame": {
+    "x": 0,
+    "y": 10,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 4",
+   "frame": {
+    "x": 35,
+    "y": 10,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 5",
+   "frame": {
+    "x": 70,
+    "y": 10,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 6",
+   "frame": {
+    "x": 0,
+    "y": 20,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 7",
+   "frame": {
+    "x": 35,
+    "y": 20,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 8",
+   "frame": {
+    "x": 70,
+    "y": 20,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 9",
+   "frame": {
+    "x": 0,
+    "y": 30,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 10",
+   "frame": {
+    "x": 35,
+    "y": 30,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 11",
+   "frame": {
+    "x": 70,
+    "y": 30,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 12",
+   "frame": {
+    "x": 0,
+    "y": 40,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 13",
+   "frame": {
+    "x": 35,
+    "y": 40,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 14",
+   "frame": {
+    "x": 70,
+    "y": 40,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 15",
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 16",
+   "frame": {
+    "x": 35,
+    "y": 50,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arrow 17",
+   "frame": {
+    "x": 70,
+    "y": 50,
+    "w": 35,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 10
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "arrow.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 105,
+   "h": 60
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "arrow",
+    "from": 0,
+    "to": 17,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/arrow",
+   "name": "Arrow",
+   "fps": 30,
+   "loop": true,
+   "frames": 18,
+   "frameSize": [
+    35,
+    10
+   ],
+   "pivot": [
+    28,
+    5
+   ],
+   "columns": 3
+  }
+ }
+}

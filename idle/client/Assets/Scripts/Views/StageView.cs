@@ -4,11 +4,7 @@ using UnityEngine.Scripting;
 namespace PortfolioIdleRpg.Views
 {
     /// <summary>
-    /// 전투 월드의 무대: 배우 뒤의 배경 그림과, 맞거나 쓰러질 때 튀는 파티클. 배경은 원경(하늘과 먼 풍경)과 근경(땅)
-    /// 두 겹을 가로로 이어 그린 것(Tiled)이고, 근경은 영웅이 걸은 만큼, 원경은 그보다 느리게 왼쪽으로 흐른다. 파티클은 파티클 시스템 하나가 자리마다 내뿜으므로 터질 때마다 오브젝트를 만들거나
-    /// 풀에서 꺼내지 않는다. 배경이 흐르는 동안 파티클과 땅을 따르는 글자(FloatingText)도 같은 거리만큼 옮긴다. 언제 무엇을
-    /// 보일지는 TypeScript가 정한다. 장면이 바뀌는 때는 무대를 막으로 다 덮었다가 걷는다. 배경이 바뀌면(맵 이동) 검게 다 덮은
-    /// 순간에 그림을 바꾸고, Cover(보스전)는 그림을 두고 정한 색으로 덮는다. 막은 월드 시간으로 흘러 히트스톱 동안 함께 멈춘다.
+    /// 전투 배경 두 겹과 장면을 덮는 막, 스프라이트 효과 풀을 관리한다. 배경이 흐르면 땅에 남은 효과와 글자도 옮긴다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class StageView : MonoBehaviour
@@ -21,6 +17,9 @@ namespace PortfolioIdleRpg.Views
 
         /// <summary>막이 다 걷히는 데 걸리는 시간(초).</summary>
         private const float LightenSeconds = 0.45f;
+
+        /// <summary>전투 카메라와 흔들리는 영역을 넉넉히 덮는 막의 한 변(유닛).</summary>
+        private const float CoverSize = 100f;
 
         /// <summary>원경이 근경보다 몇 배 느리게 흐르는지.</summary>
         private const float FarSlowdown = 2f;
@@ -37,16 +36,35 @@ namespace PortfolioIdleRpg.Views
         [SerializeField]
         private Sprite[] _fars;
 
-        /// <summary>Show가 이름(스프라이트 이름)으로 고르는 근경. 0번은 이름이 맞는 것이 없을 때 쓴다.</summary>
+        /// <summary>원경과 같은 차례의 근경.</summary>
         [SerializeField]
         private Sprite[] _nears;
 
-        /// <summary>Burst가 내뿜는 파티클 시스템. 퍼지는 방향과 속도, 수명, 줄어듦은 시스템의 설정이다.</summary>
+        /// <summary>시트에서 임포트한 효과 클립 묶음.</summary>
         [SerializeField]
-        private ParticleSystem _particles;
+        private SpriteClipSet _effectClips;
+
+        /// <summary>풀의 각 칸이 쓰는 비활성 효과 프리팹.</summary>
+        [SerializeField]
+        private EffectView _effectPrefab;
+
+        /// <summary>동시에 보관하는 효과의 상한. 대부분의 전투에서는 필요한 만큼만 만든다.</summary>
+        private const int EffectLimit = 32;
+
+        /// <summary>배경 위, 배우 그림자 아래에 그리는 효과.</summary>
+        private const int BehindActors = -3;
+
+        /// <summary>발사체 위, 무대의 막 아래에 그리는 효과.</summary>
+        private const int InFrontOfActors = 7;
+
+        /// <summary>무대의 막 위, 글자 아래에 그리는 배너 효과.</summary>
+        private const int BehindText = 9;
+
+        /// <summary>먼저 만든 칸부터 훑고, 비어 있는 칸을 다시 쓴다.</summary>
+        private readonly EffectView[] _effects = new EffectView[EffectLimit];
 
         /// <summary>
-        /// 무대를 덮는 막. 화면보다 넓은 사각형이고, 배우·발사체·파티클 위, 글자 아래에 그려져 배너는 막 위에 보인다. 걷혀
+        /// 무대를 덮는 막. 화면보다 넓은 사각형이고, 배우·발사체·전투 효과 위, 글자 아래에 그려져 배너는 막 위에 보인다. 걷혀
         /// 있으면 끈다.
         /// </summary>
         [SerializeField]
@@ -67,20 +85,20 @@ namespace PortfolioIdleRpg.Views
         /// <summary>다 덮은 막이 걷히기 전에 남은 시간(초).</summary>
         private float _holdLeft;
 
-        /// <summary>지금 흐름이 시작한 거리(유닛). 그림 한 장의 너비로 접어 둔다.</summary>
-        private float _scrollFrom;
+        /// <summary>지금 흐름에서 더 갈 거리(유닛). 두 겹의 반복 거리와는 독립적이다.</summary>
+        private float _scrollDistance;
 
-        /// <summary>지금 흐름이 닿을 거리(유닛).</summary>
-        private float _scrollTo;
+        /// <summary>근경의 흐른 거리(유닛). 근경 그림의 너비 안에서 유지한다.</summary>
+        private float _nearOffset;
+
+        /// <summary>원경의 흐른 거리(유닛). 원경 그림의 너비 안에서 유지한다.</summary>
+        private float _farOffset;
 
         /// <summary>지금 흐름의 길이(초). 0이면 흐르지 않는다.</summary>
         private float _scrollSeconds;
 
         /// <summary>지금 흐름이 시작한 뒤 지난 시간(초).</summary>
         private float _scrollElapsed;
-
-        /// <summary>파티클을 옮길 때 쓰는 버퍼.</summary>
-        private ParticleSystem.Particle[] _live;
 
         /// <summary>
         /// 이 프레임에 땅이 옮겨 간 거리(유닛, 왼쪽이 음수). 땅을 따르는 글자(FloatingText)가 듣는다. 무대는 하나라서
@@ -96,13 +114,16 @@ namespace PortfolioIdleRpg.Views
         [Preserve]
         public void Show(string background)
         {
-            if (_nears.Length == 0)
+            if ((_fars == null) || (_fars.Length == 0))
                 return;
             var shown = 0;
-            for (var i = 0; i < _nears.Length; i++)
+            for (var i = 0; i < _fars.Length; i++)
             {
-                if (_nears[i].name == background)
+                if ((_fars[i] != null) && (_fars[i].name == background))
+                {
                     shown = i;
+                    break;
+                }
             }
             if (!_shown)
             {
@@ -135,38 +156,100 @@ namespace PortfolioIdleRpg.Views
         [Preserve]
         public void Scroll(float distance, float seconds)
         {
-            // 원경이 한 장 흐르는 거리로 접어야 두 겹 모두 접힐 때 튀지 않는다.
-            _scrollFrom = Mathf.Repeat(Scrolled(), TileWidth() * FarSlowdown);
-            _scrollTo = _scrollFrom + distance;
+            _scrollDistance = distance;
             _scrollSeconds = seconds;
             _scrollElapsed = 0f;
+            if (seconds <= 0f)
+                AdvanceLayers(distance);
         }
 
-        /// <summary>(<paramref name="x"/>, <paramref name="y"/>)에서 파티클 <paramref name="count"/>개를 사방으로 튀긴다.</summary>
-        /// <param name="x">월드 x.</param>
-        /// <param name="y">월드 y.</param>
-        /// <param name="r">색의 빨강(0~1).</param>
-        /// <param name="g">색의 초록(0~1).</param>
-        /// <param name="b">색의 파랑(0~1).</param>
-        /// <param name="count">파티클 수.</param>
-        /// <param name="size">파티클 한 변의 처음 크기(유닛).</param>
+        /// <summary>배우가 그려진 현재 위치에 효과를 한 번 재생한다.</summary>
         [Preserve]
-        public void Burst(float x, float y, float r, float g, float b, int count, float size)
+        public void PlayActorEffect(
+            string clip, ActorView actor, bool atFeet, bool flip, bool behind, bool grounded)
         {
-            var emit = new ParticleSystem.EmitParams
+            if ((actor == null) || !actor.isActiveAndEnabled)
+                return;
+            SpriteClip asset = FindEffect(clip, false);
+            if (asset == null)
+                return;
+            Acquire()?.Play(asset, actor.EffectAnchor(atFeet), flip,
+                behind ? BehindActors : InFrontOfActors, grounded);
+        }
+
+        /// <summary>배너 자리에서 막 위에 효과를 한 번 재생한다.</summary>
+        [Preserve]
+        public void PlayBannerEffect(string clip, float x, float y)
+        {
+            SpriteClip asset = FindEffect(clip, false);
+            if (asset == null)
+                return;
+            Vector3 anchor = transform.TransformPoint(new Vector3(x, y, 0f));
+            Acquire()?.Play(asset, anchor, false, BehindText, false, keepInBand: true);
+        }
+
+        /// <summary>상태 효과 하나가 배우를 따라 반복되게 하거나 거둔다. 다시 걸려도 재생은 이어 간다.</summary>
+        [Preserve]
+        public void SetAura(string clip, ActorView actor, bool active, bool behind, bool atFeet, float headOffset)
+        {
+            SpriteClip asset = FindEffect(clip, true);
+            if ((asset == null) || (actor == null))
+                return;
+            foreach (EffectView effect in _effects)
             {
-                position = new Vector3(x, y, 0f),
-                applyShapeToPosition = true,
-                startColor = new Color(r, g, b, 1f),
-                startSize = size,
-            };
-            _particles.Emit(emit, count);
+                if ((effect == null) || !effect.Matches(asset, actor))
+                    continue;
+                if (!active)
+                    effect.Stop();
+                return;
+            }
+            if (active && actor.CanShowEffects)
+                Acquire()?.PlayFollowing(asset, actor, atFeet, headOffset, behind ? BehindActors : InFrontOfActors);
+        }
+
+        /// <summary>묶음에서 정확히 그 이름의 효과를 찾는다. 반복 여부도 지시와 맞아야 한다.</summary>
+        private SpriteClip FindEffect(string name, bool loop)
+        {
+            if ((_effectClips == null) || (_effectPrefab == null))
+                return null;
+            SpriteClip clip = _effectClips.FindExact(name);
+            return ((clip != null) && (clip.Loop == loop) &&
+                (clip.Frames != null) && (clip.Frames.Length > 0) &&
+                (clip.FramesPerSecond > 0f) && float.IsFinite(clip.FramesPerSecond)) ? clip : null;
+        }
+
+        /// <summary>빈 칸을 꺼낸다. 모두 차면 가장 오래 재생된 일회용 효과의 칸을 쓴다.</summary>
+        private EffectView Acquire()
+        {
+            EffectView oldest = null;
+            float age = -1f;
+            for (int i = 0; i < _effects.Length; i++)
+            {
+                EffectView effect = _effects[i];
+                if (effect == null)
+                {
+                    effect = Instantiate(_effectPrefab, transform, false);
+                    _effects[i] = effect;
+                    return effect;
+                }
+                if (!effect.gameObject.activeSelf)
+                    return effect;
+                if (effect.Age > age)
+                {
+                    age = effect.Age;
+                    oldest = effect;
+                }
+            }
+            return oldest;
         }
 
         /// <summary>막에 도형 스프라이트를 넣고 걷어 둔다.</summary>
         private void Awake()
         {
             _cover.sprite = ShapeSprites.Square;
+            _cover.drawMode = SpriteDrawMode.Sliced;
+            _cover.size = new Vector2(CoverSize, CoverSize);
+            _cover.transform.localScale = Vector3.one;
             _cover.color = Color.clear;
             _cover.enabled = false;
         }
@@ -182,24 +265,58 @@ namespace PortfolioIdleRpg.Views
             if (_scrollElapsed >= _scrollSeconds)
                 _scrollSeconds = 0f;
             float scrolled = Scrolled();
-            MoveGround(before - scrolled);
-            float width = TileWidth();
-            Place(_near, scrolled, width);
-            Place(_far, scrolled / FarSlowdown, width);
+            AdvanceLayers(scrolled - before);
         }
 
-        /// <summary>
-        /// 배경 한 겹을 <paramref name="distance"/>만큼 흐른 자리에 둔다. 이어 그린 그림이 가운데에서 반 장 넘게 밀리지 않게
-        /// 한 장의 너비로 접는다.
-        /// </summary>
-        /// <param name="layer">겹의 렌더러.</param>
-        /// <param name="distance">흐른 거리(유닛).</param>
-        /// <param name="width">그림 한 장의 너비(유닛).</param>
-        private static void Place(SpriteRenderer layer, float distance, float width)
+        /// <summary>각 겹을 그 겹의 반복 거리만큼 접으며 옮긴다.</summary>
+        private void AdvanceLayers(float distance)
         {
-            Vector3 position = layer.transform.localPosition;
-            position.x = -(Mathf.Repeat(distance + (width / 2f), width) - (width / 2f));
-            layer.transform.localPosition = position;
+            _nearOffset = WrapOffset(_near, _nearOffset + distance);
+            _farOffset = WrapOffset(_far, _farOffset + distance / FarSlowdown);
+            MoveGround(-distance);
+        }
+
+        /// <summary>흐른 거리를 각 겹의 타일 한 장의 너비로 접는다.</summary>
+        private static float WrapOffset(SpriteRenderer layer, float distance)
+        {
+            if ((layer == null) || (layer.sprite == null))
+                return 0f;
+            float width = layer.sprite.bounds.size.x;
+            return (width > 0f) ? Mathf.Repeat(distance + (width * 0.5f), width) - (width * 0.5f) : 0f;
+        }
+
+        /// <summary>두 겹을 같은 접지 높이에 두고 넓은 화면에서도 타일을 가로로 이어 그린다.</summary>
+        internal void FrameBackgrounds(Vector3 cameraPosition, float viewHalfWidth, float viewHalfHeight)
+        {
+            if ((_far == null) || (_far.sprite == null))
+                return;
+            float halfHeight = _far.sprite.bounds.extents.y;
+            float restCenter = BattleArt.MeadowGroundRow / (float)BattleArt.WorldPixelsPerUnit - halfHeight;
+            float travel = halfHeight - viewHalfHeight;
+            float center = (travel > 0f)
+                ? Mathf.Clamp(restCenter, cameraPosition.y - travel, cameraPosition.y + travel) : restCenter;
+            FrameLayer(_far, _farOffset, cameraPosition.x, center, viewHalfWidth);
+            FrameLayer(_near, _nearOffset, cameraPosition.x, center, viewHalfWidth);
+        }
+
+        /// <summary>스크롤 위상을 보존하면서 카메라에 가까운 타일을 가운데에 두고 양쪽을 채운다.</summary>
+        private static void FrameLayer(SpriteRenderer layer, float offset, float cameraX, float centerY, float viewHalfWidth)
+        {
+            if ((layer == null) || (layer.sprite == null))
+                return;
+            Vector2 tile = layer.sprite.bounds.size;
+            if (tile.x <= 0f)
+                return;
+            float centerX = (Mathf.Round((cameraX + offset) / tile.x) * tile.x) - offset;
+            const float pixel = 1f / BattleArt.WorldPixelsPerUnit;
+            int sideTiles = Mathf.Max(1, Mathf.CeilToInt((viewHalfWidth + pixel) / tile.x));
+            Vector2 size = new Vector2((1 + (2 * sideTiles)) * tile.x, tile.y);
+            if (layer.size != size)
+                layer.size = size;
+            Transform layerTransform = layer.transform;
+            Vector3 position = BattleArt.Snap(new Vector3(centerX, centerY, layerTransform.localPosition.z));
+            if (layerTransform.localPosition != position)
+                layerTransform.localPosition = position;
         }
 
         /// <summary><paramref name="index"/>번 배경의 두 겹을 보인다.</summary>
@@ -207,8 +324,24 @@ namespace PortfolioIdleRpg.Views
         private void SetPicture(int index)
         {
             _picture = index;
-            _far.sprite = _fars[index];
-            _near.sprite = _nears[index];
+            SetLayer(_far, _fars[index]);
+            SetLayer(_near, ((_nears != null) && (index < _nears.Length)) ? _nears[index] : null);
+            _farOffset = WrapOffset(_far, _farOffset);
+            _nearOffset = WrapOffset(_near, _nearOffset);
+        }
+
+        /// <summary>새 겹의 타일 세 장이 보이도록 렌더러 크기를 정하거나 비어 있는 겹을 숨긴다.</summary>
+        internal static void SetLayer(SpriteRenderer layer, Sprite sprite)
+        {
+            if (layer == null)
+                return;
+            layer.sprite = sprite;
+            layer.enabled = sprite != null;
+            if (sprite != null)
+            {
+                Vector2 tile = sprite.bounds.size;
+                layer.size = new Vector2(3f * tile.x, tile.y);
+            }
         }
 
         /// <summary>막을 <paramref name="color"/>로 바꾸고 지금 투명도에서 다 덮기 시작한다.</summary>
@@ -253,33 +386,24 @@ namespace PortfolioIdleRpg.Views
             _cover.color = color;
         }
 
-        /// <summary>땅에 붙은 것(살아 있는 파티클, 땅을 따르는 글자)을 <paramref name="distance"/>만큼 옮긴다.</summary>
+        /// <summary>땅에 붙은 효과와 글자를 <paramref name="distance"/>만큼 옮긴다.</summary>
         /// <param name="distance">옮길 거리(유닛, 왼쪽이 음수).</param>
         private void MoveGround(float distance)
         {
             if (distance == 0f)
                 return;
-            int count = _particles.particleCount;
-            if (count > 0)
+            foreach (EffectView effect in _effects)
             {
-                if ((_live == null) || (_live.Length < count))
-                    _live = new ParticleSystem.Particle[_particles.main.maxParticles];
-                count = _particles.GetParticles(_live);
-                for (var i = 0; i < count; i++)
-                    _live[i].position += new Vector3(distance, 0f, 0f);
-                _particles.SetParticles(_live, count);
+                if ((effect != null) && effect.gameObject.activeSelf)
+                    effect.MoveGround(distance);
             }
             GroundMoved?.Invoke(distance);
         }
 
-        /// <summary>지금 흐른 거리(유닛).</summary>
+        /// <summary>이번 흐름에서 이동한 거리(유닛).</summary>
         /// <returns>거리.</returns>
         private float Scrolled() => (_scrollSeconds > 0f)
-            ? Mathf.Lerp(_scrollFrom, _scrollTo, _scrollElapsed / _scrollSeconds)
-            : _scrollTo;
-
-        /// <summary>배경 그림 한 장의 너비(유닛).</summary>
-        /// <returns>너비. 그림이 없으면 1이다.</returns>
-        private float TileWidth() => (_near.sprite != null) ? _near.sprite.bounds.size.x : 1f;
+            ? Mathf.Lerp(0f, _scrollDistance, _scrollElapsed / _scrollSeconds)
+            : _scrollDistance;
     }
 }

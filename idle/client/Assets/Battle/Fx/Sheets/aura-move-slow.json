@@ -1,0 +1,435 @@
+{
+ "frames": [
+  {
+   "filename": "aura-move-slow 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 1",
+   "frame": {
+    "x": 22,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 2",
+   "frame": {
+    "x": 44,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 3",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 4",
+   "frame": {
+    "x": 88,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 5",
+   "frame": {
+    "x": 0,
+    "y": 27,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 6",
+   "frame": {
+    "x": 22,
+    "y": 27,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 7",
+   "frame": {
+    "x": 44,
+    "y": 27,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 8",
+   "frame": {
+    "x": 66,
+    "y": 27,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 9",
+   "frame": {
+    "x": 88,
+    "y": 27,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 10",
+   "frame": {
+    "x": 0,
+    "y": 54,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 11",
+   "frame": {
+    "x": 22,
+    "y": 54,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 12",
+   "frame": {
+    "x": 44,
+    "y": 54,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 13",
+   "frame": {
+    "x": 66,
+    "y": 54,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 14",
+   "frame": {
+    "x": 88,
+    "y": 54,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 15",
+   "frame": {
+    "x": 0,
+    "y": 81,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 16",
+   "frame": {
+    "x": 22,
+    "y": 81,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-move-slow 17",
+   "frame": {
+    "x": 44,
+    "y": 81,
+    "w": 22,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 27
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "aura-move-slow.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 110,
+   "h": 108
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aura-move-slow",
+    "from": 0,
+    "to": 17,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "idle/status-motes",
+   "name": "Status motes",
+   "fps": 15,
+   "loop": true,
+   "frames": 18,
+   "frameSize": [
+    22,
+    27
+   ],
+   "pivot": [
+    11,
+    22
+   ],
+   "columns": 5
+  }
+ }
+}

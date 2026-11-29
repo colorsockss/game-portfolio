@@ -5,8 +5,9 @@ import type { BattleService, ShownEvent, UpcomingAttack } from "../../applicatio
 import type { Audio } from "../audio/audio.js";
 import { formatBig } from "../format/big.js";
 import type { Translate } from "../text.js";
+import { AURAS, CASTS, CRIT_FREEZE, IMPACTS, RELEASES, type ActorEffect, type Aura, type BannerEffect } from "./battle-effects.js";
 
-/** 배우의 모습: 클립 묶음(`Assets/Battle/Clips`의 에셋 이름. 그림이 있는 몬스터는 `Monsters.clips`), 몸에 입히는 색(0~1의 r, g, b)과 크기 배율. */
+/** 배우의 클립 묶음과 색, HP 바·그림자 배치 크기. */
 export interface ActorLook {
   readonly clips: string;
   readonly color: Color;
@@ -16,11 +17,9 @@ export interface ActorLook {
 /** 0~1의 r, g, b. */
 export type Color = readonly [number, number, number];
 
-/** 발사체의 모습(`Projectiles`의 행): 클립(`projectiles` 묶음의 이름), 색, 크기 배율, 대상 위에서 떨어지는지(운석). */
+/** 발사체의 모습(`Projectiles`의 행): 클립(`projectiles` 묶음의 이름)과 대상 위에서 떨어지는지(운석). */
 export interface ProjectileLook {
   readonly clip: string;
-  readonly color: Color;
-  readonly size: number;
   readonly fromAbove: boolean;
 }
 
@@ -80,7 +79,9 @@ export type Direction =
   /** 적은 먼저 나온 것부터다. 효과 칸은 뒤따르는 effects 지시가 다시 세운다. 배경은 스테이지의 그림 이름이다. */
   | {
     type: "reset";
+    stageId: number;
     background: string;
+    fresh?: true;
     hero: { look: ActorLook; hpRatio: number; down: boolean; x: number };
     enemies: readonly EnemyLook[];
     summons: readonly SummonLook[];
@@ -98,21 +99,23 @@ export type Direction =
   /** 발사체가 떨어졌거나(`landed`) 떨어지기 전에 사라졌다. 떨어진 피해는 같은 프레임의 hit 지시다. */
   | { type: "projectileEnd"; id: number; landed: boolean }
   /** 배우에 걸린 효과 칸 전체. 효과의 종류나 겹 수가 바뀌거나 다시 걸리면 낸다. */
-  | { type: "effects"; target: number; effects: readonly EffectIcon[] }
+  | { type: "effects"; target: number; effects: readonly EffectIcon[]; auras: readonly Aura[] }
+  /** 배우 자리에서 한 번 재생할 시전·상태 효과. */
+  | { type: "fx"; target: number; clip: ActorEffect }
   /** 지속 피해·회복 한 번: HP 막대를 깜빡임 없이 바꾸고 작은 숫자를 띄운다. */
-  | { type: "dot"; target: number; text: string; heal: boolean; hpRatio: number }
+  | { type: "dot"; target: number; text: string; heal: boolean; hpRatio: number; fx?: ActorEffect }
   /** 공격 클립을 그 타격 프레임이 `impactSeconds`초 뒤에 오게 재생한다. 맞는 쪽은 그때 오는 hit 지시다. */
   | { type: "attack"; by: number; clip: AttackClip; impactSeconds: number }
-  /** 맞은 자리에 `sparks` 색(스킬의 속성)의 불꽃이 튄다. */
-  | { type: "hit"; target: number; hpRatio: number; text: string; crit: boolean; sparks: Color }
+  /** 맞은 자리에서 속성이나 치명타에 맞는 클립을 재생한다. */
+  | { type: "hit"; by: number; target: number; hpRatio: number; text: string; crit: boolean; fx: ActorEffect }
   | { type: "death"; id: number }
   /** 살아 있는 적이 모두 물러난다. */
   | { type: "retreat" }
   | { type: "revive" }
   /** 한 프레임에 여러 개(보스 처치, 클리어, 다음 웨이브)가 와도 뷰가 차례로 띄운다. */
-  | { type: "banner"; text: string }
+  | { type: "banner"; text: string; fx: BannerEffect }
   /** 스테이지를 깨고 다음 스테이지로 넘어가 배경이 바뀐다. 배경은 그 스테이지의 그림 이름이다. 무대가 검게 덮였다가 바뀐 배경으로 걷힌다. */
-  | { type: "background"; background: string }
+  | { type: "background"; stageId: number; background: string }
   /** 무대를 잠깐 `color`로 다 덮었다가 걷는다(보스전의 시작과 실패). 글자는 막 위에 보인다. */
   | { type: "cover"; color: Color }
   /** 영웅 머리 위에 뜨는 레벨업 글자. 같은 프레임의 클리어 배너와 겹치지 않게 배너와 따로 둔다. */
@@ -173,23 +176,13 @@ const BOSS_KILL_FEEL = { stopSeconds: 0.15, strength: 0.25, shakeSeconds: 0.4 };
 /** 보스에게 맞거나 쓰러진 영웅: 흔들림만. */
 const HERO_HURT_FEEL = { strength: 0.12, shakeSeconds: 0.2 };
 
-// 맞은 자리에서 튀는 불꽃의 색: 물리는 흰 노랑, 불은 주황, 얼음은 하늘, 독은 초록, 신성은 금색.
-const SPARK_COLORS: Readonly<Record<SkillElement, Color>> = {
-  [SkillElement.Physical]: [1, 0.95, 0.75],
-  [SkillElement.Fire]: [1, 0.5, 0.15],
-  [SkillElement.Ice]: [0.6, 0.9, 1],
-  [SkillElement.Poison]: [0.5, 0.95, 0.3],
-  [SkillElement.Holy]: [1, 0.9, 0.4],
-};
-
-/** 완성된 배우 그림에는 색을 입히지 않고, 그림이 없는 묶음에만 임시 몸의 색을 입힌다. */
 // 보스전이 시작하면 무대를 검붉게, 보스에게 지면 검게 다 덮었다가 걷는다. 배너는 막 위에 뜬다.
 const BOSS_COVER: Color = [0.22, 0.02, 0.02];
 const BOSS_LOSE_COVER: Color = [0, 0, 0];
 
-const BOSS_LOOK: ActorLook = { clips: "boss", color: [0.9, 0.2, 0.2], size: 1.6 };
+const BOSS_LOOK = { clips: "boss", color: [0.9, 0.2, 0.2], size: 1.6 } as const;
 /** Projectiles에 없는 발사체. */
-const UNKNOWN_PROJECTILE: ProjectileLook = { clip: "orb", color: [0.8, 0.8, 0.8], size: 0.8, fromAbove: false };
+const UNKNOWN_PROJECTILE: ProjectileLook = { clip: "orb", fromAbove: false };
 
 // 효과 칸 막대의 색(아이콘이 없으면 칸의 색): 이로운 능력치는 초록, 해로운 능력치는 빨강, 지속 피해 보라, 회복 연두, 기절 노랑, 보호막 하늘, 그 밖에 회색.
 // 공격 간격은 늘면 느려지므로 늘리는 쪽이 해롭다.
@@ -220,24 +213,27 @@ function effectsChanged(before: readonly EffectSnapshot[], after: readonly Effec
 
 const secondsOf = (ticks: number) => (ticks * TICK_MS) / 1000;
 
+function actorLook(clips: string, size: number, color: Color = [1, 1, 1]): ActorLook {
+  return { clips, color, size };
+}
+
 // 영웅은 Heroes의 그림 묶음과 크기로 세우고 색을 입히지 않는다.
 function heroLook(data: GameData): ActorLook {
   const row = data.heroes.get(data.constants.heroId);
-  return { clips: row?.clips ?? "hero", color: [1, 1, 1], size: row?.size ?? 1 };
+  return actorLook(row?.clips ?? "hero", row?.size ?? 1);
 }
 
 // 소환수는 Summons의 그림 묶음과 크기로 세우고 색을 입히지 않는다. 영웅 편과 적 편이 같은 행이면 같은 모습이다.
 function summonLook(data: GameData, id: number): ActorLook {
   const row = data.summons.get(id);
-  return { clips: row?.clips ?? "summon", color: [1, 1, 1], size: row?.size ?? 1 };
+  return actorLook(row?.clips ?? "summon", row?.size ?? 1);
 }
 
-// 발사체는 Projectiles의 클립, 색, 크기로 날린다.
+// 발사체의 색과 크기는 클립에 굽는다.
 function projectileLook(data: GameData, id: number): ProjectileLook {
   const row = data.projectiles.get(id);
   if (!row) return UNKNOWN_PROJECTILE;
-  const [r, g, b] = row.color;
-  return { clip: row.clip, color: [r, g, b], size: row.size, fromAbove: row.fromAbove };
+  return { clip: row.clip, fromAbove: row.fromAbove };
 }
 
 // 그림이 있는 몬스터(Monsters.clips)는 색을 입히지 않는다. 임시 몸은 색상환 위에 황금비(0.618034)만큼씩 건너뛰어
@@ -245,8 +241,9 @@ function projectileLook(data: GameData, id: number): ProjectileLook {
 function monsterLook(data: GameData, id: number, boss: boolean): ActorLook {
   const row = data.monsters.get(id);
   const size = row?.size ?? (boss ? BOSS_LOOK.size : 1);
-  if (row?.clips) return { clips: row.clips, color: [1, 1, 1], size };
-  return boss ? { ...BOSS_LOOK, size } : { clips: "monster", color: hsvToRgb((id * 0.618034) % 1, 0.6, 0.9), size };
+  if (row?.clips) return actorLook(row.clips, size);
+  return boss ? actorLook(BOSS_LOOK.clips, size, BOSS_LOOK.color)
+    : actorLook("monster", size, hsvToRgb((id * 0.618034) % 1, 0.6, 0.9));
 }
 
 function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
@@ -283,7 +280,9 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
         const { hero, enemies, summons, projectiles } = snapshot;
         return [{
           type: "reset",
+          stageId: snapshot.stageId,
           background: data.stages.get(snapshot.stageId)?.background ?? "",
+          ...(event.fresh ? { fresh: true } : {}),
           hero: { look: heroLook(data), hpRatio: ratio(hero.hp, hero.maxHp), down: hero.down, x: hero.x },
           enemies: enemies.map(enemy => ({
             id: enemy.id, look: monsterLook(data, enemy.monsterId, enemy.boss), boss: enemy.boss, hpRatio: ratio(enemy.hp, enemy.maxHp), x: enemy.x,
@@ -298,7 +297,7 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
       case "spawn":
         return [{ type: "monsterAppear", id: event.id, look: monsterLook(data, event.monsterId, event.boss), boss: event.boss, x: event.x }];
       case "waveStart":
-        return [{ type: "banner", text: t("battle.wave", { wave: event.wave, waves: event.wavesNeeded }) }];
+        return [{ type: "banner", text: t("battle.wave", { wave: event.wave, waves: event.wavesNeeded }), fx: "wave" }];
       case "summon": {
         const ally = event.by === HERO_ID || snapshot?.summons.find(summon => summon.id === event.id)?.ally === true;
         return [{ type: "summonAppear", id: event.id, by: event.by, look: summonLook(data, event.summonId), ally }];
@@ -309,27 +308,51 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
         return [{ type: "launch", ...flightOf(event, event.flightTicks) }];
       case "vanish":
         return [{ type: "projectileEnd", id: event.id, landed: false }];
+      case "effectApply": {
+        const row = data.effects.get(event.effectId);
+        if (row?.kind === EffectKind.Cleanse) return [{ type: "fx", target: event.id, clip: "cleanse" }];
+        if (row?.kind === EffectKind.Heal && event.ticksLeft === 0) return [{ type: "fx", target: event.id, clip: "heal" }];
+        return [];
+      }
+      case "effectEnd":
+        return event.reason === "break" ? [{ type: "fx", target: event.id, clip: "shield-break" }] : [];
+      case "effectImmune":
+        return [{ type: "fx", target: event.id, clip: "cleanse" }];
       case "effectTick": {
-        const heal = data.effects.get(event.effectId)?.kind === EffectKind.Heal;
+        const row = data.effects.get(event.effectId);
+        const heal = row?.kind === EffectKind.Heal;
         const amount = heal ? event.amount : Big.sub(event.amount, event.absorbed);
-        return [{ type: "dot", target: event.id, text: (heal ? "+" : "") + formatBig(amount), heal, hpRatio: ratio(event.hp, maxHpOf(event.id, snapshot)) }];
+        const fx = event.effectId === 4001 ? "dot-poison" : event.effectId === 4002 ? "dot-burn"
+          : heal && row.durationSeconds > 0 ? "dot-heal" : undefined;
+        return [{ type: "dot", target: event.id, text: (heal ? "+" : "") + formatBig(amount), heal,
+          hpRatio: ratio(event.hp, maxHpOf(event.id, snapshot)), ...(fx ? { fx } : {}) }];
       }
       // 공격하는 배우는 `upcoming()`이 먼저 알렸으므로 맞은 대상만 보인다. 발사체를 쏘기만 한 공격은 hits가 비고, 떨어질 때(impact) 보인다.
       case "attack":
       case "impact": {
-        const sparks = SPARK_COLORS[data.skills.get(event.skillId)?.element ?? SkillElement.Physical];
+        const skill = data.skills.get(event.skillId);
+        const projectile = skill?.projectileId == null ? undefined : data.projectiles.get(skill.projectileId);
+        const cast = projectile ? RELEASES[projectile.clip] : CASTS[event.skillId];
+        const impact = event.type === "impact" && projectile?.clip === "rock"
+          ? "meteor-impact" : IMPACTS[skill?.element ?? SkillElement.Physical];
         const directions: Direction[] = [
           ...(event.type === "impact" ? [{ type: "projectileEnd", id: event.id, landed: true } as const] : []),
-          ...event.hits.map((hit): Direction => ({
-            type: "hit",
-            target: hit.target,
-            hpRatio: ratio(hit.hp, maxHpOf(hit.target, snapshot)),
-            text: formatBig(hit.damage) + (event.crit ? "!" : ""),
-            crit: event.crit,
-            sparks,
-          })),
+          ...(event.type === "attack" && cast ? [{ type: "fx", target: event.by, clip: cast } as const] : []),
         ];
-        if (event.crit && event.hits.length > 0) directions.push(...feel(CRIT_FEEL));
+        // 화면에 넣을 타격 프레임은 즉시 정지하고, 글자 프리팹을 로드하는 동안 먼저 흘러가지 않는다.
+        if (event.crit && event.hits.length > 0) {
+          const stopSeconds = event.type === "attack" && cast ? CRIT_FREEZE[cast] ?? CRIT_FEEL.stopSeconds : CRIT_FEEL.stopSeconds;
+          directions.push(...feel({ ...CRIT_FEEL, stopSeconds }));
+        }
+        directions.push(...event.hits.map((hit, index): Direction => ({
+          type: "hit",
+          by: event.by,
+          target: hit.target,
+          hpRatio: ratio(hit.hp, maxHpOf(hit.target, snapshot)),
+          text: formatBig(hit.damage) + (event.crit ? "!" : ""),
+          crit: event.crit,
+          fx: event.crit && index === 0 && impact !== "meteor-impact" ? "crit" : impact,
+        })));
         if (bosses.has(event.by) && event.hits.some(hit => hit.target === HERO_ID)) directions.push(...feel(HERO_HURT_FEEL));
         return directions;
       }
@@ -343,29 +366,25 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
       // 아래 셋은 영웅을 최대 HP로 되돌린다(보스에게 쓰러졌으면 일으킨다). 이벤트가 따로 없으므로 다시 세운다.
       // 보스를 이기면 쓰러뜨리는 타격감과 다음 스테이지로 가는 배경 전환이 이어지므로 덮지 않는다.
       case "bossStart":
-        return [{ type: "cover", color: BOSS_COVER }, { type: "banner", text: t("battle.bossAppear") }, { type: "revive" }];
+        return [{ type: "cover", color: BOSS_COVER }, { type: "banner", text: t("battle.bossAppear"), fx: "boss-start" }, { type: "revive" }];
       case "bossEnd":
         return [
           ...(event.win ? [] : [{ type: "cover", color: BOSS_LOSE_COVER } as const]),
-          { type: "banner", text: t(event.win ? "battle.bossWin" : "battle.bossLose") },
+          { type: "banner", text: t(event.win ? "battle.bossWin" : "battle.bossLose"), fx: event.win ? "boss-win" : "boss-lose" },
           { type: "revive" },
         ];
       case "stageClear": {
         const stage = data.stages.get(event.stageId);
         const next = event.nextId === null ? undefined : data.stages.get(event.nextId);
         return [
-          { type: "banner", text: t("battle.stageClear", { stage: stage ? t(stage.nameKey) : "" }) },
+          { type: "banner", text: t("battle.stageClear", { stage: stage ? t(stage.nameKey) : "" }), fx: "clear" },
           { type: "revive" },
-          ...(next ? [{ type: "background" as const, background: next.background }] : []),
+          ...(next ? [{ type: "background" as const, stageId: next.id, background: next.background }] : []),
         ];
       }
       // 레벨업도 영웅을 새 최대 HP로 회복시킨다.
       case "levelUp":
         return [{ type: "levelUp", text: t("battle.levelUp", { level: event.level }) }, { type: "revive" }];
-      // 효과의 부여·만료는 프레임 끝 스냅숏과 견주어 effects 지시로 낸다(effectDirections). 면역은 보이지 않는다.
-      // shortcut: 겹 수는 칸에 보이지 않는다. 칸에 숫자가 필요해지면 EffectIcons에 글자를 둔다.
-      default:
-        return [];
     }
   }
 
@@ -405,16 +424,21 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
     return places.length > 0 ? [{ type: "move", places }] : [];
   }
 
-  function effectDirections(snapshot: BattleSnapshot | undefined): Direction[] {
+  function effectDirections(snapshot: BattleSnapshot | undefined, reset: boolean): Direction[] {
     const next = new Map<number, readonly EffectSnapshot[]>();
     const directions: Direction[] = [];
     const fighters = snapshot ? [{ id: HERO_ID, ...snapshot.hero }, ...snapshot.enemies, ...snapshot.summons] : [];
     for (const { id, effects } of fighters) {
       next.set(id, effects);
-      if (!effectsChanged(shownEffects.get(id) ?? [], effects)) continue;
+      const before = shownEffects.get(id) ?? [];
+      if (!effectsChanged(before, effects) && !(reset && effects.length > 0)) continue;
       directions.push({
         type: "effects",
         target: id,
+        auras: effects.flatMap(({ effectId }) => {
+          const aura = AURAS[effectId];
+          return aura ? [aura] : [];
+        }),
         effects: effects.map(effect => {
           const row = data.effects.get(effect.effectId);
           return { icon: row?.icon ?? "", color: effectColor(row), seconds: secondsOf(effect.ticksLeft), total: row?.durationSeconds ?? 0 };
@@ -429,13 +453,14 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
     frame() {
       const events = battle.advance();
       const snapshot = battle.snapshot.value;
+      let reset = false;
       for (const event of events) {
         if (event.type === "reset") {
+          reset = true;
           summons.clear();
           for (const summon of snapshot?.summons ?? []) summons.add(summon.id);
           bosses.clear();
           for (const enemy of snapshot?.enemies ?? []) if (enemy.boss) bosses.add(enemy.id);
-          shownEffects = new Map();
           shownPlaces = new Map();
         } else if (event.type === "summon") {
           summons.add(event.id);
@@ -447,7 +472,7 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
         if (sound) audio.play(sound);
       }
       const directions = events.flatMap(event => direct(event, snapshot));
-      directions.push(...moveDirections(snapshot), ...effectDirections(snapshot));
+      directions.push(...moveDirections(snapshot), ...effectDirections(snapshot, reset));
       for (const attack of battle.upcoming(ATTACK_LEAD_MS)) {
         directions.push({ type: "attack", by: attack.by, clip: clipOf(attack, snapshot), impactSeconds: attack.inMs / 1000 });
       }

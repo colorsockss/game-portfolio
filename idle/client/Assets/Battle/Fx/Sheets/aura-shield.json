@@ -1,0 +1,761 @@
+{
+ "frames": [
+  {
+   "filename": "aura-shield 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 1",
+   "frame": {
+    "x": 24,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 2",
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 3",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 4",
+   "frame": {
+    "x": 96,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 5",
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 6",
+   "frame": {
+    "x": 0,
+    "y": 23,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 7",
+   "frame": {
+    "x": 24,
+    "y": 23,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 8",
+   "frame": {
+    "x": 48,
+    "y": 23,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 9",
+   "frame": {
+    "x": 72,
+    "y": 23,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 10",
+   "frame": {
+    "x": 96,
+    "y": 23,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 11",
+   "frame": {
+    "x": 120,
+    "y": 23,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 12",
+   "frame": {
+    "x": 0,
+    "y": 46,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 13",
+   "frame": {
+    "x": 24,
+    "y": 46,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 14",
+   "frame": {
+    "x": 48,
+    "y": 46,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 15",
+   "frame": {
+    "x": 72,
+    "y": 46,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 16",
+   "frame": {
+    "x": 96,
+    "y": 46,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 17",
+   "frame": {
+    "x": 120,
+    "y": 46,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 18",
+   "frame": {
+    "x": 0,
+    "y": 69,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 19",
+   "frame": {
+    "x": 24,
+    "y": 69,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 20",
+   "frame": {
+    "x": 48,
+    "y": 69,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 21",
+   "frame": {
+    "x": 72,
+    "y": 69,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 22",
+   "frame": {
+    "x": 96,
+    "y": 69,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 23",
+   "frame": {
+    "x": 120,
+    "y": 69,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 24",
+   "frame": {
+    "x": 0,
+    "y": 92,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 25",
+   "frame": {
+    "x": 24,
+    "y": 92,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 26",
+   "frame": {
+    "x": 48,
+    "y": 92,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 27",
+   "frame": {
+    "x": 72,
+    "y": 92,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-shield 28",
+   "frame": {
+    "x": 96,
+    "y": 92,
+    "w": 24,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 23
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "aura-shield.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 144,
+   "h": 115
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aura-shield",
+    "from": 0,
+    "to": 28,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "holy/divine-shield",
+   "name": "Divine shield",
+   "fps": 12,
+   "loop": true,
+   "frames": 29,
+   "frameSize": [
+    24,
+    23
+   ],
+   "pivot": [
+    12,
+    18
+   ],
+   "columns": 6,
+   "act": {
+    "windup": 0,
+    "recovery": 0,
+    "onBody": true,
+    "targets": [],
+    "hits": [],
+    "poses": [
+     {
+      "t": 0,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 3,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 0.6,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 4,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 1.2,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 3,
+       "lean": 1,
+       "fx": 5,
+       "fy": -35,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 1.8,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 4,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 2.4,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 3,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     }
+    ]
+   }
+  }
+ }
+}

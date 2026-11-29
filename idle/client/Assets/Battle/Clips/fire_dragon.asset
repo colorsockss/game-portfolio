@@ -20,6 +20,7 @@ MonoBehaviour:
     FramesPerSecond: 4
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
   - Name: enter
     Frames:
     - {fileID: -413037976, guid: b4a46f9864710461bb265b8fbce37a1a, type: 3}
@@ -27,6 +28,7 @@ MonoBehaviour:
     FramesPerSecond: 8
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
   - Name: attack
     Frames:
     - {fileID: -1276278563, guid: 4d3b04420df15485fb87361034aa2ed1, type: 3}
@@ -36,6 +38,7 @@ MonoBehaviour:
     FramesPerSecond: 12
     Loop: 0
     ImpactFrame: 2
+    _launchPoints: []
   - Name: hit
     Frames:
     - {fileID: 1721960406, guid: c182d422d470444759575e1c938a81ea, type: 3}
@@ -43,6 +46,7 @@ MonoBehaviour:
     FramesPerSecond: 12
     Loop: 0
     ImpactFrame: -1
+    _launchPoints: []
   - Name: die
     Frames:
     - {fileID: -1608446450, guid: 40099e6a612d84c6381a9b3c1eb5fa18, type: 3}
@@ -51,6 +55,7 @@ MonoBehaviour:
     FramesPerSecond: 10
     Loop: 0
     ImpactFrame: -1
+    _launchPoints: []
   - Name: special
     Frames:
     - {fileID: -302063857, guid: 44349727dd6f340cd897bbed6e061e1a, type: 3}
@@ -61,6 +66,7 @@ MonoBehaviour:
     FramesPerSecond: 8
     Loop: 0
     ImpactFrame: 3
+    _launchPoints: []
   - Name: walk
     Frames:
     - {fileID: 468609193, guid: 8d298aea8eb184259b9687b0ab4d300c, type: 3}
@@ -70,3 +76,4 @@ MonoBehaviour:
     FramesPerSecond: 8
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []

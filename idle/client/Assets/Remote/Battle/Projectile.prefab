@@ -10,8 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 146943723144949021}
   - component: {fileID: 7624676454074271062}
-  - component: {fileID: 2800642033187774228}
   - component: {fileID: 5783224856207360118}
+  - component: {fileID: 2800642033187774228}
   - component: {fileID: 7201143063999786464}
   m_Layer: 0
   m_Name: Projectile
@@ -55,21 +55,6 @@ MonoBehaviour:
     StringValue: 
     NumberValue: 0
     BoolValue: 0
---- !u!114 &2800642033187774228
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6256477497938448020}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2c1423f3b003549ed96f514ae9cf7ecc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PortfolioIdleRpg.Views::PortfolioIdleRpg.Views.ProjectileView
-  _renderer: {fileID: 5783224856207360118}
-  _animator: {fileID: 7201143063999786464}
-  _clips: {fileID: 11400000, guid: 99ac06e9ad1bb40ea91275f54baa2c03, type: 2}
 --- !u!212 &5783224856207360118
 SpriteRenderer:
   serializedVersion: 3
@@ -130,6 +115,20 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &2800642033187774228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6256477497938448020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c1423f3b003549ed96f514ae9cf7ecc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PortfolioIdleRpg.Views::PortfolioIdleRpg.Views.ProjectileView
+  _animator: {fileID: 7201143063999786464}
+  _clips: {fileID: 11400000, guid: 99ac06e9ad1bb40ea91275f54baa2c03, type: 2}
 --- !u!114 &7201143063999786464
 MonoBehaviour:
   m_ObjectHideFlags: 0

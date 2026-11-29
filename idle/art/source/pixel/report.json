@@ -1,0 +1,7441 @@
+{
+  "pixels_per_unit": 32,
+  "actors": {
+    "fire_dragon": {
+      "size": 1.9,
+      "frame_size": 156,
+      "old_frame_size": 384,
+      "box": [
+        58,
+        36,
+        326,
+        304
+      ],
+      "tier": 1024,
+      "layout_grid": 9.43,
+      "pixel_size": 12.169948781349346,
+      "snapper_override": 12.413347756976332,
+      "palette": [
+        "1f1611",
+        "231812",
+        "251913",
+        "271a14",
+        "2b1c15",
+        "9e2f39",
+        "a6333d",
+        "c74047",
+        "de4848",
+        "df4a4a",
+        "e0743b",
+        "e44946",
+        "eee2c9",
+        "fbb353",
+        "fca546",
+        "fcad49"
+      ],
+      "palette_size": 16,
+      "ground": 104,
+      "old_ground": 256,
+      "old_idle_height": 149,
+      "generated_idle_height": 735,
+      "target_idle_height": 60.394666666666666,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            624,
+            156
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "attack-0": 10.0,
+            "attack-1": 10.0,
+            "attack-2": 11.0,
+            "attack-3": 13.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                33,
+                40,
+                122,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                84.93,
+                98.62,
+                298.0,
+                259.12
+              ],
+              "ground": 104,
+              "snap_size": [
+                110,
+                105
+              ]
+            },
+            {
+              "bounds": [
+                32,
+                40,
+                123,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                84.5,
+                97.98,
+                299.71,
+                254.2
+              ],
+              "ground": 104,
+              "snap_size": [
+                111,
+                106
+              ]
+            },
+            {
+              "bounds": [
+                31,
+                47,
+                126,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                78.09,
+                104.18,
+                305.27,
+                254.2
+              ],
+              "ground": 104,
+              "snap_size": [
+                112,
+                102
+              ]
+            },
+            {
+              "bounds": [
+                38,
+                42,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                87.49,
+                99.9,
+                296.72,
+                253.14
+              ],
+              "ground": 104,
+              "snap_size": [
+                104,
+                104
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            468,
+            156
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "die-0": 11.0,
+            "die-1": 12.5,
+            "die-2": 14.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                36,
+                43,
+                120,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                83.65,
+                99.47,
+                302.06,
+                259.33
+              ],
+              "ground": 104,
+              "snap_size": [
+                104,
+                102
+              ]
+            },
+            {
+              "bounds": [
+                40,
+                55,
+                115,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                86.21,
+                122.34,
+                296.51,
+                261.04
+              ],
+              "ground": 104,
+              "snap_size": [
+                98,
+                99
+              ]
+            },
+            {
+              "bounds": [
+                37,
+                65,
+                119,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                77.66,
+                156.54,
+                305.91,
+                261.04
+              ],
+              "ground": 104,
+              "snap_size": [
+                97,
+                101
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            312,
+            156
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 15,
+          "natural_grids": {
+            "enter-0": 9.0,
+            "enter-1": 10.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                32,
+                41,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                75.31,
+                103.32,
+                306.34,
+                259.33
+              ],
+              "ground": 104,
+              "snap_size": [
+                107,
+                107
+              ]
+            },
+            {
+              "bounds": [
+                31,
+                43,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                78.3,
+                108.24,
+                305.7,
+                252.49
+              ],
+              "ground": 104,
+              "snap_size": [
+                110,
+                105
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            312,
+            156
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "hit-0": 11.5,
+            "hit-1": 15.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                35,
+                40,
+                122,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                82.79,
+                95.84,
+                302.49,
+                259.33
+              ],
+              "ground": 104,
+              "snap_size": [
+                105,
+                103
+              ]
+            },
+            {
+              "bounds": [
+                36,
+                43,
+                119,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                83.22,
+                101.4,
+                301.85,
+                261.47
+              ],
+              "ground": 104,
+              "snap_size": [
+                103,
+                103
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            312,
+            156
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "idle-0": 13.0,
+            "idle-1": 10.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                31,
+                42,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                78.94,
+                103.11,
+                305.27,
+                260.19
+              ],
+              "ground": 104,
+              "snap_size": [
+                109,
+                104
+              ]
+            },
+            {
+              "bounds": [
+                28,
+                41,
+                127,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                74.67,
+                112.08,
+                309.76,
+                260.19
+              ],
+              "ground": 104,
+              "snap_size": [
+                111,
+                109
+              ]
+            }
+          ]
+        },
+        "special": {
+          "frame_count": 5,
+          "sheet_size": [
+            780,
+            156
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "special-0": 12.5,
+            "special-1": 14.5,
+            "special-2": 16.0,
+            "special-3": 16.0,
+            "special-4": 12.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                32,
+                43,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                82.15,
+                98.83,
+                304.63,
+                257.84
+              ],
+              "ground": 104,
+              "snap_size": [
+                109,
+                103
+              ]
+            },
+            {
+              "bounds": [
+                38,
+                44,
+                117,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                84.5,
+                91.99,
+                299.71,
+                258.91
+              ],
+              "ground": 104,
+              "snap_size": [
+                99,
+                99
+              ]
+            },
+            {
+              "bounds": [
+                29,
+                38,
+                127,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                69.97,
+                79.6,
+                314.46,
+                256.98
+              ],
+              "ground": 104,
+              "snap_size": [
+                108,
+                101
+              ]
+            },
+            {
+              "bounds": [
+                30,
+                33,
+                126,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                69.33,
+                80.03,
+                315.1,
+                258.69
+              ],
+              "ground": 104,
+              "snap_size": [
+                105,
+                106
+              ]
+            },
+            {
+              "bounds": [
+                35,
+                44,
+                122,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                83.65,
+                98.83,
+                300.57,
+                256.98
+              ],
+              "ground": 104,
+              "snap_size": [
+                107,
+                102
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            624,
+            156
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "walk-0": 9.0,
+            "walk-1": 12.0,
+            "walk-2": 10.0,
+            "walk-3": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                32,
+                42,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                77.23,
+                101.82,
+                306.55,
+                259.76
+              ],
+              "ground": 104,
+              "snap_size": [
+                107,
+                105
+              ]
+            },
+            {
+              "bounds": [
+                34,
+                41,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                81.51,
+                99.69,
+                303.56,
+                253.14
+              ],
+              "ground": 104,
+              "snap_size": [
+                107,
+                107
+              ]
+            },
+            {
+              "bounds": [
+                34,
+                42,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                78.52,
+                103.32,
+                305.27,
+                252.28
+              ],
+              "ground": 104,
+              "snap_size": [
+                105,
+                106
+              ]
+            },
+            {
+              "bounds": [
+                32,
+                41,
+                124,
+                104
+              ],
+              "source_bounds_in_old_frame": [
+                77.02,
+                105.46,
+                304.2,
+                260.4
+              ],
+              "ground": 104,
+              "snap_size": [
+                108,
+                104
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "die-2: P=12.17 below 90% of natural grid 14.0",
+        "hit-1: P=12.17 below 90% of natural grid 15.5",
+        "special-1: P=12.17 below 90% of natural grid 14.5",
+        "special-2: P=12.17 below 90% of natural grid 16.0",
+        "special-3: P=12.17 below 90% of natural grid 16.0",
+        "idle: snapped height 62px vs. target 60.4px"
+      ],
+      "snapped_idle_height": 62
+    },
+    "forest_boar": {
+      "size": 0.65,
+      "frame_size": 54,
+      "old_frame_size": 384,
+      "box": [
+        41,
+        28,
+        342,
+        329
+      ],
+      "tier": 512,
+      "layout_grid": 12.27,
+      "pixel_size": 12.548076923076923,
+      "snapper_override": 12.548076923076923,
+      "palette": [
+        "201712",
+        "231913",
+        "251a14",
+        "261a14",
+        "271b15",
+        "2a1d16",
+        "623b28",
+        "734631",
+        "7a4a34",
+        "895439",
+        "b06e47",
+        "b16e47",
+        "b36f47",
+        "b37048",
+        "b5734a",
+        "f2ce95"
+      ],
+      "palette_size": 16,
+      "ground": 35,
+      "old_ground": 256,
+      "old_idle_height": 150,
+      "generated_idle_height": 261,
+      "target_idle_height": 20.8,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            216,
+            54
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 15,
+          "natural_grids": {
+            "attack-0": 9.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                11,
+                44,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                76.27,
+                97.37,
+                313.19,
+                259.04
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                43
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                16,
+                44,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                72.75,
+                123.83,
+                309.08,
+                261.98
+              ],
+              "ground": 35,
+              "snap_size": [
+                45,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                16,
+                46,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                61.58,
+                129.12,
+                320.84,
+                260.8
+              ],
+              "ground": 35,
+              "snap_size": [
+                44,
+                43
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                14,
+                44,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                77.45,
+                109.72,
+                306.73,
+                257.87
+              ],
+              "ground": 35,
+              "snap_size": [
+                44,
+                43
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            162,
+            54
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "die-0": 9.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                13,
+                44,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                69.22,
+                103.84,
+                316.72,
+                259.63
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                16,
+                45,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                72.16,
+                129.12,
+                313.19,
+                260.8
+              ],
+              "ground": 35,
+              "snap_size": [
+                45,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                19,
+                45,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                67.46,
+                141.46,
+                317.31,
+                260.8
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                41
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            108,
+            54
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "enter-0": 11.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                13,
+                46,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                52.76,
+                104.43,
+                329.65,
+                257.87
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                14,
+                46,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                58.64,
+                105.6,
+                323.19,
+                260.22
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                41
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            108,
+            54
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "hit-0": 5.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                12,
+                45,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                66.28,
+                102.66,
+                322.01,
+                261.39
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                43
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                13,
+                45,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                63.34,
+                104.43,
+                319.66,
+                259.63
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                42
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            108,
+            54
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "idle-0": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                14,
+                44,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                60.99,
+                105.01,
+                322.6,
+                258.45
+              ],
+              "ground": 35,
+              "snap_size": [
+                41,
+                41
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                15,
+                45,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                60.4,
+                115.01,
+                324.95,
+                258.45
+              ],
+              "ground": 35,
+              "snap_size": [
+                43,
+                42
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            216,
+            54
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "walk-0": 11.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                14,
+                45,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                69.22,
+                107.37,
+                314.37,
+                260.22
+              ],
+              "ground": 35,
+              "snap_size": [
+                45,
+                43
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                14,
+                46,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                69.22,
+                107.37,
+                314.37,
+                260.22
+              ],
+              "ground": 35,
+              "snap_size": [
+                46,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                14,
+                46,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                69.22,
+                107.37,
+                314.37,
+                261.98
+              ],
+              "ground": 35,
+              "snap_size": [
+                46,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                13,
+                45,
+                35
+              ],
+              "source_bounds_in_old_frame": [
+                69.22,
+                107.95,
+                314.37,
+                260.22
+              ],
+              "ground": 35,
+              "snap_size": [
+                45,
+                43
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [],
+      "snapped_idle_height": 21
+    },
+    "frost_wolf": {
+      "size": 0.8,
+      "frame_size": 66,
+      "old_frame_size": 384,
+      "box": [
+        47,
+        36,
+        335,
+        324
+      ],
+      "tier": 512,
+      "layout_grid": 10.42,
+      "pixel_size": 10.381711409395972,
+      "snapper_override": 10.589345637583891,
+      "palette": [
+        "1a120c",
+        "1e1711",
+        "201813",
+        "211913",
+        "211a14",
+        "231b15",
+        "2a231d",
+        "7798a3",
+        "92bfcd",
+        "abd1da",
+        "dde3e1",
+        "dde4e2",
+        "dfe5e3",
+        "e0e6e3",
+        "e1e6e4",
+        "e3e8e6"
+      ],
+      "palette_size": 16,
+      "ground": 44,
+      "old_ground": 256,
+      "old_idle_height": 149,
+      "generated_idle_height": 264,
+      "target_idle_height": 25.429333333333336,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            264,
+            66
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "attack-0": 15.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                12,
+                15,
+                53,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                67.81,
+                105.75,
+                313.62,
+                261.0
+              ],
+              "ground": 44,
+              "snap_size": [
+                48,
+                51
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                19,
+                54,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                71.19,
+                124.31,
+                310.81,
+                261.0
+              ],
+              "ground": 44,
+              "snap_size": [
+                50,
+                51
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                16,
+                53,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                68.94,
+                117.56,
+                314.19,
+                261.0
+              ],
+              "ground": 44,
+              "snap_size": [
+                48,
+                53
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                15,
+                53,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                67.81,
+                105.19,
+                313.62,
+                261.0
+              ],
+              "ground": 44,
+              "snap_size": [
+                48,
+                51
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            198,
+            66
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "die-0": 20.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                17,
+                56,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                61.06,
+                100.69,
+                319.25,
+                259.31
+              ],
+              "ground": 44,
+              "snap_size": [
+                52,
+                49
+              ]
+            },
+            {
+              "bounds": [
+                11,
+                20,
+                55,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                62.75,
+                119.81,
+                314.19,
+                259.31
+              ],
+              "ground": 44,
+              "snap_size": [
+                51,
+                49
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                22,
+                56,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                61.06,
+                133.31,
+                313.06,
+                259.31
+              ],
+              "ground": 44,
+              "snap_size": [
+                52,
+                48
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            132,
+            66
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "enter-0": 14.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                20,
+                55,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                64.44,
+                109.12,
+                322.62,
+                255.94
+              ],
+              "ground": 44,
+              "snap_size": [
+                50,
+                48
+              ]
+            },
+            {
+              "bounds": [
+                11,
+                21,
+                55,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                62.19,
+                109.12,
+                322.06,
+                255.94
+              ],
+              "ground": 44,
+              "snap_size": [
+                48,
+                47
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            132,
+            66
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "hit-0": 14.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                16,
+                56,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                67.25,
+                105.75,
+                322.06,
+                259.88
+              ],
+              "ground": 44,
+              "snap_size": [
+                51,
+                50
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                16,
+                55,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                61.06,
+                110.81,
+                322.06,
+                259.88
+              ],
+              "ground": 44,
+              "snap_size": [
+                49,
+                51
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            132,
+            66
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "idle-0": 10.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                19,
+                56,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                57.69,
+                106.31,
+                320.38,
+                254.81
+              ],
+              "ground": 44,
+              "snap_size": [
+                51,
+                49
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                20,
+                56,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                56.0,
+                118.69,
+                319.81,
+                254.81
+              ],
+              "ground": 44,
+              "snap_size": [
+                50,
+                49
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            264,
+            66
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "walk-0": 12.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                12,
+                18,
+                53,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                68.38,
+                108.0,
+                313.62,
+                262.69
+              ],
+              "ground": 44,
+              "snap_size": [
+                49,
+                49
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                19,
+                53,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                67.81,
+                108.0,
+                311.94,
+                262.69
+              ],
+              "ground": 44,
+              "snap_size": [
+                48,
+                48
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                17,
+                54,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                66.69,
+                107.44,
+                311.94,
+                262.69
+              ],
+              "ground": 44,
+              "snap_size": [
+                50,
+                50
+              ]
+            },
+            {
+              "bounds": [
+                11,
+                19,
+                54,
+                44
+              ],
+              "source_bounds_in_old_frame": [
+                67.81,
+                109.69,
+                313.62,
+                262.69
+              ],
+              "ground": 44,
+              "snap_size": [
+                50,
+                48
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "attack-0: P=10.38 below 90% of natural grid 15.0",
+        "die-0: P=10.38 below 90% of natural grid 20.0",
+        "enter-0: P=10.38 below 90% of natural grid 14.5",
+        "hit-0: P=10.38 below 90% of natural grid 14.5",
+        "walk-0: P=10.38 below 90% of natural grid 12.5"
+      ],
+      "snapped_idle_height": 25
+    },
+    "goblin_archer": {
+      "size": 0.75,
+      "frame_size": 42,
+      "old_frame_size": 256,
+      "box": [
+        38,
+        27,
+        219,
+        208
+      ],
+      "tier": 512,
+      "layout_grid": 17.68,
+      "pixel_size": 17.958333333333332,
+      "snapper_override": 18.676666666666666,
+      "palette": [
+        "1e150f",
+        "201710",
+        "211711",
+        "221812",
+        "231912",
+        "251a13",
+        "303c29",
+        "476a47",
+        "486c48",
+        "496d48",
+        "547745",
+        "695b3c",
+        "84ab51",
+        "86af54",
+        "a39a53",
+        "ebd8b8"
+      ],
+      "palette_size": 16,
+      "ground": 31,
+      "old_ground": 192,
+      "old_idle_height": 150,
+      "generated_idle_height": 431,
+      "target_idle_height": 24.0,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "attack-0": 14.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                6,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                57.8,
+                42.2,
+                201.68,
+                192.45
+              ],
+              "ground": 31,
+              "snap_size": [
+                30,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                6,
+                35,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                48.96,
+                42.2,
+                208.75,
+                192.45
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                6,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                57.44,
+                42.2,
+                205.92,
+                192.45
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                6,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                58.86,
+                43.26,
+                199.2,
+                192.45
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                30
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            126,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "die-0": 7.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                5,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                53.55,
+                43.26,
+                202.38,
+                194.21
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                9,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                53.2,
+                57.76,
+                198.14,
+                193.86
+              ],
+              "ground": 31,
+              "snap_size": [
+                27,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                11,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                41.89,
+                88.16,
+                212.99,
+                195.98
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                31
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "enter-0": 9.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                6,
+                2,
+                35,
+                30
+              ],
+              "source_bounds_in_old_frame": [
+                50.37,
+                41.49,
+                204.15,
+                186.44
+              ],
+              "ground": 30,
+              "snap_size": [
+                34,
+                34
+              ]
+            },
+            {
+              "bounds": [
+                5,
+                3,
+                35,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                51.79,
+                41.49,
+                205.92,
+                194.57
+              ],
+              "ground": 31,
+              "snap_size": [
+                34,
+                32
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 12,
+          "natural_grids": {
+            "hit-0": 8.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                6,
+                7,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                54.97,
+                55.63,
+                209.46,
+                195.27
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                2,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                59.56,
+                46.09,
+                203.45,
+                195.27
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                34
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "idle-0": 8.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                6,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                50.37,
+                42.2,
+                203.8,
+                194.57
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                8,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                53.2,
+                50.33,
+                203.45,
+                194.57
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                28
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "walk-0": 9.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                5,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                52.14,
+                41.49,
+                202.74,
+                193.86
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                31
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                5,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                52.85,
+                41.49,
+                203.09,
+                193.86
+              ],
+              "ground": 31,
+              "snap_size": [
+                30,
+                31
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                5,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                52.14,
+                41.49,
+                203.09,
+                193.86
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                31
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                5,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                52.85,
+                41.49,
+                202.74,
+                193.51
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                31
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "die/3: artwork reaches a cell edge",
+        "idle: snapped height 25px vs. target 24.0px"
+      ],
+      "snapped_idle_height": 25
+    },
+    "goblin_scout": {
+      "size": 0.75,
+      "frame_size": 42,
+      "old_frame_size": 256,
+      "box": [
+        36,
+        23,
+        220,
+        207
+      ],
+      "tier": 512,
+      "layout_grid": 17.39,
+      "pixel_size": 17.791666666666668,
+      "snapper_override": 20.282500000000002,
+      "palette": [
+        "1e1612",
+        "1f1813",
+        "211913",
+        "211914",
+        "221a14",
+        "231b15",
+        "5e3f2e",
+        "624230",
+        "7fa755",
+        "80a955",
+        "81a956",
+        "976244",
+        "986345",
+        "a7ba88"
+      ],
+      "palette_size": 14,
+      "ground": 31,
+      "old_ground": 192,
+      "old_idle_height": 150,
+      "generated_idle_height": 427,
+      "target_idle_height": 24.0,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "attack-0": 13.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                6,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                60.44,
+                43.48,
+                194.48,
+                194.06
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                8,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                60.08,
+                48.52,
+                187.66,
+                194.06
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                28
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                7,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                44.27,
+                51.03,
+                208.86,
+                194.06
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                5,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                60.44,
+                43.84,
+                194.48,
+                194.06
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                31
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            126,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "die-0": 6.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                5,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                53.61,
+                44.2,
+                196.28,
+                194.06
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                31
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                8,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                55.41,
+                57.5,
+                187.66,
+                194.42
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                15,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                38.16,
+                99.19,
+                209.22,
+                194.06
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                28
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 8,
+          "natural_grids": {
+            "enter-0": 11.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                8,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                57.56,
+                43.48,
+                199.52,
+                195.86
+              ],
+              "ground": 31,
+              "snap_size": [
+                27,
+                28
+              ]
+            },
+            {
+              "bounds": [
+                11,
+                7,
+                31,
+                30
+              ],
+              "source_bounds_in_old_frame": [
+                57.92,
+                39.17,
+                198.08,
+                191.19
+              ],
+              "ground": 30,
+              "snap_size": [
+                26,
+                28
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "hit-0": 10.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                7,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                55.41,
+                46.0,
+                197.72,
+                194.42
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                9,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                56.84,
+                45.64,
+                199.52,
+                194.42
+              ],
+              "ground": 31,
+              "snap_size": [
+                30,
+                27
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "idle-0": 12.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                7,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                61.16,
+                41.33,
+                199.16,
+                194.78
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                28
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                11,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                64.03,
+                57.14,
+                199.88,
+                194.78
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                26
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "walk-0": 12.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                11,
+                10,
+                30,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                64.75,
+                45.28,
+                190.17,
+                192.27
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                27
+              ]
+            },
+            {
+              "bounds": [
+                11,
+                9,
+                30,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                65.11,
+                45.28,
+                187.66,
+                192.98
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                27
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                11,
+                30,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                65.11,
+                45.28,
+                191.25,
+                192.98
+              ],
+              "ground": 31,
+              "snap_size": [
+                28,
+                25
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                10,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                62.59,
+                45.64,
+                187.66,
+                192.98
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                26
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "die/3: artwork reaches a cell edge"
+      ],
+      "snapped_idle_height": 24
+    },
+    "goblin_shaman": {
+      "size": 0.75,
+      "frame_size": 42,
+      "old_frame_size": 256,
+      "box": [
+        32,
+        20,
+        224,
+        212
+      ],
+      "tier": 512,
+      "layout_grid": 16.67,
+      "pixel_size": 16.875,
+      "snapper_override": 17.8875,
+      "palette": [
+        "201812",
+        "221a14",
+        "231b14",
+        "251c15",
+        "251c16",
+        "2f2122",
+        "5f396d",
+        "759c47",
+        "764c83",
+        "774c83",
+        "794e7c",
+        "794e86",
+        "7a4f88",
+        "835738",
+        "cfcb89",
+        "e6d3ac"
+      ],
+      "palette_size": 16,
+      "ground": 31,
+      "old_ground": 192,
+      "old_idle_height": 150,
+      "generated_idle_height": 405,
+      "target_idle_height": 24.0,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "attack-0": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                6,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                55.25,
+                43.25,
+                199.25,
+                196.25
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                31
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                9,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                51.88,
+                43.25,
+                200.75,
+                196.25
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                28
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                8,
+                35,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                36.88,
+                43.25,
+                213.5,
+                195.12
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                6,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                56.38,
+                38.0,
+                200.38,
+                192.12
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                31
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            126,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "die-0": 6.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                11,
+                6,
+                29,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                66.88,
+                41.75,
+                188.38,
+                192.88
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                31
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                7,
+                30,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                66.12,
+                53.75,
+                189.88,
+                192.88
+              ],
+              "ground": 31,
+              "snap_size": [
+                30,
+                32
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                16,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                36.12,
+                95.75,
+                216.12,
+                193.25
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                29
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "enter-0": 9.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                4,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                51.5,
+                40.62,
+                200.0,
+                196.62
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                33
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                5,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                53.38,
+                44.75,
+                200.0,
+                196.62
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                33
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "hit-0": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                7,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                47.0,
+                44.0,
+                205.25,
+                194.75
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                30
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                7,
+                34,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                48.5,
+                44.0,
+                203.75,
+                194.75
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                30
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "idle-0": 9.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                6,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                54.88,
+                41.38,
+                202.25,
+                193.25
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                31
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                7,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                54.5,
+                48.88,
+                202.62,
+                193.25
+              ],
+              "ground": 31,
+              "snap_size": [
+                30,
+                31
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "walk-0": 12.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                4,
+                32,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                53.38,
+                42.88,
+                200.0,
+                195.5
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                33
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                4,
+                31,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                55.62,
+                42.88,
+                195.12,
+                197.0
+              ],
+              "ground": 31,
+              "snap_size": [
+                29,
+                33
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                3,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                52.25,
+                42.88,
+                201.5,
+                195.88
+              ],
+              "ground": 31,
+              "snap_size": [
+                32,
+                34
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                3,
+                33,
+                31
+              ],
+              "source_bounds_in_old_frame": [
+                54.12,
+                37.25,
+                198.12,
+                195.5
+              ],
+              "ground": 31,
+              "snap_size": [
+                31,
+                33
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "idle: snapped height 25px vs. target 24.0px"
+      ],
+      "snapped_idle_height": 25
+    },
+    "green_slime": {
+      "size": 0.45,
+      "frame_size": 38,
+      "old_frame_size": 384,
+      "box": [
+        30,
+        10,
+        354,
+        334
+      ],
+      "tier": 512,
+      "layout_grid": 16.46,
+      "pixel_size": 17.12807606263982,
+      "snapper_override": 18.840883668903803,
+      "palette": [
+        "241c15",
+        "251c16",
+        "261d16",
+        "271e17",
+        "281e17",
+        "5b9935",
+        "5c9d36",
+        "80c54d",
+        "81c64e",
+        "81c74e",
+        "81c74f",
+        "82c74f",
+        "82c750",
+        "82c850",
+        "83c850"
+      ],
+      "palette_size": 15,
+      "ground": 25,
+      "old_ground": 256,
+      "old_idle_height": 149,
+      "generated_idle_height": 245,
+      "target_idle_height": 14.304,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            152,
+            38
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "attack-0": 15.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                9,
+                29,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                77.46,
+                94.16,
+                305.27,
+                261.23
+              ],
+              "ground": 25,
+              "snap_size": [
+                29,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                13,
+                30,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                62.27,
+                141.62,
+                317.3,
+                261.23
+              ],
+              "ground": 25,
+              "snap_size": [
+                30,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                5,
+                14,
+                31,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                39.49,
+                156.81,
+                340.08,
+                261.23
+              ],
+              "ground": 25,
+              "snap_size": [
+                29,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                11,
+                29,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                72.4,
+                113.78,
+                305.27,
+                262.49
+              ],
+              "ground": 25,
+              "snap_size": [
+                29,
+                28
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            114,
+            38
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "die-0": 15.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                11,
+                30,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                68.6,
+                104.92,
+                310.34,
+                260.59
+              ],
+              "ground": 25,
+              "snap_size": [
+                30,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                15,
+                30,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                71.13,
+                158.71,
+                312.23,
+                260.59
+              ],
+              "ground": 25,
+              "snap_size": [
+                30,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                19,
+                29,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                65.44,
+                195.41,
+                315.4,
+                260.59
+              ],
+              "ground": 25,
+              "snap_size": [
+                28,
+                28
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            76,
+            38
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 8,
+          "natural_grids": {
+            "enter-0": 16.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                15,
+                29,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                69.23,
+                153.02,
+                316.03,
+                261.23
+              ],
+              "ground": 25,
+              "snap_size": [
+                28,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                11,
+                28,
+                24
+              ],
+              "source_bounds_in_old_frame": [
+                80.62,
+                100.49,
+                302.11,
+                252.37
+              ],
+              "ground": 24,
+              "snap_size": [
+                29,
+                27
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            76,
+            38
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 9,
+          "natural_grids": {
+            "hit-0": 16.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                13,
+                30,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                54.68,
+                125.8,
+                324.89,
+                260.59
+              ],
+              "ground": 25,
+              "snap_size": [
+                28,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                11,
+                29,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                61.64,
+                106.19,
+                321.73,
+                261.86
+              ],
+              "ground": 25,
+              "snap_size": [
+                28,
+                28
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            76,
+            38
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 15,
+          "natural_grids": {
+            "idle-0": 18.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                6,
+                11,
+                30,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                67.97,
+                106.19,
+                313.5,
+                261.23
+              ],
+              "ground": 25,
+              "snap_size": [
+                31,
+                28
+              ]
+            },
+            {
+              "bounds": [
+                5,
+                12,
+                31,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                59.11,
+                127.07,
+                322.36,
+                261.23
+              ],
+              "ground": 25,
+              "snap_size": [
+                31,
+                29
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            152,
+            38
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 9,
+          "natural_grids": {
+            "walk-0": 18.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                6,
+                13,
+                30,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                61.64,
+                123.27,
+                317.3,
+                259.96
+              ],
+              "ground": 25,
+              "snap_size": [
+                30,
+                28
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                10,
+                28,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                73.03,
+                90.37,
+                304.01,
+                260.59
+              ],
+              "ground": 25,
+              "snap_size": [
+                29,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                12,
+                31,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                57.21,
+                124.54,
+                332.48,
+                259.96
+              ],
+              "ground": 25,
+              "snap_size": [
+                29,
+                29
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                11,
+                29,
+                25
+              ],
+              "source_bounds_in_old_frame": [
+                65.44,
+                103.66,
+                313.5,
+                259.96
+              ],
+              "ground": 25,
+              "snap_size": [
+                29,
+                29
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [],
+      "snapped_idle_height": 14
+    },
+    "hero": {
+      "size": 1,
+      "frame_size": 56,
+      "old_frame_size": 256,
+      "box": [
+        25,
+        14,
+        231,
+        220
+      ],
+      "tier": 512,
+      "layout_grid": 11.65,
+      "pixel_size": 11.84375,
+      "snapper_override": 13.975624999999999,
+      "palette": [
+        "1c120f",
+        "1f1411",
+        "221613",
+        "221713",
+        "241714",
+        "251814",
+        "291a17",
+        "4a4467",
+        "742b26",
+        "804b34",
+        "956c5b",
+        "965a3f",
+        "975b3f",
+        "b22731",
+        "dbd0c8",
+        "e2b88a"
+      ],
+      "palette_size": 16,
+      "ground": 41,
+      "old_ground": 192,
+      "old_idle_height": 150,
+      "generated_idle_height": 379,
+      "target_idle_height": 32.0,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            224,
+            56
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 15,
+          "natural_grids": {
+            "attack-0": 9.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                11,
+                9,
+                44,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                46.73,
+                42.16,
+                208.47,
+                193.45
+              ],
+              "ground": 41,
+              "snap_size": [
+                41,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                9,
+                42,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                55.58,
+                42.16,
+                200.82,
+                193.45
+              ],
+              "ground": 41,
+              "snap_size": [
+                40,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                11,
+                45,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                34.66,
+                42.16,
+                218.93,
+                193.45
+              ],
+              "ground": 41,
+              "snap_size": [
+                40,
+                40
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                9,
+                42,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                47.93,
+                42.16,
+                204.45,
+                193.45
+              ],
+              "ground": 41,
+              "snap_size": [
+                38,
+                42
+              ]
+            }
+          ]
+        },
+        "cast": {
+          "frame_count": 4,
+          "sheet_size": [
+            224,
+            56
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "cast-0": 11.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                12,
+                12,
+                42,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                50.35,
+                45.38,
+                202.43,
+                197.47
+              ],
+              "ground": 41,
+              "snap_size": [
+                39,
+                40
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                11,
+                42,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                50.75,
+                45.38,
+                202.43,
+                197.47
+              ],
+              "ground": 41,
+              "snap_size": [
+                39,
+                41
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                12,
+                42,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                50.75,
+                45.38,
+                202.43,
+                197.47
+              ],
+              "ground": 41,
+              "snap_size": [
+                38,
+                40
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                10,
+                41,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                50.35,
+                45.38,
+                202.43,
+                197.47
+              ],
+              "ground": 41,
+              "snap_size": [
+                37,
+                42
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            168,
+            56
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "die-0": 8.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                12,
+                44,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                41.5,
+                40.15,
+                214.91,
+                194.25
+              ],
+              "ground": 41,
+              "snap_size": [
+                40,
+                39
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                10,
+                45,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                42.7,
+                45.38,
+                211.69,
+                194.25
+              ],
+              "ground": 41,
+              "snap_size": [
+                42,
+                40
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                21,
+                45,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                34.25,
+                86.42,
+                217.32,
+                194.25
+              ],
+              "ground": 41,
+              "snap_size": [
+                39,
+                38
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            112,
+            56
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "hit-0": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                11,
+                46,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                40.29,
+                44.58,
+                220.54,
+                196.66
+              ],
+              "ground": 41,
+              "snap_size": [
+                42,
+                40
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                10,
+                45,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                41.9,
+                44.58,
+                216.11,
+                196.66
+              ],
+              "ground": 41,
+              "snap_size": [
+                41,
+                41
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            112,
+            56
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "idle-0": 9.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                9,
+                8,
+                46,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                40.29,
+                42.97,
+                218.12,
+                195.46
+              ],
+              "ground": 41,
+              "snap_size": [
+                43,
+                43
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                11,
+                45,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                37.88,
+                55.44,
+                218.12,
+                195.46
+              ],
+              "ground": 41,
+              "snap_size": [
+                41,
+                42
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            224,
+            56
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 15,
+          "natural_grids": {
+            "walk-0": 8.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                11,
+                12,
+                44,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                42.7,
+                42.16,
+                212.89,
+                193.04
+              ],
+              "ground": 41,
+              "snap_size": [
+                40,
+                39
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                9,
+                44,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                45.12,
+                42.57,
+                210.08,
+                193.04
+              ],
+              "ground": 41,
+              "snap_size": [
+                41,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                10,
+                46,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                42.3,
+                42.97,
+                214.1,
+                195.46
+              ],
+              "ground": 41,
+              "snap_size": [
+                43,
+                41
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                10,
+                45,
+                41
+              ],
+              "source_bounds_in_old_frame": [
+                41.9,
+                42.57,
+                211.69,
+                193.45
+              ],
+              "ground": 41,
+              "snap_size": [
+                42,
+                41
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "idle: snapped height 33px vs. target 32.0px"
+      ],
+      "snapped_idle_height": 33
+    },
+    "ogre_chief": {
+      "size": 1.65,
+      "frame_size": 92,
+      "old_frame_size": 256,
+      "box": [
+        25,
+        9,
+        231,
+        215
+      ],
+      "tier": 768,
+      "layout_grid": 10.59,
+      "pixel_size": 10.643939393939394,
+      "snapper_override": 11.06969696969697,
+      "palette": [
+        "221813",
+        "241914",
+        "261b15",
+        "271b15",
+        "91997b",
+        "91a079",
+        "94a27c",
+        "976647",
+        "b1b6b8",
+        "b2b6b8",
+        "ccbfac",
+        "d5b489",
+        "dcb78c",
+        "f9ecd6"
+      ],
+      "palette_size": 14,
+      "ground": 68,
+      "old_ground": 192,
+      "old_idle_height": 150,
+      "generated_idle_height": 562,
+      "target_idle_height": 52.8,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            368,
+            92
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "attack-0": 13.0,
+            "attack-1": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                15,
+                13,
+                75,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                48.34,
+                43.33,
+                208.47,
+                194.08
+              ],
+              "ground": 68,
+              "snap_size": [
+                76,
+                73
+              ]
+            },
+            {
+              "bounds": [
+                19,
+                12,
+                72,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                56.92,
+                43.33,
+                199.08,
+                194.08
+              ],
+              "ground": 68,
+              "snap_size": [
+                75,
+                74
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                16,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                42.43,
+                49.77,
+                214.91,
+                195.96
+              ],
+              "ground": 68,
+              "snap_size": [
+                76,
+                72
+              ]
+            },
+            {
+              "bounds": [
+                16,
+                11,
+                75,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                45.12,
+                46.02,
+                209.54,
+                195.96
+              ],
+              "ground": 68,
+              "snap_size": [
+                74,
+                76
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            276,
+            92
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "die-0": 8.0,
+            "die-1": 10.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                14,
+                13,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                42.17,
+                41.72,
+                213.83,
+                194.08
+              ],
+              "ground": 68,
+              "snap_size": [
+                75,
+                73
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                21,
+                76,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                42.97,
+                62.65,
+                215.17,
+                194.08
+              ],
+              "ground": 68,
+              "snap_size": [
+                74,
+                72
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                34,
+                76,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                34.92,
+                93.76,
+                221.34,
+                191.93
+              ],
+              "ground": 68,
+              "snap_size": [
+                69,
+                70
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            184,
+            92
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "enter-0": 13.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                14,
+                15,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                48.87,
+                46.02,
+                212.22,
+                195.15
+              ],
+              "ground": 68,
+              "snap_size": [
+                76,
+                72
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                14,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                44.04,
+                46.02,
+                208.74,
+                195.96
+              ],
+              "ground": 68,
+              "snap_size": [
+                77,
+                76
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            184,
+            92
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "hit-0": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                14,
+                81,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                31.44,
+                44.41,
+                220.27,
+                195.69
+              ],
+              "ground": 68,
+              "snap_size": [
+                78,
+                73
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                13,
+                79,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                38.41,
+                45.75,
+                218.39,
+                195.69
+              ],
+              "ground": 68,
+              "snap_size": [
+                76,
+                74
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            184,
+            92
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "idle-0": 15.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                14,
+                15,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                38.41,
+                43.87,
+                212.76,
+                194.61
+              ],
+              "ground": 68,
+              "snap_size": [
+                73,
+                72
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                14,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                40.83,
+                48.16,
+                213.03,
+                194.61
+              ],
+              "ground": 68,
+              "snap_size": [
+                74,
+                74
+              ]
+            }
+          ]
+        },
+        "special": {
+          "frame_count": 5,
+          "sheet_size": [
+            460,
+            92
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "special-0": 7.0,
+            "special-1": 12.5,
+            "special-2": 14.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                15,
+                12,
+                75,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                42.17,
+                42.8,
+                211.42,
+                194.88
+              ],
+              "ground": 68,
+              "snap_size": [
+                73,
+                74
+              ]
+            },
+            {
+              "bounds": [
+                16,
+                21,
+                75,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                47.8,
+                58.09,
+                201.49,
+                194.88
+              ],
+              "ground": 68,
+              "snap_size": [
+                76,
+                70
+              ]
+            },
+            {
+              "bounds": [
+                17,
+                21,
+                73,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                47.53,
+                64.52,
+                204.18,
+                197.3
+              ],
+              "ground": 68,
+              "snap_size": [
+                73,
+                71
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                6,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                36.27,
+                30.99,
+                212.49,
+                197.3
+              ],
+              "ground": 68,
+              "snap_size": [
+                75,
+                75
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                14,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                45.92,
+                47.36,
+                214.64,
+                194.88
+              ],
+              "ground": 68,
+              "snap_size": [
+                76,
+                74
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            368,
+            92
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "walk-0": 9.0,
+            "walk-1": 12.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                14,
+                15,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                43.78,
+                43.87,
+                209.54,
+                195.42
+              ],
+              "ground": 68,
+              "snap_size": [
+                74,
+                73
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                14,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                44.04,
+                43.87,
+                209.54,
+                196.22
+              ],
+              "ground": 68,
+              "snap_size": [
+                73,
+                74
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                15,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                45.92,
+                42.26,
+                212.49,
+                201.05
+              ],
+              "ground": 68,
+              "snap_size": [
+                76,
+                75
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                14,
+                77,
+                68
+              ],
+              "source_bounds_in_old_frame": [
+                45.92,
+                42.53,
+                212.49,
+                200.78
+              ],
+              "ground": 68,
+              "snap_size": [
+                75,
+                73
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "idle-0: P=10.64 below 90% of natural grid 15.0",
+        "attack-0: P=10.64 below 90% of natural grid 13.0",
+        "enter-0: P=10.64 below 90% of natural grid 13.0",
+        "special-1: P=10.64 below 90% of natural grid 12.5",
+        "special-2: P=10.64 below 90% of natural grid 14.0",
+        "walk-1: P=10.64 below 90% of natural grid 12.0"
+      ],
+      "snapped_idle_height": 53
+    },
+    "poison_slime": {
+      "size": 0.5,
+      "frame_size": 42,
+      "old_frame_size": 384,
+      "box": [
+        22,
+        10,
+        360,
+        348
+      ],
+      "tier": 512,
+      "layout_grid": 14.2,
+      "pixel_size": 14.786073825503355,
+      "snapper_override": 14.786073825503355,
+      "palette": [
+        "1f1612",
+        "211813",
+        "231914",
+        "281d1c",
+        "784791",
+        "8a5aa3",
+        "8bad4d",
+        "8c5ea4",
+        "8cae4e",
+        "8d5ea6",
+        "8d5ea7",
+        "8d5fa7",
+        "8db04f",
+        "8f5fa8",
+        "8f60a8"
+      ],
+      "palette_size": 15,
+      "ground": 27,
+      "old_ground": 255,
+      "old_idle_height": 149,
+      "generated_idle_height": 235,
+      "target_idle_height": 15.893333333333334,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 6,
+          "natural_grids": {
+            "attack-0": 17.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                12,
+                32,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                72.17,
+                105.72,
+                305.87,
+                259.54
+              ],
+              "ground": 27,
+              "snap_size": [
+                35,
+                35
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                16,
+                34,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                66.23,
+                148.63,
+                315.77,
+                259.54
+              ],
+              "ground": 27,
+              "snap_size": [
+                36,
+                35
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                14,
+                35,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                55.67,
+                128.83,
+                324.35,
+                259.54
+              ],
+              "ground": 27,
+              "snap_size": [
+                36,
+                35
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                12,
+                32,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                72.17,
+                105.72,
+                305.87,
+                259.54
+              ],
+              "ground": 27,
+              "snap_size": [
+                35,
+                35
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            126,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "die-0": 16.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                9,
+                34,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                70.85,
+                103.74,
+                316.43,
+                262.18
+              ],
+              "ground": 27,
+              "snap_size": [
+                37,
+                36
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                16,
+                34,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                63.59,
+                162.5,
+                319.07,
+                262.18
+              ],
+              "ground": 27,
+              "snap_size": [
+                37,
+                35
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                21,
+                34,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                64.25,
+                208.05,
+                315.11,
+                262.18
+              ],
+              "ground": 27,
+              "snap_size": [
+                36,
+                35
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "enter-0": 17.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                5,
+                14,
+                35,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                43.79,
+                132.79,
+                348.12,
+                258.88
+              ],
+              "ground": 27,
+              "snap_size": [
+                34,
+                35
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                11,
+                35,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                53.03,
+                104.4,
+                328.97,
+                259.54
+              ],
+              "ground": 27,
+              "snap_size": [
+                36,
+                36
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 5,
+          "natural_grids": {
+            "hit-0": 16.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                7,
+                12,
+                33,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                63.59,
+                108.36,
+                320.39,
+                261.52
+              ],
+              "ground": 27,
+              "snap_size": [
+                35,
+                34
+              ]
+            },
+            {
+              "bounds": [
+                7,
+                12,
+                33,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                64.91,
+                108.36,
+                315.11,
+                261.52
+              ],
+              "ground": 27,
+              "snap_size": [
+                35,
+                34
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            84,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 15,
+          "natural_grids": {
+            "idle-0": 16.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                8,
+                10,
+                33,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                72.83,
+                104.4,
+                315.11,
+                259.54
+              ],
+              "ground": 27,
+              "snap_size": [
+                35,
+                36
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                13,
+                32,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                74.15,
+                126.19,
+                313.79,
+                259.54
+              ],
+              "ground": 27,
+              "snap_size": [
+                34,
+                36
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            168,
+            42
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 7,
+          "natural_grids": {
+            "walk-0": 16.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                6,
+                10,
+                34,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                63.59,
+                109.02,
+                313.79,
+                261.52
+              ],
+              "ground": 27,
+              "snap_size": [
+                37,
+                36
+              ]
+            },
+            {
+              "bounds": [
+                5,
+                15,
+                35,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                53.03,
+                147.97,
+                330.29,
+                261.52
+              ],
+              "ground": 27,
+              "snap_size": [
+                37,
+                35
+              ]
+            },
+            {
+              "bounds": [
+                8,
+                10,
+                34,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                66.89,
+                99.78,
+                316.43,
+                261.52
+              ],
+              "ground": 27,
+              "snap_size": [
+                36,
+                36
+              ]
+            },
+            {
+              "bounds": [
+                6,
+                10,
+                35,
+                27
+              ],
+              "source_bounds_in_old_frame": [
+                64.25,
+                112.98,
+                316.43,
+                262.84
+              ],
+              "ground": 27,
+              "snap_size": [
+                37,
+                36
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "attack-0: P=14.79 below 90% of natural grid 17.0",
+        "enter-0: P=14.79 below 90% of natural grid 17.0",
+        "idle: snapped height 17px vs. target 15.9px"
+      ],
+      "snapped_idle_height": 17
+    },
+    "rock_golem": {
+      "size": 1.05,
+      "frame_size": 58,
+      "old_frame_size": 256,
+      "box": [
+        35,
+        24,
+        220,
+        209
+      ],
+      "tier": 512,
+      "layout_grid": 12.36,
+      "pixel_size": 12.529761904761905,
+      "snapper_override": 12.529761904761905,
+      "palette": [
+        "1b140f",
+        "1e1610",
+        "1e1611",
+        "201711",
+        "221913",
+        "6b756f",
+        "6b8152",
+        "6e8353",
+        "8e9691",
+        "8e9791",
+        "8e9792",
+        "8f9792",
+        "909893",
+        "97a5a2"
+      ],
+      "palette_size": 14,
+      "ground": 43,
+      "old_ground": 192,
+      "old_idle_height": 150,
+      "generated_idle_height": 421,
+      "target_idle_height": 33.6,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            232,
+            58
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "attack-0": 11.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                12,
+                9,
+                46,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                54.51,
+                40.98,
+                199.77,
+                194.55
+              ],
+              "ground": 43,
+              "snap_size": [
+                43,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                8,
+                45,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                59.57,
+                41.34,
+                195.07,
+                194.55
+              ],
+              "ground": 43,
+              "snap_size": [
+                43,
+                43
+              ]
+            },
+            {
+              "bounds": [
+                9,
+                10,
+                48,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                40.78,
+                42.07,
+                213.13,
+                194.55
+              ],
+              "ground": 43,
+              "snap_size": [
+                42,
+                41
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                9,
+                46,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                54.51,
+                40.98,
+                199.77,
+                194.55
+              ],
+              "ground": 43,
+              "snap_size": [
+                43,
+                42
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            174,
+            58
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "die-0": 12.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                12,
+                10,
+                45,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                53.07,
+                43.15,
+                199.4,
+                195.63
+              ],
+              "ground": 43,
+              "snap_size": [
+                42,
+                40
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                16,
+                45,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                54.51,
+                69.53,
+                202.66,
+                193.46
+              ],
+              "ground": 43,
+              "snap_size": [
+                40,
+                41
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                23,
+                47,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                41.87,
+                99.88,
+                213.5,
+                194.55
+              ],
+              "ground": 43,
+              "snap_size": [
+                40,
+                41
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            116,
+            58
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "enter-0": 10.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                7,
+                48,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                46.92,
+                44.23,
+                206.99,
+                193.82
+              ],
+              "ground": 43,
+              "snap_size": [
+                43,
+                44
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                11,
+                48,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                45.84,
+                44.23,
+                207.71,
+                193.82
+              ],
+              "ground": 43,
+              "snap_size": [
+                43,
+                40
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            116,
+            58
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "hit-0": 9.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                13,
+                8,
+                44,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                53.07,
+                42.43,
+                196.15,
+                193.46
+              ],
+              "ground": 43,
+              "snap_size": [
+                41,
+                43
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                9,
+                44,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                58.12,
+                43.51,
+                195.43,
+                193.46
+              ],
+              "ground": 43,
+              "snap_size": [
+                42,
+                42
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            116,
+            58
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 14,
+          "natural_grids": {
+            "idle-0": 10.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                13,
+                10,
+                44,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                56.68,
+                41.71,
+                201.57,
+                193.82
+              ],
+              "ground": 43,
+              "snap_size": [
+                40,
+                41
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                12,
+                44,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                57.4,
+                59.77,
+                202.29,
+                193.82
+              ],
+              "ground": 43,
+              "snap_size": [
+                39,
+                43
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            232,
+            58
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "walk-0": 11.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                12,
+                5,
+                46,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                52.71,
+                42.79,
+                196.88,
+                193.46
+              ],
+              "ground": 43,
+              "snap_size": [
+                44,
+                45
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                9,
+                46,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                54.15,
+                42.43,
+                196.88,
+                193.1
+              ],
+              "ground": 43,
+              "snap_size": [
+                44,
+                42
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                7,
+                45,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                54.51,
+                42.79,
+                195.79,
+                194.19
+              ],
+              "ground": 43,
+              "snap_size": [
+                42,
+                44
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                7,
+                45,
+                43
+              ],
+              "source_bounds_in_old_frame": [
+                57.4,
+                42.07,
+                196.88,
+                193.82
+              ],
+              "ground": 43,
+              "snap_size": [
+                44,
+                44
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [
+        "idle: snapped height 33px vs. target 33.6px"
+      ],
+      "snapped_idle_height": 33
+    },
+    "spirit_wolf": {
+      "size": 0.9,
+      "frame_size": 74,
+      "old_frame_size": 384,
+      "box": [
+        38,
+        24,
+        346,
+        332
+      ],
+      "tier": 768,
+      "layout_grid": 12.99,
+      "pixel_size": 13.387863534675615,
+      "snapper_override": 13.120106263982102,
+      "palette": [
+        "1e160e",
+        "21180f",
+        "22180f",
+        "231910",
+        "241a10",
+        "251b11",
+        "271c12",
+        "44767f",
+        "5295a3",
+        "9ad5e7",
+        "9bd5e7",
+        "9dd6e7",
+        "9dd6e8",
+        "addfe9",
+        "ddf8e8",
+        "e0f8ea"
+      ],
+      "palette_size": 16,
+      "ground": 49,
+      "old_ground": 256,
+      "old_idle_height": 149,
+      "generated_idle_height": 383,
+      "target_idle_height": 28.608,
+      "clips": {
+        "attack": {
+          "frame_count": 4,
+          "sheet_size": [
+            296,
+            74
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "attack-0": 13.0,
+            "attack-1": 13.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                14,
+                21,
+                60,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                65.27,
+                105.01,
+                313.11,
+                252.59
+              ],
+              "ground": 49,
+              "snap_size": [
+                58,
+                59
+              ]
+            },
+            {
+              "bounds": [
+                11,
+                23,
+                63,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                60.06,
+                113.83,
+                319.53,
+                252.59
+              ],
+              "ground": 49,
+              "snap_size": [
+                62,
+                59
+              ]
+            },
+            {
+              "bounds": [
+                11,
+                24,
+                63,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                52.44,
+                114.23,
+                329.16,
+                259.81
+              ],
+              "ground": 49,
+              "snap_size": [
+                59,
+                56
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                23,
+                61,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                66.07,
+                107.82,
+                319.53,
+                257.41
+              ],
+              "ground": 49,
+              "snap_size": [
+                60,
+                57
+              ]
+            }
+          ]
+        },
+        "die": {
+          "frame_count": 3,
+          "sheet_size": [
+            222,
+            74
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 11,
+          "natural_grids": {
+            "die-0": 14.5,
+            "die-1": 13.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                15,
+                21,
+                59,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                73.29,
+                107.02,
+                311.51,
+                257.01
+              ],
+              "ground": 49,
+              "snap_size": [
+                58,
+                59
+              ]
+            },
+            {
+              "bounds": [
+                15,
+                26,
+                58,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                74.49,
+                130.28,
+                305.9,
+                256.6
+              ],
+              "ground": 49,
+              "snap_size": [
+                58,
+                58
+              ]
+            },
+            {
+              "bounds": [
+                15,
+                29,
+                58,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                70.89,
+                143.11,
+                313.52,
+                261.42
+              ],
+              "ground": 49,
+              "snap_size": [
+                56,
+                57
+              ]
+            }
+          ]
+        },
+        "enter": {
+          "frame_count": 2,
+          "sheet_size": [
+            148,
+            74
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 10,
+          "natural_grids": {
+            "enter-0": 12.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                11,
+                20,
+                62,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                51.23,
+                105.01,
+                329.16,
+                257.81
+              ],
+              "ground": 49,
+              "snap_size": [
+                56,
+                59
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                21,
+                64,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                49.63,
+                105.01,
+                329.16,
+                257.81
+              ],
+              "ground": 49,
+              "snap_size": [
+                60,
+                58
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "frame_count": 2,
+          "sheet_size": [
+            148,
+            74
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 12,
+          "natural_grids": {
+            "hit-0": 13.5
+          },
+          "frames": [
+            {
+              "bounds": [
+                16,
+                17,
+                57,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                76.5,
+                98.59,
+                307.9,
+                256.6
+              ],
+              "ground": 49,
+              "snap_size": [
+                56,
+                61
+              ]
+            },
+            {
+              "bounds": [
+                12,
+                22,
+                62,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                58.45,
+                107.02,
+                317.93,
+                256.6
+              ],
+              "ground": 49,
+              "snap_size": [
+                61,
+                58
+              ]
+            }
+          ]
+        },
+        "idle": {
+          "frame_count": 2,
+          "sheet_size": [
+            148,
+            74
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 16,
+          "natural_grids": {
+            "idle-0": 13.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                10,
+                20,
+                64,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                50.03,
+                107.82,
+                332.36,
+                261.42
+              ],
+              "ground": 49,
+              "snap_size": [
+                59,
+                59
+              ]
+            },
+            {
+              "bounds": [
+                10,
+                20,
+                63,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                48.43,
+                107.82,
+                332.36,
+                260.21
+              ],
+              "ground": 49,
+              "snap_size": [
+                58,
+                59
+              ]
+            }
+          ]
+        },
+        "walk": {
+          "frame_count": 4,
+          "sheet_size": [
+            296,
+            74
+          ],
+          "alpha": [
+            0,
+            255
+          ],
+          "palette_size": 13,
+          "natural_grids": {
+            "walk-0": 7.0,
+            "walk-1": 12.0
+          },
+          "frames": [
+            {
+              "bounds": [
+                13,
+                18,
+                60,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                69.28,
+                105.01,
+                310.71,
+                257.01
+              ],
+              "ground": 49,
+              "snap_size": [
+                61,
+                61
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                20,
+                60,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                72.89,
+                107.82,
+                305.9,
+                257.41
+              ],
+              "ground": 49,
+              "snap_size": [
+                60,
+                60
+              ]
+            },
+            {
+              "bounds": [
+                13,
+                20,
+                60,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                69.68,
+                106.21,
+                309.91,
+                256.2
+              ],
+              "ground": 49,
+              "snap_size": [
+                60,
+                60
+              ]
+            },
+            {
+              "bounds": [
+                14,
+                21,
+                60,
+                49
+              ],
+              "source_bounds_in_old_frame": [
+                70.48,
+                105.81,
+                310.31,
+                257.01
+              ],
+              "ground": 49,
+              "snap_size": [
+                59,
+                59
+              ]
+            }
+          ]
+        }
+      },
+      "warnings": [],
+      "snapped_idle_height": 29
+    }
+  },
+  "backgrounds": {
+    "camp": {
+      "horizon": 175,
+      "pixels_per_unit": 32,
+      "natural_grids": {
+        "far": 11.0,
+        "mid": 10.0,
+        "props": 9.5,
+        "ground": 5.5,
+        "sky": 7.0
+      },
+      "pixel_size": 11.0,
+      "snapped_sizes": {
+        "far": [
+          151,
+          100
+        ],
+        "mid": [
+          145,
+          93
+        ],
+        "props": [
+          152,
+          97
+        ],
+        "ground": [
+          128,
+          127
+        ],
+        "sky": [
+          155,
+          100
+        ]
+      },
+      "pieces": {
+        "far": 1,
+        "mid": 2,
+        "props": 13,
+        "ground": 1,
+        "sky": 4
+      },
+      "prop_minimum_gaps": {
+        "mid": 20,
+        "near": 8
+      },
+      "near_prop_rows": [
+        175,
+        193
+      ],
+      "ground_tile_size": [
+        128,
+        127
+      ],
+      "ground_edges_match": true,
+      "sky_palette": [
+        "#594167",
+        "#824C69",
+        "#B8636F",
+        "#DE857D",
+        "#F3A775",
+        "#F7BF89"
+      ],
+      "layers": {
+        "far": {
+          "size": [
+            272,
+            448
+          ],
+          "repeat_width": 136,
+          "wrapped_edge_pixel_differences": 32,
+          "palette_size": 91,
+          "alpha": [
+            255
+          ],
+          "strip_join_rgba_delta": {
+            "wrap": 3.58,
+            "interior_p95": 18.84
+          }
+        },
+        "near": {
+          "size": [
+            640,
+            448
+          ],
+          "repeat_width": 128,
+          "wrapped_edge_pixel_differences": 5,
+          "palette_size": 33,
+          "alpha": [
+            0,
+            255
+          ]
+        }
+      }
+    },
+    "forest": {
+      "horizon": 175,
+      "pixels_per_unit": 32,
+      "natural_grids": {
+        "far": 7.5,
+        "mid": 7.5,
+        "props": 8.0,
+        "ground": 5.0,
+        "sky": 13.0
+      },
+      "pixel_size": 13.0,
+      "snapped_sizes": {
+        "far": [
+          128,
+          85
+        ],
+        "mid": [
+          122,
+          83
+        ],
+        "props": [
+          132,
+          86
+        ],
+        "ground": [
+          106,
+          103
+        ],
+        "sky": [
+          125,
+          81
+        ]
+      },
+      "pieces": {
+        "far": 1,
+        "mid": 3,
+        "props": 13,
+        "ground": 1,
+        "sky": 7
+      },
+      "prop_minimum_gaps": {
+        "mid": 20,
+        "near": 8
+      },
+      "near_prop_rows": [
+        175,
+        193
+      ],
+      "ground_tile_size": [
+        106,
+        103
+      ],
+      "ground_edges_match": true,
+      "sky_palette": [
+        "#3C727B",
+        "#4F8790",
+        "#6B9E9B",
+        "#92B6A2",
+        "#B2C7A6"
+      ],
+      "layers": {
+        "far": {
+          "size": [
+            366,
+            448
+          ],
+          "repeat_width": 122,
+          "wrapped_edge_pixel_differences": 49,
+          "palette_size": 84,
+          "alpha": [
+            255
+          ],
+          "strip_join_rgba_delta": {
+            "wrap": 7.86,
+            "interior_p95": 12.22
+          }
+        },
+        "near": {
+          "size": [
+            636,
+            448
+          ],
+          "repeat_width": 106,
+          "wrapped_edge_pixel_differences": 6,
+          "palette_size": 32,
+          "alpha": [
+            0,
+            255
+          ]
+        }
+      }
+    },
+    "fortress": {
+      "horizon": 175,
+      "pixels_per_unit": 32,
+      "natural_grids": {
+        "far": 22.0,
+        "mid": 19.5,
+        "props": 9.0,
+        "ground": 5.0,
+        "sky": 7.0
+      },
+      "pixel_size": 22.0,
+      "snapped_sizes": {
+        "far": [
+          75,
+          50
+        ],
+        "mid": [
+          78,
+          51
+        ],
+        "props": [
+          72,
+          48
+        ],
+        "ground": [
+          59,
+          59
+        ],
+        "sky": [
+          73,
+          47
+        ]
+      },
+      "pieces": {
+        "far": 1,
+        "mid": 4,
+        "props": 12,
+        "ground": 1,
+        "sky": 4
+      },
+      "prop_minimum_gaps": {
+        "mid": 20,
+        "near": 8
+      },
+      "near_prop_rows": [
+        175,
+        193
+      ],
+      "ground_tile_size": [
+        59,
+        59
+      ],
+      "ground_edges_match": true,
+      "sky_palette": [
+        "#282633",
+        "#34313F",
+        "#453E4E",
+        "#564B5C"
+      ],
+      "layers": {
+        "far": {
+          "size": [
+            310,
+            448
+          ],
+          "repeat_width": 62,
+          "wrapped_edge_pixel_differences": 19,
+          "palette_size": 76,
+          "alpha": [
+            255
+          ],
+          "strip_join_rgba_delta": {
+            "wrap": 2.36,
+            "interior_p95": 30.54
+          }
+        },
+        "near": {
+          "size": [
+            590,
+            448
+          ],
+          "repeat_width": 59,
+          "wrapped_edge_pixel_differences": 4,
+          "palette_size": 31,
+          "alpha": [
+            0,
+            255
+          ]
+        }
+      }
+    },
+    "lava": {
+      "horizon": 175,
+      "pixels_per_unit": 32,
+      "natural_grids": {
+        "far": 7.0,
+        "mid": 14.0,
+        "props": 6.0,
+        "ground": 5.0,
+        "sky": 11.5
+      },
+      "pixel_size": 14.0,
+      "snapped_sizes": {
+        "far": [
+          171,
+          58
+        ],
+        "mid": [
+          117,
+          74
+        ],
+        "props": [
+          118,
+          79
+        ],
+        "ground": [
+          94,
+          90
+        ],
+        "sky": [
+          113,
+          78
+        ]
+      },
+      "pieces": {
+        "far": 1,
+        "mid": 3,
+        "props": 13,
+        "ground": 1,
+        "sky": 14
+      },
+      "prop_minimum_gaps": {
+        "mid": 20,
+        "near": 8
+      },
+      "near_prop_rows": [
+        175,
+        193
+      ],
+      "ground_tile_size": [
+        94,
+        90
+      ],
+      "ground_edges_match": true,
+      "sky_palette": [
+        "#211725",
+        "#30202F",
+        "#482A35",
+        "#643439"
+      ],
+      "layers": {
+        "far": {
+          "size": [
+            272,
+            448
+          ],
+          "repeat_width": 136,
+          "wrapped_edge_pixel_differences": 21,
+          "palette_size": 82,
+          "alpha": [
+            255
+          ],
+          "strip_join_rgba_delta": {
+            "wrap": 4.33,
+            "interior_p95": 10.19
+          }
+        },
+        "near": {
+          "size": [
+            658,
+            448
+          ],
+          "repeat_width": 94,
+          "wrapped_edge_pixel_differences": 0,
+          "palette_size": 34,
+          "alpha": [
+            0,
+            255
+          ]
+        }
+      }
+    },
+    "meadow": {
+      "horizon": 174,
+      "pixels_per_unit": 32,
+      "natural_grids": {
+        "far": 6.0,
+        "mid": 13.5,
+        "props": 7.5,
+        "ground": 5.0,
+        "sky": 6.0
+      },
+      "pixel_size": 13.5,
+      "snapped_sizes": {
+        "far": [
+          122,
+          77
+        ],
+        "mid": [
+          118,
+          79
+        ],
+        "props": [
+          122,
+          79
+        ],
+        "ground": [
+          98,
+          100
+        ],
+        "sky": [
+          120,
+          78
+        ]
+      },
+      "pieces": {
+        "far": 1,
+        "mid": 3,
+        "props": 12,
+        "ground": 1,
+        "sky": 4
+      },
+      "prop_minimum_gaps": {
+        "mid": 20,
+        "near": 8
+      },
+      "near_prop_rows": [
+        174,
+        192
+      ],
+      "ground_tile_size": [
+        98,
+        100
+      ],
+      "ground_edges_match": true,
+      "sky_palette": [
+        "#427FD0",
+        "#5597E2",
+        "#69ABE8",
+        "#8BC5F1",
+        "#B6E0F1"
+      ],
+      "layers": {
+        "far": {
+          "size": [
+            348,
+            448
+          ],
+          "repeat_width": 116,
+          "wrapped_edge_pixel_differences": 14,
+          "palette_size": 71,
+          "alpha": [
+            255
+          ],
+          "strip_join_rgba_delta": {
+            "wrap": 0.83,
+            "interior_p95": 7.97
+          }
+        },
+        "near": {
+          "size": [
+            588,
+            448
+          ],
+          "repeat_width": 98,
+          "wrapped_edge_pixel_differences": 5,
+          "palette_size": 32,
+          "alpha": [
+            0,
+            255
+          ]
+        }
+      }
+    },
+    "snow": {
+      "horizon": 175,
+      "pixels_per_unit": 32,
+      "natural_grids": {
+        "far": 8.5,
+        "mid": 11.5,
+        "props": 9.5,
+        "ground": 5.0,
+        "sky": 5.0
+      },
+      "pixel_size": 11.5,
+      "snapped_sizes": {
+        "far": [
+          148,
+          95
+        ],
+        "mid": [
+          130,
+          89
+        ],
+        "props": [
+          141,
+          89
+        ],
+        "ground": [
+          112,
+          111
+        ],
+        "sky": [
+          148,
+          99
+        ]
+      },
+      "pieces": {
+        "far": 1,
+        "mid": 3,
+        "props": 14,
+        "ground": 1,
+        "sky": 9
+      },
+      "prop_minimum_gaps": {
+        "mid": 20,
+        "near": 8
+      },
+      "near_prop_rows": [
+        175,
+        193
+      ],
+      "ground_tile_size": [
+        112,
+        111
+      ],
+      "ground_edges_match": true,
+      "sky_palette": [
+        "#416995",
+        "#5284B8",
+        "#74A5CF",
+        "#9CBFDE",
+        "#B9D4E8"
+      ],
+      "layers": {
+        "far": {
+          "size": [
+            284,
+            448
+          ],
+          "repeat_width": 142,
+          "wrapped_edge_pixel_differences": 16,
+          "palette_size": 68,
+          "alpha": [
+            255
+          ],
+          "strip_join_rgba_delta": {
+            "wrap": 0.33,
+            "interior_p95": 11.91
+          }
+        },
+        "near": {
+          "size": [
+            672,
+            448
+          ],
+          "repeat_width": 112,
+          "wrapped_edge_pixel_differences": 10,
+          "palette_size": 26,
+          "alpha": [
+            0,
+            255
+          ]
+        }
+      }
+    }
+  },
+  "ui_icons": {
+    "currency_exp.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        2,
+        29,
+        29
+      ],
+      "palette_size": 10
+    },
+    "currency_exp_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        15,
+        15
+      ],
+      "palette_size": 9
+    },
+    "currency_gold.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        2,
+        30,
+        30
+      ],
+      "palette_size": 8
+    },
+    "currency_gold_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        0,
+        15,
+        15
+      ],
+      "palette_size": 12
+    },
+    "main_equipment.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        30,
+        31
+      ],
+      "palette_size": 18
+    },
+    "main_inventory.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        1,
+        30,
+        30
+      ],
+      "palette_size": 12
+    },
+    "main_logout.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        31,
+        31
+      ],
+      "palette_size": 11
+    },
+    "main_rebirth.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        0,
+        30,
+        31
+      ],
+      "palette_size": 9
+    },
+    "main_settings.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        0,
+        30,
+        32
+      ],
+      "palette_size": 12
+    },
+    "main_settings_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        15,
+        16
+      ],
+      "palette_size": 10
+    },
+    "main_skills.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        31,
+        31
+      ],
+      "palette_size": 11
+    },
+    "main_upgrade.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        1,
+        29,
+        31
+      ],
+      "palette_size": 9
+    },
+    "skill_fireball.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        1,
+        28,
+        31
+      ],
+      "palette_size": 10
+    },
+    "skill_fireball_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        14,
+        15
+      ],
+      "palette_size": 6
+    },
+    "skill_heal.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        2,
+        30,
+        29
+      ],
+      "palette_size": 9
+    },
+    "skill_heal_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        1,
+        14,
+        14
+      ],
+      "palette_size": 21
+    },
+    "skill_roar.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        1,
+        29,
+        30
+      ],
+      "palette_size": 6
+    },
+    "skill_roar_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        2,
+        15,
+        14
+      ],
+      "palette_size": 22
+    },
+    "skill_slash.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        2,
+        30,
+        29
+      ],
+      "palette_size": 10
+    },
+    "skill_slash_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        15,
+        14
+      ],
+      "palette_size": 12
+    },
+    "skill_volley.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        31,
+        30
+      ],
+      "palette_size": 14
+    },
+    "skill_volley_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        1,
+        16,
+        15
+      ],
+      "palette_size": 8
+    },
+    "skill_wolf.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        2,
+        30,
+        29
+      ],
+      "palette_size": 9
+    },
+    "skill_wolf_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        2,
+        15,
+        14
+      ],
+      "palette_size": 17
+    },
+    "slot_accessory.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        5,
+        3,
+        27,
+        29
+      ],
+      "palette_size": 18
+    },
+    "slot_armor.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        3,
+        28,
+        29
+      ],
+      "palette_size": 12
+    },
+    "slot_weapon.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        3,
+        28,
+        29
+      ],
+      "palette_size": 19
+    },
+    "stat_attack.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        3,
+        29,
+        29
+      ],
+      "palette_size": 17
+    },
+    "stat_attack_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        2,
+        13,
+        13
+      ],
+      "palette_size": 20
+    },
+    "stat_critChance.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        5,
+        1,
+        26,
+        30
+      ],
+      "palette_size": 13
+    },
+    "stat_critChance_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        1,
+        13,
+        15
+      ],
+      "palette_size": 13
+    },
+    "stat_maxHp.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        3,
+        29,
+        28
+      ],
+      "palette_size": 9
+    },
+    "stat_maxHp_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        1,
+        15,
+        14
+      ],
+      "palette_size": 8
+    },
+    "ui_boss.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        4,
+        4,
+        27,
+        28
+      ],
+      "palette_size": 7
+    },
+    "ui_boss_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        1,
+        14,
+        15
+      ],
+      "palette_size": 7
+    },
+    "ui_close.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        2,
+        29,
+        29
+      ],
+      "palette_size": 11
+    },
+    "ui_close_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        2,
+        14,
+        14
+      ],
+      "palette_size": 18
+    },
+    "ui_level.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        3,
+        29,
+        29
+      ],
+      "palette_size": 13
+    },
+    "ui_lock.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        5,
+        3,
+        27,
+        28
+      ],
+      "palette_size": 15
+    },
+    "ui_next.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        7,
+        4,
+        25,
+        28
+      ],
+      "palette_size": 8
+    },
+    "ui_next_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        0,
+        13,
+        15
+      ],
+      "palette_size": 7
+    },
+    "ui_prev.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        6,
+        3,
+        26,
+        28
+      ],
+      "palette_size": 8
+    },
+    "ui_prev_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        3,
+        0,
+        12,
+        15
+      ],
+      "palette_size": 7
+    },
+    "ui_spinner.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        2,
+        29,
+        29
+      ],
+      "palette_size": 16
+    },
+    "ui_spinner_s.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        2,
+        14,
+        14
+      ],
+      "palette_size": 20
+    }
+  },
+  "effect_icons": {
+    "effect_attackUp.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        9,
+        9
+      ],
+      "palette_size": 7
+    },
+    "effect_burn.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        8,
+        10
+      ],
+      "palette_size": 5
+    },
+    "effect_cleanse.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        9,
+        9
+      ],
+      "palette_size": 6
+    },
+    "effect_moveSlow.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        1,
+        10,
+        9
+      ],
+      "palette_size": 6
+    },
+    "effect_poison.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        0,
+        9,
+        10
+      ],
+      "palette_size": 6
+    },
+    "effect_regen.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        0,
+        9,
+        9
+      ],
+      "palette_size": 6
+    },
+    "effect_shield.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        0,
+        10,
+        9
+      ],
+      "palette_size": 6
+    },
+    "effect_slow.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        0,
+        9,
+        10
+      ],
+      "palette_size": 7
+    },
+    "effect_stun.png": {
+      "size": [
+        10,
+        10
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        9,
+        8
+      ],
+      "palette_size": 5
+    }
+  },
+  "app_icons": {
+    "icon.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha": [
+        255
+      ],
+      "palette_size": 127
+    },
+    "adaptive-background.png": {
+      "size": [
+        432,
+        432
+      ],
+      "alpha": [
+        255
+      ],
+      "palette_size": 99
+    },
+    "adaptive-foreground.png": {
+      "size": [
+        432,
+        432
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "palette_size": 38
+    }
+  }
+}

@@ -1,0 +1,831 @@
+{
+ "frames": [
+  {
+   "filename": "aura-attack 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 1",
+   "frame": {
+    "x": 27,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 2",
+   "frame": {
+    "x": 54,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 3",
+   "frame": {
+    "x": 81,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 4",
+   "frame": {
+    "x": 108,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 5",
+   "frame": {
+    "x": 0,
+    "y": 13,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 6",
+   "frame": {
+    "x": 27,
+    "y": 13,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 7",
+   "frame": {
+    "x": 54,
+    "y": 13,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 8",
+   "frame": {
+    "x": 81,
+    "y": 13,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 9",
+   "frame": {
+    "x": 108,
+    "y": 13,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 10",
+   "frame": {
+    "x": 0,
+    "y": 26,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 11",
+   "frame": {
+    "x": 27,
+    "y": 26,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 12",
+   "frame": {
+    "x": 54,
+    "y": 26,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 13",
+   "frame": {
+    "x": 81,
+    "y": 26,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 14",
+   "frame": {
+    "x": 108,
+    "y": 26,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 15",
+   "frame": {
+    "x": 0,
+    "y": 39,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 16",
+   "frame": {
+    "x": 27,
+    "y": 39,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 17",
+   "frame": {
+    "x": 54,
+    "y": 39,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 18",
+   "frame": {
+    "x": 81,
+    "y": 39,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 19",
+   "frame": {
+    "x": 108,
+    "y": 39,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 20",
+   "frame": {
+    "x": 0,
+    "y": 52,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 21",
+   "frame": {
+    "x": 27,
+    "y": 52,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 22",
+   "frame": {
+    "x": 54,
+    "y": 52,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 23",
+   "frame": {
+    "x": 81,
+    "y": 52,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 24",
+   "frame": {
+    "x": 108,
+    "y": 52,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 25",
+   "frame": {
+    "x": 0,
+    "y": 65,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 26",
+   "frame": {
+    "x": 27,
+    "y": 65,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 27",
+   "frame": {
+    "x": 54,
+    "y": 65,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 28",
+   "frame": {
+    "x": 81,
+    "y": 65,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 29",
+   "frame": {
+    "x": 108,
+    "y": 65,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 30",
+   "frame": {
+    "x": 0,
+    "y": 78,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 31",
+   "frame": {
+    "x": 27,
+    "y": 78,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 32",
+   "frame": {
+    "x": 54,
+    "y": 78,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 33",
+   "frame": {
+    "x": 81,
+    "y": 78,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 34",
+   "frame": {
+    "x": 108,
+    "y": 78,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  },
+  {
+   "filename": "aura-attack 35",
+   "frame": {
+    "x": 0,
+    "y": 91,
+    "w": 27,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 13
+   },
+   "duration": 111
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "aura-attack.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 135,
+   "h": 104
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aura-attack",
+    "from": 0,
+    "to": 35,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "idle/compact-rune",
+   "name": "Compact rune circle",
+   "fps": 9,
+   "loop": true,
+   "frames": 36,
+   "frameSize": [
+    27,
+    13
+   ],
+   "pivot": [
+    14,
+    6
+   ],
+   "columns": 5
+  }
+ }
+}

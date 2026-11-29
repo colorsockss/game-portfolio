@@ -1,5 +1,6 @@
 import type { EquipmentEntry, EquipmentViewModel } from "../../presentation/view-models/equipment.js";
-import { active, bigNumber, button, fill, icon, label, list, row, tabBar, text, tint, view } from "../binding/view.js";
+import { active, bigNumber, button, fill, label, list, row, tabBar, text, tint, view } from "../binding/view.js";
+import { smallIcon } from "./pixel-ui.js";
 import { currencyView } from "./widgets.js";
 
 /**
@@ -7,7 +8,7 @@ import { currencyView } from "./widgets.js";
  * 이것). 등급 색, 강화 단계, 합성 재료 막대, 착용 표시(E), 더 좋은 장비의 빨간 점, 고른 칸의 테두리가 있다.
  */
 const entryRow = row<EquipmentEntry>({
-  icon: icon(entry => entry.icon),
+  icon: smallIcon(entry => entry.icon),
   tint: tint(entry => entry.tint),
   levelText: text(entry => entry.level),
   countBar: active(entry => entry.countText !== ""),

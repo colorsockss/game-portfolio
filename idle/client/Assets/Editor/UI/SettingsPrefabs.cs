@@ -19,13 +19,14 @@ namespace PortfolioIdleRpg.Editor
     public static class SettingsPrefabs
     {
         /// <summary>채널 한 줄의 높이.</summary>
-        private const float RowHeight = 150f;
+        private const float RowHeight = 152f;
 
         /// <summary>SettingsChannel.prefab과 그것을 쓰는 SettingsScreen.prefab을 만든다.</summary>
         [MenuItem("Tools/UI/Build Settings Prefabs")]
         public static void Build()
         {
-            BuildScreen(BuildChannel());
+            UiTheme theme = UiTheme.Load();
+            BuildScreen(BuildChannel(theme), theme);
             AssetDatabase.SaveAssets();
             Debug.Log($"[UI] Built the settings prefabs in {UiPrefabs.Folder}");
         }
@@ -35,7 +36,7 @@ namespace PortfolioIdleRpg.Editor
         /// 복제한다.
         /// </summary>
         /// <returns>저장한 프리팹.</returns>
-        private static GameObject BuildChannel()
+        private static GameObject BuildChannel(UiTheme theme)
         {
             return UiPrefabs.SaveView("SettingsChannel", new[] { typeof(LayoutElement) }, root =>
             {
@@ -43,23 +44,27 @@ namespace PortfolioIdleRpg.Editor
                 root.GetComponent<LayoutElement>().preferredHeight = RowHeight;
 
                 TMP_Text label = UiPrefabs.AddText(root.transform, "Name", TextStyle.Ink, Vector2.zero, Vector2.up);
-                label.rectTransform.offsetMax = new Vector2(200f, 0f);
+                label.rectTransform.offsetMax = new Vector2(248f, 0f);
                 label.alignment = TextAlignmentOptions.MidlineLeft;
 
-                // 이름(왼쪽 200)과 토글(오른쪽 240) 사이를 채운다.
+                // 왼쪽 이름과 오른쪽 토글 사이를 채운다.
                 ReleaseSlider slider = UiParts.AddSlider(root.transform, "VolumeSlider");
-                UiPrefabs.Stretch((RectTransform)slider.transform, new Vector2(220f, 40f), new Vector2(-260f, -40f));
+                UiPrefabs.Stretch((RectTransform)slider.transform,
+                    new Vector2(264f, 40f), new Vector2(-(UiTheme.SettingsMuteWidth + 20f), -40f));
                 Toggle mute = UiParts.AddToggle(root.transform, "MuteToggle");
                 var toggleRect = (RectTransform)mute.transform;
                 toggleRect.anchorMin = Vector2.right;
                 toggleRect.anchorMax = Vector2.one;
-                toggleRect.offsetMin = new Vector2(-240f, 0f);
+                toggleRect.offsetMin = new Vector2(-UiTheme.SettingsMuteWidth, 0f);
                 toggleRect.offsetMax = Vector2.zero;
+                var muteLabel = mute.GetComponentInChildren<TMP_Text>(true);
+                theme.ApplyFont(muteLabel, theme.BodySize, ink: true);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(muteLabel);
 
                 return new (string Name, Object Target)[]
                 {
                     ("nameText", label), ("volumeSlider", slider), ("muteToggle", mute),
-                    ("muteLabel", mute.GetComponentInChildren<TMP_Text>(true))
+                    ("muteLabel", muteLabel)
                 };
             });
         }
@@ -70,16 +75,17 @@ namespace PortfolioIdleRpg.Editor
         /// 하나이며 TypeScript가 수를 정한다. 패널은 채널 두 줄 높이다.
         /// </summary>
         /// <param name="channel">채널 한 줄 프리팹. 꺼 둔 틀로 넣는다.</param>
-        private static void BuildScreen(GameObject channel) =>
-            UiSpec.Popup("SettingsScreen", 960f, 1260f)
+        /// <param name="theme">테마.</param>
+        private static void BuildScreen(GameObject channel, UiTheme theme) =>
+            UiSpec.Popup("SettingsScreen", 960f, 1104f)
                 .Header()
                 .Stack("channels", channel, RowHeight, 2)
                 .Space(20f)
                 .Text("frameRateLabel", TextStyle.Ink, 80f, alignment: TextAlignmentOptions.MidlineLeft)
-                .Tabs("frameRates")
+                .Tabs("frameRates", labelSize: theme.BodySize)
                 .Space(20f)
                 .Text("languageLabel", TextStyle.Ink, 80f, alignment: TextAlignmentOptions.MidlineLeft)
-                .Tabs("languages")
+                .Tabs("languages", labelSize: theme.BodySize)
                 .Footer(120f, ("logout", ButtonStyle.Danger, 400f))
                 .Save();
     }

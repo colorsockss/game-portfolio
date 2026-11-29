@@ -1,11 +1,12 @@
 import { computed } from "@preact/signals-core";
 import type { LoadoutSlot, MainTab, MainViewModel, SkillBarSlot } from "../../presentation/view-models/main.js";
-import { active, button, dock, fill, icon, label, list, nested, row, text, tint, view, type Binder } from "../binding/view.js";
+import { active, button, dock, fill, icon, label, list, nested, row, text, tint, type Binder, view } from "../binding/view.js";
 import { currencyBarView } from "./widgets.js";
+import { smallIcon } from "./pixel-ui.js";
 
 /** 영웅 띠의 스킬 칸 하나(SkillBarSlot). 재사용 대기는 칸의 신호라 칸을 다시 바인딩하지 않고 따라간다. */
 const skillRow = row<SkillBarSlot>({
-  icon: icon(slot => slot.icon),
+  icon: smallIcon(slot => slot.icon),
   tint: tint(slot => slot.tint),
   cooldownFill: fill(slot => slot.cooldown),
   cooldownText: text(slot => slot.seconds),

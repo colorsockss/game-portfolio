@@ -1,5 +1,5 @@
 // idle/client/Assets/Editor/TypeScript/TypeScriptTypings.cs가 생성한 파일. 직접 고치지 않는다.
-// API 지문: c0e7cb10e99dfe20
+// API 지문: 4ed193228ef7229e
 
     declare namespace CS {
     //keep type incompatibility / 此属性保持类型不兼容
@@ -1178,7 +1178,8 @@
         class ActorView extends UnityEngine.MonoBehaviour
         {
             protected [__keep_incompatibility]: never;
-            public Setup ($clips: string, $r: number, $g: number, $b: number, $size: number, $facing: number) : void
+            public Setup ($clips: string, $r: number, $g: number, $b: number, $size: number, $bodyScale: number, $facing: number) : void
+            public SetFormation ($hero: PortfolioIdleRpg.Views.ActorView, $behind: boolean, $laneY: number) : number
             public Place ($x: number, $y: number) : void
             public MoveTo ($x: number, $y: number, $seconds: number, $walking: boolean) : void
             public Attack ($clip: string, $impactSeconds: number) : void
@@ -1207,6 +1208,11 @@
             public Show ($index: number, $icon: string, $r: number, $g: number, $b: number, $seconds: number, $total: number) : void
             public constructor ()
         }
+        class EffectView extends UnityEngine.MonoBehaviour
+        {
+            protected [__keep_incompatibility]: never;
+            public constructor ()
+        }
         class Fade extends UnityEngine.MonoBehaviour
         {
             protected [__keep_incompatibility]: never;
@@ -1217,7 +1223,9 @@
         class FloatingText extends UnityEngine.MonoBehaviour
         {
             protected [__keep_incompatibility]: never;
-            public Show ($text: string, $r: number, $g: number, $b: number, $size: number, $x: number, $y: number, $grounded: boolean) : void
+            public Show ($text: string, $r: number, $g: number, $b: number, $x: number, $y: number, $grounded: boolean) : void
+            public ShowOnActor ($text: string, $r: number, $g: number, $b: number, $actor: PortfolioIdleRpg.Views.ActorView, $sideOffset: number, $grounded: boolean) : void
+            public ShowLevelUp ($text: string, $r: number, $g: number, $b: number, $actor: PortfolioIdleRpg.Views.ActorView) : void
             public constructor ()
         }
         class IconSet extends UnityEngine.ScriptableObject
@@ -1244,7 +1252,7 @@
         class ProjectileView extends UnityEngine.MonoBehaviour
         {
             protected [__keep_incompatibility]: never;
-            public Fly ($clip: string, $fromX: number, $fromY: number, $toX: number, $toY: number, $seconds: number, $r: number, $g: number, $b: number, $size: number) : void
+            public Fly ($clip: string, $caster: PortfolioIdleRpg.Views.ActorView, $target: PortfolioIdleRpg.Views.ActorView, $fromAbove: boolean, $seconds: number) : void
             public Fizzle () : void
             public constructor ()
         }
@@ -1319,7 +1327,9 @@
             public Show ($background: string) : void
             public Cover ($r: number, $g: number, $b: number) : void
             public Scroll ($distance: number, $seconds: number) : void
-            public Burst ($x: number, $y: number, $r: number, $g: number, $b: number, $count: number, $size: number) : void
+            public PlayActorEffect ($clip: string, $actor: PortfolioIdleRpg.Views.ActorView, $atFeet: boolean, $flip: boolean, $behind: boolean, $grounded: boolean) : void
+            public PlayBannerEffect ($clip: string, $x: number, $y: number) : void
+            public SetAura ($clip: string, $actor: PortfolioIdleRpg.Views.ActorView, $active: boolean, $behind: boolean, $atFeet: boolean, $headOffset: number) : void
             public constructor ()
         }
         class TabBar extends UnityEngine.MonoBehaviour

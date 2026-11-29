@@ -42,6 +42,23 @@ namespace PortfolioIdleRpg.Editor
             return (RectTransform)go.transform;
         }
 
+        /// <summary>UI 이미지 모두가 공유하는 원본 픽셀 격자 재질.</summary>
+        internal static Material PixelArtMaterial()
+        {
+            const string path = "Assets/UI/PixelArt.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+                return material;
+
+            Shader shader = Shader.Find("PortfolioIdleRpg/UI/Pixel Art");
+            if (shader == null)
+                throw new InvalidOperationException("Missing UI pixel-art shader.");
+
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
         /// <summary>단색 Image를 가진 오브젝트를 부모 아래에 만든다.</summary>
         /// <param name="parent">부모 Transform.</param>
         /// <param name="name">오브젝트 이름.</param>
@@ -51,6 +68,7 @@ namespace PortfolioIdleRpg.Editor
         {
             Image image = AddRect(parent, name).gameObject.AddComponent<Image>();
             image.color = color;
+            image.material = PixelArtMaterial();
             return image;
         }
 
@@ -65,9 +83,10 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="fontSize">글자 크기.</param>
         /// <param name="anchorMin">앵커 왼쪽 아래.</param>
         /// <param name="anchorMax">앵커 오른쪽 위.</param>
+        /// <param name="ink">외곽선 없는 잉크 재질을 쓸지.</param>
         /// <returns>만든 글자.</returns>
         internal static TMP_Text AddText(
-            Transform parent, string name, float fontSize, Vector2 anchorMin, Vector2 anchorMax)
+            Transform parent, string name, float fontSize, Vector2 anchorMin, Vector2 anchorMax, bool ink = false)
         {
             RectTransform rect = AddRect(parent, name);
             rect.anchorMin = anchorMin;
@@ -76,7 +95,7 @@ namespace PortfolioIdleRpg.Editor
             rect.offsetMax = Vector2.zero;
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.text = string.Empty;
-            text.fontSize = fontSize;
+            UiTheme.Load().ApplyFont(text, fontSize, ink);
             text.color = Color.white;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
@@ -96,11 +115,8 @@ namespace PortfolioIdleRpg.Editor
         {
             UiTheme theme = UiTheme.Load();
             (float size, Color color) = theme.Of(style);
-            TMP_Text text = AddText(parent, name, size, anchorMin, anchorMax);
-            if (UiTheme.IsInk(style))
-                theme.Inked(text, color);
-            else
-                text.color = color;
+            TMP_Text text = AddText(parent, name, size, anchorMin, anchorMax, UiTheme.IsInk(style));
+            text.color = color;
             return text;
         }
 
@@ -202,7 +218,7 @@ namespace PortfolioIdleRpg.Editor
             Stretch((RectTransform)go.transform, new Vector2(30f, 30f), new Vector2(-30f, -top));
             go.GetComponent<Image>().color = Color.clear;
 
-            // 콘텐츠는 목록 위쪽에 붙어 너비를 채우고, 높이는 보이는 칸만큼 늘어난다.
+            // 콘텐츠는 목록 위쪽에 붙고, 높이는 보이는 칸만큼 늘어난다.
             RectTransform content = AddRect(go.transform, "Content");
             content.anchorMin = new Vector2(0f, 1f);
             content.anchorMax = Vector2.one;
@@ -210,6 +226,11 @@ namespace PortfolioIdleRpg.Editor
             content.sizeDelta = Vector2.zero;
             if (columns > 1)
             {
+                // 열과 열 사이 간격만큼만 너비를 잡고 뷰포트 가운데에 놓는다.
+                content.anchorMin = new Vector2(0.5f, 1f);
+                content.anchorMax = content.anchorMin;
+                content.anchoredPosition = Vector2.zero;
+                content.sizeDelta = new Vector2(columns * cellSize.x + (columns - 1) * theme.Spacing, 0f);
                 var grid = content.gameObject.AddComponent<GridLayoutGroup>();
                 grid.cellSize = cellSize;
                 grid.spacing = new Vector2(theme.Spacing, theme.Spacing);
@@ -218,6 +239,7 @@ namespace PortfolioIdleRpg.Editor
             }
             else
             {
+                content.offsetMax = new Vector2(-30f, 0f);
                 var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
                 layout.spacing = theme.Spacing;
                 layout.childControlWidth = true;
@@ -233,10 +255,39 @@ namespace PortfolioIdleRpg.Editor
             scroller.vertical = true;
             scroller.movementType = LoopScrollRectBase.MovementType.Elastic;
             scroller.scrollSensitivity = 30f;
+            scroller.verticalScrollbar = AddScrollbar(go.transform, theme);
+            scroller.verticalScrollbarVisibility = LoopScrollRectBase.ScrollbarVisibility.AutoHide;
 
             var list = go.GetComponent<ScrollList>();
             Fields.Wire(list, ("_cellPrefab", cell));
             return list;
+        }
+
+        /// <summary>내용이 넘칠 때 오른쪽에 한 픽셀짜리 청동 스크롤 막대를 보인다.</summary>
+        private static Scrollbar AddScrollbar(Transform viewport, UiTheme theme)
+        {
+            // 좁은 표시 옆에도 손가락으로 조작할 여유를 둔다.
+            Image hit = AddImage(viewport, "Scrollbar", Color.clear);
+            RectTransform rect = hit.rectTransform;
+            rect.anchorMin = Vector2.right;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(-30f, 0f);
+            rect.offsetMax = Vector2.zero;
+            Image rail = AddImage(hit.transform, "Rail", theme.Backdrop);
+            rail.raycastTarget = false;
+            rail.rectTransform.anchorMin = Vector2.right;
+            rail.rectTransform.anchorMax = Vector2.one;
+            rail.rectTransform.offsetMin = new Vector2(-10f, 0f);
+            rail.rectTransform.offsetMax = Vector2.zero;
+            Image thumb = AddImage(rail.transform, "Thumb", theme.Accent);
+            Stretch(thumb.rectTransform, Vector2.zero, Vector2.zero);
+            thumb.raycastTarget = false;
+            var scrollbar = hit.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = thumb.rectTransform;
+            scrollbar.targetGraphic = thumb;
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollbar.colors = theme.ButtonColors;
+            return scrollbar;
         }
 
         /// <summary>

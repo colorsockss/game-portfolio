@@ -19,7 +19,10 @@ namespace PortfolioIdleRpg.Editor
     public static class TutorialPrefabs
     {
         /// <summary>테두리 막대의 두께.</summary>
-        private const float FrameWidth = 6f;
+        private const float FrameWidth = 8f;
+
+        /// <summary>Spotlight가 위에 놓는 대사 창과 부모 위 가장자리 사이의 거리.</summary>
+        private const float DialogTopMargin = 200f;
 
         /// <summary>
         /// 대상을 비추는 막(Spotlight: 대상 둘레의 어두운 막 넷과 테두리), 비출 대상이 없는 누름 스텝에서 화면 전체를 덮는
@@ -33,10 +36,12 @@ namespace PortfolioIdleRpg.Editor
             UiTheme theme = UiTheme.Load();
             UiPrefabs.SaveView("TutorialOverlay", Type.EmptyTypes, root =>
             {
-                UiPrefabs.Stretch((RectTransform)root.transform, Vector2.zero, Vector2.zero);
+                // Spotlight는 부모 위에서 200px 아래에 창을 둔다. 부모의 위쪽을 내려 스테이지 막대 아래에 붙인다.
+                float inset = ScreenPrefabs.HudHeight + ScreenPrefabs.StageBarHeight + 16f - DialogTopMargin;
+                UiPrefabs.Stretch((RectTransform)root.transform, Vector2.zero, new Vector2(0f, -inset));
 
                 RectTransform area = UiPrefabs.AddRect(root.transform, "Spotlight");
-                // 사방으로 같은 만큼 늘이므로 가운데(대사 창을 위아래 어디에 둘지 가르는 선)는 세이프 에어리어의 가운데다.
+                // 막은 부모의 안쪽 여백과 세이프 에어리어 경계를 넘어 화면 전체를 덮는다.
                 UiPrefabs.Bleed(area);
                 var spotlight = area.gameObject.AddComponent<Spotlight>();
                 Image top = UiPrefabs.AddImage(area, "Top", theme.Dim);
@@ -106,8 +111,8 @@ namespace PortfolioIdleRpg.Editor
         }
 
         /// <summary>
-        /// 화면 위쪽(메인 화면의 위쪽 막대 아래)에 왼쪽은 40, 오른쪽은 설정 버튼만큼 띄운 높이 300의 대사 창을 만든다. Spotlight가 대상의 반대쪽
-        /// 가장자리로 옮긴다. 대사는 줄을 바꾸고, 누름 안내는 오른쪽 아래에 있다. 탭은 받지 않는다.
+        /// 스테이지 막대 아래에 세 줄의 대사와 누름 안내를 담는 창을 만든다. Spotlight가 대상의 반대쪽 가장자리로 옮긴다.
+        /// 대사는 줄을 바꾸고, 누름 안내는 오른쪽 아래에 있다. 탭은 받지 않는다.
         /// </summary>
         /// <param name="root">오버레이의 루트.</param>
         /// <param name="theme">테마.</param>
@@ -115,27 +120,26 @@ namespace PortfolioIdleRpg.Editor
         private static (Image Dialog, TMP_Text Text, TMP_Text Hint) AddDialog(Transform root, UiTheme theme)
         {
             Image dialog = UiPrefabs.AddImage(root, "Dialog", theme.Panel);
-            dialog.sprite = theme.PanelSprite;
+            dialog.sprite = theme.ParchmentSprite;
             dialog.type = Image.Type.Sliced;
             dialog.raycastTarget = false;
             RectTransform rect = dialog.rectTransform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = Vector2.one;
             rect.pivot = new Vector2(0.5f, 1f);
-            // 왼쪽은 40을 띄우고, 오른쪽은 같은 높이에 있는 메인 화면의 설정 버튼을 가리지 않게 그 너비와 틈 20만큼 비운다.
-            float right = ScreenPrefabs.SettingsButtonReach + 20f;
-            rect.anchoredPosition = new Vector2((40f - right) / 2f, -200f);
-            rect.sizeDelta = new Vector2(-(40f + right), 300f);
+            rect.anchoredPosition = new Vector2(0f, -DialogTopMargin);
+            rect.sizeDelta = new Vector2(-16f, 280f);
 
             TMP_Text text = UiPrefabs.AddText(dialog.transform, "Text", TextStyle.Ink, Vector2.zero, Vector2.one);
-            text.rectTransform.offsetMin = new Vector2(40f, 80f);
-            text.rectTransform.offsetMax = new Vector2(-40f, -30f);
+            text.color = UiTheme.s_parchmentInk;
+            UiPrefabs.Stretch(text.rectTransform, new Vector2(40f, 70f), new Vector2(-40f, -30f));
             text.alignment = TextAlignmentOptions.TopLeft;
             text.textWrappingMode = TextWrappingModes.Normal;
 
             TMP_Text hint = UiPrefabs.AddText(dialog.transform, "Hint", TextStyle.InkSmall, Vector2.zero, new Vector2(1f, 0f));
+            hint.color = UiTheme.s_parchmentMuted;
             hint.rectTransform.offsetMin = new Vector2(40f, 20f);
-            hint.rectTransform.offsetMax = new Vector2(-40f, 70f);
+            hint.rectTransform.offsetMax = new Vector2(-40f, 60f);
             hint.alignment = TextAlignmentOptions.BottomRight;
             hint.gameObject.SetActive(false);
 

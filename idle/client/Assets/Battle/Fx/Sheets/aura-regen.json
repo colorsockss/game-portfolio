@@ -1,0 +1,831 @@
+{
+ "frames": [
+  {
+   "filename": "aura-regen 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 1",
+   "frame": {
+    "x": 23,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 2",
+   "frame": {
+    "x": 46,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 3",
+   "frame": {
+    "x": 69,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 4",
+   "frame": {
+    "x": 92,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 5",
+   "frame": {
+    "x": 115,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 6",
+   "frame": {
+    "x": 138,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 7",
+   "frame": {
+    "x": 0,
+    "y": 30,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 8",
+   "frame": {
+    "x": 23,
+    "y": 30,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 9",
+   "frame": {
+    "x": 46,
+    "y": 30,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 10",
+   "frame": {
+    "x": 69,
+    "y": 30,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 11",
+   "frame": {
+    "x": 92,
+    "y": 30,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 12",
+   "frame": {
+    "x": 115,
+    "y": 30,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 13",
+   "frame": {
+    "x": 138,
+    "y": 30,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 14",
+   "frame": {
+    "x": 0,
+    "y": 60,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 15",
+   "frame": {
+    "x": 23,
+    "y": 60,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 16",
+   "frame": {
+    "x": 46,
+    "y": 60,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 17",
+   "frame": {
+    "x": 69,
+    "y": 60,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 18",
+   "frame": {
+    "x": 92,
+    "y": 60,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 19",
+   "frame": {
+    "x": 115,
+    "y": 60,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 20",
+   "frame": {
+    "x": 138,
+    "y": 60,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 21",
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 22",
+   "frame": {
+    "x": 23,
+    "y": 90,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 23",
+   "frame": {
+    "x": 46,
+    "y": 90,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 24",
+   "frame": {
+    "x": 69,
+    "y": 90,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 25",
+   "frame": {
+    "x": 92,
+    "y": 90,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 26",
+   "frame": {
+    "x": 115,
+    "y": 90,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 27",
+   "frame": {
+    "x": 138,
+    "y": 90,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 28",
+   "frame": {
+    "x": 0,
+    "y": 120,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 29",
+   "frame": {
+    "x": 23,
+    "y": 120,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 30",
+   "frame": {
+    "x": 46,
+    "y": 120,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 31",
+   "frame": {
+    "x": 69,
+    "y": 120,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 32",
+   "frame": {
+    "x": 92,
+    "y": 120,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 33",
+   "frame": {
+    "x": 115,
+    "y": 120,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 34",
+   "frame": {
+    "x": 138,
+    "y": 120,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "aura-regen 35",
+   "frame": {
+    "x": 0,
+    "y": 150,
+    "w": 23,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 30
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "aura-regen.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 161,
+   "h": 180
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aura-regen",
+    "from": 0,
+    "to": 35,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "idle/compact-regen",
+   "name": "Compact regeneration",
+   "fps": 12,
+   "loop": true,
+   "frames": 36,
+   "frameSize": [
+    23,
+    30
+   ],
+   "pivot": [
+    11,
+    25
+   ],
+   "columns": 7
+  }
+ }
+}

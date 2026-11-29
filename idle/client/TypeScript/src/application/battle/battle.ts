@@ -17,9 +17,9 @@ export const CATCH_UP_TICKS = 20;
 
 /**
  * 보이는 전투의 이벤트. reset은 그 프레임의 유일한 이벤트이고 "지금 상태는 snapshot"이라는 뜻이다.
- * 틱은 보이는 전투가 마지막으로 reset한 체크포인트부터 센다.
+ * fresh는 같은 스테이지여도 전투원 번호를 처음부터 쓰는 새 전투다. 틱은 마지막 reset부터 센다.
  */
-export type ShownEvent = BattleEvent | { readonly tick: number; readonly type: "reset" };
+export type ShownEvent = BattleEvent | { readonly tick: number; readonly type: "reset"; readonly fresh?: true };
 
 /** 보이는 전투가 이대로 가면 곧 할 공격. */
 export interface UpcomingAttack {
@@ -116,10 +116,10 @@ export function createBattle({ state, data, clock, progress, events: appEvents, 
     snapshot.value = undefined;
   }
 
-  function reset(view: Shown, events: ShownEvent[]): void {
+  function reset(view: Shown, events: ShownEvent[], fresh = false): void {
     origin = view.player.battle.at;
     events.length = 0;
-    events.push({ tick: view.battle.tick, type: "reset" });
+    events.push({ tick: view.battle.tick, type: "reset", ...(fresh ? { fresh: true } : {}) });
   }
 
   // 보이는 전투를 `tick`까지 진행한다. 너무 많이 밀렸으면 조용히 따라잡고 reset 하나만 낸다.
@@ -144,6 +144,11 @@ export function createBattle({ state, data, clock, progress, events: appEvents, 
     const old = shown!;
     const next = start(player);
     next.battle.advance(tickAt(next.player.battle, now), watch(next.player.battle));
+    // 첫 스테이지에서 환생해도 전투원과 발사체 번호는 처음부터 발급한다.
+    if (old.player.rebirth.count !== player.rebirth.count) {
+      reset(next, events, true);
+      return next;
+    }
     const time = Math.max(timeOf(old), timeOf(next));
     const tick = Math.ceil((time - old.player.battle.at) / TICK_MS);
     // 보이는 전투가 많이 밀렸으면(로그아웃 동안 프레임이 멈춤) 돌리지 않는다. 따라잡아도 reset이 나므로 같다.

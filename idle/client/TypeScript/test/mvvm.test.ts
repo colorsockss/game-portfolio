@@ -135,17 +135,19 @@ function fakeLoginPrefab() {
   const idInput = { text: "", onValueChanged: typed.event };
   const loginButton = { interactable: true, onClick: clicked.event };
   const statusText = { text: "" };
+  const statusRow = { active: true, SetActive(on: boolean) { this.active = on; } };
   const source = fakeRefs({
     idInput: [Kind.Object, idInput],
     loginButton: [Kind.Object, loginButton],
     statusText: [Kind.Object, statusText],
+    statusRow: [Kind.Object, statusRow],
   });
   // Unity의 InputField처럼 text를 설정하면 onValueChanged가 발생한다.
   const type = (text: string) => {
     idInput.text = text;
     typed.fire(text);
   };
-  return { source, idInput, loginButton, statusText, type, click: clicked.fire, typed, clicked };
+  return { source, idInput, loginButton, statusText, statusRow, type, click: clicked.fire, typed, clicked };
 }
 
 /** 뷰가 열릴 때 UI 스택이 하듯이, 새 스코프에서 로그인 뷰를 바인딩한다. */
@@ -197,10 +199,13 @@ describe("MVVM: prefab refs ↔ view ↔ view model", () => {
     const prefab = fakeLoginPrefab();
     const t = loginScreen("", { login: { pending: null, failed: "hero" } });
     bindLoginView(prefab.source, t.vm);
+    expect(prefab.statusRow.active).toBe(false);
     prefab.type("hero");
     expect(prefab.statusText.text).toBe("로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    expect(prefab.statusRow.active).toBe(true);
     prefab.type("hero2");
     expect(prefab.statusText.text).toBe("");
+    expect(prefab.statusRow.active).toBe(false);
   });
 
   test("the screen starts from the saved ID and says why the last session ended", () => {
@@ -246,6 +251,7 @@ describe("MVVM: prefab refs ↔ view ↔ view model", () => {
       idInput: [Kind.Object, idInput],
       loginButton: [Kind.Object, { interactable: true, onClick: fakeEvent().event }],
       statusText: [Kind.Object, { text: "" }],
+      statusRow: [Kind.Object, { SetActive() {} }],
     });
     const t = loginScreen();
     bindLoginView(source, t.vm);

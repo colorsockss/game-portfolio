@@ -737,7 +737,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -1
+  m_SortingOrder: -2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 0, g: 0, b: 0, a: 0.5}
@@ -776,7 +776,7 @@ Transform:
   m_GameObject: {fileID: 3943368987265663590}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.7, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -832,7 +832,7 @@ SpriteRenderer:
   m_SortingOrder: 1
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
-  m_Color: {r: 0.1, g: 0.1, b: 0.1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1124,7 +1124,7 @@ Transform:
   m_GameObject: {fileID: 6422666961357397850}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.7, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1285,6 +1285,97 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 37a9bd196df104a6799ffbdaa43e1e19, type: 2}
   - {fileID: 11400000, guid: a5f8574e6f15f4d388d9465b19bcb9cb, type: 2}
   - {fileID: 11400000, guid: 45112b211da6e41fbb27ec6a10d65a53, type: 2}
+  _silhouettes:
+  - Top: 45
+    Bottom: 0
+    Center: -2
+    FootCenter: -2
+    Width: 36
+    FootWidth: 22
+  - Top: 13
+    Bottom: 0
+    Center: 0
+    FootCenter: 0
+    Width: 14
+    FootWidth: 14
+  - Top: 13
+    Bottom: 0
+    Center: 0
+    FootCenter: 0
+    Width: 14
+    FootWidth: 14
+  - Top: 13
+    Bottom: 0
+    Center: 0
+    FootCenter: 0
+    Width: 14
+    FootWidth: 14
+  - Top: 52
+    Bottom: 0
+    Center: 0
+    FootCenter: -0.5
+    Width: 62
+    FootWidth: 33
+  - Top: 17
+    Bottom: 0
+    Center: 0
+    FootCenter: -2.5
+    Width: 26
+    FootWidth: 17
+  - Top: 20
+    Bottom: 0
+    Center: 0
+    FootCenter: -1
+    Width: 30
+    FootWidth: 24
+  - Top: 22
+    Bottom: -0.0000009536743
+    Center: -0.5
+    FootCenter: -0.5
+    Width: 19
+    FootWidth: 13
+  - Top: 20
+    Bottom: -0.0000009536743
+    Center: -0.5
+    FootCenter: -3
+    Width: 19
+    FootWidth: 10
+  - Top: 23
+    Bottom: -0.0000009536743
+    Center: -0.5
+    FootCenter: -1.5
+    Width: 19
+    FootWidth: 13
+  - Top: 12
+    Bottom: 0
+    Center: -0.5
+    FootCenter: -0.5
+    Width: 17
+    FootWidth: 17
+  - Top: 44
+    Bottom: 0
+    Center: 0
+    FootCenter: -3
+    Width: 48
+    FootWidth: 28
+  - Top: 13
+    Bottom: 0
+    Center: 0
+    FootCenter: 0
+    Width: 18
+    FootWidth: 18
+  - Top: 36
+    Bottom: 0
+    Center: 0
+    FootCenter: -1.5
+    Width: 34
+    FootWidth: 21
+  - Top: 19
+    Bottom: 0
+    Center: -0.5
+    FootCenter: 3.5
+    Width: 29
+    FootWidth: 19
   _shadow: {fileID: 1288759093429499143}
   _hpBack: {fileID: 6829298511968133980}
   _hpFill: {fileID: 2529987113054267497}

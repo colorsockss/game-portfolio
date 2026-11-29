@@ -1,0 +1,699 @@
+{
+ "frames": [
+  {
+   "filename": "aura-stun 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 1",
+   "frame": {
+    "x": 23,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 2",
+   "frame": {
+    "x": 46,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 3",
+   "frame": {
+    "x": 69,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 4",
+   "frame": {
+    "x": 92,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 5",
+   "frame": {
+    "x": 0,
+    "y": 18,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 6",
+   "frame": {
+    "x": 23,
+    "y": 18,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 7",
+   "frame": {
+    "x": 46,
+    "y": 18,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 8",
+   "frame": {
+    "x": 69,
+    "y": 18,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 9",
+   "frame": {
+    "x": 92,
+    "y": 18,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 10",
+   "frame": {
+    "x": 0,
+    "y": 36,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 11",
+   "frame": {
+    "x": 23,
+    "y": 36,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 12",
+   "frame": {
+    "x": 46,
+    "y": 36,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 13",
+   "frame": {
+    "x": 69,
+    "y": 36,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 14",
+   "frame": {
+    "x": 92,
+    "y": 36,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 15",
+   "frame": {
+    "x": 0,
+    "y": 54,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 16",
+   "frame": {
+    "x": 23,
+    "y": 54,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 17",
+   "frame": {
+    "x": 46,
+    "y": 54,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 18",
+   "frame": {
+    "x": 69,
+    "y": 54,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 19",
+   "frame": {
+    "x": 92,
+    "y": 54,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 20",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 21",
+   "frame": {
+    "x": 23,
+    "y": 72,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 22",
+   "frame": {
+    "x": 46,
+    "y": 72,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 23",
+   "frame": {
+    "x": 69,
+    "y": 72,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 24",
+   "frame": {
+    "x": 92,
+    "y": 72,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 25",
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 26",
+   "frame": {
+    "x": 23,
+    "y": 90,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 27",
+   "frame": {
+    "x": 46,
+    "y": 90,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 28",
+   "frame": {
+    "x": 69,
+    "y": 90,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  },
+  {
+   "filename": "aura-stun 29",
+   "frame": {
+    "x": 92,
+    "y": 90,
+    "w": 23,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 18
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "aura-stun.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 115,
+   "h": 108
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aura-stun",
+    "from": 0,
+    "to": 29,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "idle/compact-stun",
+   "name": "Compact stun",
+   "fps": 15,
+   "loop": true,
+   "frames": 30,
+   "frameSize": [
+    23,
+    18
+   ],
+   "pivot": [
+    11,
+    9
+   ],
+   "columns": 5
+  }
+ }
+}
