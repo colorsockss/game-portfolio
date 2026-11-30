@@ -39,7 +39,7 @@ public:
 	UPROPERTY(config)
 	float MusicVolume = 0.7f;
 
-	/** 그래픽 품질(0 낮음, 1 중간, 2 높음). 음수면 아직 정하지 않았다(Android는 낮음, 그 밖은 높음으로 시작). */
+	/** 그래픽 품질(0 낮음, 1 중간, 2 높음). 음수면 아직 정하지 않았다(모든 기기가 높음으로 시작). */
 	UPROPERTY(config)
 	int32 Quality = -1;
 

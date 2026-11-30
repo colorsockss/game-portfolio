@@ -23,7 +23,7 @@ int32 UMmoGameUserSettings::QualityLevel() const
 	{
 		return Quality;
 	}
-	return PLATFORM_ANDROID ? 0 : 2;
+	return 2;
 }
 
 FString UMmoGameUserSettings::LanguageCode() const
