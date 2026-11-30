@@ -3,7 +3,7 @@
 Tripo로 MMORPG(`mmo/`)의 모델을 한 화풍으로 다시 만드는 프롬프트입니다. 지금 화면은 사람 비율의 기사(System G6), 2등신 몬스터(Quaternius), 평면 색의 마을 사람이 섞여 화풍이 갈립니다(`docs/art.md`). 기준 캐릭터(기사)를 먼저 만들어 화풍을 정하고, 나머지는 그 그림을 참고 그림으로 붙여 같은 화풍으로 만듭니다.
 
 - 화풍은 아이콘·UI 그림(99, 100)과 같은 어두운 판타지의 반실사 손그림 질감이고, 비율은 사람 7등신입니다.
-- 텍스트로 바로 만든 기사(2026-11-18의 첫 시험)는 강철이 흰색에 가깝고 투구가 닫혀 프롬프트를 따르지 않았습니다. 그래서 그림을 먼저 만들고(어라운드 시트) 그 네 방향 그림을 Tripo에 넣습니다. 지금은 기사 하나로 이 흐름을 맞추는 중이고, 흐름이 정해지면 2절부터의 텍스트 프롬프트도 시트 명세로 바꿉니다.
+- 텍스트로 바로 만든 기사(2026-11-18의 첫 시험)는 강철이 흰색에 가깝고 투구가 닫혀 프롬프트를 따르지 않았습니다. 그래서 그림을 먼저 만들고(어라운드 시트) 그 네 방향 그림을 Tripo에 넣습니다. 기사로 이 흐름을 맞췄고(107), 2절부터의 텍스트 프롬프트를 마법사부터 하나씩 시트 명세로 바꿉니다.
 - 프롬프트는 Tripo의 안내대로 영어이고 차례는 대상 → 세부(재질, 색, 비율) → 화풍 → 배경과 구도입니다. 마지막의 화풍과 구도는 모든 프롬프트가 같습니다(아래 "공통 화풍").
 
 ## 시작 전에: 유료 플랜
@@ -14,7 +14,7 @@ Tripo로 MMORPG(`mmo/`)의 모델을 한 화풍으로 다시 만드는 프롬프
 
 | 단계 | 어디서 | 메모 |
 |---|---|---|
-| 1. 어라운드 시트 | Codex image_gen(아래 "기사 어라운드 시트"의 규칙과 명세) | 한 그림에 앞, 왼쪽, 뒤, 오른쪽의 네 모습. 한 그림이라 네 방향의 옷과 비율이 같음 |
+| 1. 어라운드 시트 | Codex image_gen(1절의 규칙과 각 시트의 명세. 기사가 아니면 기사 시트를 화풍의 참고 그림으로 붙임) | 한 그림에 앞, 왼쪽, 뒤, 오른쪽의 네 모습. 한 그림이라 네 방향의 옷과 비율이 같음 |
 | 2. 네 장으로 자르기 | `source/process.py` | 네 모습을 같은 배율로 잘라 1024×1024 흰 바탕의 네 장(`<키>_front`, `_left`, `_back`, `_right`)으로 |
 | 3. 3D | Tripo의 Image to 3D에서 multi-view 입력에 네 장을 넣고 Smart Mesh(게임용, 기본 약 5,000면) | HD Model(최대 200만 면)은 쓰지 않음. PBR 텍스처(금속, 거칠기, 노멀)를 받는 설정이 있으면 켬. 면 수를 고를 수 있으면 사람·몬스터 5,000, 보스·건물 8,000–10,000, 소품 1,500–2,000. 면은 대부분 사각형이라 삼각형은 거의 두 배(기사 6,271면 = 삼각형 10,847) |
 | 4. 리깅 | Auto Rig. 사람형은 Skeleton Preset을 `UE5 Mannequin`으로 | 사람형이 모두 같은 뼈대라 동작을 같이 씀. 네발짐승은 자동 감지. 움직이지 않는 것은 건너뜀 |
@@ -59,14 +59,14 @@ stylized realism for a mobile dark fantasy MMORPG, semi-realistic proportions, h
 - 2026-11-18: 이 모델을 `mmo/art/models/knight/`에 두고 `client-unreal/Scripts/export_tripo_characters.py`가 게임의 기사로 냅니다(backlog 107).
 - 동작은 Tripo의 모션 라이브러리 대신 Quaternius의 Universal Animation Library 1·2 무료판(CC0)을 씁니다(`MMO_ART_SOURCE`의 `ual1/`, `ual2/`). 뼈 이름은 UE 마네킹 방식이라 52개가 Tripo와 같고, 척추(3개와 5개), 목, 비틀림 뼈, 손바닥뼈가 달라 리타깃합니다.
 
-규칙:
+규칙(모든 시트가 같음. `<이름>`과 `<키>`는 명세의 제목과 그 괄호):
 
 ```text
-mmo/art/models/prompts.md의 "기사 어라운드 시트" 명세를 imagegen 스킬의 기본 image_gen 도구로 그린다. 이번 세션 내내 다음을 지킨다.
+mmo/art/models/prompts.md의 "<이름> 어라운드 시트" 명세를 imagegen 스킬의 기본 image_gen 도구로 그린다. 이번 세션 내내 다음을 지킨다.
 
-- 명세 그대로 image_gen을 한 번 부른다. 뽑는 크기는 1536×1024이고 투명하지 않다.
-- 고른 결과를 mmo/art/models/source/knight_sheet.png로 복사한다. 다른 곳에는 두지 않는다.
-- 결과를 직접 열어 보고, 다음 중 하나라도 있으면 그것 한 가지만 고쳐 다시 뽑는다(모두 세 번까지): 모습이 넷이 아님, 모습끼리 겹치거나 닿음, 방향의 차례가 다름, 모습마다 자세·크기·옷이 다름, 얼굴이 가려짐, 글자·화살표·눈금.
+- 명세 그대로 image_gen을 한 번 부른다. 뽑는 크기는 1536×1024이고 투명하지 않다. 명세에 Input images가 있으면 붙인 그림을 거기 적힌 역할로만 쓴다.
+- 고른 결과를 mmo/art/models/source/<키>_sheet.png로 복사한다. 다른 곳에는 두지 않는다.
+- 결과를 직접 열어 보고, 다음 중 하나라도 있으면 그것 한 가지만 고쳐 다시 뽑는다(모두 세 번까지): 모습이 넷이 아님, 모습끼리 겹치거나 닿음, 방향의 차례가 다름, 모습마다 자세·크기·옷이 다름, 얼굴이 가려짐, 글자·화살표·눈금, 참고 그림과 칠·비율·모습의 크기가 다름.
 - 커밋하지 않고 git 브랜치도 바꾸지 않는다. 저장소의 다른 파일은 고치지 않고, 테스트나 검사도 돌리지 않는다.
 - 끝나면 실제로 쓴 명세(다시 뽑았으면 마지막 것)와 다시 뽑은 까닭을 보고한다.
 ```
@@ -85,15 +85,29 @@ Constraints: plain pure white background, no ground shadow, no text, no labels, 
 
 ## 2. 직업과 무기
 
-기사 그림을 참고 그림으로 올리고 뽑습니다. 무기는 캐릭터와 따로 만들어 손의 소켓에 붙입니다(무기를 들고 벗는 것이 보이게. 지금은 손의 뼈에 구워 감춤).
+무기는 캐릭터와 따로 만들어 손의 소켓에 붙입니다(무기를 들고 벗는 것이 보이게. 지금은 손의 뼈에 구워 감춤). 무기는 아직 텍스트 프롬프트이고, 기사 그림을 참고 그림으로 올리고 뽑습니다.
 
-### 마법사 (`mage`, 1.8 m)
+### 마법사 어라운드 시트 (`mage`, 1.8 m)
+
+기사와 같은 차례이고, 기사 시트를 화풍의 참고 그림으로 붙입니다. 저장소 루트에서 Codex에 `mmo/art/models/source/knight_sheet.png`를 붙여(CLI는 `codex exec "<말>" -i mmo/art/models/source/knight_sheet.png`처럼 말 뒤에 `-i`) 이렇게 말합니다.
+
+> mmo/art/models/prompts.md를 읽고 마법사 어라운드 시트를 만들어라.
 
 ```text
-A young human mage, slender build about 7 heads tall, short black hair and a calm face, deep arcane-blue hooded robe with the hood down, robe split at the front from the waist so both legs in dark trousers stay visible, violet sash at the waist, ember-orange embroidered trim on the hem and cuffs, brown leather belt with small pouches and a bronze clasp, fitted leather bracers and knee-high leather boots, stylized realism for a mobile dark fantasy MMORPG, semi-realistic proportions, hand-painted PBR textures, clearly separated materials (steel, leather, cloth, wood, stone), slightly desaturated natural colors with warm highlights, bold silhouette readable from a high camera, A-pose, empty open hands, full body front view, plain white background, even diffused lighting, full body filling the frame with a small margin
+Use case: stylized-concept
+Asset type: character turnaround sheet used as multi-view input for image-to-3D modeling
+Input images: Image 1 is the knight turnaround sheet from the same game; use it only as the style reference and match its painting style, line weight, lighting, head-to-body proportions, figure scale and four-view layout exactly; do not copy its face, armor, outfit or colors
+Primary request: a young human mage from the same world as the knight, slender build about 7 heads tall, short black hair and a calm focused face that stays fully visible, deep arcane-blue robe-coat with the hood down and resting on the shoulders, fitted sleeves that end at the wrist, the robe-coat opens at the front from the waist down and is slit at both sides, with the front and back panels ending just above the knees so both legs in dark grey trousers stay separate and visible from every side, violet cloth sash wrapped at the waist with short ends, thin ember-orange embroidered trim on the hem, cuffs and collar, brown leather belt over the sash with two small pouches and an antique-bronze clasp, fitted brown leather bracers on the forearms, bare hands with five separate fingers, knee-high brown leather boots, soft folds and light wear on the cloth
+Composition/framing: the same character shown four times side by side in one row, evenly spaced with clear white gaps between the figures; left to right: front view, left side view (the character faces the right edge of the image), back view, right side view (the character faces the left edge of the image); identical A-pose in all four views with the arms held about 30 degrees away from the body and empty open hands, identical scale, feet on the same baseline, top of the head at the same height, each figure about 85% of the image height; orthographic, no perspective
+Style/medium: stylized realism for a mobile dark fantasy MMORPG, semi-realistic proportions, hand-painted PBR textures, clearly separated materials (steel, leather, cloth, wood, stone), slightly desaturated natural colors with warm highlights, bold silhouette readable from a high camera
+Lighting/mood: flat even diffused lighting from the front, no cast shadows, no strong reflections, no rim light
+Constraints: plain pure white background, no ground shadow, no text, no labels, no arrows, no grid, no logos, no watermark, no signature, no staff, no weapon, no cape, no wide or hanging sleeves, no floating or glowing parts, no props
 ```
 
-- 색은 마법사 스킬 아이콘(비전의 파랑, 보라, 불꽃 주황)과 같습니다. 로브의 앞을 갈라 두 다리를 보이게 했습니다(통 로브는 리깅에서 다리가 한 덩어리가 됨).
+- 색은 마법사 스킬 아이콘(비전의 파랑, 보라, 불꽃 주황)과 같습니다. 키(1.8 m)와 구도는 기사와 같아 게임에서 같은 배율로 섭니다.
+- 로브의 앞과 옆을 가르고 앞뒤 자락을 무릎 위에서 끊어 네 방향 모두에서 두 다리가 갈려 보이게 했습니다(통 로브는 리깅에서 다리가 한 덩어리가 되고, 기사의 허벅지까지 오는 덧옷도 치마의 가중치를 고쳐야 했음).
+- 넓은 소매와 망토는 넣지 않았습니다(늘어진 천이 팔·다리와 엉켜 리깅에서 찢어짐). 지팡이는 따로 만듭니다(아래 "지팡이").
+- 2026-11-18: Codex(codex-cli 0.159.3, `codex exec`에 기사 시트를 `-i`로 붙임)가 위 명세 그대로 한 번에 `source/mage_sheet.png`를 뽑았고(다시 뽑지 않음), `process.py mage`가 `source/views/`의 네 장으로 잘랐습니다. 칠, 선, 얼굴의 그림체, 비율, 모습의 크기와 배치가 기사 시트와 같아 붙인 그림을 참고로 따랐습니다. 명세와 다른 곳은 띠의 한쪽 끝이 짧지 않고 앞자락 끝 가까이 내려오는 것 하나입니다.
 
 ### 검 (`sword`, 길이 1.1 m)
 
