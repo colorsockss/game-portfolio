@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 빌드의 GameActivity에 더하는 코드(UPL. PortfolioMmo.Build.cs가 Android에서만 붙인다).
+
+  게임 화면 위의 내용 뷰(android:id/content. 엔진이 키 입력을 받으려고 포커스를 받게 만든 전체 화면 뷰 mainView)의 기본 포커스
+  강조를 끈다. 키보드의 Enter(하드웨어 키. BlueStacks와 블루투스 키보드)로 입력을 마치면 Enter가 IME를 지나 뷰까지 가서 창이 터치
+  모드를 벗어나고, 입력 칸이 사라진 뒤 포커스를 받은 이 뷰 위에 Android가 반투명 회색 강조(API 26+)를 그렸다. UE는 터치를 네이티브
+  입력 큐로 먼저 가져가므로 창이 터치 모드로 돌아오지 못해, 다음에 키보드를 열 때까지 화면 전체가 뿌옜다(2026-11-30, BlueStacks).
+-->
+<root xmlns:android="http://schemas.android.com/apk/res/android">
+	<gameActivityOnCreateFinalAdditions>
+		<insert>
+		if (mainView != null)
+		{
+			mainView.setDefaultFocusHighlightEnabled(false);
+		}
+		</insert>
+	</gameActivityOnCreateFinalAdditions>
+</root>
