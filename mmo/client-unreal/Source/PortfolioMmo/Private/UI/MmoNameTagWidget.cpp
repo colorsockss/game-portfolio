@@ -28,6 +28,17 @@ void UMmoNameTagWidget::SetHp(float Ratio)
 	HpBar->SetPercent(FMath::Max(Ratio, 0.0f));
 }
 
+void UMmoNameTagWidget::SetMp(float Ratio)
+{
+	if (Ratio == ShownMp)
+	{
+		return;
+	}
+	ShownMp = Ratio;
+	MpBar->SetVisibility(Ratio < 0.0f ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	MpBar->SetPercent(FMath::Max(Ratio, 0.0f));
+}
+
 void UMmoNameTagWidget::SetStatus(const FString& Status)
 {
 	if (Status == ShownStatus)

@@ -22,11 +22,11 @@ kind	18	1	1	1	0	bags
 kind	19	1	1	1	0	cauldron
 kind	20	2	2	1	0	bonfire
 kind	21	3	3	1	1	bell_tower
-object	1	-32	-16	0
-object	1	26	-16	0
+object	1	-32	-16	180
+object	1	26	-16	180
 object	1	-32	8	0
 object	1	26	8	0
-object	1	-16	28	90
+object	1	-16	28	270
 object	1	12	28	90
 object	2	-113	-286	0
 object	2	-119	-284	0
@@ -1639,8 +1639,8 @@ object	5	260	290	0
 object	5	270	290	0
 object	5	280	290	0
 object	5	290	290	0
-object	6	-30	-32	0
-object	6	20	-32	0
+object	6	-30	-32	180
+object	6	20	-32	180
 object	6	-30	22	0
 object	6	20	22	0
 object	7	-38	-250	0
@@ -1898,7 +1898,7 @@ object	9	-276	-72	0
 object	9	-288	-54	0
 object	9	-26	-35	0
 object	9	-10	-31	0
-object	9	-26	-26	0
+object	9	-29	-26	0
 object	9	-4	-24	0
 object	9	15	-22	0
 object	9	-5	-9	0

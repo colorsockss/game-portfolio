@@ -24,6 +24,10 @@ public:
 	/** 겹과 빛을 펴고 시작한다. 메시와 머티리얼을 아직 불러오지 않은 겹은 건너뛴다. Hold는 bHold인 겹이 남는 시간(초)이다. */
 	void Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight);
 
+	/** 화살은 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
+	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail);
+	void MoveArrow(const FVector& Position, const FVector& Target, double Travel);
+
 	/** 남은 겹을 FinishSeconds 동안 흐리고 끝낸다(시전이 끝나거나 끊김). */
 	void Finish();
 
@@ -48,6 +52,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> LightComponent;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> ArrowTrail;
 
 	float Age = 0.0f;
 	/** Finish가 불린 때의 Age(아니면 음수). */

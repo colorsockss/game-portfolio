@@ -169,7 +169,10 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			Other->EntityId = Id;
 #if WITH_EDITOR
 			// 에디터의 아웃라이너에서 찾기 쉽게 한다. 머리 위의 이름은 이름표 층(backlog 16)이 그린다.
-			Other->SetActorLabel(UTF8_TO_TCHAR(Entity.Info.name().c_str()));
+			if (!Entity.Info.name().empty())
+			{
+				Other->SetActorLabel(UTF8_TO_TCHAR(Entity.Info.name().c_str()));
+			}
 #endif
 			Actors.Add(Id, Other);
 			ShowEntity(Id, *Other, Entity.Info);
@@ -793,7 +796,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 {
 	const double Now = FPlatformTime::Seconds();
 	Combat.UpdateProjectiles(World, Now);
-	// 발사체마다 되풀이하는 이펙트를 하나 붙여 가슴 높이로 옮기고, 끝난 발사체의 이펙트는 풀로 돌려놓는다.
+	// 발사체 번호로 연출을 유지한다. 화살을 그리는 발사체는 기본 파티클을 만들지 않는다.
 	TSet<uint32> Flying;
 	for (const MmoWorld::FProjectile& Projectile : Combat.Projectiles())
 	{
@@ -802,17 +805,44 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 			continue;
 		}
 		const FVector Location = MmoCoordinates::ToWorld(Projectile.X, Projectile.Z) + Chest;
+		Flying.Add(Projectile.Id);
+		const auto Key = CueKey(Projectile.Attacker);
+		const FMmoEntityVisual* Look = Visuals ? Visuals->Find(Key.Key, Key.Value) : nullptr;
+		if (Arrows.Contains(Projectile.Id) || (Look && Look->Arrow))
+		{
+			TObjectPtr<AMmoFxActor>& Arrow = Arrows.FindOrAdd(Projectile.Id);
+			if (!Arrow && Look)
+			{
+				Arrow = Cues().StartArrow(Look->Arrow, Look->ArrowTrail, Location);
+			}
+			if (Arrow)
+			{
+				const double Travel = MmoWorld::Units::ToMeters(Projectile.Speed * (Now - Projectile.LaunchSeconds)) * 100.;
+				Arrow->MoveArrow(Location, MmoCoordinates::ToWorld(Projectile.TargetX, Projectile.TargetZ) + Chest, Travel);
+			}
+			continue;
+		}
 		TObjectPtr<UNiagaraComponent>& Effect = ProjectileEffects.FindOrAdd(Projectile.Id);
 		if (!Effect)
 		{
 			// 불러오는 중이거나 이펙트가 상한이면 다음 프레임에 다시 본다.
-			Effect = Cues().StartLoop(EMmoCue::Projectile, CueKey(Projectile.Attacker).Key, CueKey(Projectile.Attacker).Value, Location);
+			Effect = Cues().StartLoop(EMmoCue::Projectile, Key.Key, Key.Value, Location);
 		}
 		if (Effect)
 		{
 			Effect->SetWorldLocation(Location);
 		}
-		Flying.Add(Projectile.Id);
+	}
+	for (auto It = Arrows.CreateIterator(); It; ++It)
+	{
+		if (!Flying.Contains(It.Key()))
+		{
+			if (It.Value())
+			{
+				It.Value()->Destroy();
+			}
+			It.RemoveCurrent();
+		}
 	}
 	for (auto It = ProjectileEffects.CreateIterator(); It; ++It)
 	{

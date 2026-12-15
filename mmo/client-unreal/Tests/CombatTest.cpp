@@ -307,6 +307,11 @@ namespace
 		Archer.UpdateProjectiles(World, 20.4);
 		// 15 m/s로 0.1 s면 1.5 m(48칸)를 내 캐릭터 쪽(-x)으로 간다.
 		Expect(Archer.Projectiles().size() == 1 && std::abs(Archer.Projectiles()[0].X - (960 - 48)) < 1e-6, "a projectile at me flies toward my drawn position");
+		Expect(Archer.Projectiles()[0].TargetX == 640 && Archer.Projectiles()[0].TargetZ == 0, "arrow faces the drawn target at launch");
+		World.SetSelfPosition(680, 96, 64);
+		Archer.UpdateProjectiles(World, 20.41);
+		Expect(Archer.Projectiles().size() == 1 && Archer.Projectiles()[0].TargetX == 680 && Archer.Projectiles()[0].TargetZ == 96
+			&& Archer.Projectiles()[0].Z > 0, "arrow direction follows a moving target before impact");
 		World.SetSelfPosition(940, 0, 64);
 		Archer.UpdateProjectiles(World, 20.5);
 		Expect(Archer.Projectiles().empty(), "it hits when it reaches where I am drawn now");

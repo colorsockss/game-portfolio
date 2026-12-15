@@ -13,12 +13,11 @@
 
 namespace
 {
-	// 리니지(2D)처럼 보이는 고정 시점(97): 대각선에서 낮게 내려다보고 화각을 좁혀 원근을 줄인다. 40 m에서 화면 가로가 약 14 m다.
-	constexpr float DefaultArmLength = 4000.0f;
-	constexpr float MinArmLength = 2800.0f;
-	constexpr float MaxArmLength = 5600.0f;
-	/** 좁은 화각으로 원근을 줄여 2D 아이소메트릭에 가깝게 한다(엔진 기본은 90°). */
-	constexpr float FieldOfView = 20.0f;
+	// 16:9에서 중심을 지나는 화면 너비는 약 25.7 m다. 기본 자세의 기사가 화면 높이의 약 10%다.
+	constexpr float DefaultArmLength = 3950.0f;
+	constexpr float MinArmLength = 1800.0f;
+	constexpr float MaxArmLength = 5000.0f;
+	constexpr float FieldOfView = 36.0f;
 
 	/** 나를 가리는 맵의 것의 사라진 정도(0 다 보임 ~ 1 안 보임. 97). 디더라 남은 픽셀 사이로 내가 보인다. */
 	constexpr float OccluderFade = 0.6f;
@@ -58,6 +57,10 @@ AMmoCharacter::AMmoCharacter()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
+	// 넓은 휴대폰에서는 양옆을 더 보여 주고 캐릭터의 세로 비율은 유지한다.
+	Camera->SetAspectRatio(16.0f / 9.0f);
+	Camera->bOverrideAspectRatioAxisConstraint = true;
+	Camera->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
 	Camera->SetFieldOfView(FieldOfView);
 
 	// 캡슐의 가운데가 원기둥의 가운데다.
@@ -71,7 +74,7 @@ namespace
 	/** 카메라 흔들림을 켜고 끄는 한 곳(처음 값은 켬). 설정 창의 줄과 기기에 남기는 것은 77이 이 값에 잇는다. */
 	TAutoConsoleVariable<bool> CVarCameraShake(TEXT("Mmo.CameraShake"), true, TEXT("Shake the camera a little when my character is hit."));
 
-	/** 흔들림의 길이(초). 세기는 Shake가 받는다(기본 12 cm는 카메라 거리 13–36 m에서 약하게 보이는 값). */
+	/** 흔들림의 길이(초). 세기는 Shake가 받는다(기본 12 cm). */
 	constexpr double ShakeSeconds = 0.2;
 }
 
@@ -157,7 +160,7 @@ void AMmoCharacter::FadeOccluders(float DeltaSeconds)
 		const float Next = FMath::FInterpConstantTo(It.Value(), Target, DeltaSeconds, 1.0f / MmoCharacterLook::FadeSeconds);
 		if (Next != It.Value())
 		{
-			// M_EntityProp의 사라진 정도(import_props.py가 카메라를 막는 맵의 것을 이 머티리얼로 가져옴).
+			// 산과 건물의 머티리얼은 같은 슬롯에서 가림 정도를 읽는다.
 			Mesh->SetCustomPrimitiveDataFloat(MmoCharacterLook::PlaceholderFadeIndex, Next);
 			It.Value() = Next;
 		}

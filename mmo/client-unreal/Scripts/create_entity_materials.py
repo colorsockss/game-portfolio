@@ -1,4 +1,4 @@
-# 개체(캐릭터와 몬스터·NPC·소환수의 메시, 그 자리 표시와 채집물·바닥 아이템, 손의 무기, 펫)를 그리는 머티리얼을 만든다. 모두 디더 마스크라, 개체마다
+# 개체(캐릭터와 몬스터·NPC·소환수의 메시, 그 자리 표시, 손의 무기, 펫)를 그리는 머티리얼을 만든다. 모두 디더 마스크라, 개체마다
 # 커스텀 프리미티브 데이터의 한 칸(사라진 정도: 0 다 보임 ~ 1 안 보임)으로 0.3초 동안 서서히 나타나고 사라진다(59). 칸이 비면 0이라 다 보인다.
 # 에셋이 있으면 지우지 않고 노드를 다시 만들어(머티리얼 인스턴스와 표현 표의 참조가 그대로) 다시 돌려도 된다.
 # 캐릭터를 가져오는 import_characters.py보다 먼저 돌린다(M_Character를 부모로 인스턴스를 만듦).
@@ -16,7 +16,7 @@ CHARACTER_PBR = "/Game/Characters/M_CharacterPBR"
 # 텍스처 없이 머티리얼 색만 쓰는 팩(91)의 기본 머티리얼. FBX를 가져올 때 원본의 머티리얼마다 인스턴스를 만들어 Color에 원본의 색을 넣는다.
 ENTITY_COLOR = "/Game/Characters/M_EntityColor"
 ENTITY_PLACEHOLDER = "/Game/Materials/M_EntityPlaceholder"
-# 움직이지 않는 개체(채집물, 바닥 아이템)와 카메라를 막는 맵의 것(건물, 테두리의 산. 내 캐릭터를 가리면 반투명. 97)의 스태틱 메시. 색은 M_EntityColor처럼
+# 이전 버전의 배경과 채집물용이다. 현재 배경은 import_props.py에서 만든다. 색은 M_EntityColor처럼
 # 원본의 색이고, 개체는 자리 표시와 같은 컴포넌트에 그려 사라진 정도는 3번 칸이다(맵의 것도 같은 칸).
 ENTITY_PROP = "/Game/Materials/M_EntityProp"
 # 사라진 정도를 읽는 커스텀 프리미티브 데이터의 칸. 자리 표시는 0–2가 색이라 3이다(UMmoEntitySubsystem과 같은 수).
@@ -95,7 +95,7 @@ materials.connect_material_property(constant(character, 0.8, -300, 250), "", unr
 fade(character, CHARACTER_FADE_INDEX)
 save(character)
 
-# PBR 텍스처 셋(색, 노멀, ORM: R 가림, G 거칠기, B 금속)을 받는 캐릭터 머티리얼. Tripo로 만든 직업이 쓴다(import_characters.py).
+# PBR 텍스처 셋(색, 노멀, ORM: R 가림, G 거칠기, B 금속)을 받는 캐릭터 머티리얼. 기사가 쓴다(import_characters.py).
 # 기본 텍스처는 샘플러 종류에 맞는 엔진의 것(노멀 맵, 선형)이라야 컴파일된다.
 character_pbr = fresh(CHARACTER_PBR)
 character_pbr.set_editor_property("used_with_skeletal_mesh", True)
@@ -121,6 +121,25 @@ pbr_orm.set_editor_property("texture", unreal.load_asset("/Engine/EngineMaterial
 materials.connect_material_property(pbr_orm, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
 materials.connect_material_property(pbr_orm, "G", unreal.MaterialProperty.MP_ROUGHNESS)
 materials.connect_material_property(pbr_orm, "B", unreal.MaterialProperty.MP_METALLIC)
+# 먼 카메라에서 금속 모서리에 푸른 하늘의 반사광을 보탠다. 천과 가죽은 ORM의 금속성으로 제외한다.
+fresnel = materials.create_material_expression(character_pbr, unreal.MaterialExpressionFresnel, -700, 820)
+fresnel.set_editor_property("exponent", 3.0)
+fresnel.set_editor_property("base_reflect_fraction", 0.0)
+edge = materials.create_material_expression(character_pbr, unreal.MaterialExpressionCustom, -320, 830)
+edge.set_editor_property("code", "return float3(.56,.80,1.) * Grazing * Metal * (1.2 - Roughness) * Cavity * 1.65;")
+edge.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+links = [("Grazing", fresnel, ""), ("Metal", pbr_orm, "B"), ("Roughness", pbr_orm, "G"), ("Cavity", pbr_orm, "R")]
+pins = []
+for key, _, _ in links:
+    pin = unreal.CustomInput()
+    pin.set_editor_property("input_name", key)
+    pins.append(pin)
+edge.set_editor_property("inputs", pins)
+for key, src, port in links:
+    if not materials.connect_material_expressions(src, port, edge, key):
+        raise RuntimeError(f"Missing edge lighting input: {key}")
+if not materials.connect_material_property(edge, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+    raise RuntimeError("Missing edge lighting output")
 fade(character_pbr, CHARACTER_FADE_INDEX)
 save(character_pbr)
 
@@ -135,11 +154,130 @@ materials.connect_material_property(constant(entity_color, 0.8, -300, 250), "", 
 fade(entity_color, CHARACTER_FADE_INDEX)
 save(entity_color)
 
+# 천체 문양 장비는 UV의 가로 8칸으로 재질을 구분한다. 텍스처를 늘리지 않고 한 칸에서 금속과 수정의 반사를 나눈다.
+equipment = fresh("/Game/Characters/M_Celestial")
+equipment.set_editor_property("used_with_skeletal_mesh", True)
+uv = materials.create_material_expression(equipment, unreal.MaterialExpressionTextureCoordinate, -800, 0)
+
+
+def palette_output(target, uv, columns, prop, code, y, scalar=False):
+    node = materials.create_material_expression(target, unreal.MaterialExpressionCustom, -400, y)
+    param = unreal.CustomInput()
+    param.set_editor_property("input_name", "Coord")
+    node.set_editor_property("inputs", [param])
+    node.set_editor_property("code", f"float Band = floor(Coord.x * {columns}.0);\n" + code)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1 if scalar else unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    materials.connect_material_expressions(uv, "", node, "Coord")
+    materials.connect_material_property(node, "", prop)
+
+
+palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_BASE_COLOR, """
+float3 C = float3(0.042, 0.077, 0.148);
+if (Band == 1) C = float3(0.30, 0.51, 0.69);
+if (Band == 2) C = float3(0.82, 0.92, 1.00);
+if (Band == 3) C = float3(0.90, 0.46, 0.10);
+if (Band == 4) C = float3(0.99, 0.76, 0.33);
+if (Band == 5) C = float3(0.19, 0.009, 0.031);
+if (Band >= 6) C = float3(0.008, 0.48, 0.8);
+return C * (0.70 + 0.45 * Coord.y);
+""", -400)
+palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_METALLIC, "return Band < 5 ? 0.79 : 0.08;", -200, True)
+palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_ROUGHNESS, "return Band == 5 ? 0.72 : 0.21 + 0.11 * Coord.y;", 0, True)
+palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_EMISSIVE_COLOR, """
+float3 Glow = Band > 6 ? float3(0.22, 3.42, 5.1) : float3(0.012, 0.55, 1.2);
+return Glow * step(5.5, Band) * (0.5 + Coord.y);
+""", 200)
+fade(equipment, CHARACTER_FADE_INDEX)
+save(equipment)
+
+# 주민의 옷감, 가죽, 금속, 보석. 열 번호는 art/models/townsfolk/build.py에서 지정한다.
+folk = fresh("/Game/Characters/M_Townsfolk")
+folk.set_editor_property("used_with_skeletal_mesh", True)
+fabric_uv = materials.create_material_expression(folk, unreal.MaterialExpressionTextureCoordinate, -800, 0)
+palette_output(folk, fabric_uv, 16, unreal.MaterialProperty.MP_BASE_COLOR, """
+float3 C = float3(.018,.023,.04);
+if (Band == 1) C = float3(.079,.031,.019);
+if (Band == 2) C = float3(.26,.088,.03);
+if (Band == 3) C = float3(.66,.346,.196);
+if (Band == 4) C = float3(.228,.104,.048);
+if (Band == 5) C = float3(.88,.766,.548);
+if (Band == 6) C = float3(.361,.013,.046);
+if (Band == 7) C = float3(.014,.198,.192);
+if (Band == 8) C = float3(.025,.063,.179);
+if (Band == 9) C = float3(.151,.033,.295);
+if (Band == 10) C = float3(.432,.074,.019);
+if (Band == 11) C = float3(.106,.142,.211);
+if (Band == 12) C = float3(.416,.539,.645);
+if (Band == 13) C = float3(.651,.286,.066);
+if (Band == 14) C = float3(.98,.618,.205);
+if (Band == 15) C = float3(.014,.654,.81);
+return C * (1.15 - .47 * Coord.y);
+""", -400)
+palette_output(folk, fabric_uv, 16, unreal.MaterialProperty.MP_METALLIC, "return Band >= 11 && Band <= 14 ? .84 : .02;", -200, True)
+palette_output(folk, fabric_uv, 16, unreal.MaterialProperty.MP_ROUGHNESS, "return Band >= 11 ? .21 + .17 * Coord.y : Band <= 2 ? .49 : .76;", 0, True)
+fade(folk, CHARACTER_FADE_INDEX)
+save(folk)
+
 entity_prop = fresh(ENTITY_PROP)
-prop_color = materials.create_material_expression(entity_prop, unreal.MaterialExpressionVectorParameter, -300, 0)
+prop_color = materials.create_material_expression(entity_prop, unreal.MaterialExpressionVectorParameter, -960, 0)
 prop_color.set_editor_property("parameter_name", "Color")
 prop_color.set_editor_property("default_value", unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
-materials.connect_material_property(prop_color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+# 집의 각 표면은 좌표를 월드에 투영해 돌줄눈, 기와, 나뭇결을 그린다. 일반 소품은 원래 색을 유지한다.
+surface_id = materials.create_material_expression(entity_prop, unreal.MaterialExpressionScalarParameter, -960, -200)
+surface_id.set_editor_property("parameter_name", "Surface")
+position = materials.create_material_expression(entity_prop, unreal.MaterialExpressionWorldPosition, -960, -380)
+masonry = materials.create_material_expression(entity_prop, unreal.MaterialExpressionCustom, -390, -140)
+masonry.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+masonry.set_editor_property("code", """
+if (Kind < .5) return Pigment.rgb;
+float3 P = Pos * .01;
+float H = P.x + P.y;
+float3 Painted = Pigment.rgb;
+float2 Cell = float2(H / .46, P.z / .205);
+Cell.x += floor(Cell.y)*.5;
+float Hash = frac(52.982 * frac(dot(floor(Cell),float2(.06711,.00584))));
+float2 TileUV = frac(Cell);
+float Edge = min(min(TileUV.x,1.-TileUV.x)*1.8, min(TileUV.y,1.-TileUV.y));
+float Rake = sin(61.*H + 1.57*sin(11.*P.z) + sin(H*127.));
+float Relief = .92+.08*Rake;
+if (Kind == 1) {
+    float Row = smoothstep(.008,.095,Edge);
+    Relief = (.7 + .43*Hash) * (.43 + .57*Row);
+    Painted = lerp(Painted, float3(.21,.19,.162), .25);
+}
+if (Kind == 2) {
+    float Seam = smoothstep(.005,.046,min(TileUV.x,1.-TileUV.x));
+    float Lap = frac(Cell.y + .29*pow(abs(TileUV.x-.5)*2.,2.));
+    Relief = (.7+.49*Hash) * (.53+.47*Seam)*(.5+.45*smoothstep(.016,.14,Lap)+.22*Lap);
+    Painted = lerp(Painted, float3(.12,.185,.248), .23);
+}
+if (Kind == 3) {
+    Painted = lerp(Painted, float3(.172,.064,.025), .38);
+    Relief = .82+.065*Rake+.068*sin(H*151.+P.z*7.+2.*Rake);
+}
+if (Kind == 4) {
+    float2 Lattice = abs(frac(float2(H+P.z,H-P.z)*5.)-.5);
+    return lerp(float3(.048,.036,.023),float3(1.,.48,.12),smoothstep(.02,.105,min(Lattice.x,Lattice.y)));
+}
+if (Kind == 5) Painted = float3(.68,.545,.352);
+return Painted * Relief * (.55+.45*smoothstep(0.,1.15,P.z));
+""")
+pins = []
+for key, src in [("Pigment", prop_color), ("Kind", surface_id), ("Pos", position)]:
+    pin = unreal.CustomInput()
+    pin.set_editor_property("input_name", key)
+    pins.append((key, src, pin))
+masonry.set_editor_property("inputs", [pin for _, _, pin in pins])
+for key, src, _ in pins:
+    materials.connect_material_expressions(src, "", masonry, key)
+materials.connect_material_property(masonry, "", unreal.MaterialProperty.MP_BASE_COLOR)
+window = materials.create_material_expression(entity_prop, unreal.MaterialExpressionCustom, -350, -440)
+window.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+window.set_editor_property("inputs", [pins[0][2], pins[1][2]])
+window.set_editor_property("code", "return Pigment * (Kind == 4 ? 1.45 : 0.0);")
+materials.connect_material_expressions(masonry, "", window, "Pigment")
+materials.connect_material_expressions(surface_id, "", window, "Kind")
+materials.connect_material_property(window, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 materials.connect_material_property(constant(entity_prop, 0.85, -300, 250), "", unreal.MaterialProperty.MP_ROUGHNESS)
 fade(entity_prop, PLACEHOLDER_FADE_INDEX)
 save(entity_prop)

@@ -1,7 +1,7 @@
 # 직업마다 캐릭터(스켈레탈 메시, 스켈레톤, 애니메이션, 텍스처, 머티리얼)를 mmo/art/characters/<직업>.fbx에서 가져온다(backlog 98).
-# FBX와 텍스처는 Blender로 내보내 저장소에 둔 것이다(docs/art.md): 기사는 export_tripo_characters.py(Tripo의 모델과 UAL의 동작, PBR 텍스처),
+# FBX와 텍스처는 Blender로 내보내 저장소에 둔 것이다(docs/art.md): 기사는 export_knight.py(Blender의 모델과 UAL의 동작, PBR 텍스처),
 # 마법사는 export_characters.py(System G6의 Modular RPG Characters, 색 텍스처).
-# 다시 돌리면 직업의 폴더를 지우고 새로 만든다. 캐릭터 머티리얼(M_Character, M_EntityColor)은 먼저 create_entity_materials.py로 만든다.
+# 다시 돌리면 직업의 폴더를 지우고 새로 만든다. 캐릭터 머티리얼(M_Character, M_CharacterPBR, M_Celestial)은 먼저 create_entity_materials.py로 만든다.
 #
 #   "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/mmo/client-unreal/PortfolioMmo.uproject" \
 #     -run=pythonscript -script="$PWD/mmo/client-unreal/Scripts/import_characters.py" -unattended -nosplash -nullrhi
@@ -13,18 +13,19 @@ import unreal
 ART = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/characters"))
 CHARACTER = "/Game/Characters/M_Character"
 CHARACTER_PBR = "/Game/Characters/M_CharacterPBR"
-ENTITY_COLOR = "/Game/Characters/M_EntityColor"
+EQUIPMENT = "/Game/Characters/M_Celestial"
 
 # 직업의 폴더 이름 → FBX 이름. 메시는 FBX의 이름, 스켈레톤은 <FBX>_Skeleton이 된다.
 CLASSES = {"Knight": "knight", "Mage": "mage"}
-# 구운 무기의 칸(머티리얼 이름 Weapon_*)은 텍스처가 없어(원본의 무기 텍스처가 팩에 없음) 색만 준다. 게임은 이름에 Weapon이 든 칸을 무기로 본다.
-WEAPON_COLORS = {"Weapon_Sword": (0.55, 0.57, 0.6), "Weapon_Staff": (0.3, 0.17, 0.08)}
-
+# 한 직업만 교체할 때 다른 직업의 에셋을 지웠다가 다시 만들지 않는다.
+only = os.environ.get("MMO_CHARACTER")
+if only:
+    CLASSES = {only: CLASSES[only]}
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 
-for path in (CHARACTER, CHARACTER_PBR, ENTITY_COLOR):
+for path in (CHARACTER, CHARACTER_PBR, EQUIPMENT):
     if unreal.load_asset(path) is None:
         raise RuntimeError(f"{path} is missing. Run create_entity_materials.py first.")
 
@@ -73,20 +74,22 @@ def import_texture(path, folder, srgb=True, compression=None, flip_green=False):
 
 def slot_material(class_name, folder, slot_name):
     """칸 이름이 텍스처의 이름이면 그 텍스처를 끼운 M_Character의 인스턴스, PBR 셋(<칸>_basecolor, _normal, _orm)이 있으면 M_CharacterPBR의
-    인스턴스, 무기면 색을 준 M_EntityColor의 인스턴스."""
-    pbr = os.path.join(ART, "textures", f"{slot_name}_basecolor.jpg")
-    if slot_name in WEAPON_COLORS:
+    인스턴스, 무기면 M_Celestial의 인스턴스."""
+    pbr = os.path.join(ART, "textures", f"{slot_name}_basecolor.png")
+    if slot_name.startswith("Weapon_"):
         # 게임이 무기 칸을 머티리얼 이름(Weapon)으로 찾는다(MmoCharacterLook::ShowWeapon).
-        created = instance(f"MI_{class_name}_Weapon", folder, ENTITY_COLOR)
-        materials.set_material_instance_vector_parameter_value(created, "Color", unreal.LinearColor(*WEAPON_COLORS[slot_name], 1.0))
+        created = instance(f"MI_{class_name}_Weapon", folder, EQUIPMENT)
     elif os.path.isfile(pbr):
         created = instance(f"MI_{slot_name}", folder, CHARACTER_PBR)
-        materials.set_material_instance_texture_parameter_value(created, "BaseColor", import_texture(pbr, folder))
-        # Tripo의 노멀 맵은 OpenGL 방식(초록 = 위)이라 Unreal(DirectX 방식)에 맞게 초록을 뒤집는다.
-        normal = import_texture(os.path.join(ART, "textures", f"{slot_name}_normal.jpg"), folder, False, unreal.TextureCompressionSettings.TC_NORMALMAP, True)
-        materials.set_material_instance_texture_parameter_value(created, "Normal", normal)
+        color = import_texture(pbr, folder)
+        # Blender의 노멀 맵은 OpenGL 방식(초록 = 위)이라 Unreal(DirectX 방식)에 맞게 초록을 뒤집는다.
+        normal = import_texture(os.path.join(ART, "textures", f"{slot_name}_normal.png"), folder, False, unreal.TextureCompressionSettings.TC_NORMALMAP, True)
         orm = import_texture(os.path.join(ART, "textures", f"{slot_name}_orm.png"), folder, False, unreal.TextureCompressionSettings.TC_DEFAULT)
-        materials.set_material_instance_texture_parameter_value(created, "ORM", orm)
+        for parameter, texture in (("BaseColor", color), ("Normal", normal), ("ORM", orm)):
+            # UE 5.8의 설정 함수는 성공해도 false를 돌려주므로 실제 연결을 읽는다.
+            materials.set_material_instance_texture_parameter_value(created, parameter, texture)
+            if materials.get_material_instance_texture_parameter_value(created, parameter) != texture:
+                raise RuntimeError(f"Could not set {parameter} on {created.get_name()}")
     else:
         texture = import_file(os.path.join(ART, "textures", f"{slot_name}.png"), f"{folder}/Textures")[0]
         created = instance(f"MI_{slot_name}", folder, CHARACTER)
@@ -96,6 +99,13 @@ def slot_material(class_name, folder, slot_name):
 
 
 for class_name, source_name in CLASSES.items():
+    # 누락된 파일이 있으면 기존 에셋을 바꾸기 전에 중단한다.
+    required = [f"{source_name}.fbx"]
+    if class_name == "Knight":
+        required.extend(f"textures/{source_name}_{kind}.png" for kind in ("basecolor", "normal", "orm"))
+    for name in required:
+        if not os.path.isfile(os.path.join(ART, name)):
+            raise RuntimeError(f"Missing character source: {name}")
     folder = f"/Game/Characters/{class_name}"
     # 늘 새로 가져온다(지난 팩의 메시와 동작이 남지 않게). 블렌드 스페이스와 블루프린트는 커맨드렛이 다시 만든다.
     if assets.does_directory_exist(folder):

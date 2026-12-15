@@ -4,8 +4,13 @@
 #include "Game/MmoFieldLayout.h"
 #include "Editor.h"
 #include "EngineUtils.h"
+#include "Components/SphereReflectionCaptureComponent.h"
+#include "Engine/Level.h"
+#include "Engine/MapBuildDataRegistry.h"
+#include "Engine/SphereReflectionCapture.h"
 #include "Engine/StaticMesh.h"
 #include "FileHelpers.h"
+#include "MeshDescription.h"
 #include "Game/MmoMapObject.h"
 #include "Game/MmoTerrain.h"
 #include "Materials/MaterialInterface.h"
@@ -105,6 +110,50 @@ namespace
 		return true;
 	}
 
+	// 충돌 상자와 서버 배치는 그대로 두고 자연물의 보이는 밑동만 비탈에 맞춘다.
+	void SeatMesh(AMmoMapObject& Object, const AMmoTerrain& Terrain)
+	{
+		const FString& Key = Object.Kind().MeshKey;
+		UStaticMeshComponent& Component = Object.Mesh();
+		UStaticMesh* Asset = Component.GetStaticMesh();
+		if (!Asset || !MmoMapDecoration::Jitters(Key))
+		{
+			return;
+		}
+		const FVector Center = Object.GetActorLocation();
+		const bool bTree = Key == TEXT("tree");
+		if (!bTree && Key != TEXT("mountain"))
+		{
+			const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, Terrain.NormalAt(Center.X, Center.Y));
+			Component.SetWorldRotation(Tilt * Component.GetComponentQuat());
+		}
+
+		// 발자국의 가장 낮은 모서리 대신 실제 뿌리와 암반 가장자리의 접점을 읽는다.
+		const FMeshDescription* Mesh = Asset->GetMeshDescription(0);
+		if (!Mesh)
+		{
+			return;
+		}
+		const FTransform Transform = Component.GetComponentTransform();
+		const double Bottom = Asset->GetBoundingBox().Min.Z;
+		const double Band = Asset->GetBoundingBox().GetSize().Z * .04;
+		double Gap = -DBL_MAX;
+		for (const FVertexID Id : Mesh->Vertices().GetElementIDs())
+		{
+			const FVector Local(Mesh->GetVertexPosition(Id));
+			if (Local.Z <= Bottom + Band)
+			{
+				const FVector P = Transform.TransformPosition(Local);
+				Gap = FMath::Max(Gap, P.Z - (Local.Z - Bottom) * Transform.GetScale3D().Z - Terrain.HeightAt(P.X, P.Y));
+			}
+		}
+		if (Gap > -DBL_MAX)
+		{
+			const double Sink = bTree ? 3. : 1.5;
+			Component.AddWorldOffset(FVector(0., 0., -Gap - Sink));
+		}
+	}
+
 	/**
 	 * 메시의 키로 메시를 고른다(102: 나무·바위 등은 그 칸의 해시와 구역의 종류로 변형, 방향, 크기도 고름). 진짜 메시가 없으면 자리 표시
 	 * 도형에 크기와 색(커스텀 프리미티브 데이터 0–2)을 입힌다.
@@ -114,18 +163,32 @@ namespace
 		const FMmoMapObjectKind& Kind = Object.Kind();
 		UStaticMeshComponent& Mesh = Object.Mesh();
 		const FVector Center = Object.GetActorLocation() / 100.0;
-		const uint32 Value = MmoMapDecoration::Hash(Placed.X, Placed.Z, 1);
+		// 건물은 자연물과 다른 시드로 외형을 나눈다.
+		const bool bJitter = MmoMapDecoration::Jitters(Kind.MeshKey);
+		uint32 Value = MmoMapDecoration::Hash(Placed.X, Placed.Z, bJitter ? 1 : 70);
+		if (Kind.MeshKey == TEXT("rock_large"))
+		{
+			// 같은 폭만큼 이어지는 암벽은 층진 바위와 둥근 바위를 교대로 놓는다.
+			const int32 Column = FMath::FloorToInt(double(Placed.X) / Kind.Width);
+			const int32 Row = FMath::FloorToInt(double(Placed.Z) / Kind.Depth);
+			Value = (Value & ~1u) | (uint32(Column + Row) & 1u);
+		}
 		if (UStaticMesh* Real = MmoMapDecoration::VariantOf(Kind.MeshKey, Layout.KindAt(FMath::FloorToInt32(Center.Y), FMath::FloorToInt32(Center.X)), Value))
 		{
 			Mesh.SetStaticMesh(Real);
 			double Height = 1.0;
-			if (MmoMapDecoration::Jitters(Kind.MeshKey))
+			if (bJitter)
 			{
 				// 정사각형 발자국은 아무 방향, 길쭉하면 뒤집기와 조금만(메시가 발자국을 크게 벗어나지 않음). 산은 높이를 더 흔든다.
 				const double Roll = (MmoMapDecoration::Hash(Placed.X, Placed.Z, 2) & 0xFFFF) / 65536.0;
-				const double Yaw = Kind.Width == Kind.Depth ? Roll * 360.0 : (Value & 1) * 180.0 + (Roll - 0.5) * 16.0;
+				const double Yaw = Kind.Width == Kind.Depth ? Roll * 360.0 : ((Value >> 16) & 1) * 180.0 + (Roll - 0.5) * 16.0;
 				const double Scale = 0.88 + 0.27 * ((MmoMapDecoration::Hash(Placed.X, Placed.Z, 3) & 0xFFFF) / 65536.0);
 				Height = Kind.MeshKey == TEXT("mountain") ? 0.75 + 0.7 * Roll : Scale;
+				if (Kind.MeshKey == TEXT("rock_large"))
+				{
+					// 길쭉한 바위는 방향에 제약이 있어 높이도 독립적으로 바꾼다.
+					Height *= .76 + .43 * Roll;
+				}
 				Mesh.SetRelativeRotation(FRotator(0.0, Yaw, 0.0));
 				Mesh.SetRelativeScale3D(FVector(Scale, Scale, Height));
 			}
@@ -143,6 +206,23 @@ namespace
 		Object.SetHeight(Shape.Height);
 	}
 
+	bool VerifyReflections(UWorld& World)
+	{
+		int32 Count = 0;
+		for (TActorIterator<ASphereReflectionCapture> It(&World); It; ++It)
+		{
+			const FReflectionCaptureMapBuildData* Data = It->GetCaptureComponent()->GetMapBuildData();
+			if (!Data || Data->CubemapSize <= 0 || Data->FullHDRCapturedData.IsEmpty() || !(Data->AverageBrightness > 0))
+			{
+				UE_LOG(LogMmoMap, Error, TEXT("Missing or dark reflection capture: %s."), *It->GetActorLabel());
+				return false;
+			}
+			++Count;
+			UE_LOG(LogMmoMap, Display, TEXT("Verified %s: %d px, brightness %.4f."), *It->GetActorLabel(), Data->CubemapSize, Data->AverageBrightness);
+		}
+		return Count > 0;
+	}
+
 	UWorld* LoadField()
 	{
 		UWorld* World = UEditorLoadingAndSavingUtils::LoadMap(Level);
@@ -156,7 +236,8 @@ namespace
 
 UMmoBuildMapCommandlet::UMmoBuildMapCommandlet()
 {
-	IsClient = false;
+	// 클라이언트 렌더링 장면이 있어야 반사 캡처의 큐브맵을 읽어 올 수 있다.
+	IsClient = true;
 	IsEditor = true;
 	IsServer = false;
 	LogToConsole = true;
@@ -164,6 +245,11 @@ UMmoBuildMapCommandlet::UMmoBuildMapCommandlet()
 
 int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 {
+	if (!IsAllowCommandletRendering() || !FApp::CanEverRender() || !GIsClient)
+	{
+		UE_LOG(LogMmoMap, Error, TEXT("MmoBuildMap needs -AllowCommandletRendering without -nullrhi for reflection captures."));
+		return 1;
+	}
 	TMap<int32, FMmoMapObjectKind> Kinds;
 	TArray<FPlaced> Objects;
 	UMaterialInterface* Placeholder = LoadObject<UMaterialInterface>(nullptr, PlaceholderMaterial);
@@ -211,7 +297,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 			}
 		}
 	}
-	const AMmoTerrain* Terrain = MmoMapDecoration::BuildTerrain(*World, *Layout, Natural);
+	AMmoTerrain* Terrain = MmoMapDecoration::BuildTerrain(*World, *Layout, Natural);
 	if (!Terrain)
 	{
 		return 1;
@@ -230,8 +316,11 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		{
 			Lowest = FMath::Min(Lowest, Terrain->HeightAt((Placed.Z + Size.Y * Corner.Y) * 100.0, (Placed.X + Size.X * Corner.X) * 100.0));
 		}
-		Object->SetActorLocation(Object->GetActorLocation() + FVector(0.0, 0.0, Lowest - 5.0));
+		// 평지에 쓰는 건물은 기초만 묻고 첫 단과 문지방은 지면 위로 남긴다.
+		const bool bBuilding = Kind->MeshKey == TEXT("house_small") || Kind->MeshKey == TEXT("house_large") || Kind->MeshKey == TEXT("bell_tower");
+		Object->SetActorLocation(Object->GetActorLocation() + FVector(0.0, 0.0, Lowest - (bBuilding ? 2.0 : 5.0)));
 		ApplyMesh(*Object, Placeholder, *Layout, Placed);
+		SeatMesh(*Object, *Terrain);
 		Object->SetActorLabel(FString::Printf(TEXT("%s_%d_%d"), *Kind->MeshKey, Placed.X, Placed.Z));
 		Object->SetFolderPath(TEXT("Map"));
 		if (Kind->MeshKey == TEXT("tree"))
@@ -242,6 +331,16 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 
 	if (!MmoMapDecoration::Decorate(*World, *Layout, Trees, *Terrain))
 	{
+		return 1;
+	}
+
+	// 앞에서 구운 지면과 식생을 포함해 반사 환경을 저장한다. 맵과 별도 패키지다.
+	World->SendAllEndOfFrameUpdates();
+	GEditor->BuildReflectionCaptures(World);
+	UMapBuildDataRegistry* Data = World->PersistentLevel->MapBuildData;
+	if (!Data || !VerifyReflections(*World) || !UEditorLoadingAndSavingUtils::SavePackages({ Data->GetOutermost() }, false))
+	{
+		UE_LOG(LogMmoMap, Error, TEXT("Could not save reflection captures for %s."), Level);
 		return 1;
 	}
 
@@ -267,7 +366,7 @@ int32 UMmoExportMapCommandlet::Main(const FString& Params)
 {
 	const bool bCheck = FParse::Param(*Params, TEXT("Check"));
 	UWorld* World = LoadField();
-	if (!World)
+	if (!World || (FParse::Param(*Params, TEXT("CheckReflections")) && !VerifyReflections(*World)))
 	{
 		return 1;
 	}

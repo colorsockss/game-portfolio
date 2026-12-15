@@ -12,6 +12,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Game/MmoEntitySubsystem.h"
+#include "Game/MmoTerrain.h"
 #include "HAL/PlatformTime.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoNameTagWidget.h"
@@ -19,7 +20,7 @@
 
 namespace
 {
-	/** 이름표를 놓는 높이(언리얼 단위). 몸통 위다. shortcut: 바닥이 평평하다고 보고 높이를 고정한다. 지형이 생기면 액터의 경계 상자 위로 바꾼다. */
+	/** 지면에서 이름표까지의 높이(cm). 내 캐릭터는 캡슐 가운데가 원점이라 지면을 따로 구한다. */
 	constexpr double TagHeight = 210.0;
 	/** 바닥 아이템의 이름표 높이(33). */
 	constexpr double GroundTagHeight = 60.0;
@@ -195,14 +196,16 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		const FVector Location = Actor->GetActorLocation();
 		FVector2D Position;
 		// 바닥 아이템의 이름은 바닥 가까이에 둔다(33).
+		const double Floor = Id == World.SelfId() ? AMmoTerrain::GroundZ(Location.X, Location.Y) : Location.Z;
 		const double Height = Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_GROUND_ITEM ? GroundTagHeight : TagHeight;
-		if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, FVector(Location.X, Location.Y, Height), Position, false) || Offscreen(Position, Geometry.GetLocalSize()))
+		if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, FVector(Location.X, Location.Y, Floor + Height), Position, false) || Offscreen(Position, Geometry.GetLocalSize()))
 		{
 			continue;
 		}
 		UMmoNameTagWidget& Tag = Acquire(Id);
 		const portfolio::mmo::EntityEnter& Info = Entity.Info;
 		float Hp = -1.0f;
+		float Mp = -1.0f;
 		if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER)
 		{
 			const portfolio::mmo::data::MonstersRow* Row = Session->Data().Monster(Info.template_id());
@@ -275,12 +278,17 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 				// 내 체력은 SelfVitals가 따로 오므로 내 상태에서 읽는다.
 				const MmoWorld::FSelfState& Mine = World.SelfState();
 				const bool bSelf = Id == World.SelfId();
+				if (bSelf && Mine.MaxMp > 0)
+				{
+					Mp = static_cast<float>(Mine.Mp) / Mine.MaxMp;
+				}
 				const uint32 Value = bSelf ? Mine.Hp : Info.hp();
 				const uint32 Max = bSelf ? Mine.MaxHp : Info.max_hp();
 				Hp = Max > 0 ? static_cast<float>(Value) / Max : -1.0f;
 			}
 		}
 		Tag.SetHp(Hp);
+		Tag.SetMp(Mp);
 		// 상태 이상은 효과 목록에서, 진행 바는 진행 중인 일에서 그린다(끝나는 틱이 지난 것은 월드가 이미 뺐다).
 		FString Status;
 		for (const portfolio::mmo::EffectState& Effect : Info.effects())

@@ -31,6 +31,10 @@ public:
 	static double GroundZ(double X, double Y);
 	static FVector GroundNormal(double X, double Y);
 
+	/** 지면 마스크에서 구운 지도용 명암. 북쪽부터 한 칸에 한 바이트이고 서버의 통행 정보와는 별개다. */
+	void SetMapRelief(TArray<int8> InRelief) { MapRelief = MoveTemp(InRelief); }
+	static TConstArrayView<int8> GetMapRelief();
+
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -49,6 +53,9 @@ private:
 
 	UPROPERTY()
 	TArray<float> Heights;
+
+	UPROPERTY()
+	TArray<int8> MapRelief;
 
 	/** 게임 월드에서 시작한 땅(맵이 하나라 하나). */
 	static TWeakObjectPtr<const AMmoTerrain> Current;

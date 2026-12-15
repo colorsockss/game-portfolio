@@ -10,6 +10,8 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "EdGraphSchema_K2.h"
 #include "Engine/SkeletalMesh.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Engine/StaticMesh.h"
 #include "Factories/AnimBlueprintFactory.h"
 #include "Game/MmoAnimInstance.h"
@@ -325,8 +327,11 @@ namespace
 		for (const FCreature& Creature : Creatures)
 		{
 			const FString Folder(Creature.Folder);
-			const FString Source(Creature.Source);
-			USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Folder, *Source, *Source));
+			// 기사는 기존 v3 본체를 유지한다. 나머지도 동작은 원본 골격의 폴더에서 읽는다.
+			const FString MeshPath = Creature.Kind == UMmoEntityVisuals::PlayerKind() && Creature.Keys.Contains(UMmoEntityVisuals::KnightKey())
+				? FString::Printf(TEXT("%s/%s.%s"), *Folder, Creature.Source, Creature.Source)
+				: FString::Printf(TEXT("/Game/Characters/Cast/%s/%s.%s"), Creature.Name, Creature.Name, Creature.Name);
+			USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
 			UClass* Animation = LoadObject<UClass>(nullptr, *FString::Printf(TEXT("%s/ABP_%s.ABP_%s_C"), *Folder, Creature.Name, Creature.Name));
 			UAnimSequence* Attack = FindClip(Creature, Creature.Attack);
 			UAnimSequence* Death = FindClip(Creature, Creature.Death);
@@ -350,6 +355,16 @@ namespace
 				Row.Mesh = Mesh;
 				Row.Animation = TSoftClassPtr<UMmoAnimInstance>(FSoftObjectPath(Animation));
 				Row.Attack = Soft(Attack);
+				if (FCString::Strcmp(Creature.Name, TEXT("GoblinArcher")) == 0)
+				{
+					Row.Arrow = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Cast/GoblinArcher/MoonleafArrow.MoonleafArrow"));
+					Row.ArrowTrail = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Cast/GoblinArcher/MoonleafTrail.MoonleafTrail"));
+					if (!Row.Arrow || !Row.ArrowTrail)
+					{
+						UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing GoblinArcher projectile meshes."));
+						return false;
+					}
+				}
 				Row.Hit = Soft(FindClip(Creature, Creature.Hit));
 				Row.Death = Soft(Death);
 				Row.Skill = Soft(FindClip(Creature, Creature.Skill));
@@ -399,8 +414,8 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	const int32 Monster = UMmoEntityVisuals::MonsterKind();
 	// 몬스터의 키는 Monsters의 id, NPC는 Npcs의 id(경비병 넷이 3–6), 소환수는 몬스터 템플릿의 id다. 이동 속도는 데이터의 speed(m/s)다.
-	// 플레이어는 import_characters.py가, 나머지는 import_creatures.py가 가져온 폴더다(원본은 docs/art.md). 기사는 Tripo의 모델(투구까지 키 1)에
-	// UAL의 동작을 옮긴 것이라 1.8배이고(export_tripo_characters.py) 피격 동작이 있다. 마법사(System G6)는 바인드 포즈의 발바닥부터 머리 끝까지
+	// 플레이어는 import_characters.py가, 나머지는 import_creatures.py가 가져온 폴더다(원본은 docs/art.md). 기사는 Blender의 모델(투구까지 키 1)에
+	// UAL의 동작을 옮긴 것이라 1.8배이고(export_knight.py) 피격 동작이 있다. 마법사(System G6)는 바인드 포즈의 발바닥부터 머리 끝까지
 	// 421 단위를 1.8 m로 줄인 값이다(98. 모자가 머리 위로 나와 높이로 정하지 않음). 피격 동작은 그 팩에 없다.
 	const auto People = [](const TCHAR* Name, const TCHAR* Source, TArray<int32> Keys, float MoveSpeed, const TCHAR* Attack = TEXT("Punch"))
 	{
@@ -440,6 +455,54 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 		{
 			Creature.Folder = *Folders.Add_GetRef(FString::Printf(TEXT("/Game/Creatures/%s"), Creature.Name));
 		}
+	}
+	// 저장된 표현 표를 그대로 읽는다. 경비병처럼 여러 행에서 쓰는 메시는 한 번만 센다.
+	if (FParse::Param(*Params, TEXT("ReportTriangles")))
+	{
+		const UMmoEntityVisuals* Table = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+		if (!Table)
+		{
+			return 1;
+		}
+		for (const FCreature& Creature : Creatures)
+		{
+			const FMmoEntityVisual* Row = Table->Find(Creature.Kind, Creature.Keys[0]);
+			USkeletalMesh* Mesh = Row ? Row->Mesh.LoadSynchronous() : nullptr;
+			const FSkeletalMeshModel* Model = Mesh ? Mesh->GetImportedModel() : nullptr;
+			const FSkeletalMeshRenderData* Render = Mesh ? Mesh->GetResourceForRendering() : nullptr;
+			if (!Model || Model->LODModels.Num() == 0 || !Render || Render->LODRenderData.IsEmpty())
+			{
+				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("No imported LOD for %s"), Creature.Name);
+				return 1;
+			}
+			// UV와 법선 경계에서 나뉜 정점을 포함한다. 장비가 양손에 있어도 모든 섹션을 함께 센다.
+			const FSkeletalMeshLODRenderData& Lod = Render->LODRenderData[0];
+			for (const FSkelMeshRenderSection& Section : Lod.RenderSections)
+			{
+				if (!Mesh->GetMaterials().IsValidIndex(Section.MaterialIndex))
+				{
+					UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Invalid LOD0 material index for %s"), Creature.Name);
+					return 1;
+				}
+				const FName Slot = Mesh->GetMaterials()[Section.MaterialIndex].MaterialSlotName;
+				UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Vertices %s LOD0 %s %u"), Creature.Name, *Slot.ToString(), Section.NumVertices);
+			}
+			UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Vertices %s LOD0 Total %u"), Creature.Name, Lod.GetNumVertices());
+			for (int32 Index = 0; Index < Model->LODModels.Num(); ++Index)
+			{
+				uint32 Total = 0;
+				for (const FSkelMeshSection& Section : Model->LODModels[Index].Sections)
+				{
+					Total += Section.NumTriangles;
+				}
+				UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Triangles %s LOD%d %u %s"), Creature.Name, Index, Total, *Mesh->GetPathName());
+			}
+		}
+		return 0;
+	}
+	if (FParse::Param(*Params, TEXT("VisualsOnly")))
+	{
+		return CreateVisuals(Creatures) ? 0 : 1;
 	}
 	bool bOk = true;
 	for (const FCreature& Creature : Creatures)

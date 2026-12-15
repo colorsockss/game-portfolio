@@ -43,6 +43,7 @@
 #include "UI/MmoConfirmWidget.h"
 #include "UI/MmoDeathWidget.h"
 #include "UI/MmoHudWidget.h"
+#include "UI/MmoHudTrim.h"
 #include "UI/MmoInventoryWidget.h"
 #include "UI/MmoEnchantWidget.h"
 #include "UI/MmoItemDetailWidget.h"
@@ -154,6 +155,8 @@ namespace
 		float Section = 16.0f;
 		/** 창의 폭(좁은 창, 넓은 창). 창은 가운데에 이 폭으로 둔다. */
 		float WindowNarrow = 360.0f;
+		// 배경 회랑의 소재와 캐릭터의 색이 보이도록 선택 창만 약하게 가린다.
+		FLinearColor SelectionDim{ 0.004f, 0.007f, 0.02f, 0.15f };
 		float WindowWide = 440.0f;
 		/** 아이템 칸 한 변(32). */
 		float ItemSlot = 64.0f;
@@ -843,8 +846,23 @@ namespace
 		UVerticalBox* Zone = Builder.Add<UVerticalBox>(TEXT("Zone"));
 		Zone->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		Corner(*Root, Zone, ECorner::TopLeft, FVector2D(Style.HudMargin, Style.Gap * 2.0f));
-		Zone->AddChildToVerticalBox(Bar(Builder, TEXT("Hp"), Style.Hp));
-		Zone->AddChildToVerticalBox(Bar(Builder, TEXT("Mp"), Style.Mp))->SetPadding(FMargin(0.0f, 4.0f, 0.0f, Style.Gap));
+		const auto Trim = [&Builder](UOverlay& Stack, const TCHAR* Name, EMmoTrim Kind)
+		{
+			UMmoHudTrim* Art = Builder.Add<UMmoHudTrim>(Name);
+			Art->Kind = Kind;
+			Art->SetVisibility(ESlateVisibility::HitTestInvisible);
+			UOverlaySlot* Layer = Stack.AddChildToOverlay(Art);
+			Layer->SetHorizontalAlignment(HAlign_Fill);
+			Layer->SetVerticalAlignment(VAlign_Fill);
+		};
+		UOverlay* Vitals = Builder.Add<UOverlay>(TEXT("Vitals"));
+		Zone->AddChildToVerticalBox(Vitals)->SetPadding(FMargin(0, 0, 0, Style.Gap));
+		Cast<UVerticalBoxSlot>(Vitals->Slot)->SetHorizontalAlignment(HAlign_Left);
+		UVerticalBox* Bars = Builder.Add<UVerticalBox>(TEXT("VitalsBars"));
+		Vitals->AddChildToOverlay(Bars)->SetPadding(FMargin(36, 0, 7, 0));
+		Bars->AddChildToVerticalBox(Bar(Builder, TEXT("Hp"), Style.Hp, Style.BarWidth - 43));
+		Bars->AddChildToVerticalBox(Bar(Builder, TEXT("Mp"), Style.Mp, Style.BarWidth - 43))->SetPadding(FMargin(0, 4, 0, 0));
+		Trim(*Vitals, TEXT("Crest"), EMmoTrim::Vitals);
 		UHorizontalBox* EffectIcons = Builder.Add<UHorizontalBox>(TEXT("EffectIcons"));
 		for (int32 Index = 0; Index < UMmoHudWidget::EffectIconCount; ++Index)
 		{
@@ -896,8 +914,11 @@ namespace
 		UOverlaySlot* ArrowSlot = MinimapStack->AddChildToOverlay(Arrow);
 		ArrowSlot->SetHorizontalAlignment(HAlign_Center);
 		ArrowSlot->SetVerticalAlignment(VAlign_Center);
-		Zone->AddChildToVerticalBox(MinimapFrame)->SetPadding(FMargin(0.0f, Style.Gap, 0.0f, 4.0f));
-		Cast<UVerticalBoxSlot>(MinimapFrame->Slot)->SetHorizontalAlignment(HAlign_Left);
+		UOverlay* Compass = Builder.Add<UOverlay>(TEXT("Compass"));
+		Compass->AddChildToOverlay(MinimapFrame);
+		Trim(*Compass, TEXT("CompassRose"), EMmoTrim::Compass);
+		Zone->AddChildToVerticalBox(Compass)->SetPadding(FMargin(0.0f, Style.Gap, 0.0f, 4.0f));
+		Cast<UVerticalBoxSlot>(Compass->Slot)->SetHorizontalAlignment(HAlign_Left);
 		Zone->AddChildToVerticalBox(Builder.Text(TEXT("ZoneText"), FText::GetEmpty(), Style.SmallSize + 1, true));
 		UMmoTextBlock* SafeZoneText = Builder.KeyText(TEXT("SafeZoneText"), TEXT("hud.safeZone"), Style.SmallSize, true, Style.Positive);
 		SafeZoneText->SetVisibility(ESlateVisibility::Collapsed);
@@ -981,6 +1002,7 @@ namespace
 			UOverlaySlot* ShadeSlot = Stack->AddChildToOverlay(Shade);
 			ShadeSlot->SetHorizontalAlignment(HAlign_Fill);
 			ShadeSlot->SetVerticalAlignment(VAlign_Fill);
+			Trim(*Stack, *FString::Printf(TEXT("Slot%dTrim"), Index), EMmoTrim::Slot);
 			Slots->AddChildToHorizontalBox(Size)->SetPadding(FMargin(Index == 0 ? 0.0f : 6.0f, 0.0f, 0.0f, 0.0f));
 		}
 
@@ -1093,8 +1115,14 @@ namespace
 		UTextBlock* Status = Builder.Text(TEXT("StatusText"), FText::GetEmpty(), Style.SmallSize, true, Style.Status);
 		Status->SetVisibility(ESlateVisibility::Collapsed);
 		Column->AddChildToVerticalBox(Status)->SetHorizontalAlignment(HAlign_Center);
-		Column->AddChildToVerticalBox(Builder.Text(TEXT("NameText"), FText::GetEmpty(), Style.SmallSize, true))->SetHorizontalAlignment(HAlign_Center);
+		UTextBlock* Name = Builder.Text(TEXT("NameText"), FText::GetEmpty(), Style.SmallSize, true);
+		FSlateFontInfo Font = Name->GetFont();
+		Font.OutlineSettings.OutlineSize = 1;
+		Font.OutlineSettings.OutlineColor = FLinearColor(.01f, .006f, .004f, .92f);
+		Name->SetFont(Font);
+		Column->AddChildToVerticalBox(Name)->SetHorizontalAlignment(HAlign_Center);
 		Column->AddChildToVerticalBox(Bar(Builder, TEXT("Hp"), Style.Hp, Style.TagBarWidth, Style.TagBarHeight, false))->SetHorizontalAlignment(HAlign_Center);
+		Column->AddChildToVerticalBox(Bar(Builder, TEXT("Mp"), Style.Mp, Style.TagBarWidth, 4.f, false))->SetHorizontalAlignment(HAlign_Center);
 		// 진행 바는 진행 중일 때만 보인다(UMmoNameTagWidget이 첫 프레임에 감춤).
 		Column->AddChildToVerticalBox(Bar(Builder, TEXT("Progress"), Style.Cast, Style.TagBarWidth, Style.TagBarHeight, false))->SetHorizontalAlignment(HAlign_Center);
 		return Builder.Save();
@@ -1430,7 +1458,7 @@ namespace
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::CharacterSelect, UMmoCharacterSelectWidget::StaticClass());
 		// 바탕은 반투명이라 뒤의 월드에 세운 고른 캐릭터(34)가 보인다.
-		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.Dim);
+		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.SelectionDim);
 		Header(Builder, *Column, TEXT("select.title"), false);
 
 		// 칸 4개(Constant의 캐릭터 수). 글은 기반 클래스가 SetLabel로 채운다.
@@ -1621,6 +1649,10 @@ namespace
 
 int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 {
+	if (FParse::Param(*Params, TEXT("NameTagOnly")))
+	{
+		return CreateNameTag() ? 0 : 1;
+	}
 	if (!Art.Import())
 	{
 		UE_LOG(LogMmoCreateWidgets, Error, TEXT("The UI art (mmo/art/ui/, made by mmo/art/ui/source/process.py) is missing."));

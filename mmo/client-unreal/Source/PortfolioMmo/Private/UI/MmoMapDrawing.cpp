@@ -4,6 +4,7 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Engine/Texture2D.h"
+#include "Game/MmoTerrain.h"
 
 namespace
 {
@@ -11,11 +12,11 @@ namespace
 	FColor ColorOf(uint8 Pixel)
 	{
 		static const FColor Zones[] = {
-			FColor(74, 92, 64), FColor(196, 176, 128), FColor(112, 158, 88), FColor(96, 140, 112), FColor(84, 112, 72), FColor(150, 156, 80), FColor(150, 80, 76),
+			FColor(60, 64, 54), FColor(77, 65, 54), FColor(70, 85, 62), FColor(53, 79, 76), FColor(66, 72, 55), FColor(102, 98, 57), FColor(115, 58, 49),
 		};
 		if (Pixel == MmoWorld::FMapView::Blocked)
 		{
-			return FColor(30, 30, 32);
+			return FColor(24, 22, 23);
 		}
 		return Pixel < UE_ARRAY_COUNT(Zones) ? Zones[Pixel] : Zones[0];
 	}
@@ -38,6 +39,7 @@ UTexture2D* MmoMapDrawing::MakeTexture(UObject* Outer, const MmoWorld::FFieldMap
 {
 	const std::vector<uint8_t> Pixels = MmoWorld::FMapView::Pixels(Field);
 	const int32 Size = Field.GridSize();
+	const TConstArrayView<int8> Relief = AMmoTerrain::GetMapRelief();
 	UTexture2D* Texture = UTexture2D::CreateTransient(Size, Size, PF_B8G8R8A8);
 	Texture->Filter = TF_Nearest;
 	Texture->SRGB = true;
@@ -45,7 +47,26 @@ UTexture2D* MmoMapDrawing::MakeTexture(UObject* Outer, const MmoWorld::FFieldMap
 	FColor* Data = static_cast<FColor*>(Mip.BulkData.Lock(LOCK_READ_WRITE));
 	for (int32 Index = 0; Index < Size * Size; ++Index)
 	{
-		Data[Index] = ColorOf(Pixels[Index]);
+		// 통행 정보는 그대로 두고 장애물 윤곽에 북서쪽 빛과 남동쪽 그늘을 준다.
+		const int32 X = Index % Size;
+		const int32 Y = Index / Size;
+		const auto Blocked = [&](int32 U, int32 V)
+		{
+			return U >= 0 && U < Size && V >= 0 && V < Size && Pixels[V * Size + U] == MmoWorld::FMapView::Blocked;
+		};
+		FColor Color = ColorOf(Pixels[Index]);
+		if (Pixels[Index] != MmoWorld::FMapView::Blocked)
+		{
+			const bool bRim = Blocked(X + 1, Y) || Blocked(X, Y + 1);
+			const bool bShade = Blocked(X - 1, Y) || Blocked(X, Y - 1);
+			const int32 Grain = static_cast<int32>((static_cast<uint32>(Index) * 2654435761u) >> 29) - 4;
+			const int32 Land = Relief.Num() == Size * Size ? Relief[Index] : 0;
+			const int32 Light = (bRim ? 29 : bShade ? -17 : 0) + Grain + Land;
+			Color.R += Light;
+			Color.G += Light;
+			Color.B += Light;
+		}
+		Data[Index] = Color;
 	}
 	Mip.BulkData.Unlock();
 	Texture->UpdateResource();

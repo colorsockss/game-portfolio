@@ -1,12 +1,11 @@
 # Codex image_gen으로 뽑은 땅 텍스처(mmo/art/ground/source/)를 최종본(mmo/art/ground/)으로 만든다(backlog 103).
-#   - <이름>.png: 이음매를 지운 512×512 색 텍스처. 반 칸 민 그림을 가장자리 쪽에 섞어(가운데는 원본) 네 변이 이어진다.
-#   - <이름>_n.png: 돌길과 그을린 땅만(무늬의 높낮이가 보이는 둘. 모바일의 텍스처 수를 아낌). 밝기를 높이로 본 노멀 맵(DirectX 방식:
-#     초록이 아래쪽 +V)이고 둘레를 감아 계산해 이음매가 없다.
+#   - <이름>.png는 이음매를 지운 1024² 색 텍스처다.
+#   - <이름>_surface.png는 비선형 색 변환 없이 읽는 거칠기, 법선 Y, 가림, 법선 X다.
+#     블록 압축에서도 정밀도가 높은 초록과 알파에 경사를 넣는다.
 #   - noise.png: 땅 머티리얼이 큰 얼룩과 구름 그림자에 쓰는 256×256 타일 노이즈(R, G, B가 서로 다른 씨앗). 생성기 없이 여기서 만든다.
 # 저장소에 의존성을 더하지 않으려고 저장소 밖 가상환경의 Pillow로 돌린다(python3 -m venv ~/.venvs/art; ~/.venvs/art/bin/pip install pillow).
 #
 #   ~/.venvs/art/bin/python -I mmo/art/ground/source/process.py
-import math
 import os
 import random
 
@@ -15,10 +14,15 @@ from PIL import Image, ImageChops, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 NAMES = ["grass", "forest", "dirt", "cobble", "scorched"]
-NORMALS = ["cobble", "scorched"]
 WORK = 1024
-SIZE = 512
-NORMAL_STRENGTH = 3.0
+# 표면별로 작은 요철, 완만한 경사, 기본 거칠기, 홈의 음영을 조절한다.
+SURFACE = {
+    "grass": (1.8, 2.6, 178, 1.9),
+    "forest": (2.1, 2.4, 166, 2.2),
+    "dirt": (2.5, 3.1, 194, 2.6),
+    "cobble": (2.4, 3.2, 145, 2.7),
+    "scorched": (2.1, 2.8, 208, 2.1),
+}
 
 
 def seamless(image):
@@ -33,24 +37,34 @@ def seamless(image):
     return Image.composite(image, offset, mask)
 
 
-def normal_map(image):
-    height = image.convert("L").filter(ImageFilter.GaussianBlur(1.2))
-    w, h = height.size
-    values = list(height.getdata())
-    out = []
-    for y in range(h):
-        up, down = ((y - 1) % h) * w, ((y + 1) % h) * w
-        row = y * w
-        for x in range(w):
-            left, right = (x - 1) % w, (x + 1) % w
-            du = (values[row + right] - values[row + left]) / 510.0
-            dv = (values[down + x] - values[up + x]) / 510.0
-            nx, ny, nz = -du * NORMAL_STRENGTH, -dv * NORMAL_STRENGTH, 1.0
-            length = math.sqrt(nx * nx + ny * ny + nz * nz)
-            out.append(tuple(round((c / length * 0.5 + 0.5) * 255) for c in (nx, ny, nz)))
-    result = Image.new("RGB", (w, h))
-    result.putdata(out)
-    return result
+def surface_map(tile, name):
+    """가장자리를 감아 높이 기울기와 홈의 깊이를 구한다. UV의 V는 아래가 양수다."""
+    fine, broad, rough, shadow = SURFACE[name]
+    height = tile.convert("L")
+    n = tile.width
+    pad = 32
+    extended = Image.new("L", (n + pad * 2, n + pad * 2))
+    for x in (-n, 0, n):
+        for y in (-n, 0, n):
+            extended.paste(height, (pad + x, pad + y))
+
+    def blur(radius):
+        return extended.filter(ImageFilter.GaussianBlur(radius)).crop((pad, pad, n + pad, n + pad))
+
+    detail, form, base = blur(.85), blur(3.5), blur(9)
+    ridge = ImageChops.subtract(detail, base, 1, 128)
+    ao = ridge.point(lambda v: max(65, 252 - max(0, 128 - v) * shadow))
+    wear = ridge.point(lambda v: max(66, min(248, rough - (v - 128) * 1.65)))
+
+    def slope(dx, dy):
+        def delta(layer, radius, gain):
+            a = ImageChops.offset(layer, dx * radius, dy * radius)
+            b = ImageChops.offset(layer, -dx * radius, -dy * radius)
+            return ImageChops.subtract(a, b, 2 / gain, 128)
+
+        return ImageChops.add(delta(detail, 1, fine), delta(form, 4, broad), 1, -128)
+
+    return Image.merge("RGBA", (wear, slope(0, 1), ao, slope(1, 0)))
 
 
 def value_noise(size, cells, seed):
@@ -76,10 +90,9 @@ def value_noise(size, cells, seed):
 
 for name in NAMES:
     source = Image.open(os.path.join(HERE, f"{name}.png")).convert("RGB").resize((WORK, WORK), Image.LANCZOS)
-    tile = seamless(source).resize((SIZE, SIZE), Image.LANCZOS)
+    tile = seamless(source)
     tile.save(os.path.join(OUT, f"{name}.png"))
-    if name in NORMALS:
-        normal_map(tile).save(os.path.join(OUT, f"{name}_n.png"))
+    surface_map(tile, name).save(os.path.join(OUT, f"{name}_surface.png"))
     print(name)
 
 channels = [value_noise(256, 4, seed) for seed in (1, 2, 3)]

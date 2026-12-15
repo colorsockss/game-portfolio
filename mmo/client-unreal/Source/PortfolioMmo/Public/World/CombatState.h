@@ -78,6 +78,9 @@ namespace MmoWorld
 		bool bLaunched = false;
 		double X = 0;
 		double Z = 0;
+		/** 그 프레임에 발사체가 따라간 대상의 보간 위치. 화면에서 방향을 다시 추정하지 않는다. */
+		double TargetX = 0;
+		double TargetZ = 0;
 		double LastSeconds = 0;
 		/** 속도(단위/초). */
 		double Speed = 0;

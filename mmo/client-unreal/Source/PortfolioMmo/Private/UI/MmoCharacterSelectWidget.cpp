@@ -11,9 +11,11 @@
 #include "Animation/SkeletalMeshActor.h"
 #include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Game/MmoAnimInstance.h"
 #include "Game/MmoCharacterLook.h"
@@ -179,17 +181,46 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		return;
 	}
 
-	// 필드의 것과 겹치지 않게 높이 200 m에 세우고, 3.5 m 앞의 카메라가 몸의 가운데를 비춘다. 캐릭터는 화면의 왼쪽(가운데의 창에 가리지 않게)이다.
-	// 팩의 메시는 +Y를 보므로 카메라(−X 쪽)를 보게 하려면 yaw 90도다.
+	// 필드와 겹치지 않게 높이 200 m에 세우고, 3 m 앞의 카메라가 몸의 가운데를 비춘다.
+	// +Y를 보는 메시를 왼쪽에 세우고 카메라 쪽으로 조금 돌린다.
 	const FVector Stage(0.0, 0.0, 20000.0);
 	FActorSpawnParameters Spawn;
 	Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (!PreviewCamera.IsValid())
 	{
-		PreviewCamera = GetWorld()->SpawnActor<ACameraActor>(Stage + FVector(-350.0, 110.0, 100.0), FRotator(-5.0, 0.0, 0.0), Spawn);
+		PreviewCamera = GetWorld()->SpawnActor<ACameraActor>(Stage + FVector(-300.0, 158.0, 110.0), FRotator(-5.0, 0.0, 0.0), Spawn);
+		if (!PreviewCamera.IsValid())
+		{
+			return;
+		}
+
+		// 선택 창을 닫으면 카메라와 함께 사라진다. 필드에 그림자를 드리우거나 이동을 막지 않는다.
+		if (UStaticMesh* Hall = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Rotunda.Rotunda")))
+		{
+			UStaticMeshComponent* Gallery = NewObject<UStaticMeshComponent>(PreviewCamera.Get());
+			Gallery->SetMobility(EComponentMobility::Movable);
+			Gallery->SetStaticMesh(Hall);
+			Gallery->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Gallery->SetCastShadow(false);
+			Gallery->SetupAttachment(PreviewCamera->GetRootComponent());
+			Gallery->RegisterComponent();
+			Gallery->SetWorldLocationAndRotation(Stage, FRotator(0.0, 9.0, 0.0));
+		}
+
+		// 무대 앞의 부드러운 빛으로 투구 그늘과 금속 표면을 밝힌다. 카메라와 함께 사라지며 필드까지 닿지 않는다.
+		UPointLightComponent* Light = NewObject<UPointLightComponent>(PreviewCamera.Get());
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->SetIntensityUnits(ELightUnits::Candelas);
+		Light->SetIntensity(157.0f);
+		Light->SetSourceRadius(65.0f);
+		Light->SetAttenuationRadius(500.0f);
+		Light->SetCastShadows(false);
+		Light->SetupAttachment(PreviewCamera->GetRootComponent());
+		Light->RegisterComponent();
+		Light->SetWorldLocation(Stage + FVector(-174.0, 114.0, 198.0));
 	}
 	Controller->SetViewTarget(PreviewCamera.Get());
-	ASkeletalMeshActor* Actor = GetWorld()->SpawnActor<ASkeletalMeshActor>(Stage, FRotator(0.0, 90.0, 0.0), Spawn);
+	ASkeletalMeshActor* Actor = GetWorld()->SpawnActor<ASkeletalMeshActor>(Stage, FRotator(0.0, 65.0, 0.0), Spawn);
 	USkeletalMeshComponent* Mesh = Actor->GetSkeletalMeshComponent();
 	Mesh->SetMobility(EComponentMobility::Movable);
 	Mesh->SetSkeletalMesh(Row->Mesh.LoadSynchronous());

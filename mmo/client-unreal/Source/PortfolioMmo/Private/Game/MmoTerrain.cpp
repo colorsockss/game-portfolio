@@ -59,6 +59,12 @@ FVector AMmoTerrain::GroundNormal(double X, double Y)
 	return Terrain ? Terrain->NormalAt(X, Y) : FVector::UpVector;
 }
 
+TConstArrayView<int8> AMmoTerrain::GetMapRelief()
+{
+	const AMmoTerrain* Terrain = Current.Get();
+	return Terrain ? TConstArrayView<int8>(Terrain->MapRelief) : TConstArrayView<int8>();
+}
+
 void AMmoTerrain::BeginPlay()
 {
 	Super::BeginPlay();

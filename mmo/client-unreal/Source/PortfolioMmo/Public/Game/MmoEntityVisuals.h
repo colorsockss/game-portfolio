@@ -36,6 +36,13 @@ struct FMmoEntityVisual
 	UPROPERTY(EditAnywhere)
 	TSoftObjectPtr<UAnimSequence> Attack;
 
+	/** 기본 공격으로 날아가는 화살과 꼬리. 작은 두 메시를 표와 함께 읽어 첫 발에도 표시한다. */
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<UStaticMesh> Arrow;
+
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<UStaticMesh> ArrowTrail;
+
 	/** 피해(Damaged)를 받을 때 트는 동작. */
 	UPROPERTY(EditAnywhere)
 	TSoftObjectPtr<UAnimSequence> Hit;

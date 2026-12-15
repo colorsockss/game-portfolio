@@ -288,6 +288,8 @@ namespace MmoWorld
 			}
 
 			const FPose To = World.DrawnPose(Target->second, NowSeconds);
+			Projectile.TargetX = To.X;
+			Projectile.TargetZ = To.Z;
 			const double DX = To.X - Projectile.X;
 			const double DZ = To.Z - Projectile.Z;
 			const double Distance = std::sqrt(DX * DX + DZ * DZ);

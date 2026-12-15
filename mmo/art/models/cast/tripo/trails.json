@@ -1,0 +1,8 @@
+{
+  "Goblin":       {"start": 5, "end": 11, "samples": 4, "color": [0.65, 3.1, 0.32]},
+  "GoblinArcher": {"samples": 4, "projectile": "MoonleafArrow"},
+  "Orc":          {"start": 5, "end": 11, "samples": 4, "color": [5.8, 0.82, 0.1]},
+  "Skeleton":     {"start": 6, "end": 13, "samples": 4, "color": [0.38, 1.95, 3.25]},
+  "Troll":        {"start": 4, "end": 11, "samples": 3, "color": [4.2, 1.58, 0.34]},
+  "StoneGiant":   {"start": 6, "end": 13, "samples": 2, "color": [0.16, 2.65, 3.5]}
+}

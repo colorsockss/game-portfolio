@@ -12,8 +12,9 @@
 DEFINE_LOG_CATEGORY_STATIC(LogMmoMeshBuilder, Log, All);
 
 UStaticMesh* MmoMeshBuilder::Create(const FString& PackageName, const TArray<FVector3f>& Positions, const TArray<FVector2f>& UVs, const TArray<int32>& Triangles,
-	UMaterialInterface* Material, bool bCollision)
+	UMaterialInterface* Material, bool bCollision, TConstArrayView<FVector3f> Normals)
 {
+	check(Normals.IsEmpty() || Normals.Num() == Positions.Num());
 	check(Positions.Num() == UVs.Num() && Triangles.Num() % 3 == 0);
 	const FString Filename = FPackageName::LongPackageNameToFilename(PackageName, FPackageName::GetAssetPackageExtension());
 	// 있으면(레벨이 쓰는 중일 수 있음) 그 메시를 고쳐 쓴다. 파일을 먼저 지우면 메모리에 남은 옛 메시가 원본 데이터를 읽지 못한다.
@@ -47,6 +48,10 @@ UStaticMesh* MmoMeshBuilder::Create(const FString& PackageName, const TArray<FVe
 		VertexPositions[Vertex] = Positions[Index];
 		const FVertexInstanceID Instance = Description.CreateVertexInstance(Vertex);
 		InstanceUVs.Set(Instance, 0, UVs[Index]);
+		if (!Normals.IsEmpty())
+		{
+			Attributes.GetVertexInstanceNormals()[Instance] = Normals[Index];
+		}
 		Instances.Add(Instance);
 	}
 	const FPolygonGroupID Group = Description.CreatePolygonGroup();
@@ -57,7 +62,7 @@ UStaticMesh* MmoMeshBuilder::Create(const FString& PackageName, const TArray<FVe
 	}
 
 	FStaticMeshSourceModel& Source = Mesh->AddSourceModel();
-	Source.BuildSettings.bRecomputeNormals = true;
+	Source.BuildSettings.bRecomputeNormals = Normals.IsEmpty();
 	Source.BuildSettings.bRecomputeTangents = true;
 	Source.BuildSettings.bGenerateLightmapUVs = false;
 	Mesh->CreateMeshDescription(0, MoveTemp(Description));

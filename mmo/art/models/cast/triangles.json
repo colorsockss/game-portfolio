@@ -1,0 +1,122 @@
+{
+  "Boar": {
+    "equipment": 0,
+    "high": 119508,
+    "low": 5210,
+    "resolution": 2048
+  },
+  "Cat": {
+    "equipment": 0,
+    "high": 98604,
+    "low": 2420,
+    "resolution": 1024
+  },
+  "Crafter": {
+    "equipment": 0,
+    "high": 118950,
+    "low": 6384,
+    "resolution": 2048
+  },
+  "Goblin": {
+    "accessory": "Briar",
+    "equipment": 496,
+    "high": 118812,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "GoblinArcher": {
+    "accessory": "Moonleaf",
+    "equipment": 620,
+    "high": 115620,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Guard": {
+    "equipment": 0,
+    "high": 118738,
+    "low": 6384,
+    "resolution": 2048
+  },
+  "Keeper": {
+    "equipment": 0,
+    "high": 116426,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Mage": {
+    "equipment": 624,
+    "high": 872386,
+    "low": 5920,
+    "resolution": 2048
+  },
+  "Merchant": {
+    "equipment": 0,
+    "high": 119640,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Mushroom": {
+    "equipment": 0,
+    "high": 116534,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Orc": {
+    "accessory": "Ember",
+    "equipment": 596,
+    "high": 119446,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Owl": {
+    "equipment": 0,
+    "high": 135904,
+    "low": 3288,
+    "resolution": 1024
+  },
+  "QuestGiver": {
+    "equipment": 0,
+    "high": 118012,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Skeleton": {
+    "accessory": "Vigil",
+    "equipment": 592,
+    "high": 116132,
+    "low": 5940,
+    "resolution": 2048
+  },
+  "Slime": {
+    "equipment": 0,
+    "high": 118004,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Spirit": {
+    "equipment": 0,
+    "high": 104544,
+    "low": 2580,
+    "resolution": 1024
+  },
+  "StoneGiant": {
+    "accessory": "Geode",
+    "equipment": 620,
+    "high": 114226,
+    "low": 6028,
+    "resolution": 2048
+  },
+  "Troll": {
+    "accessory": "Burl",
+    "equipment": 588,
+    "high": 118652,
+    "low": 6386,
+    "resolution": 2048
+  },
+  "Wolf": {
+    "equipment": 0,
+    "high": 119906,
+    "low": 6386,
+    "resolution": 2048
+  }
+}

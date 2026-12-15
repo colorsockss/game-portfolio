@@ -301,7 +301,9 @@ namespace
 			"float Inner = lerp(0.2, 0.8, Along);\n"
 			"float Blade = smoothstep(Inner, 0.88, UV.y) * smoothstep(1.0, 0.9, UV.y);\n"
 			"float Streak = Texture2DSample(Noise, NoiseSampler, float2(UV.x * 0.3, UV.y * 2.0 + Progress * 0.2)).b;\n"
-			"Shape = lerp(Shape, Blade * (0.5 + Streak) * Trail, Wipe);\n"
+			"float Filament = 1.0 - smoothstep(0.007, 0.071, abs(UV.y - 0.9));\n"
+			"float Wake = smoothstep(0.62, 0.92, Streak) * smoothstep(0.08, 0.34, UV.y) * (1.0 - smoothstep(0.36, 0.68, UV.y));\n"
+			"Shape = lerp(Shape, (Blade * (0.27 + Streak * .45) + Filament * 2.6 + Wake * .65) * Trail, Wipe);\n"
 			"float Edge = lerp(1.0, saturate(sin(saturate(UV.y) * 3.14159) * 1.4) * saturate(sin(saturate(UV.x) * 3.14159) * 1.2), EdgeFade);\n"
 			"float Rim = lerp(1.0, pow(saturate(1.0 - abs(dot(normalize(Normal), normalize(View)))), 1.5) * 1.6, Fresnel);\n"
 			"float Grain = Texture2DSample(Noise, NoiseSampler, UV * 1.7 + 0.37).g;\n"
@@ -464,6 +466,38 @@ namespace
 		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_FxArc"), Positions, UVs, Triangles, Material, false);
 	}
 
+	/** 길이가 다른 섬광과 꼬리에서 떨어진 파편을 한 메시로 그린다. UV는 빛 텍스처의 중심을 따라 펼친다. */
+	UStaticMesh* CreateImpactMesh(UMaterialInterface* Material)
+	{
+		TArray<FVector3f> Positions;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		FRandomStream Random(15731);
+		for (int32 Index = 0; Index < 28; ++Index)
+		{
+			const float Angle = (Index + Random.FRandRange(-0.32f, 0.32f)) * 2.0f * PI / 28.0f;
+			const float Rise = Random.FRandRange(-0.22f, 0.72f);
+			const FVector3f Axis(FMath::Cos(Angle), FMath::Sin(Angle), Rise);
+			const FVector3f Across(-Axis.Y, Axis.X, 0.0f);
+			const float Reach = Random.FRandRange(25.0f, 49.0f);
+			const float Width = Random.FRandRange(0.48f, 1.43f);
+			const auto Shard = [&](float Start, float End, float HalfWidth)
+			{
+				const int32 Base = Positions.Num();
+				const FVector3f Center = Axis * FMath::Lerp(Start, End, 0.64f);
+				Positions.Append({ Axis * Start, Center - Across * HalfWidth, Axis * End, Center + Across * HalfWidth });
+				UVs.Append({ FVector2f(0.21f, 0.5f), FVector2f(0.5f, 0.31f), FVector2f(0.68f, 0.5f), FVector2f(0.5f, 0.69f) });
+				Triangles.Append({ Base, Base + 1, Base + 2, Base, Base + 2, Base + 3 });
+			};
+			Shard(Reach * Random.FRandRange(0.2f, 0.65f), Reach, Width);
+			if (Index % 3 != 0)
+			{
+				Shard(Reach + 2.1f, Reach + Random.FRandRange(4.5f, 8.0f), Width * 0.67f);
+			}
+		}
+		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_FxImpact"), Positions, UVs, Triangles, Material, false);
+	}
+
 	/**
 	 * 스킬마다 다른 연출(104). 모양 겹(M_Fx의 인스턴스를 입힌 엔진 도형)과 색을 입힌 파티클(템플릿의 복사본)로, 직업의 색(기사는 강철·금,
 	 * 마법사는 원소)과 스킬의 모양(베기, 땅의 고리, 기둥, 방패, 떨어지는 운석, 시전의 마법진)을 나눈다. 부활과 레벨 업의 줄에도 겹을 더한다.
@@ -538,7 +572,8 @@ namespace
 		const TSoftObjectPtr<UMaterialInterface> FireBall = Shape(TEXT("flame_01"), -2.0f, 0.0f, 0.6f, 0.06f);
 		const TSoftObjectPtr<UMaterialInterface> Trail = Shape(TEXT("smoke_01"), 0.0f, 0.0f, 0.0f, 0.02f, 1.0f);
 		const TSoftObjectPtr<UStaticMesh> ArcMesh(Trail.Get() ? CreateArcMesh(Trail.Get()) : nullptr);
-		bFailed |= ArcMesh.IsNull();
+		const TSoftObjectPtr<UStaticMesh> ImpactMesh(Glow.Get() ? CreateImpactMesh(Glow.Get()) : nullptr);
+		bFailed |= ArcMesh.IsNull() || ImpactMesh.IsNull();
 
 		const TSoftObjectPtr<UNiagaraSystem> SteelSparks = Burst(TEXT("NS_Steel"), TEXT("RadialBurst"), TEXT("spark_01"), Steel);
 		const TSoftObjectPtr<UNiagaraSystem> GoldStars = Burst(TEXT("NS_Gold"), TEXT("RadialBurst"), TEXT("star_01"), Gold);
@@ -655,12 +690,35 @@ namespace
 			Cues.Rows.Last().Shake = Shake;
 		};
 
+		// 공격의 중심광과 바깥 파편은 시간차를 두고 사라진다. 범위기는 시전 위치에 한 번만 더한다.
+		const auto AddImpact = [&](const FLinearColor& Color, double Diameter, float Delay, float Spin)
+		{
+			FMmoFxLayer Rays = Layer(ImpactMesh, Glow, Color * 3.3f, 0.38f);
+			Rays.StartScale = FVector(Diameter * 0.19);
+			Rays.EndScale = FVector(Diameter, Diameter, Diameter * 0.86);
+			Rays.From = FVector(0.0, 0.0, -29.0);
+			Rays.To = FVector(0.0, 0.0, -73.0);
+			Rays.Spin = Spin;
+			Rays.FadeIn = 0.026f;
+			Rays.FadeOut = 0.24f;
+			Rays.Delay = Delay + 0.027f;
+			FMmoFxLayer Core = Flat(Star, Color * 1.45f + Steel, 0.5, FMath::Min(2.35, Diameter * 0.51), 0.2f);
+			Core.FadeIn = 0.018f;
+			Core.FadeOut = 0.14f;
+			Core.Rotation.Roll = 34.0;
+			Core.Delay = Delay;
+			TArray<FMmoFxLayer>& Layers = Cues.Rows.Last().Layers;
+			Layers.Add(Core);
+			Layers.Add(Rays);
+		};
+
 		// 기사 101 베기: 대상 앞을 가르는 초승달과 기울어진 호, 강철빛 불꽃.
 		{
 			FMmoFxLayer Second = Delayed(Flat(Arc, Gold * 1.2f, 2.6, 3.6, 0.3f), 0.05f);
 			Second.Rotation = FRotator(0.0, 0.0, 30.0);
 			Add(EMmoCue::SkillCast, 101, nullptr, CastSound, {});
 			Add(EMmoCue::SkillHit, 101, SteelSparks, HitSound, { Swing(Steel * 2.2f, 3.6, 0.22f, 20.0), Flat(Crescent, Steel * 1.8f, 3.2, 4.4, 0.3f), Second, Flat(Glow, Steel, 1.0, 2.6, 0.2f) });
+			AddImpact(Gold, 3.3, 0.0f, 34.0f);
 			Lit(Light(Steel, 8.0f, 4.0f, 0.25f));
 		}
 		// 102 방패 치기(기절): 땅을 울리는 금빛 고리와 머리 위에서 도는 별.
@@ -672,6 +730,7 @@ namespace
 			Stun.FadeOut = 0.5f;
 			Add(EMmoCue::SkillCast, 102, nullptr, CastSound, {});
 			Add(EMmoCue::SkillHit, 102, GoldStars, HitSound, { Ground(Ring, Gold, 0.5, 2.4, 0.45f), Stun, Flat(Glow, Gold, 1.0, 2.5, 0.2f) });
+			AddImpact(Gold, 3.9, 0.0f, -30.0f);
 			Lit(Light(Gold, 10.0f, 5.0f, 0.35f), 6.0f);
 		}
 		// 103 수호(방어력 올림): 푸른 방패의 구와 발밑에서 도는 마법진.
@@ -686,22 +745,26 @@ namespace
 			Circle.Spin = 70.0f;
 			Circle.FadeOut = 0.5f;
 			Add(EMmoCue::SkillCast, 103, ShieldStars, CastSound, { Dome, Circle, Ground(Ring, Shield, 0.4, 2.2, 0.5f) });
+			AddImpact(Shield, 3.5, 0.05f, 100.0f);
 			Lit(Light(Shield, 6.0f, 5.0f, 1.2f));
 			Add(EMmoCue::SkillHit, 103, nullptr, nullptr, {});
 		}
 		// 104 회전 베기(자기 둘레 4 m): 빠르게 도는 소용돌이와 퍼지는 먼지.
 		{
-			FMmoFxLayer Whirl = Flat(Swirl, Steel * 1.1f, 3.0, 8.5, 0.45f);
+			FMmoFxLayer Whirl = Flat(Swirl, Shield * 0.48f, 3.0, 8.5, 0.45f);
 			Whirl.From = Whirl.To = FVector(0.0, 0.0, -50.0);
 			Whirl.Spin = 900.0f;
 			Whirl.FadeOut = 0.25f;
 			// 두 호가 마주 보며 돌아 한 바퀴를 긋는다.
-			FMmoFxLayer CutA = Swing(Steel * 1.6f, 5.0, 0.4f, 0.0);
+			FMmoFxLayer CutA = Swing(FLinearColor(1.2f, 3.7f, 6.0f), 6.1, 0.43f, 8.0);
 			CutA.From = CutA.To = FVector(0.0, 0.0, -30.0);
 			CutA.Spin = 540.0f;
 			FMmoFxLayer CutB = CutA;
 			CutB.Rotation.Yaw = 180.0;
-			Add(EMmoCue::SkillCast, 104, nullptr, CastSound, { Whirl, CutA, CutB, Ground(Disc, Dust * 0.6f, 1.0, 4.2, 0.55f), Ground(Ring, Steel * 0.7f, 1.0, 4.2, 0.4f) });
+			CutB.Color = FLinearColor(3.7f, 1.7f, 5.6f);
+			CutB.Delay = 0.045f;
+			Add(EMmoCue::SkillCast, 104, nullptr, CastSound, { Whirl, CutA, CutB, Ground(Disc, Dust * 0.6f, 1.0, 4.2, 0.55f), Ground(Ring, Shield * 0.49f, 1.0, 4.2, 0.4f) });
+			AddImpact(Gold, 7.1, 0.07f, 120.0f);
 			Lit(Light(Steel, 8.0f, 6.0f, 0.45f), 7.0f);
 			Add(EMmoCue::SkillHit, 104, SteelSparks, HitSound, {});
 		}
@@ -716,10 +779,12 @@ namespace
 			Slow.FadeOut = 0.4f;
 			Add(EMmoCue::SkillCast, 105, nullptr, CastSound, {});
 			Add(EMmoCue::SkillHit, 105, BloodSparks, HitSound, { Swing(Blood * 2.0f, 3.2, 0.2f, -30.0), First, Second, Slow });
+			AddImpact(Blood, 3.7, 0.035f, -25.0f);
 			Lit(Light(Blood, 8.0f, 4.0f, 0.3f));
 		}
 		// 106 분노(공격력 올림): 솟는 불기둥과 붉은 고리.
 		Add(EMmoCue::SkillCast, 106, Embers, CastSound, Join({ Pillar(FlameFlow, Fire, 0.9, 3.2, 1.0f), { Ground(Disc, Fire * 0.5f, 0.6, 2.6, 0.6f), Ground(Ring, Fire, 0.5, 2.8, 0.45f) } }));
+		AddImpact(Gold, 4.1, 0.04f, 70.0f);
 		Lit(Light(Fire, 14.0f, 6.0f, 1.0f));
 		Add(EMmoCue::SkillHit, 106, nullptr, nullptr, {});
 
@@ -732,6 +797,7 @@ namespace
 			Flash.From = Flash.To = Circle.From;
 			Flash.Rotation = Circle.Rotation;
 			Add(EMmoCue::SkillCast, 201, ArcaneSparks, CastSound, { Circle, Flash, Ground(Ring, Arcane, 0.5, 1.8, 0.35f) });
+			AddImpact(Arcane, 2.7, 0.01f, -120.0f);
 			Lit(Light(Arcane, 8.0f, 4.0f, 0.35f));
 		}
 		// 202 운석(대상 둘레 4 m, 시전 1.5초): 발밑의 불의 마법진, 떨어지는 불덩이, 퍼지는 불의 고리와 타는 땅.
@@ -761,6 +827,7 @@ namespace
 				Tail.Add(Out);
 			}
 			Add(EMmoCue::SkillHit, 202, nullptr, HitSound, Join({ { Meteor, Delayed(Ground(Ring, Fire, 1.0, 4.5, 0.5f), 0.26f), Flash, Burning }, Tail }));
+			AddImpact(Fire, 7.2, 0.26f, 30.0f);
 			Lit(Light(Fire, 25.0f, 9.0f, 0.9f, 0.26f), 22.0f);
 		}
 		// 203 치유(시전 1초): 발밑의 초록 마법진, 대상에 서는 빛기둥과 올라가는 고리.
@@ -770,6 +837,7 @@ namespace
 			Add(EMmoCue::SkillCharge, 203, nullptr, nullptr, { Hold(Ground(RuneA, Heal * 0.8f, 1.4, 1.5, 1.0f), 40.0f) });
 			Add(EMmoCue::SkillCast, 203, nullptr, CastSound, {});
 			Add(EMmoCue::SkillHit, 203, HealStars, nullptr, Join({ Pillar(MistFlow, Heal, 0.8, 3.0, 1.1f), { Rising } }));
+			AddImpact(Heal, 2.4, 0.11f, 105.0f);
 			Lit(Light(Heal, 10.0f, 6.0f, 1.1f));
 		}
 		// 204 서리(자기 둘레 5 m, 감속): 퍼지는 얼음 고리와 서리 낀 땅.
@@ -778,6 +846,7 @@ namespace
 			Frosted.FadeIn = 0.1f;
 			Frosted.FadeOut = 1.1f;
 			Add(EMmoCue::SkillCast, 204, nullptr, CastSound, { Ground(ThickRing, Frost, 1.0, 5.2, 0.5f), Frosted, Flat(Glow, Frost, 1.5, 4.0, 0.25f) });
+			AddImpact(Frost, 7.8, 0.025f, -45.0f);
 			Lit(Light(Frost, 12.0f, 7.0f, 0.6f), 5.0f);
 			Add(EMmoCue::SkillHit, 204, FrostStars, HitSound, {});
 		}
@@ -785,17 +854,20 @@ namespace
 		Add(EMmoCue::SkillCharge, 205, nullptr, nullptr, { Hold(Ground(RuneA, Fire * 0.8f, 1.4, 1.5, 2.0f), -60.0f), Hold(Ground(Ring, Fire * 0.5f, 1.6, 1.6, 2.0f), 0.0f) });
 		Add(EMmoCue::SkillCast, 205, nullptr, CastSound, {});
 		Add(EMmoCue::SkillHit, 205, FireBurst, HitSound, Join({ Pillar(FlameFlow, Fire * 1.2f, 1.0, 4.5, 1.0f), { Ground(Disc, Fire * 0.5f, 0.5, 2.4, 0.7f), Flat(Glow, Fire, 1.0, 4.0, 0.25f) } }));
+		AddImpact(Gold, 4.8, 0.02f, 70.0f);
 		Lit(Light(Fire, 18.0f, 7.0f, 1.0f), 10.0f);
 		// 206 정령 부르기(시전 2초): 청록의 마법진과 빛기둥.
 		Add(EMmoCue::SkillCharge, 206, nullptr, nullptr, { Hold(Ground(RuneB, Spirit * 0.8f, 1.9, 2.0, 2.0f), 30.0f) });
 		Add(EMmoCue::SkillCast, 206, nullptr, CastSound, {});
 		Add(EMmoCue::SkillHit, 206, SpiritStars, nullptr, Join({ Pillar(MistFlow, Spirit, 1.1, 4.0, 1.2f), { Ground(Ring, Spirit, 1.0, 3.0, 0.7f) } }));
+		AddImpact(Spirit, 4.2, 0.12f, -110.0f);
 		Lit(Light(Spirit, 10.0f, 6.0f, 1.2f));
 		// 보스 901 내려찍기(43): 퍼지는 흙먼지와 땅의 고리.
 		{
 			FMmoFxLayer Flash = Flat(Glow, Fire * 0.5f, 2.0, 6.0, 0.25f);
 			Flash.From = Flash.To = FVector(0.0, 0.0, -60.0);
 			Add(EMmoCue::SkillHit, 901, DustCloud, HitSound, { Ground(Disc, Dust * 0.7f, 1.0, 5.5, 0.7f), Ground(Ring, Dust * 1.2f, 1.0, 5.5, 0.5f), Flash });
+			AddImpact(Dust, 6.3, 0.02f, 22.0f);
 			Lit(Light(Fire, 14.0f, 8.0f, 0.5f), 22.0f);
 		}
 

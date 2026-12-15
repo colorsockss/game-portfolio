@@ -25,6 +25,9 @@ public:
 	/** 체력의 비율(0–1)을 보이거나, 음수면 체력 바를 감춘다. */
 	void SetHp(float Ratio);
 
+	/** 내 캐릭터만 마나를 보인다. 풀에서 다른 개체로 넘어가면 음수로 감춘다. */
+	void SetMp(float Ratio);
+
 	/** 상태 이상의 글자 아이콘(예: "기절 감속"). 비면 감춘다. 바뀌었을 때만 고친다. */
 	void SetStatus(const FString& Status);
 
@@ -40,6 +43,9 @@ private:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UProgressBar> HpBar;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UProgressBar> MpBar;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StatusText;
@@ -62,4 +68,5 @@ private:
 	FString ShownName;
 	FLinearColor ShownColor = FLinearColor::Transparent;
 	float ShownHp = -2.0f;
+	float ShownMp = -2.0f;
 };

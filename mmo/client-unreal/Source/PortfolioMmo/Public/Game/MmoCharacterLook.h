@@ -26,7 +26,7 @@ namespace MmoCharacterLook
 	constexpr float FadeSeconds = 0.3f;
 	/**
 	 * 사라진 정도를 읽는 커스텀 프리미티브 데이터의 칸(create_entity_materials.py): 캐릭터 머티리얼은 0, 개체의 자리 표시·무기·펫과
-	 * M_EntityProp(채집물, 바닥 아이템, 카메라를 막는 맵의 것)은 3이다.
+	 * 배경 머티리얼(채집물, 바닥 아이템, 카메라를 막는 맵의 것)은 3이다.
 	 */
 	constexpr int32 MeshFadeIndex = 0;
 	constexpr int32 PlaceholderFadeIndex = 3;

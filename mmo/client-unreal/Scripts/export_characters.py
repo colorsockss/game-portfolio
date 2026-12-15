@@ -1,15 +1,14 @@
-# 마법사(몸, 옷, 무기, 동작)를 System G6의 Modular RPG Characters(CC0, OpenGameArt)에서 골라 mmo/art/characters/<직업>.fbx와
-# 그 텍스처로 내보낸다(backlog 98). 기사는 Tripo의 모델로 바꿔 export_tripo_characters.py가 낸다.
+# 마법사(몸, 옷, 동작)를 System G6의 Modular RPG Characters(CC0, OpenGameArt)에서 골라 mmo/art/characters/<직업>.fbx와
+# 그 텍스처로 내보낸다(backlog 98). 기사는 export_knight.py가 낸다.
 # 원본은 Blender 2.79의 .blend라 Blender로 열고, 내보낸 FBX는 두 엔진이 함께 읽도록 저장소에 둔다(LFS).
 # Unreal은 그 뒤 import_characters.py가 가져온다. 원본은 저장소에 두지 않고 MMO_ART_SOURCE(기본 ~/.cache/mmo-art-sources)에 압축을 푼다.
 #   system-g6/unpacked/modular_rpg_characters/                         modular_rpg_characters.7z(본편: 몸, 갑옷, 동작, 텍스처)
-#   system-g6/ikrig/modular_rpg_characters_IK_rig_for_animating/        modular_rpg_characters_ik_rig_for_animating.7z(무기)
 #
 #   ~/.cache/blender/Blender.app/Contents/MacOS/Blender --disable-autoexec -b --factory-startup --python mmo/client-unreal/Scripts/export_characters.py
 #
 # 원본을 게임에 맞추는 것:
-#   - 갑옷 조각은 뼈의 버텍스 그룹만 있고 아마추어에 붙어 있지 않아 붙인다. 무기는 IK 리그 파일에서 손의 뼈(wep_pos_R)에 붙은 자리 그대로 가져와
-#     그 뼈에 다 묶는다(구운 무기. 게임은 머티리얼 이름에 Weapon이 든 칸을 무기로 보고 감추거나 보인다).
+#   - 갑옷 조각은 뼈의 버텍스 그룹만 있고 아마추어에 붙어 있지 않아 붙인다. 장비는 celestial.blend에서 가져와
+#     오른손 장비 뼈에 묶는다(구운 무기. 게임은 머티리얼 이름에 Weapon이 든 칸을 무기로 보고 감추거나 보인다).
 #   - 뼈 이름을 게임의 이름으로 바꾼다: 상체를 섞는 뼈 torso → Abdomen(UMmoAnimInstance::UpperBodyBone), 오른손 무기 wep_pos_R → Weapon_R.
 #   - 동작은 역할 이름(Idle, Run, Attack, Skill, Cast, Gather, Death)으로 바꾸고 쓰는 것만 남긴다. 피격 동작은 팩에 없다.
 #   - 2.79의 머티리얼이 텍스처를 잇던 칸은 새 Blender에서 빠지므로, 같은 이름의 옛 텍스처 데이터블록(tex_<머티리얼>)이 가리키는 그림을 찾아
@@ -20,18 +19,20 @@ import sys
 
 import bpy
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from attach_equipment import attach_equipment
+
 SOURCE = os.environ.get("MMO_ART_SOURCE", os.path.expanduser("~/.cache/mmo-art-sources"))
 MAIN = os.path.join(SOURCE, "system-g6/unpacked/modular_rpg_characters/human_male.blend")
-WEAPONS = os.path.join(SOURCE, "system-g6/ikrig/modular_rpg_characters_IK_rig_for_animating/animations_bake_human_male.blend")
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/characters"))
 ARMATURE = "human_male"
 BONES = {"torso": "Abdomen", "wep_pos_R": "Weapon_R"}
 
-# 직업 → 조각, 무기(IK 리그 파일의 오브젝트, 머티리얼 이름), 역할 → 원본의 동작(앞의 human_male_를 뺀 이름).
+# 직업 → 조각, 장비(celestial.blend의 오브젝트), 역할 → 원본의 동작(앞의 human_male_를 뺀 이름).
 CLASSES = {
     "mage": {
         "parts": ["head_default", "hair_2", "light_armor", "light_boots", "light_gloves", "light_helmet"],
-        "weapon": ("staff_old", "Weapon_Staff"),
+        "weapon": "Weapon_Staff",
         "actions": {
             "Idle": "idle_combat_two_handed_staff",
             "Run": "run",
@@ -98,40 +99,6 @@ def attach(mesh, armature):
     mesh.matrix_world = world
 
 
-def bring_weapon(name, material_name, armature):
-    """IK 리그 파일에서 무기를 가져와 쉬는 자세의 자리 그대로 오른손 뼈에 다 묶는다."""
-    with bpy.data.libraries.load(WEAPONS, link=False) as (source, target):
-        if name not in source.objects:
-            fail(f"{name} is not in {WEAPONS}")
-        target.objects = [name]
-    weapon = target.objects[0]
-    rig = weapon.parent
-    rig.data.pose_position = "REST"
-    bpy.context.scene.collection.objects.link(rig)
-    bpy.context.scene.collection.objects.link(weapon)
-    bpy.context.view_layer.update()
-    # 두 파일의 아마추어가 같은 쉬는 자세인지 손의 뼈로 본다.
-    ours = armature.matrix_world @ armature.data.bones["Weapon_R"].head_local
-    theirs = rig.matrix_world @ rig.data.bones["wep_pos_R"].head_local
-    if (ours - theirs).length > 1e-3:
-        fail(f"the hand bones differ: {tuple(ours)} and {tuple(theirs)}")
-    data = weapon.data.copy()
-    data.transform(armature.matrix_world.inverted() @ weapon.matrix_world)
-    material = data.materials[0].copy()
-    material.name = material_name
-    data.materials.clear()
-    data.materials.append(material)
-    held = bpy.data.objects.new(material_name, data)
-    bpy.context.scene.collection.objects.link(held)
-    held.parent = armature
-    group = held.vertex_groups.new(name="Weapon_R")
-    group.add(range(len(data.vertices)), 1.0, "REPLACE")
-    held.modifiers.new("Armature", "ARMATURE").object = armature
-    bpy.data.objects.remove(weapon)
-    bpy.data.objects.remove(rig)
-    return held
-
-
 def texture_file(material):
     """머티리얼 mat_<이름>의 옛 텍스처 데이터블록 tex_<이름>(없으면 _skirt를 뺀 것)이 가리키는 그림 파일."""
     stem = material.name[len("mat_"):]
@@ -188,7 +155,7 @@ for class_name, spec in CLASSES.items():
         attach(mesh, armature)
     textures = set()
     name_materials_by_texture(meshes, textures)
-    meshes.append(bring_weapon(*spec["weapon"], armature))
+    meshes.append(attach_equipment(armature, spec["weapon"]))
     keep_actions(spec["actions"])
     armature.animation_data_create()
     armature.animation_data.action = bpy.data.actions["Idle"]

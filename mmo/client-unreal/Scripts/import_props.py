@@ -1,27 +1,14 @@
-# 맵의 것(/Game/Environment/<메시의 키>와 그 변형), 흩는 풀과 덤불(/Game/Environment/Foliage/<이름>. 102), 움직이지 않는 개체
-# (/Game/Props/<이름>: 채집물, 바닥 아이템)의 스태틱 메시를 mmo/art/의 FBX에서 가져온다(backlog 91). 원본은 두 엔진이 함께 읽도록 저장소의 mmo/art/에 둔다(출처는 docs/art.md). 다시 돌리면 같은 에셋을 새로 만든다.
-#   - 크기: 종류마다 키나 너비(m, 가로와 세로 가운데 긴 쪽)를 맞춘다. 원점을 바닥의 가운데로 옮긴다(맵 액터와 개체 액터가 그 자리에 놓음).
-#   - 방향: 발자국이 길쭉한 맵의 것은 긴 변이 발자국의 긴 변(가로 = Y)을 따르게 90° 돈다(MapObjectKinds의 가로·세로).
-#   - 머티리얼: 맵의 것은 가져오기가 만드는 불투명한 원본의 머티리얼이고, 개체와 카메라를 막는 맵의 것(건물, 테두리의 산. Map.tsv의 kind 줄)은
-#     M_EntityProp의 인스턴스(원본의 색. 개체는 서서히 나타나고 사라지고, 맵의 것은 내 캐릭터를 가리면 반투명. 97)다. 마스크는 그리기가 더 비싸
-#     나머지 맵의 것은 불투명하게 둔다. 나무·풀·꽃·덤불은 M_Foliage(create_content.py)의 인스턴스로 바람에 흔들린다(103. Wind = 꼭대기가
-#     흔들리는 cm / 높이(m)²).
-#     FBX마다 머티리얼 이름이 겹쳐(Green 등) 종류마다 하위 폴더에 가져오고 메시만 위로 옮긴다.
-# 그 뒤 MmoBuildMap이 맵 액터에 진짜 메시를 입히고, MmoCreateCharacterAssets가 표현 표에 채집물과 바닥 아이템의 줄을 둔다.
-# M_EntityProp은 먼저 create_entity_materials.py로, M_Foliage는 create_content.py로 만든다.
-#
-#   "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/mmo/client-unreal/PortfolioMmo.uproject" \
-#     -run=pythonscript -script="$PWD/mmo/client-unreal/Scripts/import_props.py" -unattended -nosplash -nullrhi
+# Blender에서 만든 배경의 로우폴리 FBX만 가져온다. 크기는 맵의 발자국에, 원점은 바닥 가운데에 맞춘다.
+# 먼저 create_content.py를 실행하고 이 스크립트 다음에 MmoBuildMap을 실행한다.
+import json
 import math
 import os
+from pathlib import Path
 
 import unreal
 
-ART = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art"))
-MAP_LIST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../shared/data/files/Map.tsv"))
-ENTITY_PROP = "/Game/Materials/M_EntityProp"
-FOLIAGE = "/Game/Materials/M_Foliage"
-
+ART = Path(__file__).resolve().parents[2] / "art"
+ATLAS = "/Game/Environment/Frontier"
 # (메시의 키 또는 변형, 맞출 것, m, 발자국(가로 Y, 세로 X. 길쭉한 것만), 바람에 흔들리는 cm(없으면 None)). 키와 발자국은
 # mmo/data/MapObjectKinds.xlsx와 같고, <키>_<무엇>은 MmoBuildMap이 칸마다 고르는 같은 종류의 변형이다(102. MmoMapDecoration.cpp의 표).
 ENVIRONMENT = [
@@ -58,6 +45,7 @@ ENVIRONMENT = [
     ("rock_large_4", "width", 4.0, (4, 3), None),
     ("flower", "height", 0.6, None, 6),
     ("flower_2", "height", 0.7, None, 6),
+    ("flower_planter", "height", 0.81, None, 3),
     # 마을의 소품(102).
     ("well", "width", 2.0, None, None),
     ("market_stand", "width", 3.0, (3, 2), None),
@@ -72,8 +60,7 @@ ENVIRONMENT = [
     ("bonfire", "width", 1.8, None, None),
     ("bell_tower", "width", 3.0, None, None),
 ]
-# 흩는 풀과 덤불(102. MmoBuildMap이 인스턴스 메시로 흩음): (이름, 맞출 것, m, 바람에 흔들리는 cm). 모두 M_Foliage의 인스턴스다
-# (흔들리지 않는 것도 인스턴스 메시에 쓰는 머티리얼을 하나로).
+# 흩는 풀과 덤불(102. MmoBuildMap이 인스턴스 메시로 흩음): (이름, 맞출 것, m, 바람에 흔들리는 cm). 바람이 있으면 M_FrontierWind의 인스턴스를 쓴다.
 FOLIAGE_MESHES = [
     ("bush_1", "height", 1.2, 4),
     ("bush_2", "height", 1.1, 4),
@@ -86,26 +73,22 @@ FOLIAGE_MESHES = [
     ("pebble", "width", 0.5, 0),
     ("twig", "height", 0.9, 3),
     ("wheat", "height", 1.0, 8),
+    ("meadow", "height", 0.42, 4),
 ]
-# (이름, 맞출 것, m, 색조). 색조는 같은 바위를 광석으로 쓸 때 원본의 색에 곱한다.
+# 채집물과 바닥 아이템은 게임이 구별하는 경로를 유지한다.
 PROPS = [
-    ("gather_pine", "height", 6.0, None),
-    ("gather_oak", "height", 5.5, None),
-    ("gather_copper", "width", 1.6, (1.0, 0.55, 0.3)),
-    ("gather_iron", "width", 1.6, (0.5, 0.5, 0.56)),
-    ("gather_mugwort", "height", 0.8, None),
-    ("gather_ginseng", "width", 0.9, None),
-    ("ground_item", "width", 0.6, None),
+    ("gather_pine", "height", 6.0, 12),
+    ("gather_oak", "height", 5.5, 18),
+    ("gather_copper", "width", 1.6, 0),
+    ("gather_iron", "width", 1.6, 0),
+    ("gather_mugwort", "height", 0.8, 4),
+    ("gather_ginseng", "width", 0.9, 4),
+    ("ground_item", "width", 0.6, 0),
 ]
 
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
-
-if unreal.load_asset(ENTITY_PROP) is None:
-    raise RuntimeError(f"{ENTITY_PROP} is missing. Run create_entity_materials.py first.")
-if unreal.load_asset(FOLIAGE) is None:
-    raise RuntimeError(f"{FOLIAGE} is missing. Run create_content.py first.")
 
 
 def save(asset):
@@ -113,17 +96,157 @@ def save(asset):
         raise RuntimeError(f"Could not save {asset.get_path_name()}")
 
 
-def camera_blocking_keys():
-    """Map.tsv의 kind 줄(kind, 번호, 가로, 세로, 막는지, 카메라를 막는지, 메시의 키)에서 카메라를 막는 종류의 메시의 키."""
-    with open(MAP_LIST, encoding="utf-8") as lines:
-        rows = [line.rstrip("\n").split("\t") for line in lines if line.startswith("kind\t")]
-    keys = {row[6] for row in rows if row[5] == "1"}
-    if not keys:
-        raise RuntimeError(f"{MAP_LIST} has no camera-blocking kind")
-    return keys
+def texture(path, folder, kind):
+    name = path.stem
+    task = unreal.AssetImportTask()
+    task.filename = str(path)
+    task.destination_path = folder
+    task.automated = True
+    task.replace_existing = True
+    tools.import_asset_tasks([task])
+    tex = unreal.load_asset(f"{folder}/{name}")
+    if not tex:
+        raise RuntimeError(name)
+    if kind == "Normal":
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+        tex.set_editor_property("flip_green_channel", True)
+    if kind in ("ORME", "ORM"):
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    tex.set_editor_property("srgb", kind == "BaseColor")
+    save(tex)
+    return tex
 
 
-def import_mesh(path, folder, entity, base, scale=1.0, yaw=0.0, translation=(0.0, 0.0, 0.0)):
+def connect_fade(mat, pigment):
+    """카메라를 가린 건물과 나무가 캐릭터를 드러내도록 3번 슬롯의 페이드를 읽는다."""
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    mat.set_editor_property("opacity_mask_clip_value", 0.0)
+    fade = materials.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -840, 560)
+    fade.set_editor_property("parameter_name", "Fade")
+    fade.set_editor_property("use_custom_primitive_data", True)
+    fade.set_editor_property("primitive_data_index", 3)
+    mask = materials.create_material_expression(mat, unreal.MaterialExpressionCustom, -350, 550)
+    mask.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    mask.set_editor_property("code", """
+const float Order[16] = { 0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5 };
+int2 Cell = int2(fmod(floor(Parameters.SvPosition.xy),4.0));
+return min(Shape - .35, 1. - Gone - (Order[Cell.y*4+Cell.x]+.5)/16.);
+""")
+    pins = [unreal.CustomInput(), unreal.CustomInput()]
+    pins[0].set_editor_property("input_name", "Shape")
+    pins[1].set_editor_property("input_name", "Gone")
+    mask.set_editor_property("inputs", pins)
+    if not (materials.connect_material_expressions(pigment, "A", mask, "Shape")
+            and materials.connect_material_expressions(fade, "", mask, "Gone")
+            and materials.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)):
+        raise RuntimeError("Cannot connect occlusion fade")
+
+
+def make_material(textures, wind):
+    name = "M_FrontierWind" if wind else "M_Frontier"
+    path = f"{ATLAS}/{name}"
+    if assets.does_asset_exist(path):
+        mat = unreal.load_asset(path)
+        materials.delete_all_material_expressions(mat)
+    else:
+        mat = tools.create_asset(name, ATLAS, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("two_sided", True)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+
+    def node(cls, x, y):
+        return materials.create_material_expression(mat, cls, x, y)
+
+    def link(source, pin, dest, socket):
+        if not materials.connect_material_expressions(source, pin, dest, socket):
+            raise RuntimeError(f"Cannot link {pin} to {socket}")
+
+    def wire(source, pin, output):
+        if not materials.connect_material_property(source, pin, output):
+            raise RuntimeError(f"Cannot connect {pin} to {output}")
+
+    def formula(code, inputs, y, scalar=False):
+        expr = node(unreal.MaterialExpressionCustom, -350, y)
+        expr.set_editor_property("code", code)
+        kind = unreal.CustomMaterialOutputType
+        expr.set_editor_property("output_type", kind.CMOT_FLOAT1 if scalar else kind.CMOT_FLOAT3)
+        pins = []
+        for key, _, _ in inputs:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", key)
+            pins.append(pin)
+        expr.set_editor_property("inputs", pins)
+        for key, src, port in inputs:
+            link(src, port, expr, key)
+        return expr
+
+    def sample(kind, sampler, y):
+        expr = node(unreal.MaterialExpressionTextureSample, -1120, y)
+        expr.set_editor_property("texture", textures[kind])
+        expr.set_editor_property("sampler_type", sampler)
+        return expr
+
+    channels = unreal.MaterialSamplerType
+    outputs = unreal.MaterialProperty
+    pigment = sample("BaseColor", channels.SAMPLERTYPE_COLOR, -650)
+    normal = sample("Normal", channels.SAMPLERTYPE_NORMAL, -280)
+    packed = sample("ORME", channels.SAMPLERTYPE_MASKS, 40)
+    vertex = node(unreal.MaterialExpressionVertexColor, -850, -380)
+    # 같은 풀과 나무도 위치에 따라 색을 달리하고, 지면에 가까운 잎의 밝기는 낮춘다.
+    coord = node(unreal.MaterialExpressionTextureCoordinate, -840, 700)
+    pos = node(unreal.MaterialExpressionWorldPosition, -840, 890)
+    shaded = formula("""
+float Band = (1.-UV.y)*8.;
+float Leaf = step(5.,Band)*(1.-step(7.,Band));
+float2 M = Pos.xy*.01;
+float Patch = saturate(.5 + .29*sin(M.x*.8+M.y*.4) + .25*sin(M.y*1.37-M.x*.41));
+float3 Tint = lerp(float3(.43,.64,.63),float3(.98,.87,.56),Patch);
+float3 Base = Color * lerp(.19,1.,Contact) * (.58 + .42 * Cavity);
+return Base * lerp(1., Tint * (.67 + .33 * frac(Band)), Leaf);
+""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, "")], -660)
+    wire(shaded, "", outputs.MP_BASE_COLOR)
+    wire(normal, "RGB", outputs.MP_NORMAL)
+    wire(packed, "R", outputs.MP_AMBIENT_OCCLUSION)
+    wire(packed, "G", outputs.MP_ROUGHNESS)
+    wire(packed, "B", outputs.MP_METALLIC)
+    # 잎의 뒷면에도 하늘빛이 비치게 하되 나무껍질과 석재에는 더하지 않는다.
+    lit = formula("""
+float Band = (1.-UV.y)*8.;
+float Leaf = step(5.,Band)*(1.-step(7.,Band));
+return Color * (Glow * 2.55 + Leaf * .095);
+""", [("Color", pigment, "RGB"), ("Glow", packed, "A"), ("UV", coord, "")], -430)
+    wire(lit, "", outputs.MP_EMISSIVE_COLOR)
+    connect_fade(mat, pigment)
+    if wind:
+        sway = node(unreal.MaterialExpressionScalarParameter, -840, 500)
+        sway.set_editor_property("parameter_name", "Sway")
+        time = node(unreal.MaterialExpressionTime, -840, 1090)
+        offset = formula("""
+float Band = (1.-UV.y)*8.;
+float Tip = step(5.,Band)*(1.-step(7.,Band))*frac(Band);
+float Phase = dot(Pos.xy,float2(.013,.009));
+float Wave = sin(Clock*1.7+Phase)+.27*sin(Clock*3.8+Phase*1.7);
+return float3(.58,.32,.09)*Wave*Sway*Tip*Tip;
+""", [("Sway", sway, ""), ("UV", coord, ""), ("Pos", pos, ""), ("Clock", time, "")], 630)
+        wire(offset, "", outputs.MP_WORLD_POSITION_OFFSET)
+    materials.recompile_material(mat)
+    save(mat)
+    return mat
+
+
+def wind_material(parent, value):
+    name = f"MI_Wind_{value}"
+    path = f"{ATLAS}/{name}"
+    if assets.does_asset_exist(path):
+        inst = unreal.load_asset(path)
+    else:
+        inst = tools.create_asset(name, ATLAS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    materials.set_material_instance_parent(inst, parent)
+    materials.set_material_instance_scalar_parameter_value(inst, "Sway", float(value))
+    save(inst)
+    return inst
+
+
+def import_mesh(path, folder, scale=1.0, yaw=0.0, translation=(0.0, 0.0, 0.0), *, tangents=False):
     if not os.path.isfile(path):
         raise RuntimeError(f"{path} is missing")
     options = unreal.FbxImportUI()
@@ -131,26 +254,29 @@ def import_mesh(path, folder, entity, base, scale=1.0, yaw=0.0, translation=(0.0
     options.set_editor_property("import_as_skeletal", False)
     options.set_editor_property("import_animations", False)
     options.set_editor_property("import_textures", False)
-    options.set_editor_property("import_materials", True)
+    options.set_editor_property("import_materials", False)
     options.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)
     data = options.get_editor_property("static_mesh_import_data")
+    if tangents:
+        data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS)
     data.set_editor_property("combine_meshes", True)
-    # 맵의 것은 카메라를 막는 선 검사에 걸리도록 충돌을 만든다. 개체는 충돌이 필요 없다.
-    data.set_editor_property("auto_generate_collision", not entity)
+    # 충돌과 이동은 맵의 상자 및 서버 격자가 담당한다.
+    data.set_editor_property("auto_generate_collision", False)
     data.set_editor_property("import_uniform_scale", scale)
     data.set_editor_property("import_rotation", unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
     data.set_editor_property("import_translation", unreal.Vector(*translation))
-    if base:
-        # 칸마다 원본의 색을 Color에 둔 base의 인스턴스를 만든다.
-        texture_data = options.get_editor_property("texture_import_data")
-        texture_data.set_editor_property("base_material_name", unreal.SoftObjectPath(f"{base}.{base.rsplit('/', 1)[1]}"))
-        texture_data.set_editor_property("base_color_name", "Color")
+    data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
+    data.set_editor_property("generate_lightmap_u_vs", False)
     task = unreal.AssetImportTask()
-    task.set_editor_property("filename", path)
+    task.set_editor_property("filename", str(path))
     task.set_editor_property("destination_path", folder)
     task.set_editor_property("automated", True)
     task.set_editor_property("replace_existing", True)
     task.set_editor_property("save", True)
+    # FBX 재임포트는 새 옵션보다 에셋에 이미 저장된 노멀 설정을 우선한다.
+    if tangents and assets.does_asset_exist(f"{folder}/{path.stem}"):
+        stored = unreal.load_asset(f"{folder}/{path.stem}").get_editor_property("asset_import_data")
+        stored.set_editor_property("normal_import_method", data.get_editor_property("normal_import_method"))
     task.set_editor_property("options", options)
     tools.import_asset_tasks([task])
     meshes = [p for p in task.get_editor_property("imported_object_paths") if isinstance(unreal.load_asset(p), unreal.StaticMesh)]
@@ -159,16 +285,11 @@ def import_mesh(path, folder, entity, base, scale=1.0, yaw=0.0, translation=(0.0
     return unreal.load_asset(meshes[0])
 
 
-def bring(path, root, name, fit, meters, footprint, entity, base):
-    """두 번 가져온다: 크기를 재고, 크기 배수·회전·원점을 넣어 다시. 메시는 <root>/<name>, 머티리얼은 <root>/<name>/에 둔다."""
-    folder = f"{root}/{name}"
+def bring(path, root, name, fit, meters, footprint, material):
+    # 임시 경로에서 크기부터 잰 뒤 기존 메시의 경로에 저장한다.
     target = f"{root}/{name}"
-    for old in (target, folder):
-        if assets.does_asset_exist(old):
-            assets.delete_asset(old)
-    if assets.does_directory_exist(folder):
-        assets.delete_directory(folder)
-    first = import_mesh(path, folder, entity, base)
+    folder = "/Game/FrontierMeasure"
+    first = import_mesh(path, folder)
     bounds = first.get_bounds()
     extent = bounds.box_extent
     origin = bounds.origin
@@ -181,57 +302,93 @@ def bring(path, root, name, fit, meters, footprint, entity, base):
     radians = math.radians(yaw)
     rx, ry = cx * math.cos(radians) - cy * math.sin(radians), cx * math.sin(radians) + cy * math.cos(radians)
     unreal.EditorAssetLibrary.delete_asset(first.get_path_name())
-    mesh = import_mesh(path, folder, entity, base, scale, yaw, (-rx, -ry, -bottom))
-    if not assets.rename_asset(mesh.get_path_name(), target):
-        raise RuntimeError(f"Could not move {mesh.get_path_name()} to {target}")
-    mesh = unreal.load_asset(target)
-    # 가져오기가 원본의 머티리얼을 만들고도 칸에 끼우지 않은 칸(house_large의 Wood가 엔진의 WorldGridMaterial로 남음)을 같은 이름의 것으로 채운다.
-    # static_materials를 통째로 바꾸면 저장에 남지 않아 set_material로 칸마다 바꾼다.
-    filled = []
-    for index, slot in enumerate(mesh.get_editor_property("static_materials")):
-        material = slot.get_editor_property("material_interface")
-        own = f"{folder}/{slot.get_editor_property('material_slot_name')}"
-        if (material is None or not material.get_path_name().startswith(f"{folder}/")) and assets.does_asset_exist(own):
-            mesh.set_material(index, unreal.load_asset(own))
-            filled.append(own)
-    if filled:
-        save(mesh)
-        unreal.log_warning(f"[props] {target}: filled the empty slots with {filled}")
+    if assets.does_asset_exist(target) and not assets.delete_asset(target):
+        raise RuntimeError(f"Could not replace {target}")
+    mesh = import_mesh(path, root, scale, yaw, (-rx, -ry, -bottom))
+    if len(mesh.get_editor_property("static_materials")) != 1:
+        raise RuntimeError(f"Unexpected material slots on {target}")
+    mesh.set_material(0, material)
+    save(mesh)
     final = mesh.get_bounds()
-    unreal.log_warning(f"[props] {target}: scale {scale:.3f}, yaw {yaw:.0f}, size {final.box_extent.x * 2 / 100:.2f} x {final.box_extent.y * 2 / 100:.2f} x {final.box_extent.z * 2 / 100:.2f} m, bottom {(final.origin.z - final.box_extent.z):.1f}")
-    return mesh
+    actual = final.box_extent.z if fit == "height" else max(final.box_extent.x, final.box_extent.y)
+    if abs(actual * 2 - meters * 100) > 1 or abs(final.origin.z - final.box_extent.z) > 1:
+        raise RuntimeError(f"Unexpected scale or pivot on {target}: {actual}, {final.origin.z}")
+    unreal.log(f"[frontier] {target} {mesh.get_num_triangles(0)} triangles {material.get_name()}")
 
 
-def set_wind(mesh, sway):
-    """꼭대기가 sway cm 흔들리게 M_Foliage 인스턴스의 Wind(cm / 높이(m)²)를 칸마다 둔다."""
-    height = mesh.get_bounds().box_extent.z * 2.0 / 100.0
-    for slot in mesh.get_editor_property("static_materials"):
-        instance = slot.get_editor_property("material_interface")
-        materials.set_material_instance_scalar_parameter_value(instance, "Wind", sway / max(height, 0.1) ** 2)
+def field_props(master, keys, *, fade=False):
+    # 반복 소품은 불투명 머티리얼, 카메라를 가릴 수 있는 건물은 마스크 머티리얼을 쓴다.
+    root = "/Game/Environment/Tripo"
+    if assets.does_asset_exist(f"{root}/{master}"):
+        mat = unreal.load_asset(f"{root}/{master}")
+        materials.delete_all_material_expressions(mat)
+    else:
+        mat = tools.create_asset(master, root, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("used_with_instanced_static_meshes", not fade)
+    prop = unreal.MaterialProperty
+    samplers = unreal.MaterialSamplerType
+    channels = [
+        ("BaseColor", samplers.SAMPLERTYPE_COLOR, [("RGB", prop.MP_BASE_COLOR)]),
+        ("Normal", samplers.SAMPLERTYPE_NORMAL, [("RGB", prop.MP_NORMAL)]),
+        ("ORM", samplers.SAMPLERTYPE_MASKS, [("R", prop.MP_AMBIENT_OCCLUSION), ("G", prop.MP_ROUGHNESS), ("B", prop.MP_METALLIC)]),
+    ]
+    for i, key in enumerate(keys):
+        source = ART / "field_props" / key
+        folder = f"{root}/{key}"
+        maps = {kind: texture(source / (kind + ".png"), folder, kind) for kind, _, _ in channels}
+        if i == 0:
+            for j, (kind, sampler, outputs) in enumerate(channels):
+                node = materials.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -480, -400 + j * 320)
+                node.set_editor_property("parameter_name", kind)
+                node.set_editor_property("texture", maps[kind])
+                node.set_editor_property("sampler_type", sampler)
+                if fade and kind == "BaseColor":
+                    connect_fade(mat, node)
+                for channel, output in outputs:
+                    if not materials.connect_material_property(node, channel, output):
+                        raise RuntimeError(f"Missing material input: {output}")
+            materials.recompile_material(mat)
+            save(mat)
+
+        name = "MI_" + key.removeprefix("SM_")
+        if assets.does_asset_exist(f"{root}/{name}"):
+            instance = unreal.load_asset(f"{root}/{name}")
+        else:
+            instance = tools.create_asset(name, root, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        materials.set_material_instance_parent(instance, mat)
+        for kind, value in maps.items():
+            materials.set_material_instance_texture_parameter_value(instance, kind, value)
         save(instance)
+        mesh = import_mesh(source / f"{key}.fbx", root, tangents=True)
+        mesh.set_material(0, instance)
+        save(mesh)
+        unreal.log(f"[review] {key}: {mesh.get_num_triangles(0)} triangles, {mesh.get_bounding_box()}")
 
 
-camera_blocking = camera_blocking_keys()
-for key, fit, meters, footprint, sway in ENVIRONMENT:
-    # 카메라를 막는 종류는 그 키와 변형 모두(mountain_2 등) 가리면 반투명하다.
-    faded = key in camera_blocking or key.rsplit("_", 1)[0] in camera_blocking
-    base = ENTITY_PROP if faded else FOLIAGE if sway is not None else None
-    mesh = bring(os.path.join(ART, "environment", f"{key}.fbx"), "/Game/Environment", key, fit, meters, footprint, False, base)
-    if sway is not None:
-        set_wind(mesh, sway)
+def frontier():
+    sources = [(ART / "environment", "/Game/Environment", *item) for item in ENVIRONMENT]
+    for directory, root, items in [("environment/foliage", "/Game/Environment/Foliage", FOLIAGE_MESHES),
+                                   ("entities", "/Game/Props", PROPS)]:
+        sources.extend((ART / directory, root, name, fit, meters, None, sway) for name, fit, meters, sway in items)
+    for directory, _, name, *_ in sources:
+        if not (directory / f"{name}.fbx").is_file():
+            raise FileNotFoundError(name)
 
-for name, fit, meters, sway in FOLIAGE_MESHES:
-    mesh = bring(os.path.join(ART, "environment", "foliage", f"{name}.fbx"), "/Game/Environment/Foliage", name, fit, meters, None, True, FOLIAGE)
-    set_wind(mesh, sway)
+    textures = {kind: texture(ART / "environment/textures" / f"T_Frontier_{kind}.png", ATLAS, kind) for kind in ("BaseColor", "Normal", "ORME")}
+    solid = make_material(textures, False)
+    wind = make_material(textures, True)
+    instances = {v: wind_material(wind, v) for v in sorted({entry[-1] for entry in sources if entry[-1]})}
+    for directory, root, name, fit, meters, footprint, sway in sources:
+        bring(directory / f"{name}.fbx", root, name, fit, meters, footprint, instances.get(sway, solid))
+    unreal.log(f"[frontier] Imported {len(sources)} low-poly meshes")
 
-for name, fit, meters, tint in PROPS:
-    mesh = bring(os.path.join(ART, "entities", f"{name}.fbx"), "/Game/Props", name, fit, meters, None, True, ENTITY_PROP)
-    if tint is not None:
-        for slot in mesh.get_editor_property("static_materials"):
-            instance = slot.get_editor_property("material_interface")
-            color = materials.get_material_instance_vector_parameter_value(instance, "Color")
-            materials.set_material_instance_vector_parameter_value(instance, "Color", unreal.LinearColor(color.r * tint[0], color.g * tint[1], color.b * tint[2], 1.0))
-            save(instance)
-
-if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(save_map_packages=False, save_content_packages=True):
-    raise RuntimeError("Could not save the imported packages")
+group = os.environ.get("MMO_TRIPO_PROPS_ONLY", "")
+if group not in ("", "1", "town"):
+    raise ValueError("Invalid MMO_TRIPO_PROPS_ONLY value")
+if not group:
+    frontier()
+if group != "town":
+    field_props("M_FieldProp", ("SM_FieldWell", "SM_FieldLog", "SM_FieldCrag"))
+if group != "1":
+    buildings = json.loads((ART / "models/field/tripo/buildings.json").read_text())
+    field_props("M_TownBuilding", [b["mesh"] for b in buildings.values()], fade=True)

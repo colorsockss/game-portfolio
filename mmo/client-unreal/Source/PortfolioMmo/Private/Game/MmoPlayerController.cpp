@@ -29,11 +29,8 @@ namespace
 {
 	/** 휠 한 칸에 당기는 거리(언리얼 단위). */
 	constexpr float WheelZoomStep = 100.0f;
-	/**
-	 * 리니지(2D)처럼 보이는 고정 시점(97): 2:1 아이소메트릭에 가깝게 대각선(방위 45°)에서 35° 내려다보고 돌리지 않는다.
-	 * 맵의 것이 축에 맞춰 놓여 화면에서는 마름모로 보인다.
-	 */
-	constexpr float DefaultPitch = -35.0f;
+	// 대각선 시점을 고정해 캐릭터 앞뒤의 지면과 주변 개체가 함께 보이게 한다.
+	constexpr float DefaultPitch = -41.5f;
 	constexpr float DefaultYaw = 45.0f;
 	/** 자유 카메라가 이동 입력으로 움직이는 빠르기(언리얼 단위/초)와 휠 한 칸의 거리. */
 	constexpr float FreeCameraSpeed = 2000.0f;
@@ -981,9 +978,16 @@ void AMmoPlayerController::HandleZoom(const FInputActionValue& Value)
 
 void AMmoPlayerController::UpdateTouchCamera()
 {
+	// 개발용 디버그 카메라로 전환하면 기존 컨트롤러는 로컬 플레이어 없이 틱을 받는다.
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	if (!LocalPlayer)
+	{
+		return;
+	}
+
 	// 손가락마다 주인이 하나다(조이스틱, 버튼, 카메라. MmoScreen::FTouchOwners). 조이스틱과 버튼은 누른 순간 가져가고 그 터치는 뷰포트에
 	// 오지 않으므로, 여기서 눌린 것으로 보이고 주인이 없는 손가락은 카메라가 가진다. 카메라의 손가락만 돌리고 당기는 데 쓴다.
-	MmoScreen::FTouchOwners& Owners = GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->TouchOwners();
+	MmoScreen::FTouchOwners& Owners = LocalPlayer->GetSubsystem<UMmoUiManager>()->TouchOwners();
 	int32 CameraFingers[2];
 	int32 CameraCount = 0;
 	FVector2D Now[MmoScreen::FTouchOwners::MaxFingers];

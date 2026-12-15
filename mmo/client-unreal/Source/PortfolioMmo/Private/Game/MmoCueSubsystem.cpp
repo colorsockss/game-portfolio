@@ -158,6 +158,21 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 	return Shape;
 }
 
+AMmoFxActor* UMmoCueSubsystem::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FVector& Location)
+{
+	if (!Arrow || !Trail || ActiveEffects() >= MaxActiveEffects)
+	{
+		return nullptr;
+	}
+	AMmoFxActor* Shape = GetWorld()->SpawnActor<AMmoFxActor>(Location, FRotator::ZeroRotator);
+	if (Shape)
+	{
+		Shape->StartArrow(Arrow, Trail);
+		Shapes.Add(Shape);
+	}
+	return Shape;
+}
+
 UNiagaraComponent* UMmoCueSubsystem::StartLoop(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location)
 {
 	const FMmoCueRow* Found = Row(Cue, Kind, Key);

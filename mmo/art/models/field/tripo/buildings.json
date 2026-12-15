@@ -1,0 +1,88 @@
+{
+  "cottage": {
+    "mesh": "SM_TownCottage",
+    "budget": 10500,
+    "size": [
+      5.94,
+      3.97,
+      5.25
+    ],
+    "rotation": -90,
+    "hdSource": "multiview/cottage/cottage-hd35-detailed.glb",
+    "entrance": [
+      0,
+      0.006,
+      0.152,
+      0.12
+    ]
+  },
+  "lodge": {
+    "mesh": "SM_TownLodge",
+    "budget": 10500,
+    "size": [
+      5.94,
+      3.97,
+      5.1
+    ],
+    "rotation": -90,
+    "hdSource": "multiview/lodge/lodge-hd35-detailed.glb",
+    "entrance": [
+      0,
+      0.028,
+      0.175,
+      0.135
+    ]
+  },
+  "manor": {
+    "mesh": "SM_TownManor",
+    "hdSource": "multiview/manor/manor-hd35-detailed.glb",
+    "budget": 16800,
+    "size": [
+      9.92,
+      5.95,
+      8.75
+    ],
+    "rotation": -90,
+    "entrance": [
+      0,
+      0.026,
+      0.201,
+      0.14
+    ]
+  },
+  "hall": {
+    "mesh": "SM_TownHall",
+    "budget": 16800,
+    "size": [
+      8.5362,
+      5.95,
+      7.5951
+    ],
+    "rotation": -90,
+    "hdSource": "multiview/hall/v4/hall-hd35-detailed.glb",
+    "entrance": [
+      0,
+      0.027,
+      0.171,
+      0.108
+    ],
+    "uniformScale": true
+  },
+  "belfry": {
+    "mesh": "SM_TownBelfry",
+    "budget": 12000,
+    "size": [
+      2.97,
+      2.97,
+      9.25
+    ],
+    "rotation": -90,
+    "hdSource": "multiview/belfry/belfry-hd35-detailed.glb",
+    "entrance": [
+      0,
+      0.005,
+      0.18,
+      0.08
+    ]
+  }
+}

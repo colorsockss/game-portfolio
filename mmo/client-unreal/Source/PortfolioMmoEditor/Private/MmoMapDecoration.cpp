@@ -2,8 +2,15 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Async/ParallelFor.h"
+#include "TextureCompiler.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
+#include "Components/SphereReflectionCaptureComponent.h"
 #include "Engine/CollisionProfile.h"
+#include "Engine/LocalFogVolume.h"
+#include "Engine/SphereReflectionCapture.h"
+#include "Game/MmoMapObject.h"
+#include "MeshDescription.h"
 #include "Game/MmoFieldLayout.h"
 #include "Game/MmoTerrain.h"
 #include "MmoMeshBuilder.h"
@@ -11,7 +18,6 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
-#include "HAL/FileManager.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Misc/PackageName.h"
 #include "UObject/Package.h"
@@ -29,6 +35,7 @@ namespace MmoMapDecoration
 
 		// ZoneKind의 값.
 		constexpr int32 Town = 1;
+		constexpr int32 Hunting = 2;
 		constexpr int32 Gathering = 3;
 		constexpr int32 Boss = 4;
 
@@ -76,10 +83,20 @@ namespace MmoMapDecoration
 			double Forest = 0.0;
 		};
 
+		double Bilinear(const TArray<double>& Values, int32 N, double U, double V);
+
+		/** 현관에서 나와 큰길이나 광장에 합류하는 자갈길. 좌표는 맵의 (x, z) 미터다. */
+		struct FApproach
+		{
+			TArray<FVector2D> Points;
+			FBox2D Bounds{ ForceInit };
+			FVector2D Door;
+		};
+
 		class FGround
 		{
 		public:
-			FGround(const FMmoFieldLayout& InLayout, const TArray<FTreeSpot>& Trees)
+			FGround(UWorld& World, const FMmoFieldLayout& InLayout, const TArray<FTreeSpot>& Trees)
 				: Layout(InLayout)
 			{
 				for (const FMmoFieldLayout::FZone& Zone : Layout.Zones)
@@ -95,6 +112,15 @@ namespace MmoMapDecoration
 					if (Zone.Kind != Town)
 					{
 						Roads.Add({ Middle(TownRect), Middle(Zone.Rect) });
+					}
+				}
+
+				for (TActorIterator<AMmoMapObject> It(&World); It; ++It)
+				{
+					const FString& Key = It->Kind().MeshKey;
+					if (Key == TEXT("house_small") || Key == TEXT("house_large") || Key == TEXT("bell_tower"))
+					{
+						AddApproach(**It);
 					}
 				}
 
@@ -122,9 +148,13 @@ namespace MmoMapDecoration
 			FWeights At(double X, double Z) const
 			{
 				FWeights Weights;
-				const int32 Kind = Layout.KindAt(FMath::FloorToInt32(X), FMath::FloorToInt32(Z));
+				// 출입구에서 길의 중심을 울타리 틈에 맞추고 돌에서 흙으로 몇 m에 걸쳐 바꾼다.
+				const double InsideTown = FMath::Min(FMath::Min(X - TownRect.Min.X, TownRect.Max.X - X),
+					FMath::Min(Z - TownRect.Min.Y, TownRect.Max.Y - Z));
+				const double TownWeight = SmoothStep(-3.5, 4.5, InsideTown + (Fbm(X, Z, 3.7, 18) - .5) * 4.5);
 				// 자리를 노이즈로 흔들어 길과 광장의 가장자리가 굽게 보인다.
-				const FVector2D Bent(X + (Noise(X / 23.0, Z / 23.0, 11) - 0.5) * 5.0, Z + (Noise(X / 23.0, Z / 23.0, 12) - 0.5) * 5.0);
+				const double BendScale = 1.0 + 4.0 * SmoothStep(1., 11., FMath::Abs(InsideTown));
+				const FVector2D Bent = FVector2D(X, Z) + BendScale * FVector2D(Noise(X / 23., Z / 23., 11) - .5, Noise(X / 23., Z / 23., 12) - .5);
 				double Road = 0.0;
 				for (const TPair<FVector2D, FVector2D>& Line : Roads)
 				{
@@ -135,17 +165,41 @@ namespace MmoMapDecoration
 					Road = FMath::Max(Road, (1.0 - SmoothStep(1.8, 3.0, Distance)) * (1.0 - SmoothStep(0.55, 0.95, T)));
 				}
 
-				if (Kind == Town)
+				if (TownWeight > 0.)
 				{
-					const double Radius = FMath::Min(TownRect.Width(), TownRect.Height()) * 0.21;
-					const double Plaza = 1.0 - SmoothStep(Radius - 2.0, Radius + 1.0, FVector2D::Distance(Bent, Middle(TownRect)));
+					const double Radius = PlazaRadius();
+					const double Plaza = 1.0 - SmoothStep(Radius - 1.0, Radius + .55, FVector2D::Distance(FVector2D(X, Z), Middle(TownRect)));
 					Weights.Cobble = FMath::Max(Road, Plaza);
 					Weights.Dirt = SmoothStep(0.5, 0.75, Fbm(X, Z, 9.0, 21)) * 0.6;
+					const FVector2D Point(X, Z);
+					for (const FApproach& Path : Paths)
+					{
+						if (!Path.Bounds.IsInside(Point))
+						{
+							continue;
+						}
+						double DistanceSq = 100.;
+						for (int32 I = 1; I < Path.Points.Num(); ++I)
+						{
+							const FVector2D Delta = Point - Path.Points[I - 1];
+							const FVector2D Segment = Path.Points[I] - Path.Points[I - 1];
+							const double T = FMath::Clamp((Delta | Segment) / FMath::Max(.001, Segment.SizeSquared()), 0., 1.);
+							DistanceSq = FMath::Min(DistanceSq, (Delta - T * Segment).SizeSquared());
+						}
+						const double Blend = SmoothStep(1., 3.5, (Point - Path.Door).Size());
+						const double Edge = (Noise(X / 6., Z / 6., 95) - .5) * .52 * Blend;
+						const double D = FMath::Sqrt(DistanceSq) - .54 * (1. - Blend) + Edge;
+						Weights.Cobble = FMath::Max(Weights.Cobble, .84 * (1. - SmoothStep(.55, 1.38, D)));
+						Weights.Dirt = FMath::Max(Weights.Dirt, .66 * (1. - SmoothStep(.9, 1.93, D)));
+					}
 				}
-				else
+				if (TownWeight < 1.)
 				{
-					Weights.Dirt = FMath::Max(Road, SmoothStep(0.62, 0.74, Fbm(X, Z, 16.0, 31)) * 0.75);
-					Weights.Forest = SmoothStep(0.5, 1.6, DensityAt(X, Z) + (Fbm(X, Z, 11.0, 51) - 0.5) * 0.8);
+					const double Grove = Bilinear(Density, Layout.Size, X - Layout.Min, Z - Layout.Min);
+					const double Bare = SmoothStep(.44, .73, Fbm(X, Z, 8., 31));
+					Weights.Cobble *= TownWeight;
+					Weights.Dirt = FMath::Lerp(FMath::Max(Road, Bare * .74), Weights.Dirt, TownWeight);
+					Weights.Forest = (1. - TownWeight) * SmoothStep(.27, 1.23, Grove + (Fbm(X, Z, 9., 51) - .5) * .95);
 				}
 
 				for (const FMmoFieldLayout::FZone& Zone : Layout.Zones)
@@ -159,17 +213,95 @@ namespace MmoMapDecoration
 				return Weights;
 			}
 
+			double PlazaRadius() const { return FMath::Min(TownRect.Width(), TownRect.Height()) * .21; }
+			FVector2D PlazaCenter() const { return Middle(TownRect); }
+
+			bool HasClearApproaches() const { return bClear; }
+
 		private:
-			double DensityAt(double X, double Z) const
+			void AddApproach(const AMmoMapObject& Building)
 			{
-				const int32 Column = FMath::FloorToInt32(X) - Layout.Min;
-				const int32 Row = FMath::FloorToInt32(Z) - Layout.Min;
-				return Column >= 0 && Row >= 0 && Column < Layout.Size && Row < Layout.Size ? Density[Row * Layout.Size + Column] : 0.0;
+				const FVector Pos = Building.GetActorLocation();
+				const FVector Out = -Building.GetActorForwardVector();
+				const FVector2D Forward(Out.Y, Out.X);
+				const FString& Key = Building.Kind().MeshKey;
+				const bool bManor = Key == TEXT("house_large");
+				const bool bTower = Key == TEXT("bell_tower");
+				FApproach& Path = Paths.AddDefaulted_GetRef();
+				FVector2D Door = FVector2D(Pos.Y, Pos.X) * .01 + Forward * (Building.Kind().Depth * .5);
+				// 집은 맨 앞 30 cm의 낮은 돌계단 양 끝으로 진입로 중심을 찾는다.
+				// 광장의 종탑은 양쪽 부벽이 계단보다 앞으로 나와 있어 중앙을 유지한다.
+				const UStaticMesh* Asset = Building.Mesh().GetStaticMesh();
+				if (const FMeshDescription* Mesh = !bTower && Asset ? Asset->GetMeshDescription(0) : nullptr)
+				{
+					const FBox Bounds = Asset->GetBoundingBox();
+					FBox Step(ForceInit);
+					for (const FVertexID Id : Mesh->Vertices().GetElementIDs())
+					{
+						const FVector V(Mesh->GetVertexPosition(Id));
+						if (V.X <= Bounds.Min.X + 30. && V.Z <= Bounds.Min.Z + 20.)
+						{
+							Step += V;
+						}
+					}
+					if (Step.IsValid)
+					{
+						const FVector Right = Building.Mesh().GetComponentTransform().TransformVector(FVector(0., Step.GetCenter().Y, 0.));
+						Door += FVector2D(Right.Y, Right.X) * .01;
+					}
+				}
+				Path.Door = Door;
+				// 처마와 모서리 탑보다 들어간 계단까지 바닥을 잇는다.
+				Path.Points.Add(Door - Forward * (bManor ? 1.65 : .5));
+				const FVector2D Center = PlazaCenter();
+				const FVector2D Offset = Door - Center;
+				const double Ahead = -(Offset | Forward);
+				const FVector2D CrossStreet = Offset + Forward * Ahead;
+				// 작은 집은 가까운 대로에 합류하고 저택은 광장 가장자리를 향한다.
+				const FVector2D End = bTower ? Door + Forward * 1.5 :
+					bManor ? Center + Offset.GetSafeNormal() * (PlazaRadius() - 1.4) :
+					Center + CrossStreet * .83;
+				const double Lead = ((End - Door) | Forward) * .42;
+				const FVector2D Control = Door + Forward * Lead;
+				const int32 Count = FMath::Max(2, FMath::CeilToInt((End - Door).Size()));
+				for (int32 I = 0; I <= Count; ++I)
+				{
+					const double T = double(I) / Count;
+					Path.Points.Add(FMath::Square(1. - T) * Door + 2. * T * (1. - T) * Control + T * T * End);
+				}
+				for (const FVector2D& Point : Path.Points)
+				{
+					Path.Bounds += Point;
+				}
+				Path.Bounds = Path.Bounds.ExpandBy(3.);
+				// 건물 안으로 들어간 첫 구간을 빼고 사람 한 명이 다닐 폭을 서버 격자와 대조한다.
+				for (int32 I = 2; I < Path.Points.Num(); ++I)
+				{
+					const FVector2D A = Path.Points[I - 1];
+					const FVector2D B = Path.Points[I];
+					const FVector2D Tangent = (B - A).GetSafeNormal();
+					const FVector2D Right(-Tangent.Y, Tangent.X);
+					for (int32 J = 1; J <= 5; ++J)
+					{
+						for (double Side : { -.45, 0., .45 })
+						{
+							const FVector2D P = FMath::Lerp(A, B, J * .2) + Side * Right;
+							if (!Layout.IsOpen(FMath::FloorToInt(P.X), FMath::FloorToInt(P.Y)))
+							{
+								UE_LOG(LogMmoMapDecoration, Error, TEXT("Blocked path from %s at %.2f, %.2f"), *Building.GetActorLabel(), P.X, P.Y);
+								bClear = false;
+								return;
+							}
+						}
+					}
+				}
 			}
 
+			bool bClear = true;
 			const FMmoFieldLayout& Layout;
 			FIntRect TownRect;
 			TArray<TPair<FVector2D, FVector2D>> Roads;
+			TArray<FApproach> Paths;
 			TArray<double> Density;
 		};
 
@@ -213,17 +345,35 @@ namespace MmoMapDecoration
 			return FMath::Lerp(FMath::Lerp(Values[Y0 * N + X0], Values[Y0 * N + X0 + 1], A), FMath::Lerp(Values[(Y0 + 1) * N + X0], Values[(Y0 + 1) * N + X0 + 1], A), B);
 		}
 
-		/** 패키지를 새로 만든다(디스크의 옛 파일은 지움). */
-		UPackage* NewPackage(const FString& Name, FString& Filename)
+		/** 같은 맵을 다시 구울 때도 렌더러가 참조 중인 에셋을 유지한다. 저장이 끝날 때까지 기존 파일을 지우지 않는다. */
+		template <typename T>
+		T* GroundAsset(const TCHAR* Name, FString& Filename)
 		{
-			Filename = FPackageName::LongPackageNameToFilename(Name, FPackageName::GetAssetPackageExtension());
-			IFileManager::Get().Delete(*Filename, false, true, true);
-			return CreatePackage(*Name);
+			const FString Path = FString(TEXT("/Game/Environment/")) + Name;
+			Filename = FPackageName::LongPackageNameToFilename(Path, FPackageName::GetAssetPackageExtension());
+			if (FPackageName::DoesPackageExist(Path))
+			{
+				T* Asset = LoadObject<T>(nullptr, *(Path + TEXT(".") + Name));
+				if (Asset)
+				{
+					if constexpr (std::is_same_v<T, UTexture2D>)
+					{
+						FTextureCompilingManager::Get().FinishCompilation({ Asset });
+					}
+					Asset->PreEditChange(nullptr);
+				}
+				return Asset;
+			}
+			return NewObject<T>(CreatePackage(*Path), Name, RF_Public | RF_Standalone);
 		}
 
-		bool Save(UPackage* Package, UObject* Asset, const FString& Filename)
+		bool Save(UObject* Asset, const FString& Filename)
 		{
-			FAssetRegistryModule::AssetCreated(Asset);
+			UPackage* Package = Asset->GetOutermost();
+			if (Package->HasAnyPackageFlags(PKG_NewlyCreated))
+			{
+				FAssetRegistryModule::AssetCreated(Asset);
+			}
 			FSavePackageArgs Args;
 			Args.TopLevelFlags = RF_Public | RF_Standalone;
 			if (!UPackage::SavePackage(Package, Asset, *Filename, Args))
@@ -235,7 +385,7 @@ namespace MmoMapDecoration
 		}
 
 		/** 마스크를 굽는다: R 흙, G 돌길, B 그을린 땅, A 숲 바닥. 행이 z, 열이 x이고 텍스처 좌표 (0, 0)이 필드의 작은 모서리다. */
-		UTexture2D* BakeMask(const FGround& Ground, const FMmoFieldLayout& Layout)
+		UTexture2D* BakeMask(const FGround& Ground, const FMmoFieldLayout& Layout, AMmoTerrain& Terrain)
 		{
 			TArray<uint8> Pixels;
 			Pixels.SetNumUninitialized(MaskResolution * MaskResolution * 4);
@@ -254,9 +404,28 @@ namespace MmoMapDecoration
 				}
 			});
 
+			// 월드 지도와 미니맵에서 같은 길을 보이도록 북쪽이 위인 1 m 격자로 줄인다.
+			TArray<int8> Relief;
+			Relief.SetNumUninitialized(Layout.Size * Layout.Size);
+			for (int32 Row = 0; Row < Layout.Size; ++Row)
+			{
+				const int32 V = MaskResolution - 1 - FMath::FloorToInt((Row + .5) / Step);
+				for (int32 Column = 0; Column < Layout.Size; ++Column)
+				{
+					const int32 U = FMath::FloorToInt((Column + .5) / Step);
+					const uint8* Pixel = &Pixels[(V * MaskResolution + U) * 4];
+					Relief[Row * Layout.Size + Column] = (Pixel[1] * 36 + Pixel[2] * 18 - Pixel[3] * 19) / 255;
+				}
+			}
+			Terrain.SetMapRelief(MoveTemp(Relief));
+
 			FString Filename;
-			UPackage* Package = NewPackage(TEXT("/Game/Environment/T_GroundMask"), Filename);
-			UTexture2D* Texture = NewObject<UTexture2D>(Package, TEXT("T_GroundMask"), RF_Public | RF_Standalone);
+			UTexture2D* Texture = GroundAsset<UTexture2D>(TEXT("T_GroundMask"), Filename);
+			if (!Texture)
+			{
+				UE_LOG(LogMmoMapDecoration, Error, TEXT("Could not load %s."), *Filename);
+				return nullptr;
+			}
 			Texture->Source.Init(MaskResolution, MaskResolution, 1, 1, TSF_BGRA8, Pixels.GetData());
 			Texture->SRGB = false;
 			Texture->CompressionSettings = TC_Default;
@@ -264,11 +433,203 @@ namespace MmoMapDecoration
 			Texture->AddressY = TA_Clamp;
 			Texture->LODGroup = TEXTUREGROUP_World;
 			Texture->PostEditChange();
-			return Save(Package, Texture, Filename) ? Texture : nullptr;
+			FTextureCompilingManager::Get().FinishCompilation({ Texture });
+			return Save(Texture, Filename) ? Texture : nullptr;
+		}
+
+		/** 실제 배치된 메시의 아래쪽 2 m를 높이 격자에 투영한다. 지붕과 수관은 지면을 검게 덮지 않는다. */
+		UTexture2D* BakeGroundOcclusion(UWorld& World, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			constexpr int32 N = 2048;
+			constexpr double Ceiling = 200.0;
+			const double Step = Layout.Size * 100.0 / N;
+			const double Origin = Layout.Min * 100.0;
+			TArray<float> Heights;
+			Heights.SetNumZeroed(N * N);
+			int32 Count = 0;
+			for (TActorIterator<AMmoMapObject> It(&World); It; ++It)
+			{
+				if (!It->Kind().bBlocks)
+				{
+					continue;
+				}
+				const UStaticMeshComponent& Component = It->Mesh();
+				const FMeshDescription* Mesh = Component.GetStaticMesh()->GetMeshDescription(0);
+				if (!Mesh)
+				{
+					UE_LOG(LogMmoMapDecoration, Error, TEXT("No LOD0 geometry for %s."), *It->GetActorLabel());
+					return nullptr;
+				}
+				++Count;
+				const FTransform Transform = Component.GetComponentTransform();
+				const auto Point = [&](FVertexID Id)
+				{
+					return Transform.TransformPosition(FVector(Mesh->GetVertexPosition(Id)));
+				};
+				// 위에서 보아 폭이 없는 벽과 가느다란 줄기도 찍히도록 반 칸 간격으로 면을 표본화한다.
+				for (const FTriangleID Id : Mesh->Triangles().GetElementIDs())
+				{
+					const auto Vertices = Mesh->GetTriangleVertices(Id);
+					const FVector A = Point(Vertices[0]);
+					const FVector B = Point(Vertices[1]);
+					const FVector C = Point(Vertices[2]);
+					const double Base = Transform.GetLocation().Z;
+					if (FMath::Min3(A.Z, B.Z, C.Z) > Base + Ceiling)
+					{
+						continue;
+					}
+					const double Span = FMath::Max3(FVector::Dist2D(A, B), FVector::Dist2D(B, C), FVector::Dist2D(C, A));
+					const int32 Segments = FMath::Max(1, FMath::CeilToInt(2.0 * Span / Step));
+					for (int32 I = 0; I <= Segments; ++I)
+					{
+						for (int32 J = 0; J <= Segments - I; ++J)
+						{
+							const FVector P = A + ((B - A) * I + (C - A) * J) / Segments;
+							const int32 X = FMath::FloorToInt((P.Y - Origin) / Step);
+							const int32 Z = FMath::FloorToInt((P.X - Origin) / Step);
+							if (X >= 0 && X < N && Z >= 0 && Z < N)
+							{
+								const float Height = FMath::Min(Ceiling, P.Z - Terrain.HeightAt(P.X, P.Y));
+								Heights[Z * N + X] = FMath::Max(Heights[Z * N + X], Height);
+							}
+						}
+					}
+				}
+			}
+
+			// 여덟 방향에서 주변 물체가 가리는 가장 큰 각도를 구한다. 먼 물체일수록 기여를 줄인다.
+			TArray<uint8> Pixels;
+			Pixels.SetNumUninitialized(N * N * 4);
+			ParallelFor(N, [&](int32 Z)
+			{
+				for (int32 X = 0; X < N; ++X)
+				{
+					const int32 Index = Z * N + X;
+					float Sum = 0.0f;
+					for (const FIntPoint D : { FIntPoint(1, 0), FIntPoint(1, 1), FIntPoint(0, 1), FIntPoint(-1, 1),
+						FIntPoint(-1, 0), FIntPoint(-1, -1), FIntPoint(0, -1), FIntPoint(1, -1) })
+					{
+						const float Stride = Step * (D.X && D.Y ? 1.414214f : 1.0f);
+						float Peak = 0.0f;
+						for (int32 K = 1; K <= 7; ++K)
+						{
+							const int32 U = X + K * D.X;
+							const int32 V = Z + K * D.Y;
+							if (U < 0 || U >= N || V < 0 || V >= N)
+							{
+								break;
+							}
+							const float H = Heights[V * N + U];
+							if (H > 0)
+							{
+								const float Distance = K * Stride;
+								const float Weight = FMath::Max(0.0f, 1.0f - Distance / 220.0f);
+								Peak = FMath::Max(Peak, Weight * H / FMath::Sqrt(H * H + Distance * Distance));
+							}
+						}
+						Sum += Peak;
+					}
+					const float Contact = FMath::Min(1.0f, Heights[Index] / 55.0f);
+					const uint8 Value = FMath::RoundToInt(255.0f * FMath::Min(.74f, Sum / 7.0f + .31f * Contact));
+					uint8* Pixel = &Pixels[Index * 4];
+					Pixel[0] = Pixel[1] = Pixel[2] = Value;
+					Pixel[3] = 255;
+				}
+			});
+
+			FString Filename;
+			UTexture2D* Texture = GroundAsset<UTexture2D>(TEXT("T_GroundOcclusion"), Filename);
+			if (!Texture)
+			{
+				UE_LOG(LogMmoMapDecoration, Error, TEXT("Could not load %s."), *Filename);
+				return nullptr;
+			}
+			Texture->Source.Init(N, N, 1, 1, TSF_BGRA8, Pixels.GetData());
+			Texture->SRGB = false;
+			Texture->CompressionNoAlpha = true;
+			Texture->AddressX = Texture->AddressY = TA_Clamp;
+			Texture->PostEditChange();
+			FTextureCompilingManager::Get().FinishCompilation({ Texture });
+			UE_LOG(LogMmoMapDecoration, Display, TEXT("Baked %dx%d ground occlusion from %d meshes."), N, N, Count);
+			return Save(Texture, Filename) ? Texture : nullptr;
+		}
+
+		/** 구역 중심 근처의 열린 칸에서 주변을 찍는다. 마을 안은 작은 반사 구를 하나 더 써서 건물 가까이의 반사를 구분한다. */
+		void PlaceAtmosphere(UWorld& World, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			const FName Tag(TEXT("MmoFieldLighting"));
+			for (TActorIterator<AActor> It(&World); It; ++It)
+			{
+				if (It->ActorHasTag(Tag))
+				{
+					World.EditorDestroyActor(*It, true);
+				}
+			}
+			const auto Identify = [&](AActor* Actor, const TCHAR* Name, int32 Index)
+			{
+				Actor->Tags.Add(Tag);
+				Actor->SetActorLabel(FString::Printf(TEXT("%s_%02d"), Name, Index));
+				Actor->SetFolderPath(TEXT("Map/Lighting"));
+			};
+			const auto Location = [&](const FVector2D& Target)
+			{
+				FVector2D Best = Target;
+				double Nearest = DBL_MAX;
+				for (int32 Z = -12; Z <= 12; ++Z)
+				{
+					for (int32 X = -12; X <= 12; ++X)
+					{
+						const int32 I = FMath::FloorToInt(Target.X) + X;
+						const int32 J = FMath::FloorToInt(Target.Y) + Z;
+						const FVector2D Center(I + 0.5, J + 0.5);
+						const double Distance = FVector2D::DistSquared(Target, Center);
+						if (Distance < Nearest && Layout.IsOpen(I, J))
+						{
+							Nearest = Distance;
+							Best = Center;
+						}
+					}
+				}
+				return FVector(Best.Y * 100, Best.X * 100, Terrain.HeightAt(Best.Y * 100, Best.X * 100) + 240);
+			};
+			int32 Captures = 0;
+			const auto Capture = [&](const FVector& Center, float Radius)
+			{
+				auto* Actor = World.SpawnActor<ASphereReflectionCapture>(Center, FRotator::ZeroRotator);
+				Identify(Actor, TEXT("FieldReflection"), ++Captures);
+				auto* Probe = CastChecked<USphereReflectionCaptureComponent>(Actor->GetCaptureComponent());
+				Probe->InfluenceRadius = Radius;
+				Probe->MarkRenderStateDirty();
+			};
+			int32 Volumes = 0;
+			for (const FMmoFieldLayout::FZone& Zone : Layout.Zones)
+			{
+				const FVector2D Center = Middle(Zone.Rect);
+				const FVector Position = Location(Center);
+				const float Width = FMath::Min(Zone.Rect.Width(), Zone.Rect.Height()) * 100.0f;
+				Capture(Position, Width * (Zone.Kind == Boss ? 0.60f : 0.65f));
+				if (Zone.Kind == Town)
+				{
+					Capture(Location(Center + FVector2D(Zone.Rect.Width() * .29, Zone.Rect.Height() * .26)), Width * .22f);
+					continue;
+				}
+
+				auto* Mist = World.SpawnActor<ALocalFogVolume>(Position, FRotator::ZeroRotator);
+				Identify(Mist, TEXT("FieldMist"), ++Volumes);
+				Mist->SetActorScale3D(FVector(Width * .46f / ULocalFogVolumeComponent::GetBaseVolumeSize()));
+				ULocalFogVolumeComponent* Fog = Mist->GetComponent();
+				Fog->RadialFogExtinction = Zone.Kind == Boss ? .38f : .23f;
+				Fog->HeightFogExtinction = .035f;
+				Fog->HeightFogFalloff = 100.f;
+				Fog->FogStartDistance = 2400.f;
+				Fog->FogAlbedo = Zone.Kind == Boss ? FLinearColor(.84f, .57f, .46f)
+					: Zone.Kind == Gathering ? FLinearColor(.61f, .80f, .71f) : FLinearColor(.65f, .76f, .89f);
+				Fog->MarkRenderStateDirty();
+			}
 		}
 
 		/** 땅 머티리얼(M_Ground. Scripts/create_content.py)의 인스턴스에 마스크와 필드의 범위를 끼운다. */
-		UMaterialInstanceConstant* GroundInstance(UTexture2D* Mask, const FMmoFieldLayout& Layout)
+		UMaterialInstanceConstant* GroundInstance(UTexture2D* Mask, UTexture2D* Occlusion, const FMmoFieldLayout& Layout, const FGround& Ground)
 		{
 			UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Ground.M_Ground"));
 			if (!Parent)
@@ -277,14 +638,21 @@ namespace MmoMapDecoration
 				return nullptr;
 			}
 			FString Filename;
-			UPackage* Package = NewPackage(TEXT("/Game/Environment/MI_Ground"), Filename);
-			UMaterialInstanceConstant* Instance = NewObject<UMaterialInstanceConstant>(Package, TEXT("MI_Ground"), RF_Public | RF_Standalone);
+			UMaterialInstanceConstant* Instance = GroundAsset<UMaterialInstanceConstant>(TEXT("MI_Ground"), Filename);
+			if (!Instance)
+			{
+				UE_LOG(LogMmoMapDecoration, Error, TEXT("Could not load %s."), *Filename);
+				return nullptr;
+			}
 			Instance->SetParentEditorOnly(Parent);
 			Instance->SetTextureParameterValueEditorOnly(FMaterialParameterInfo(TEXT("GroundMask")), Mask);
+			Instance->SetTextureParameterValueEditorOnly(FMaterialParameterInfo(TEXT("GroundOcclusion")), Occlusion);
 			Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(TEXT("FieldMin")), Layout.Min);
 			Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(TEXT("FieldSize")), Layout.Size);
+			// 월드 X, Y 순서로 광장의 중심을 넘기고 세 번째 성분에 반경(m)을 넣는다.
+			Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(TEXT("PlazaCenter")), FLinearColor(Ground.PlazaCenter().Y, Ground.PlazaCenter().X, Ground.PlazaRadius(), 1.0f));
 			Instance->PostEditChange();
-			return Save(Package, Instance, Filename) ? Instance : nullptr;
+			return Save(Instance, Filename) ? Instance : nullptr;
 		}
 
 		/** 흩는 메시. 크기는 가져온 크기(Scripts/import_props.py)에 곱한다. Cull은 그리지 않는 거리(cm). */
@@ -312,10 +680,11 @@ namespace MmoMapDecoration
 			{ TEXT("Foliage/bush_2"), 0.8, 1.25, true, 8000.0f, true },
 			{ TEXT("Foliage/berries"), 0.8, 1.2, true, 8000.0f, true },
 			{ TEXT("Foliage/stump"), 0.8, 1.2, true, 8000.0f, true },
-			{ TEXT("Foliage/log"), 0.9, 1.1, true, 8000.0f, true },
+			{ TEXT("Tripo/SM_FieldLog"), 0.9, 1.1, true, 8000.0f, true },
 			{ TEXT("Foliage/pebble"), 0.6, 1.5, false, 6000.0f, false },
 			{ TEXT("Foliage/twig"), 0.8, 1.3, false, 6000.0f, false },
 			{ TEXT("Foliage/wheat"), 0.8, 1.2, false, 5000.0f, false },
+			{ TEXT("Foliage/meadow"), 0.85, 1.47, false, 5800.0f, false },
 		};
 
 		/** 구역의 종류마다 칸에 하나를 놓을 확률(뭉침을 곱하기 전)과 메시(ScatterMeshes의 번호)의 무게. */
@@ -327,9 +696,9 @@ namespace MmoMapDecoration
 
 		const FScatterMix& MixOf(int32 ZoneKind)
 		{
-			static const FScatterMix Wild = { 0.09, { { 0, 40 }, { 1, 12 }, { 2, 12 }, { 3, 4 }, { 4, 2 }, { 5, 5 }, { 6, 4 }, { 7, 3 }, { 8, 5 }, { 9, 4 }, { 10, 1 }, { 11, 1.5 }, { 12, 0.8 }, { 13, 4 } } };
-			static const FScatterMix TownMix = { 0.012, { { 2, 30 }, { 3, 30 }, { 4, 15 }, { 9, 15 }, { 13, 10 } } };
-			static const FScatterMix GatheringMix = { 0.15, { { 0, 30 }, { 1, 10 }, { 2, 10 }, { 3, 14 }, { 4, 8 }, { 5, 4 }, { 6, 4 }, { 8, 3 }, { 10, 4 }, { 13, 2 }, { 15, 8 } } };
+			static const FScatterMix Wild = { 0.105, { { 16, 26 }, { 0, 31 }, { 1, 12 }, { 2, 12 }, { 3, 4 }, { 4, 2 }, { 5, 5 }, { 6, 4 }, { 7, 3 }, { 8, 5 }, { 9, 4 }, { 10, 1 }, { 11, 1.5 }, { 12, 0.8 }, { 13, 4 } } };
+			static const FScatterMix TownMix = { 0.34, { { 16, 48 }, { 2, 29 }, { 3, 15 }, { 4, 16 }, { 5, 21 }, { 7, 11 }, { 9, 7 }, { 13, 8 } } };
+			static const FScatterMix GatheringMix = { 0.15, { { 16, 13 }, { 0, 17 }, { 1, 10 }, { 2, 10 }, { 3, 14 }, { 4, 8 }, { 5, 4 }, { 6, 4 }, { 8, 3 }, { 10, 4 }, { 13, 2 }, { 15, 8 } } };
 			static const FScatterMix BossMix = { 0.04, { { 14, 45 }, { 13, 40 }, { 2, 15 } } };
 			return ZoneKind == Town ? TownMix : ZoneKind == Gathering ? GatheringMix : ZoneKind == Boss ? BossMix : Wild;
 		}
@@ -365,11 +734,16 @@ namespace MmoMapDecoration
 					{
 						continue;
 					}
-					const FWeights Weights = Ground.At(X + 0.5, Z + 0.5);
-					const FScatterMix& Mix = MixOf(Layout.KindAt(X, Z));
+					const double PX = X + 0.15 + 0.7 * Hash01(X, Z, 73);
+					const double PZ = Z + 0.15 + 0.7 * Hash01(X, Z, 74);
+					const FWeights Weights = Ground.At(PX, PZ);
+					const int32 Zone = Layout.KindAt(X, Z);
+					const FScatterMix& Mix = MixOf(Zone);
 					// 뭉치게: 노이즈가 낮은 곳은 드물고 높은 곳은 빽빽하다. 길과 흙에는 덜, 돌길에는 놓지 않는다.
-					const double Chance = Mix.Density * (0.2 + 1.8 * SmoothStep(0.3, 0.8, Fbm(X, Z, 13.0, 61))) * (1.0 - Weights.Dirt * 0.85) * (1.0 - Weights.Cobble);
-					if (Weights.Cobble > 0.4 || Hash01(X, Z, 71) >= Chance)
+					// 숲의 하층과 마을 길의 바깥쪽에만 낮은 식생을 더한다. 이동을 막는 물체와 NPC 자리는 비운다.
+					const double Verge = Zone == Town ? 0.32 * SmoothStep(0.02, 0.35, Weights.Cobble) : 0.19 * Weights.Forest;
+					const double Chance = (Mix.Density + Verge) * (0.2 + 1.8 * SmoothStep(0.3, 0.8, Fbm(X, Z, 13.0, 61))) * (1.0 - Weights.Dirt * 0.85) * (1.0 - Weights.Cobble);
+					if (Weights.Cobble > .25 || Weights.Dirt > .86 || Hash01(X, Z, 71) >= Chance)
 					{
 						continue;
 					}
@@ -385,17 +759,51 @@ namespace MmoMapDecoration
 						for (int32 DX = -1; DX <= 1; ++DX)
 						{
 							bRoom &= Layout.IsOpen(X + DX, Z + DZ);
+							if (bRoom)
+							{
+								const FWeights Nearby = Ground.At(PX + DX, PZ + DZ);
+								bRoom = Nearby.Cobble < .25 && Nearby.Dirt < .55;
+							}
 						}
 					}
 					if (!bRoom)
 					{
 						continue;
 					}
-					const double PX = X + 0.15 + 0.7 * Hash01(X, Z, 73);
-					const double PZ = Z + 0.15 + 0.7 * Hash01(X, Z, 74);
-					const double Scale = FMath::Lerp(ScatterMeshes[Mesh].MinScale, ScatterMeshes[Mesh].MaxScale, Hash01(X, Z, 75));
+					// 마을 길가의 초화는 발목 높이로 낮춰 이동 중에도 발밑이 보이게 한다.
+					const double Scale = FMath::Lerp(ScatterMeshes[Mesh].MinScale, ScatterMeshes[Mesh].MaxScale, Hash01(X, Z, 75)) * (Zone == Town ? 0.79 : 1.0);
 					// 패킷의 z(앞)가 Unreal의 X, x(오른쪽)가 Y다(MmoCoordinates).
-					Instances[Mesh].Add(FTransform(FRotator(0.0, Hash01(X, Z, 76) * 360.0, 0.0), FVector(PZ * 100.0, PX * 100.0, Terrain.HeightAt(PZ * 100.0, PX * 100.0) - 3.0), FVector(Scale)));
+					const FVector GroundPoint(PZ * 100., PX * 100., Terrain.HeightAt(PZ * 100., PX * 100.));
+					const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, Terrain.NormalAt(GroundPoint.X, GroundPoint.Y));
+					const FQuat Yaw(FVector::UpVector, Hash01(X, Z, 76) * 2. * UE_PI);
+					Instances[Mesh].Emplace(Tilt * Yaw, GroundPoint - FVector(0., 0., 3.), FVector(Scale));
+
+					// 풀이 긴 곳에만 낮은 잔풀과 잔돌을 작은 군락으로 묶는다. 포장과 NPC 주변은 계속 비워 둔다.
+					if ((Zone == Hunting || Zone == Gathering || Zone == Town) && Weights.Dirt < .48 && Mesh != 13 && Hash01(X, Z, 83) < .53)
+					{
+						const int32 Count = Zone == Town ? 2 : 3;
+						for (int32 I = 0; I < Count; ++I)
+						{
+							const uint32 Salt = 101 + I * 4;
+							const double Angle = Hash01(X, Z, Salt) * 2. * UE_PI;
+							const double Reach = .37 + .66 * Hash01(X, Z, Salt + 1);
+							const double SX = PX + FMath::Cos(Angle) * Reach;
+							const double SZ = PZ + FMath::Sin(Angle) * Reach;
+							if (!Layout.IsOpen(FMath::FloorToInt(SX), FMath::FloorToInt(SZ)))
+							{
+								continue;
+							}
+							const FWeights Spot = Ground.At(SX, SZ);
+							if (Spot.Cobble > .22 || Spot.Dirt > .67)
+							{
+								continue;
+							}
+							const int32 Detail = I == 0 ? 16 : (Hash01(X, Z, Salt + 2) < .33 ? 13 : 2);
+							const double Size = .46 + .51 * Hash01(X, Z, Salt + 3);
+							const FVector Bottom(SZ * 100., SX * 100., Terrain.HeightAt(SZ * 100., SX * 100.) - 1.5);
+							Instances[Detail].Emplace(FRotator(0., FMath::RadiansToDegrees(Angle), 0.), Bottom, FVector(Size));
+						}
+					}
 				}
 			}
 
@@ -454,18 +862,25 @@ namespace MmoMapDecoration
 			/** 그 구역의 종류에서만 쓴다. -1이면 나머지 모든 곳. */
 			int32 ZoneKind;
 			TArray<const TCHAR*> Meshes;
+			/** 집과 종탑은 외형만 고른다. 출입구 방향과 점유 칸은 고정한다. */
+			bool bJitter = true;
 		};
 
 		const TArray<FVariantSet>& VariantSets()
 		{
 			static const TArray<FVariantSet> Sets = {
+				{ TEXT("house_small"), -1, { TEXT("Tripo/SM_TownCottage"), TEXT("Tripo/SM_TownLodge") }, false },
+				{ TEXT("house_large"), -1, { TEXT("Tripo/SM_TownManor"), TEXT("Tripo/SM_TownHall") }, false },
+				{ TEXT("bell_tower"), -1, { TEXT("Tripo/SM_TownBelfry") }, false },
 				{ TEXT("tree"), Boss, { TEXT("tree_dead_1"), TEXT("tree_dead_2"), TEXT("tree_dead_3") } },
 				{ TEXT("tree"), -1, { TEXT("tree"), TEXT("tree_2"), TEXT("tree_3"), TEXT("tree_4"), TEXT("tree_5"), TEXT("tree_pine_1"), TEXT("tree_pine_2"),
 					TEXT("tree_pine_3"), TEXT("tree_birch_1"), TEXT("tree_birch_2") } },
 				{ TEXT("rock"), -1, { TEXT("rock"), TEXT("rock_2"), TEXT("rock_3"), TEXT("rock_4"), TEXT("rock_5") } },
-				{ TEXT("rock_large"), -1, { TEXT("rock_large"), TEXT("rock_large_2"), TEXT("rock_large_3"), TEXT("rock_large_4") } },
+				{ TEXT("rock_large"), -1, { TEXT("rock_large"), TEXT("Tripo/SM_FieldCrag"), TEXT("rock_large_3"), TEXT("Tripo/SM_FieldCrag") } },
 				{ TEXT("mountain"), -1, { TEXT("mountain"), TEXT("mountain_2"), TEXT("mountain_3") } },
 				{ TEXT("grass"), -1, { TEXT("grass"), TEXT("grass_2"), TEXT("grass_3") } },
+				// 마을의 고정 꽃은 포장 위에 놓일 수 있으므로 돌 화분을 쓴다.
+				{ TEXT("flower"), Town, { TEXT("flower_planter") } },
 				{ TEXT("flower"), -1, { TEXT("flower"), TEXT("flower_2") } },
 			};
 			return Sets;
@@ -483,7 +898,7 @@ namespace MmoMapDecoration
 
 	bool Jitters(const FString& MeshKey)
 	{
-		return VariantSets().ContainsByPredicate([&MeshKey](const FVariantSet& Set) { return MeshKey == Set.Key; });
+		return VariantSets().ContainsByPredicate([&MeshKey](const FVariantSet& Set) { return Set.bJitter && MeshKey == Set.Key; });
 	}
 
 	UStaticMesh* VariantOf(const FString& MeshKey, int32 ZoneKind, uint32 Value)
@@ -496,8 +911,9 @@ namespace MmoMapDecoration
 				Found = &Set;
 			}
 		}
-		const FString Name = Found ? FString(Found->Meshes[Value % Found->Meshes.Num()]) : MeshKey;
-		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Environment/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const FString Name = MeshKey == TEXT("well") ? TEXT("Tripo/SM_FieldWell")
+			: Found ? FString(Found->Meshes[Value % Found->Meshes.Num()]) : MeshKey;
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Environment/%s.%s"), *Name, *FPaths::GetCleanFilename(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		// 변형을 아직 가져오지 않았으면 키의 메시로.
 		return Mesh || Name == MeshKey ? Mesh : LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Environment/%s.%s"), *MeshKey, *MeshKey), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
@@ -644,6 +1060,7 @@ namespace MmoMapDecoration
 				const int32 Width = J1 - J0 + 1;
 				TArray<FVector3f> Positions;
 				TArray<FVector2f> UVs;
+				TArray<FVector3f> Normals;
 				TArray<int32> Triangles;
 				for (int32 I = I0; I <= I1; ++I)
 				{
@@ -653,6 +1070,8 @@ namespace MmoMapDecoration
 						const float WY = (ExtMin + J * Spacing) * 100.0f;
 						Positions.Add(FVector3f(WX, WY, Heights[I * Count + J]));
 						UVs.Add(FVector2f(WY / 100.0f, WX / 100.0f));
+						// 조각을 나누기 전의 높이 격자로 양쪽의 경사를 함께 읽는다.
+						Normals.Add(FVector3f(Terrain->NormalAt(WX, WY)));
 					}
 				}
 				for (int32 I = 0; I < I1 - I0; ++I)
@@ -668,7 +1087,7 @@ namespace MmoMapDecoration
 					}
 				}
 				const FString Name = FString::Printf(TEXT("/Game/Environment/Terrain/SM_Terrain_%d_%d"), CI, CJ);
-				UStaticMesh* Mesh = MmoMeshBuilder::Create(Name, Positions, UVs, Triangles, nullptr, true);
+				UStaticMesh* Mesh = MmoMeshBuilder::Create(Name, Positions, UVs, Triangles, nullptr, true, Normals);
 				if (!Mesh)
 				{
 					return nullptr;
@@ -688,11 +1107,16 @@ namespace MmoMapDecoration
 		return Terrain;
 	}
 
-	bool Decorate(UWorld& World, const FMmoFieldLayout& Layout, const TArray<FTreeSpot>& Trees, const AMmoTerrain& Terrain)
+	bool Decorate(UWorld& World, const FMmoFieldLayout& Layout, const TArray<FTreeSpot>& Trees, AMmoTerrain& Terrain)
 	{
-		const FGround Ground(Layout, Trees);
-		UTexture2D* Mask = BakeMask(Ground, Layout);
-		UMaterialInstanceConstant* Instance = Mask ? GroundInstance(Mask, Layout) : nullptr;
+		const FGround Ground(World, Layout, Trees);
+		if (!Ground.HasClearApproaches())
+		{
+			return false;
+		}
+		UTexture2D* Mask = BakeMask(Ground, Layout, Terrain);
+		UTexture2D* Occlusion = BakeGroundOcclusion(World, Layout, Terrain);
+		UMaterialInstanceConstant* Instance = Mask && Occlusion ? GroundInstance(Mask, Occlusion, Layout, Ground) : nullptr;
 		if (!Instance)
 		{
 			return false;
@@ -717,6 +1141,18 @@ namespace MmoMapDecoration
 		{
 			Chunk->SetMaterial(0, Instance);
 		}
+		// 서버의 칸과 배치는 유지하고, 포장 위로 튀어나온 통행 가능한 장식 식생만 감춘다.
+		for (TActorIterator<AMmoMapObject> It(&World); It; ++It)
+		{
+			const auto& Kind = It->Kind();
+			if (!Kind.bBlocks && (Kind.MeshKey == TEXT("grass") || Kind.MeshKey == TEXT("flower")))
+			{
+				const FVector Here = It->GetActorLocation();
+				const FWeights Local = Ground.At(Here.Y * .01, Here.X * .01);
+				It->Mesh().SetVisibility(Local.Cobble < .25 && Local.Dirt < .82);
+			}
+		}
+		PlaceAtmosphere(World, Layout, Terrain);
 		return Scatter(World, Ground, Layout, Terrain);
 	}
 }

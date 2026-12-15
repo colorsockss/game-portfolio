@@ -55,6 +55,9 @@ public:
 	 */
 	AMmoFxActor* Play(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location, const FRotator& Facing = FRotator::ZeroRotator, float Hold = 0.0f);
 
+	/** 비행 중인 화살과 잔상도 연출 상한에 한 개로 센다. */
+	AMmoFxActor* StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FVector& Location);
+
 	/** 되풀이하는 이펙트(발사체)를 켠다. 아직 불러오지 않았거나 상한이면 nullptr. 끝나면 StopLoop로 돌려놓는다. */
 	UNiagaraComponent* StartLoop(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location);
 	void StopLoop(UNiagaraComponent* Effect);

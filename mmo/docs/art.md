@@ -8,13 +8,13 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 
 | 무엇 | 수 | 지금 | 넣을 것 |
 |---|---|---|---|
-| 캐릭터 메시 | 2(기사, 마법사) | 있음(아래 "캐릭터". 기사는 Tripo로 만든 것, 107) | 마법사도 Tripo로(107의 흐름) |
-| 몬스터 메시 | 9종과 필드 보스 1 | 있음(아래 "몬스터·소환수·NPC". 2026-11-17) | - |
+| 캐릭터 메시 | 2(기사, 마법사) | 기사 V3와 새 로브의 마법사. 아래 "게임용 캐릭터 베이크" 참조 | - |
+| 몬스터 메시 | 9종과 필드 보스 1 | 있음(골격은 아래 "몬스터·소환수·NPC", 본체는 "게임용 캐릭터 베이크") | - |
 | NPC 메시 | 5종(상점, 창고, 제작, 퀘스트, 경비병) | 있음(아래 "몬스터·소환수·NPC") | - |
 | 채집물 메시 | 6종(나무·광석·약초 × 2단계) | 있음(아래 "맵의 것과 움직이지 않는 개체") | - |
-| 무기 메시 | 2(검, 지팡이) | System G6의 검과 지팡이를 캐릭터의 오른손 뼈에 구움(98. 무기를 들면 보이고 들지 않으면 감춤. 원본 텍스처가 없어 단색. 107의 기사도 G6의 검을 새 무기 뼈에 구움) | 종마다 다른 메시는 넣지 않음: Medieval Weapons Pack(받아 둠)에 검은 있지만 지팡이가 없음 |
+| 무기 메시 | 2(검, 지팡이) | `celestial.blend`에서 직업별 장비를 `Weapon_R` 뼈에 붙이고 장착 상태에 따라 표시 | 장비 등급별 메시 구분은 없음 |
 | 바닥 아이템 메시 | 1 | 있음(가방) | - |
-| 환경 메시 | 9종과 마을 소품 12종(102) | 있음(아래 "맵의 것과 움직이지 않는 개체". 102에서 같은 종류의 변형과 흩는 풀·덤불을 더함) | - |
+| 환경 메시 | 기본 필드 58종(배치 21종과 변형, 장식 식생 등), Tripo 소품 3종과 건물 5종, 선택 회랑 1종 | 있음(아래 "맵의 것과 움직이지 않는 개체") | - |
 | 땅 텍스처 | 5(풀, 숲 바닥, 흙, 돌길, 그을린 땅)와 노멀 2, 노이즈 1 | 있음(아래 "땅 텍스처". Codex image_gen, 103) | - |
 | 캐릭터 애니메이션 | 대기, 달리기, 공격, 피격, 죽음, 시전 | 기사는 Universal Animation Library 1·2(107. 피격 있음), 마법사는 System G6(피격 동작은 팩에 없음) | - |
 | 채집·제작·귀환 동작 | 3 | 채집과 제작은 기사가 UAL의 `Farm_Harvest`(107), 마법사가 System G6의 `gathering`(98). 귀환은 없음 | - |
@@ -39,31 +39,38 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 | 에셋 | 만드는 것 |
 |---|---|
 | `Maps/Field`, `Materials/M_Ground`, `M_Foliage`, `M_Sky`, `M_Placeholder`, `Environment/Ground/`(`mmo/art/ground/`에서) | `Scripts/create_content.py`(땅, 해, 하늘, 안개, 포스트 프로세스, 머티리얼, 땅 텍스처) |
-| `Environment/T_GroundMask`, `Environment/MI_Ground`, `Field`의 맵 액터와 `Foliage` | 에디터 모듈의 `MmoBuildMap`(맵에 놓인 것, 변형, 땅의 마스크, 흩은 풀. 102) |
-| `Characters/M_Character`, `Characters/M_EntityColor`, `Materials/M_EntityProp` | `Scripts/create_entity_materials.py`(가져온 텍스처나 원본의 색을 받는 머티리얼) |
-| `Environment/`, `Props/` 전부 | `Scripts/import_props.py`(`mmo/art/`의 원본에서) |
+| `Environment/T_GroundMask`, `Environment/T_GroundOcclusion`, `Environment/MI_Ground`, `Maps/Field_BuiltData`, `Field`의 맵 액터와 `Foliage` | 에디터 모듈의 `MmoBuildMap`(맵에 놓인 것, 변형, 땅의 마스크와 AO, 흩은 풀, 반사 캡처와 국소 안개) |
+| `Characters/Rotunda` | `Scripts/create_gallery.py`가 `mmo/art/environment/Rotunda.fbx`를 가져와 `M_Frontier`를 연결 |
+| `Characters/M_Character`, `Characters/M_CharacterPBR`, `Characters/M_Celestial`, `Characters/M_EntityColor`, `Materials/M_EntityProp` | `Scripts/create_entity_materials.py`(가져온 텍스처나 원본의 색을 받는 머티리얼) |
+| `Environment/Tripo/` | `Scripts/import_props.py`가 `art/field_props/`에서 우물, 쓰러진 나무, 층진 바위, 마을 건물 5종과 개별 PBR 맵을 가져옴 |
+| `Environment/`의 필드 소품, `Environment/Foliage/`, `Environment/Frontier/`, `Props/` | `Scripts/import_props.py`가 자체 제작한 FBX와 공용 아틀라스에서 생성 |
 | `Characters/<직업>/MI_*` | `Scripts/import_characters.py` |
-| `Creatures/<이름>/` 전부(메시, 스켈레톤, 애니메이션, 머티리얼 인스턴스) | `Scripts/import_creatures.py`(아래 "몬스터·소환수·NPC"의 원본에서) |
+| `Characters/Cast/<이름>/` | [게임용 캐릭터](../art/characters/cast/)와 `Scripts/import_cast.py` |
+| 초기 주민 `Creatures/Townsfolk/`, `Characters/M_Townsfolk` | [주민 조형](../art/models/townsfolk/build.py), `Scripts/create_entity_materials.py`, `Scripts/import_townsfolk.py` |
+| `Creatures/<이름>/` 원본 팩(메시, 스켈레톤, 애니메이션, 머티리얼 인스턴스) | `Scripts/import_creatures.py`(아래 "몬스터·소환수·NPC"의 원본에서) |
 | `Characters/<직업>/ABP_*`, `BS_*_Locomotion`, `Creatures/<이름>/ABP_*`, `BS_*_Locomotion`, `Characters/DA_EntityVisuals` | 에디터 모듈의 `MmoCreateCharacterAssets` |
 | `UI/WBP_*`, `UI/DA_Icons`, `UI/Art/`(`mmo/art/ui/`에서) | 에디터 모듈의 `MmoCreateWidgets` |
 | `Effects/` 전부 | 에디터 모듈의 `MmoCreateEffectAssets`(아래 "이펙트와 소리") |
 
 ## 캐릭터
 
-### 기사(107)
+### 기사 V3
 
-2026-11-18(backlog 107). 화풍을 맞추려고 기사를 Tripo로 다시 만들었습니다. Codex image_gen으로 어라운드 시트(앞, 왼쪽, 뒤, 오른쪽)를 그려 네 장으로 자르고, Tripo의 Image to 3D(multi-view, Smart Mesh, PBR 텍스처)와 자동 리깅(Skeleton Preset `UE5 Mannequin`, 뼈 80개)으로 만들었습니다. 프롬프트와 차례는 `mmo/art/models/prompts.md`, 시트와 네 장은 `mmo/art/models/source/`, Tripo에서 받은 FBX와 텍스처(색·노멀 1024, ORM 4096)는 `mmo/art/models/knight/`입니다. 동작은 Quaternius의 Universal Animation Library 1·2 무료판에서 옮기고, `client-unreal/Scripts/export_tripo_characters.py`(Blender)가 `mmo/art/characters/knight.fbx`와 텍스처(`knight_basecolor`, `knight_normal`, `knight_orm`)로 냅니다.
+2026-12-14. `mmo/art/models/source/knight_v3_sheet.png`를 기준으로 Blender에서 새로 만들었습니다. 원본은 `mmo/art/models/knight_v3/knight_v3.blend`, 게임용은 같은 폴더 아래 `game/knight_v3_game.blend`와 `game/knight_v3.fbx`입니다. `client-unreal/Scripts/export_knight.py`가 게임용 FBX에 관절과 동작을 더해 `mmo/art/characters/knight.fbx`로 내고, 같은 폴더의 `textures/`에 1024×1024 색상·노멀·ORM PNG를 복사합니다. Unreal에서 본체와 장비를 합쳐 삼각형 7,006개, 뼈 53개입니다.
+
+이전 기사(107)의 Tripo 원본은 `mmo/art/models/knight/`에 보관합니다. 제작 기록은 `mmo/art/models/prompts.md`에 있습니다.
 
 | 무엇 | 원본 | 받는 곳 | 라이선스 |
 |---|---|---|---|
-| 메시, 뼈대, 텍스처 | Tripo(삼각형 5,451) | 사용자가 Tripo에서 만듦 | 유료 플랜으로 만든 출력은 사용자의 것입니다([Tripo 도움말](https://www.tripo3d.ai/help/privacy-policy/how-to-use-tripo-models-commercially), 약관 5.2.2. 무료 플랜의 출력은 Tripo의 것이라 넣지 않음) |
+| 메시, 뼈대, 텍스처 | Blender에서 제작한 V3(본체 삼각형 6,386개) | 위 게임용 원본 | 자체 제작 |
+| 이전 기사(보관용) | Tripo(삼각형 5,451) | 사용자가 Tripo에서 만듦 | 유료 플랜으로 만든 출력은 사용자의 것입니다([Tripo 도움말](https://www.tripo3d.ai/help/privacy-policy/how-to-use-tripo-models-commercially), 약관 5.2.2. 무료 플랜의 출력은 Tripo의 것이라 넣지 않음) |
 | 어라운드 시트 | Codex image_gen | 아래 "UI 그림"과 같음 | 아래 "UI 그림"과 같음 |
 | 동작 `Sword_Idle`(대기), `Jog_Fwd_Loop`(달리기), `Sword_Attack`(공격), `Hit_Chest`(피격), `Death01`(죽음) | Universal Animation Library(Standard, `UAL1_Standard.fbx`의 제자리 판) | [itch.io: Universal Animation Library](https://quaternius.itch.io/universal-animation-library) (`Universal Animation Library[Standard].zip`, 15.9 MB) | CC0 1.0(팩의 License.txt) |
 | 동작 `Sword_Regular_A`·`_A_Rec`(스킬), `Farm_Harvest`(채집) | Universal Animation Library 2(Standard, `UAL2_Standard.fbx`의 제자리 판) | [itch.io: Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2) (`Universal Animation Library 2[Standard].zip`, 18.7 MB) | CC0 1.0(팩의 License.txt) |
-| 검 | System G6의 `main_hand_sword_old`(아래 표) | 아래 표 | CC0 1.0 |
+| 검과 지팡이 | `mmo/art/models/celestial.blend`(각각 삼각형 620개, 624개) | `Scripts/attach_equipment.py`로 두 직업에 연결 | 자체 제작 |
 
 - UAL의 zip은 `MMO_ART_SOURCE`의 `ual1/`, `ual2/`에 받은 대로 풉니다. 두 팩에 함께 받았지만 쓰지 않은 동작이 많습니다(마법사, NPC, 고블린·오크, 해골에 쓸 것은 `prompts.md`의 "동작").
-- 무기는 아직 Tripo로 만들지 않아 G6의 검을 씁니다(단색 회색).
+- 게임용 기사에 붉은 주름 망토와 금빛 별 문양을 추가했습니다. 망토는 상체 뼈를 따라 움직입니다. ORM의 R에는 메시에서 구운 주변광 차폐가 들어갑니다. 두 직업의 장비는 `M_Celestial`로 금속성, 거칠기, 발광을 구분합니다.
 
 ### 마법사(98)
 
@@ -71,31 +78,45 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 
 | 직업 | 원본(System G6의 `human_male.blend`) | 받는 곳 | 라이선스 | 가져오기 |
 |---|---|---|---|---|
-| 마법사 | 조각 `head_default`, `hair_2`, `light_armor`, `light_boots`, `light_gloves`, `light_helmet`(챙 넓은 모자)과 무기 `staff_old`. 동작 `idle_combat_two_handed_staff`(대기), `run`, `cast_two_handed_staff`(공격), `cast_unarmed_magic`(스킬), `channel_two_handed_staff`(시전), `gathering`, `death` | [OpenGameArt: Modular RPG Characters](https://opengameart.org/content/modular-rpg-characters) (`modular_rpg_characters.7z`, 16.6 MB. 무기는 `modular_rpg_characters_ik_rig_for_animating.7z`, 1.2 MB) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | `client-unreal/Scripts/export_characters.py` → `import_characters.py` |
-| 기사의 검(107) | IK 리그 파일의 `main_hand_sword_old` | 같음 | CC0 1.0 | `export_tripo_characters.py` |
+| 마법사 | 조각 `head_default`, `hair_2`, `light_armor`, `light_boots`, `light_gloves`, `light_helmet`(챙 넓은 모자). 동작 `idle_combat_two_handed_staff`(대기), `run`, `cast_two_handed_staff`(공격), `cast_unarmed_magic`(스킬), `channel_two_handed_staff`(시전), `gathering`, `death` | [OpenGameArt: Modular RPG Characters](https://opengameart.org/content/modular-rpg-characters) (`modular_rpg_characters.7z`, 16.6 MB) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | `client-unreal/Scripts/export_characters.py` → `import_characters.py` |
 
-- 갑옷 조각은 뼈의 버텍스 그룹만 있고 아마추어에 붙어 있지 않아 내보낼 때 붙입니다. 무기는 IK 리그 파일에서 손의 뼈(`wep_pos_R`)에 붙은 자리 그대로 가져와 그 뼈에 다 묶습니다(구운 무기). 무기의 텍스처는 작가의 다른 폴더를 가리켜 팩에 없어 단색(검 회색, 지팡이 갈색)입니다.
+- 갑옷 조각은 뼈의 버텍스 그룹만 있고 아마추어에 붙어 있지 않아 내보낼 때 붙입니다.
 - 동작은 24 fps의 10–20프레임이고 피격 동작이 없습니다. 같은 팩의 여자 캐릭터(`human_female.blend`), 레인저(`medium_*`), 상인·대장장이·여관 주인 옷(`light_armor_2–4`), 활·석궁·방패·완드 동작은 아직 쓰지 않습니다.
 - 앞의 캐릭터(2등신, Quaternius "RPG Characters - Nov 2020"의 `Warrior`와 `Wizard`)는 98에서 지웠습니다. 98의 기사(조각 `heavy_*`와 그 텍스처 넷)는 107에서 지웠습니다.
 
+## 게임용 캐릭터 베이크
+
+2026-12-14. [롬의 클래스 소개](https://rom.redlabgames.net/episode_amos/kr/)와 [인게임 화면](https://m.gamechosun.co.kr/news/view.php?no=202459)을 참고해 실루엣, 옷의 겹과 금속 테두리, 생물의 피부와 갈기 색을 정했습니다. [어라운드 시트와 정면 보충 시트](../art/models/cast/sheets/)은 Codex 내장 image_gen으로 제작했습니다. [생성 문구](../art/models/cast/sheets/prompt.txt)는 시트 이름 순으로 나눴습니다. 시트는 콘셉트용이며 관절 위치는 실제 골격에 맞습니다.
+
+- 기존 기사 V3는 본체 6,386삼각형과 장비 620삼각형을 유지합니다. `Direction.png`의 기사는 비교용으로만 그렸습니다. 마법사 1종, 주민 5종, 몬스터 10종, 정령 1종과 펫 2종이 이번 베이크 대상입니다.
+- 상인 보리는 [상인 시트](../art/models/cast/merchant_sculpt/Turnaround.png)에서 만든 [Tripo GLB](../art/models/cast/merchant_tripo/Merchant.glb)를 사용합니다. 원본 119,640삼각형을 [게임용 상인](../art/models/cast/Merchant.blend) 6,386삼각형으로 줄이고 Quaternius OldClassy_Male의 골격과 동작을 연결했습니다. 원본의 이용 조건은 애니메이션 팩과 별개입니다. [변환 및 검수](../art/models/cast/merchant_tripo/README.md)를 참고합니다.
+- [나머지 NPC 4종과 몬스터 10종](../art/models/cast/tripo/README.md)은 캐릭터마다 시트에서 네 방향을 추출해 Tripo Studio에서 원본 GLB를 만들었습니다. 각 캐릭터의 블렌더 파일에는 게임용 메시와 기존 동작용 골격, 2K PBR 맵을 보관합니다. 경비병 네 명은 같은 메시를 공유합니다.
+- 마법사·소환수·펫은 [forms.py](../art/models/cast/forms.py)에서 부위별 단면을 정의합니다. `bake.py`는 단면 사이를 보간하고 시트의 재질별 명암 무늬와 주름, 부식, 돌결을 더합니다. 고해상도 격자의 기준선을 추려 게임 메시를 만들고 작은 부품의 둘레를 줄여 기사 삼각형 수 안에 맞춥니다. 작은 동물은 더 적은 면을 씁니다. 각 .blend 안에서 숨긴 `High_<이름>`을 켜면 고해상도 조형이 보입니다. 원본 색은 점의 `Pigment` 속성에 있습니다.
+- 마법사·소환수·펫은 각 부품에서 공유하는 UV로 하이폴리의 표면색과 접선 공간 법선을 옮깁니다. 가림은 로우폴리의 주변 형상에 광선을 쏜 값과 조각의 홈을 합칩니다. `BaseColor`만 sRGB이고 `Normal`은 Unreal에서 녹색 채널을 반전합니다. `ORM`에는 가림, 거칠기, 금속성을 순서대로 담습니다. 마법사·주민·몬스터는 2048², 소환수·펫은 1024²입니다.
+- [모델별 삼각형 수](../art/models/cast/triangles.json)의 `low`는 본체, `equipment`는 별도 슬롯인 장비입니다. 둘을 더한 수가 언리얼의 LOD 0에 해당합니다. 각 캐릭터에 게임용 메시 한 단계만 있습니다. [실행 명령](../MANUAL.md)의 `-ReportTriangles`로 저장된 표현 표를 읽어 대조합니다. 몬스터는 UV와 법선 경계에서 나뉜 정점이 포함된 언리얼 LOD 0의 렌더 정점을 기준으로 검사합니다. 본체는 7,000개를 참고하되 형태와 움직임이 충분하면 더 적게 유지합니다. 장비를 합쳐 최대 10,000개까지 허용합니다. [모델별 측정값](../art/models/cast/tripo/README.md#몬스터-정점-수)은 삼각형 수와 별도로 관리합니다.
+- 고블린의 곡도, 오크의 룬 망치, 해골의 장검, 트롤의 나무 몽둥이와 바위 거인의 수정 건틀릿은 [장비별 모델](../art/models/cast/tripo/relics.py)을 손과 함께 바인딩했습니다. 장비마다 256² 색상, 노멀, ORM을 별도 재질에 연결합니다.
+- 슬라임, 버섯, 멧돼지, 고블린, 늑대, 고블린 궁수, 오크, 해골은 [게임용 이동과 일반 공격](../art/models/cast/tripo/monster_motion.py)을 사용합니다. 트롤과 바위 거인은 [확장 골격과 전용 동작](../art/models/cast/tripo/README.md)을 사용합니다. 두 모델의 대기, 걷기, 공격, 피격, 사망 동작은 블렌더에서 생성합니다. 아래 원본 팩 목록은 기본 골격과 원본 동작의 출처입니다.
+
 ## 몬스터·소환수·NPC
 
-2026-11-17(backlog 91의 첫 단계). 모두 Quaternius의 CC0 팩이고, 원본은 저장소 밖 `MMO_ART_SOURCE`(기본 `~/.cache/mmo-art-sources`)의 폴더에 두고 `Scripts/import_creatures.py`가 가져옵니다. 캐릭터와 같은 화풍의 몬스터가 모자라 CC0로 없는 것은 비슷한 모델로 대신했습니다(사용자가 정함). 크기는 표현 표의 줄마다 원하는 키로 맞춥니다.
+2026-11-17(backlog 91의 첫 단계). 원본 골격과 동작은 Quaternius의 CC0 팩이고, 원본은 저장소 밖 `MMO_ART_SOURCE`(기본 `~/.cache/mmo-art-sources`)의 폴더에 두고 `Scripts/import_creatures.py`가 가져옵니다. 캐릭터와 같은 화풍의 몬스터가 모자라 CC0로 없는 것은 비슷한 모델로 대신했습니다(사용자가 정함). 크기는 표현 표의 줄마다 원하는 키로 맞춥니다.
 
 | 무엇(데이터 id) | 원본 모델(팩) | 대체와 고침 |
 |---|---|---|
 | 슬라임(몬스터 1) | `Slime`(Animated Monster Pack) | 애니메이션에서 루트 트랙을 지움(바인드 포즈와 크기가 달라 보이지 않았음). 피격 동작 없음 |
 | 버섯(2) | `Mushnub`(Ultimate Monsters) | Cute Monsters의 `Mushroom`은 대기 동작뿐이라 바꿈 |
-| 멧돼지(3) | `Bull`(Ultimate Animated Animals) | 멧돼지가 CC0로 없어 소에 갈색 색조 |
-| 고블린(4), 고블린 궁수(6) | `Goblin_Male`, `Goblin_Female`(Ultimate Animated Character Pack) | 궁수의 공격은 `Shoot_OneHanded` |
+| 멧돼지(3) | `Bull`(Ultimate Animated Animals) | 황소의 골격에 새 갈기와 엄니를 가진 멧돼지 |
+| 고블린(4), 고블린 궁수(6) | `Goblin_Male`, `Goblin_Female`(Ultimate Animated Character Pack) | 고블린의 곡도 동작은 `Punch`에 저장. [초승달 활과 양팔 동작](../art/models/cast/tripo/archer.py)을 제작하고 궁수의 발사 동작을 기존 `Shoot_OneHanded` 경로에 저장 |
 | 늑대(5) | `Wolf`(Ultimate Animated Animals) | Animal Pack Vol.2의 늑대는 공격·죽음이 없어 바꿈 |
-| 오크(7) | `Orc`(Ultimate Monsters의 Big) | - |
-| 해골(8) | `Skeleton`(Animated Monster Pack) | 피격 동작 없음 |
-| 트롤(9) | `Cyclops`(Cute Animated Monsters) | 트롤이 없어 외눈 거인 |
-| 돌거인(10, 필드 보스) | `Yeti`(Cute Animated Monsters) | 골렘이 없어 예티에 회색 색조, 키 4.5 m |
+| 오크(7) | `Orc`(Ultimate Monsters의 Big) | 룬 망치 동작은 `Punch`에 저장 |
+| 해골(8) | `Skeleton`(Animated Monster Pack) | 장검 동작은 `Skeleton_Attack`에 저장. 피격 동작 없음 |
+| 트롤(9) | `Cyclops`(Cute Animated Monsters) | 외눈 거인 골격 확장, 오른팔 휘두르기 |
+| 돌거인(10, 필드 보스) | `Yeti`(Cute Animated Monsters) | 예티 골격 확장, 양손 내려찍기, 키 4.5 m |
 | 정령(12, 소환수) | `Ghost`(Cute Animated Monsters) | - |
-| 고양이, 부엉이(펫 1, 2) | `Cat`, `Birb`(Ultimate Monsters의 Blob) | 부엉이가 CC0로 없어 둥근 새 |
-| 상인, 창고지기, 제작, 퀘스트, 경비병(NPC 1, 2, 7, 8, 3–6) | `OldClassy_Male`, `Worker_Male`, `Viking_Male`, `Wizard`, `Knight_Male`(Ultimate Animated Character Pack) | 캐릭터와 화풍이 같은 CC0 마을 사람이 없어 이 팩(평면 색)으로 정함 |
+| 고양이, 부엉이(펫 1, 2) | `Cat`, `Birb`(Ultimate Monsters의 Blob) | 둥근 새의 골격에 안면 깃과 귀깃을 가진 부엉이 |
+| 상인, 창고지기, 제작, 퀘스트, 경비병(NPC 1, 2, 7, 8, 3–6) | `OldClassy_Male`, `Worker_Male`, `Viking_Male`, `Wizard`, `Knight_Male`(Ultimate Animated Character Pack) | 이 팩에서는 뼈대와 동작을 사용. 게임용 메시는 아래의 주민 5종 |
+
+[주민 5종의 초기 조형](../art/models/townsfolk/build.py)은 이전 제작 기록입니다. 상인은 깃털 모자와 망토, 창고지기는 두건과 문서통, 장인은 가죽 앞치마와 고글, 퀘스트 안내인은 보라색 모자와 긴 수염, 경비병은 견갑과 붉은 투구 장식으로 구분합니다. 현재 주민의 골격과 애니메이션은 원본 캐릭터 팩에서 읽습니다. 게임은 `/Game/Characters/Cast`의 본체와 PBR 인스턴스를 씁니다.
 
 | 팩(`MMO_ART_SOURCE` 안의 폴더) | 받는 곳 | 라이선스 |
 |---|---|---|
@@ -111,33 +132,38 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 
 ## 맵의 것과 움직이지 않는 개체
 
-2026-11-17(backlog 91의 셋째 단계). 원본 FBX는 두 엔진이 함께 읽도록 저장소의 `mmo/art/`에 메시의 키 이름으로 둡니다(LFS). `Scripts/import_props.py`가 종류마다 키나 너비를 맞추고 원점을 바닥의 가운데로 옮겨, 맵의 것은 `/Game/Environment/<메시의 키>`(원본의 불투명한 머티리얼. 카메라를 막는 건물과 테두리의 산은 내 캐릭터를 가리면 반투명해지도록 `M_EntityProp`의 인스턴스. 97), 채집물과 바닥 아이템은 `/Game/Props/<이름>`(`M_EntityProp`의 인스턴스. 서서히 나타나고 사라짐)으로 가져옵니다. 그 뒤 `MmoBuildMap`이 맵 액터에 진짜 메시를 입히고 `MmoCreateCharacterAssets`가 표현 표에 채집물과 바닥 아이템의 줄을 둡니다.
+2026-12-14. 마을의 석조 건물·종탑·시장, 바위와 산, 활엽수·자작나무·침엽수·고사목과 작은 식생을 새로 모델링했습니다. 이전에 쓴 Quaternius의 Ultimate Nature Pack과 Medieval Village Pack(CC0)은 현재 배경 제작에 쓰지 않습니다. `M_Foliage`와 `M_EntityProp`은 이전 버전용입니다.
 
-| 원본(`mmo/art/`) | 무엇 | 원본 모델(팩) | 크기 |
-|---|---|---|---|
-| `environment/house_small.fbx` | 작은 집 | `House_1`(Medieval Village Pack) | 너비 6 m |
-| `environment/house_large.fbx` | 큰 집 | `Inn`(Medieval Village Pack) | 너비 10 m(90° 돌림) |
-| `environment/fence.fbx` | 울타리 | `Fence`(Medieval Village Pack) | 너비 4 m(90° 돌림) |
-| `environment/tree.fbx` | 나무 | `CommonTree_1`(Ultimate Nature Pack) | 키 6 m |
-| `environment/mountain.fbx` | 테두리의 산 | `Rock_Moss_7`(Ultimate Nature Pack) | 너비 10 m. 산 모델이 없어 큰 바위 |
-| `environment/grass.fbx`, `flower.fbx` | 풀, 꽃 | `Grass`, `Flowers`(Ultimate Nature Pack) | 키 0.6 m |
-| `environment/rock.fbx`, `rock_large.fbx` | 바위, 큰 바위 | `Rock_1`, `Rock_Moss_3`(Ultimate Nature Pack) | 키 1.4 m, 너비 4 m |
-| `environment/tree_2.fbx`–`tree_5.fbx`, `tree_pine_1`–`3`, `tree_birch_1`–`2`, `tree_dead_1`–`3` | 나무의 변형(102. 죽은 나무는 보스 자리) | `CommonTree_2`–`5`, `PineTree_1`–`3`, `BirchTree_1`–`2`, `CommonTree_Dead_1`–`2`, `Willow_Dead_1`(Ultimate Nature Pack) | 키 5–7.5 m |
-| `environment/rock_2`–`5`, `rock_large_2`–`4`, `mountain_2`–`3`, `grass_2`–`3`, `flower_2` | 바위·큰 바위·산·풀·꽃의 변형(102) | `Rock_2`, `Rock_3`, `Rock_5`, `Rock_6`, `Rock_Moss_2`, `Rock_7`, `Rock_4`, `Rock_Moss_4`, `Rock_Moss_6`, `Grass_2`, `Grass_Short`, `Plant_5`(Ultimate Nature Pack) | 종류와 같음 |
-| `environment/well`, `market_stand`, `market_stall`, `barrel`, `crate`, `cart`, `bench`, `hay`, `bags`, `cauldron`, `bonfire`, `bell_tower` | 마을 소품(102. 막는 맵의 것, 종탑은 카메라도 막음) | `Well`, `MarketStand_1`, `MarketStand_2`, `Barrel`, `Crate`, `Cart`, `Bench_1`, `Hay`, `Bags`, `Cauldron`, `Bonfire_Lit`, `Bell_Tower`(Medieval Village Pack) | 발자국에 맞춤(종탑 너비 3 m) |
-| `environment/foliage/bush_1`, `bush_2`, `berries`, `plant_1`, `plant_3`, `plant_4`, `stump`, `log`, `pebble`, `twig`, `wheat` | 흩는 풀과 덤불(102. 충돌 없는 인스턴스 메시. 풀과 꽃은 맵의 것의 메시를 같이 씀) | `Bush_1`, `Bush_2`, `BushBerries_1`, `Plant_1`, `Plant_3`, `Plant_4`, `TreeStump_Moss`, `WoodLog_Moss`, `Rock_Moss_2`, `Plant_2`, `Wheat`(Ultimate Nature Pack) | 키 0.5–1.2 m, 통나무 2.4 m |
-| `entities/gather_pine.fbx`, `gather_oak.fbx` | 채집물 소나무, 참나무 | `PineTree_1`, `CommonTree_3`(Ultimate Nature Pack) | 키 6, 5.5 m |
-| `entities/gather_copper.fbx`, `gather_iron.fbx` | 채집물 구리, 철 광석 | `Rock_2`, `Rock_5`(Ultimate Nature Pack) | 너비 1.6 m. 광석 모델이 없어 바위에 구리색·회색 색조 |
-| `entities/gather_mugwort.fbx`, `gather_ginseng.fbx` | 채집물 쑥, 인삼 | `Plant_2`, `BushBerries_1`(Ultimate Nature Pack) | 키 0.8 m, 너비 0.9 m. 약초 모델이 없어 풀과 열매 덤불 |
-| `entities/ground_item.fbx` | 바닥 아이템(모두 같음) | `Bag`(Medieval Village Pack) | 너비 0.6 m |
+- 초기 수작업 모델의 주택에는 돌출창과 처마 받침, 저택에는 황동 난간과 발코니를 추가했습니다. 종탑 양면에 시계가 있고 두 종류의 가판대에는 철제 등과 문장이 달립니다. 우물에는 도르래 손잡이와 물동이 고리를 달았습니다.
+- [Blender 원본](../art/models/field/)의 `surfaces.py`가 기와, 석재, 나뭇결, 금속, 잎 등 64가지 부조(각 241×241점)를 `Reliefs.blend`에 저장합니다. `forms.py`에 모델별 형태가 있고 `build.py`가 부조의 높이와 잎의 윤곽을 반영한 `High.blend`를 조립합니다.
+- 표면의 기울기와 색·재질 속성을 [2048² 텍스처 세 장](../art/environment/textures/)에 굽습니다. `T_Frontier_BaseColor`의 알파는 불투명도, `T_Frontier_Normal`은 OpenGL 접선 공간 노멀(Unreal에서 녹색 반전), `T_Frontier_ORME`의 RGBA는 차례로 가림·거칠기·금속성·발광입니다. 조립본에서 각 면의 모서리를 추려 게임 메시를 만들고, 하이폴리와의 교차를 광선으로 검사해 부품이 맞닿는 곳의 가림을 정점 색에 기록합니다.
+- `Low.blend`와 같은 형태를 `environment/`(필드 58종, 선택 회랑 1종)와 `entities/`(채집물 6종과 바닥 아이템 1종)에 FBX로 내보냅니다. [모델별 삼각형 수](../art/models/field/triangles.json)는 한 벌 합계 4,502,186개에서 55,588개로 줄었습니다. 반복 배치와 지형은 이 수치에서 제외합니다. `build.py`는 FBX를 내보내기 전에 같은 평면의 면을 투영해 0.8 cm²보다 크게 겹치는지 검사합니다.
+- [재생성 명령](../MANUAL.md)은 저장소 루트에서 실행합니다. 필드는 `MmoBuildMap -AllowCommandletRendering`으로 다시 만들고 `check_environment.py`와 `MmoExportMap -Check -CheckReflections`로 메시, 배치, 조명과 반사 데이터를 검사합니다.
 
-| 팩 | 받는 곳 | 라이선스 |
-|---|---|---|
-| Ultimate Nature Pack | [OpenGameArt: Low Poly Nature Pack](https://opengameart.org/content/low-poly-nature-pack-1) (`ultimate_nature_pack_by_quaternius_1.zip`, 21.9 MB) | CC0 1.0(팩의 License.txt) |
-| Medieval Village Pack | [OpenGameArt: LowPoly Medieval Village Pack](https://opengameart.org/content/lowpoly-medieval-village-pack) (`medieval_village_pack_-_dec_2020.zip`, 8.0 MB) | CC0 1.0(팩의 License.txt) |
+우물, 쓰러진 나무, 층진 큰 바위에는 [Tripo HD v3.5 원본](../art/models/field/tripo/source/)을 사용합니다. 마을 건물 5종은 [건물별 원화 네 장](../art/models/field/tripo/multiview/)을 Tripo HD v3.5 Detailed에 입력해 4K PBR과 함께 생성했습니다. 아래 수치는 배치 횟수를 곱하기 전 모델 한 벌 기준입니다.
 
-- 진짜 메시가 없는 종류는 `MmoBuildMap`이 맵 액터마다 엔진 기본 도형(`/Engine/BasicShapes/`)을 차지하는 칸에 맞춰 키우고 종류의 색을 입힙니다(2026-11-13, backlog 87). 지금은 스물한 종류 모두 진짜 메시입니다.
-- 102(2026-11-18)의 모델은 91에 받아 둔 두 팩(`~/.cache/mmo-art-sources/nature`, `village`)에서 골랐고 새로 받은 것은 없습니다. 고를 때 Blender로 후보 60개의 썸네일을 그려 봤고, 팩의 `Bell_Tower`만 `Buildings/`에 있습니다.
+| 모델 | 원본 삼각형 | 게임용 삼각형 | 게임용 텍스처 |
+| --- | ---: | ---: | --- |
+| [광장 우물](../art/field_props/SM_FieldWell/) | 82,706 | 4,931 | 2,048² |
+| [쓰러진 나무](../art/field_props/SM_FieldLog/) | 82,432 | 760 | 1,024² |
+| [층진 바위](../art/field_props/SM_FieldCrag/) | 83,390 | 1,250 | 1,024² |
+| [작은 집 A](../art/field_props/SM_TownCottage/) | 4,991,780 | 10,468 | 2,048² |
+| [작은 집 B](../art/field_props/SM_TownLodge/) | 4,973,896 | 10,468 | 2,048² |
+| [저택 A](../art/field_props/SM_TownManor/) | 4,966,394 | 16,768 | 2,048² |
+| [저택 B](../art/field_props/SM_TownHall/) | 4,867,768 | 16,768 | 2,048² |
+| [종탑](../art/field_props/SM_TownBelfry/) | 4,938,178 | 11,954 | 2,048² |
+
+마을은 작은 집 A와 B를 3채씩, 저택 A와 B를 2채씩 사용합니다. [건물 규격](../art/models/field/tripo/buildings.json)에 맞춰 처마와 계단을 점유 칸 안에 둡니다. 원본의 사본에서 UV 경계의 중복 정점을 병합해 삼각형을 줄입니다. 새 UV에 기본색과 접선 공간 노멀, 거칠기와 금속성을 투영하고 게임용 표면에서 AO를 구워 ORM에 담습니다. 현관과 기둥, 계단, 후면은 생성된 형태를 유지합니다. 작은 집 B 후면의 차양 달린 기둥은 원본에 포함된 부분입니다. 저택 B는 [돌출 박공의 깊이를 보여 주는 멀티뷰 원화](../art/models/field/tripo/multiview/hall/v4/turnaround.png)로 생성했습니다. 두 박공의 수직 앞면과 본채 방향으로 뻗는 지붕은 정면과 단면에서 확인합니다. 전체 폭의 27%만큼 중앙에서 왼쪽과 오른쪽으로 이동한 곳에서 같은 높이의 중앙 지붕과 깊이를 비교합니다. 원화에 없는 뒤창 아래 한쪽 계단도 생성된 형태를 유지했습니다. 게임용으로 감축한 뒤 세 축에 같은 배율을 적용하고 최종 치수를 검사합니다. 이전 P2용 보수와 장식 스크립트는 HD 건물에 적용하지 않습니다.
+
+[계단 검사](../art/models/field/tripo/steps.py)는 첫 단부터 문턱까지 좌측, 중앙, 우측에서 각 81곳을 검사해 디딤면이 끊기거나 높이 차가 허용 범위를 벗어나면 내보내기를 중단합니다. 두 단이 높은 종탑은 같은 위치에서 원본과 게임용의 높이를 비교합니다. 19.2cm를 넘는 단차의 위치가 원본과 같아야 하며 각 표본의 오차는 2cm 미만, 각 줄의 평균 오차는 5mm 미만이어야 합니다. 이는 외형 검사이며 서버의 이동 가능 영역은 바뀌지 않습니다. 언리얼에서 현관은 로컬 -X 방향이고 건물에 가려진 캐릭터가 보이도록 머티리얼이 3번 커스텀 프리미티브 데이터를 읽습니다.
+
+저장소 루트에서 아래 명령의 `well`을 `log`, `rock`, `cottage`, `lodge`, `manor`, `hall`, `belfry` 중 하나로 바꾸면 해당 모델만 다시 만듭니다. 로컬 GLB를 쓰므로 추가 생성은 없습니다. 검토용 렌더는 출력 경로를 임시 폴더로 바꾸고 끝에 `--review`를 붙입니다.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/models/field/tripo/prepare.py -- well mmo/art/field_props
+```
+
+[Blender 스크립트](../art/models/field/tripo/prepare.py)가 필드 소품은 새 UV에 색과 접선 공간 노멀을 굽고, 소품과 건물 모두 AO, 거칠기, 금속성을 ORM의 R, G, B에 담습니다. 우물은 수면 32면을 포함합니다. 최종 크기에서 탄젠트를 검사하고 FBX에 내보냅니다. 언리얼은 노멀과 탄젠트를 함께 읽고 노멀 맵의 녹색 채널을 뒤집습니다. 건물은 고밀도 GLB를 별도 보관하고 게임용 메시와 텍스처만 `.blend`에 넣습니다. 소품은 원본과 게임용 메시를 함께 넣습니다.
 
 땅의 높낮이(106)의 메시(`/Game/Environment/Terrain/SM_Terrain_*`)는 `MmoBuildMap`이 맵 데이터에서 코드로 만들고 `MI_Ground`를 입혀 새 그림이 없습니다.
 
@@ -147,11 +173,17 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 
 | 파일 | 무엇 | 크기 | 만든 이 | 도구 |
 |---|---|---|---|---|
-| `grass.png`, `forest.png`, `dirt.png`, `cobble.png`, `scorched.png` | 풀밭, 숲 바닥, 흙길, 돌길, 그을린 땅(보스 자리) | 512×512 | colorsocks | Codex image_gen(codex-cli 0.159.3, 기본 `image_gen`) |
-| `cobble_n.png`, `scorched_n.png` | 돌길과 그을린 땅의 노멀 맵(밝기를 높이로 봄) | 512×512 | colorsocks | `source/process.py`(Pillow) |
+| `grass.png`, `forest.png`, `dirt.png`, `cobble.png`, `scorched.png` | 풀밭, 숲 바닥, 흙길, 돌길, 그을린 땅(보스 자리) | 1024×1024 | colorsocks | Codex image_gen(codex-cli 0.159.3, 기본 `image_gen`) |
+| `*_surface.png` | 위 다섯 지면의 선형 RGBA 데이터(거칠기, 노멀 Y, 가림, 노멀 X) | 1024×1024 | colorsocks | `source/process.py`(Pillow) |
 | `noise.png` | 큰 얼룩, 구름 그림자, 마스크 가장자리의 노이즈(R·G·B가 다른 씨앗) | 256×256 | colorsocks | `source/process.py`(Pillow) |
 
-- 생성기가 이음매 없는 타일을 지키지 못해 `process.py`가 반 칸 민 그림을 가장자리 쪽에 섞어 네 변을 잇고 512로 줄입니다. 흙의 바퀴 자국은 줄무늬로 되풀이가 보여 머티리얼이 돌린 두 크기를 섞고, 돌길은 돌이 작아 12 m에 한 번 되풀이합니다.
+- `source/process.py`는 색상 타일의 가장자리를 이어 붙이고 밝기에서 두 크기의 기울기와 주변보다 파인 정도를 추정합니다. 이 값으로 지면별 거칠기와 가림, 노멀의 두 성분을 만듭니다. 기존 `cobble_n.png`와 `scorched_n.png`는 현재 머티리얼에서 읽지 않습니다.
+- `Scripts/create_content.py`는 색과 표면을 같은 좌표에서 읽습니다. 회전한 풀·흙 노멀은 회전을 되돌리고, 지형의 접선 U가 월드 Y인 점을 반영해 마지막에 XY를 교환합니다. 지면 5종에 10장, 구역 마스크와 노이즈, 지면 AO까지 총 13장을 씁니다.
+- 초지의 색을 정할 때 97 m 범위의 노이즈로 18.7 m 범위의 두 채널을 혼합합니다. 여기에 3.7 m와 약 0.73 m 범위의 결을 보탭니다. 기존에 읽은 노이즈를 재사용해 텍스처 샘플 수를 유지합니다.
+- `MmoBuildMap`은 통행을 막는 물체의 LOD 0 삼각형에서 지면 가까이의 높이를 2 m까지 기록하고 여덟 방향의 가림을 계산합니다. 600 m 필드에 2048×2048 크기의 선형 텍스처 `T_GroundOcclusion`을 만들어 `MI_Ground`에 연결합니다. 물체 배치나 형태가 바뀌면 지면 AO와 반사 환경을 다시 굽습니다.
+- 광장과 길 안쪽에는 1.37 × 1.18 m 판석을 반 칸씩 엇갈려 깝니다. 줄눈과 모서리의 경사는 노멀, 가림, 거칠기에 반영합니다. 마모된 황동 문양에만 금속성을 줍니다. 광장 둘레에 폭 42 cm의 방사형 경계석 두 줄을 두고 가장자리의 작은 돌은 12 m마다 반복합니다. 진입로와 수풀은 같은 마스크를 써서 길에 큰 수풀이 생기는 것을 줄입니다.
+- [게임조선의 롬 플레이 화면](https://m.gamechosun.co.kr/news/view.php?no=202459)에서 석판의 크기 차이, 길과 주변의 명암, 전투 중 머리 위 정보의 배치를 참고했습니다. 지면의 얼룩은 기존 노이즈와 표면 맵을 섞어 만들고, 기사 갑옷의 반사광은 시선 각도와 ORM 맵의 금속성·거칠기·가림값을 사용합니다.
+- 필드 구도는 [게임조선의 롬 체험기](https://m.gamechosun.co.kr/news/view.php?no=202459)와 [Malavida의 미궁 플레이 화면](https://imag.malavida.com/mvimgbig/download-fs/rom-remember-of-majesty-38728-8.jpg)에서 보이는 인물의 높이와 바닥 비율을 참고했습니다. 게임에 쓰는 텍스처는 위 표의 자체 제작 자료입니다.
 - 약관과 소유는 위 "UI 그림"과 같습니다.
 
 ## 아이콘
@@ -198,6 +230,7 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 |---|---|---|
 | 스킬마다의 연출(104) | 모양 겹의 가산 머티리얼 `M_Fx`와 인스턴스 `Fx/MI_Fx_<그림>`(판이나 구에 입힘), 색을 입힌 파티클 `M_ParticleTint`와 `NS_Steel`·`NS_Gold`·`NS_Shield`·`NS_Blood`·`NS_Embers`·`NS_Arcane`·`NS_ArcaneTrail`·`NS_Fire`·`NS_Heal`·`NS_Frost`·`NS_Spirit`·`NS_Dust`(템플릿 `RadialBurst`, `DirectionalBurst`, `FountainLightweight`의 복사본). 스킬마다의 모양과 색은 `MmoCreateEffectAssets`의 `AddSkillCues` | 그림은 Kenney Particle Pack(CC0, 91에 받은 `kenney_particlePack.zip`)의 `slash_02`, `slash_03`, `circle_02`, `circle_03`, `circle_05`, `light_01`, `magic_02`, `flame_01`, `smoke_01`, `star_06`, `twirl_02`를 256 px 회색으로 줄여 `mmo/art/effects/`에 더함(새로 받은 것은 없음) |
 | 연출의 질(105) | `M_Fx`의 노이즈는 땅의 `noise.png`(아래 "땅 텍스처")를 `/Game/Effects/Textures/noise`로 다시 가져와 같이 씀. 휘두름의 궤적 `SM_FxArc`(반원의 띠, 삼각형 48개)는 `MmoCreateEffectAssets`가 코드로 만듦 | 새 그림 없음 |
+| 스킬 섬광 | `SM_FxImpact`는 길이가 다른 광선 28개와 파편 18개를 합친 92삼각형 메시. `MmoCreateEffectAssets`가 고정 시드로 생성하며 기존 `light_01`과 `star_06`을 사용합니다. 회전 베기는 양쪽 궤적의 시작을 45 ms, 운석은 낙하 시작과 섬광을 260 ms 벌립니다. |
 | 타격(`NS_Hit`), 스킬과 부활(`NS_Skill`), 발사체(`NS_Projectile`) | Niagara 플러그인의 템플릿 시스템(`RadialBurst`, `DirectionalBurst`, `FountainLightweight`)을 `MmoCreateEffectAssets`가 복사해 스프라이트 렌더러의 머티리얼을 `M_Particle_<그림>`(가산, 흰 그림 × 파티클 색)으로 바꾼 것(2026-11-17, 91) | 그림은 Kenney Particle Pack(CC0, [OpenGameArt: Particle Pack (80+ sprites)](https://opengameart.org/content/particle-pack-80-sprites), `kenney_particlePack.zip` 9.3 MB)의 `spark_01`, `star_01`, `magic_01`을 128 px로 줄여 `mmo/art/effects/`에 둠. 움직임은 엔진 템플릿 그대로(쿠킹에 들어감) |
 | 효과음 `S_Hit`, `S_Skill`, `S_Revive`, `S_Footstep`, `S_UiClick`, `S_UiWindow`, `S_UiLevelUp`, `S_UiPickUp`, `S_UiEnchantSuccess`, `S_UiEnchantFailure`, `S_UiBossAppeared` | `mmo/art/sounds/<이름>.ogg`(2026-11-17, 91): 타격 `blade_01`, 스킬 `spell_01`, 부활 `spell_02`, 보스 등장 `creature_roar_01`(rubberduck의 80 CC0 RPG SFX), 발소리 `footstep00`, 줍기 `handleCoins`(Kenney RPG Audio), 클릭 `click_001`, 창 `open_001`, 강화 실패 `error_001`(Kenney Interface Sounds), 레벨 업 `jingles_NES00`, 강화 성공 `jingles_STEEL00`(Kenney 85 Short music jingles) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), [Interface Sounds](https://opengameart.org/content/interface-sounds), [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles). 모두 CC0 1.0(페이지). 원본이 없는 이름은 커맨드렛이 합성한다 |
 | 배경음 `M_Town`, `M_Hunting`, `M_Gathering`, `M_Boss` | `mmo/art/sounds/<이름>.flac`(2026-11-17, 91): cynicmusic의 Town Theme RPG, Happy Lullaby(song17), Another August, Battle Theme A를 `afconvert`로 모노 22.05 kHz 16비트 FLAC으로 바꿈(합 11.5 MB) | [Town Theme RPG](https://opengameart.org/content/town-theme-rpg), [Happy Lullaby](https://opengameart.org/content/happy-lullaby-song17), [Another August](https://opengameart.org/content/another-august), [Battle Theme A](https://opengameart.org/content/battle-theme-a). 모두 CC0 1.0(페이지) |

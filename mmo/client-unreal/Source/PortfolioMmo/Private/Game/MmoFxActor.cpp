@@ -58,6 +58,41 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 	}
 }
 
+void AMmoFxActor::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail)
+{
+	SetActorTickEnabled(false);
+	const auto Attach = [this](UStaticMesh* Mesh)
+	{
+		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+		Part->SetStaticMesh(Mesh);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetGenerateOverlapEvents(false);
+		Part->SetCastShadow(false);
+		Part->SetReceivesDecals(false);
+		Part->SetupAttachment(GetRootComponent());
+		Part->RegisterComponent();
+		return Part;
+	};
+	Attach(Arrow);
+	ArrowTrail = Attach(Trail);
+	// 원점은 화살촉이다. 깃 앞에서 금빛이 시작되고, M_Fx의 밝은 머리를 거기 고정한다.
+	ArrowTrail->SetRelativeLocation(FVector(Arrow->GetBoundingBox().Min.X * .84, 0., 0.));
+	ArrowTrail->SetCustomPrimitiveDataVector4(0, FVector4(5.5, 2.65, .31, 1.));
+	ArrowTrail->SetCustomPrimitiveDataFloat(4, .8f);
+}
+
+void AMmoFxActor::MoveArrow(const FVector& Position, const FVector& Target, double Travel)
+{
+	// 발사 자세의 화살촉은 몸 중심에서 앞쪽으로 약 65cm다. 도착할 때까지 이 차이를 줄여 판정과 맞춘다.
+	const FVector ToTarget = Target - Position;
+	const double Left = ToTarget.Size2D();
+	const double Offset = FMath::Min(65., Travel + Left) * Left / FMath::Max(Travel + Left, 1.);
+	const FVector Tip = Position + ToTarget.GetSafeNormal() * Offset;
+	SetActorLocationAndRotation(Tip, ToTarget.Rotation());
+	const double Length = ArrowTrail->GetStaticMesh()->GetBoundingBox().GetSize().X;
+	ArrowTrail->SetRelativeScale3D(FVector(FMath::Clamp(Travel / Length, .001, 1.), 1., 1.));
+}
+
 void AMmoFxActor::Finish()
 {
 	if (FinishedAt < 0.0f)
