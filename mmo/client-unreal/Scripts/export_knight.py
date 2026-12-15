@@ -1,6 +1,6 @@
 # 타이틀 기사의 1.8 m 리그에 Quaternius의 Universal Animation Library 1·2 동작을 옮긴다.
 # mmo/art/models/knight_tripo/game/ → mmo/art/characters/knight.fbx와 텍스처. 그 뒤 Unreal에서 import_characters.py를 돌린다.
-# 마법사는 아직 System G6(export_characters.py)이다. UAL은 저장소에 두지 않고 MMO_ART_SOURCE(기본 ~/.cache/mmo-art-sources)에 푼다.
+# UAL은 저장소에 두지 않고 MMO_ART_SOURCE(기본 ~/.cache/mmo-art-sources)에 푼다.
 #   ual1/Universal Animation Library[Standard]/      Universal Animation Library[Standard].zip(itch.io)
 #   ual2/Universal Animation Library 2[Standard]/    Universal Animation Library 2[Standard].zip(itch.io)
 #

@@ -12,6 +12,8 @@ assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
 parent = unreal.load_asset("/Game/Characters/M_CharacterPBR")
 manifest = json.loads((art / "models/cast/triangles.json").read_text())
+# 예전 마법사 기록은 보관하되 직업별 골격을 덮어쓰지 않는다.
+manifest.pop("Mage", None)
 trails = json.loads((art / "models/cast/tripo/trails.json").read_text())
 
 
@@ -277,8 +279,7 @@ def check_vertices(name, mesh, extra=0):
 
 
 def character(name):
-    hero = name == "Mage"
-    library = f"/Game/Characters/{name}" if hero else f"/Game/Creatures/{name}"
+    library = f"/Game/Creatures/{name}"
     paths = [p for p in assets.list_assets(library) if p.endswith("_Skeleton") and isinstance(unreal.load_asset(p), unreal.Skeleton)]
     if len(paths) != 1:
         raise RuntimeError(f"Expected one skeleton for {name}: {paths}")
@@ -293,13 +294,11 @@ def character(name):
         options.set_editor_property(key, False)
     data = options.get_editor_property("skeletal_mesh_import_data")
     data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
-    if hero:
-        data.set_editor_property("import_uniform_scale", 100.0)
     mesh = bring(source / (name + ".fbx"), folder, options)
     check_vertices(name, mesh)
     slots = list(mesh.get_editor_property("materials"))
     accessory = manifest[name].get("accessory")
-    if mesh.get_editor_property("skeleton") != skeleton or len(slots) != (2 if hero or accessory else 1):
+    if mesh.get_editor_property("skeleton") != skeleton or len(slots) != (2 if accessory else 1):
         raise RuntimeError(f"Invalid rig or section count for {name}")
     instance = outfit(name, folder, source)
     equipment = outfit(accessory, folder, source, accessory + "_") if accessory else None

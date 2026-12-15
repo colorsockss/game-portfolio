@@ -1,6 +1,6 @@
 # 직업마다 캐릭터(스켈레탈 메시, 스켈레톤, 애니메이션, 텍스처, 머티리얼)를 mmo/art/characters/<직업>.fbx에서 가져온다(backlog 98).
 # FBX와 텍스처는 Blender로 내보내 저장소에 둔 것이다(docs/art.md): 기사는 export_knight.py(Blender의 모델과 UAL의 동작, PBR 텍스처),
-# 마법사는 export_characters.py(System G6의 Modular RPG Characters, 색 텍스처).
+# 마법사는 export_characters.py(직업별 본체와 동작, PBR 텍스처).
 # 다시 돌리면 직업의 폴더를 지우고 새로 만든다. 캐릭터 머티리얼(M_Character, M_CharacterPBR, M_Celestial)은 먼저 create_entity_materials.py로 만든다.
 #
 #   "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/mmo/client-unreal/PortfolioMmo.uproject" \
@@ -101,8 +101,7 @@ def slot_material(class_name, folder, slot_name):
 for class_name, source_name in CLASSES.items():
     # 누락된 파일이 있으면 기존 에셋을 바꾸기 전에 중단한다.
     required = [f"{source_name}.fbx"]
-    if class_name == "Knight":
-        required.extend(f"textures/{source_name}_{kind}.png" for kind in ("basecolor", "normal", "orm"))
+    required.extend(f"textures/{source_name}_{kind}.png" for kind in ("basecolor", "normal", "orm"))
     for name in required:
         if not os.path.isfile(os.path.join(ART, name)):
             raise RuntimeError(f"Missing character source: {name}")
@@ -119,7 +118,7 @@ for class_name, source_name in CLASSES.items():
     options.set_editor_property("import_textures", False)
     options.set_editor_property("create_physics_asset", False)
     options.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_SKELETAL_MESH)
-    # FBX는 Blender의 1 단위를 1 cm로 담아(마법사는 키 4.2, 기사는 키 1) 100배로 가져온다. 메시와 동작에 같은 배수를 주고, 게임의 키는 표현 표의 크기 배수가 맞춘다.
+    # FBX는 Blender의 1 단위를 1 cm로 담아(직업마다 키 1) 100배로 가져온다. 메시와 동작에 같은 배수를 주고, 게임의 키는 표현 표의 크기 배수가 맞춘다.
     options.get_editor_property("skeletal_mesh_import_data").set_editor_property("import_uniform_scale", 100.0)
     options.get_editor_property("anim_sequence_import_data").set_editor_property("import_uniform_scale", 100.0)
     import_file(os.path.join(ART, f"{source_name}.fbx"), folder, options)

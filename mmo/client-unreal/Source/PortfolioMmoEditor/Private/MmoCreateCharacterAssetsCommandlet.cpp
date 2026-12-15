@@ -328,8 +328,8 @@ namespace
 		for (const FCreature& Creature : Creatures)
 		{
 			const FString Folder(Creature.Folder);
-			// 기사는 동작과 같은 폴더에서 본체도 읽는다. 나머지도 동작은 원본 골격의 폴더에서 읽는다.
-			const FString MeshPath = Creature.Kind == UMmoEntityVisuals::PlayerKind() && Creature.Keys.Contains(UMmoEntityVisuals::KnightKey())
+			// 플레이어는 직업별 본체와 동작을 함께 읽는다. 주민과 몬스터만 교체용 메시를 쓴다.
+			const FString MeshPath = Creature.Kind == UMmoEntityVisuals::PlayerKind()
 				? FString::Printf(TEXT("%s/%s.%s"), *Folder, Creature.Source, Creature.Source)
 				: FString::Printf(TEXT("/Game/Characters/Cast/%s/%s.%s"), Creature.Name, Creature.Name, Creature.Name);
 			USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
@@ -428,8 +428,8 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 	TArray<FCreature> Creatures = {
 		{ TEXT("/Game/Characters/Knight"), TEXT("Knight"), TEXT("knight"), Player, { UMmoEntityVisuals::KnightKey() }, 0.0f, 1.8f, RunSpeed,
 			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), TEXT("Hit"), TEXT("Death"), TEXT("Skill"), nullptr, TEXT("Gather"), TEXT("SelectionIdle") },
-		{ TEXT("/Game/Characters/Mage"), TEXT("Mage"), TEXT("mage"), Player, { UMmoEntityVisuals::MageKey() }, 0.0f, 180.0f / 421.0f, RunSpeed,
-			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), nullptr, TEXT("Death"), TEXT("Skill"), TEXT("Cast"), TEXT("Gather") },
+		{ TEXT("/Game/Characters/Mage"), TEXT("Mage"), TEXT("mage"), Player, { UMmoEntityVisuals::MageKey() }, 0.0f, 1.8f, RunSpeed,
+			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), TEXT("Hit"), TEXT("Death"), TEXT("Skill"), TEXT("Cast"), TEXT("Gather"), TEXT("SelectionIdle") },
 		{ nullptr, TEXT("Slime"), TEXT("Slime"), Monster, { 1 }, 0.7f, 1.0f, 250.0f, TEXT("Slime_Idle"), TEXT("Slime_Walk"), TEXT("Slime_Attack"), nullptr, TEXT("Slime_Death") },
 		{ nullptr, TEXT("Mushroom"), TEXT("Mushnub"), Monster, { 2 }, 1.0f, 1.0f, 250.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Bite_Front"), TEXT("HitRecieve"), TEXT("Death") },
 		{ nullptr, TEXT("Boar"), TEXT("Bull"), Monster, { 3 }, 1.1f, 1.0f, 350.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Attack_Headbutt"), TEXT("Idle_HitReact_Left"), TEXT("Death") },
