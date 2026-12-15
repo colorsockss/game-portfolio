@@ -2,12 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-
 #include "MmoSettingsWidget.generated.h"
 
 class UMmoButtonWidget;
 
-/** 설정 창(WBP_Settings의 기반). 게임 중에 Esc나 Android 뒤로 버튼으로 연다. 지금은 캐릭터 선택, 로그아웃, 닫기뿐이다. */
+/**
+ * 설정 창(WBP_Settings의 기반). 게임 중에 Esc나 Android 뒤로 버튼으로 연다. 기기에 남기는 설정(77)과 시연 표시(30)의 줄은
+ * UMmoSettingsViewModel의 바인딩이 글(지금 값)을 채우고 누르면 그 뷰모델의 명령을 부른다. 나머지 버튼은 화면 관리자의 일(캐릭터 선택, 로그아웃, 조작 안내, 끝내기)이다.
+ */
 UCLASS(Abstract)
 class UMmoSettingsWidget : public UUserWidget
 {
@@ -17,44 +19,27 @@ protected:
 	virtual void NativeOnInitialized() override;
 
 private:
-	UFUNCTION()
-	void HandleCharacterSelectClicked();
-
-	UFUNCTION()
-	void HandleLogOutClicked();
-
-	UFUNCTION()
-	void HandleCloseClicked();
-
-	UFUNCTION()
-	void HandleQuitClicked();
-
-	/** 시연 표시의 줄에 지금 켰는지를 보인다. */
-	void ShowStatsLabel();
-
-	/** 기기에 남기는 설정의 줄(77)의 글을 지금 값으로 채운다. */
-	void ShowSettingLabels();
-
-	/** 설정을 바꾼 뒤: 바로 적용하고 기기에 남기고 글을 고친다. */
-	void Changed();
-
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UMmoButtonWidget> EffectVolumeButton;
 
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UMmoButtonWidget> MusicVolumeButton;
 
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UMmoButtonWidget> QualityButton;
 
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UMmoButtonWidget> FrameButton;
 
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UMmoButtonWidget> LanguageButton;
 
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UMmoButtonWidget> ShakeButton;
+
+	/** 시연 표시(프레임, 보이는 캐릭터 수, 지연)를 켜고 끄는 줄. Shipping 빌드에서도 있다. */
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
+	TObjectPtr<UMmoButtonWidget> StatsButton;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UMmoButtonWidget> QuitButton;
@@ -71,8 +56,4 @@ private:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UMmoButtonWidget> CloseButton;
-
-	/** 시연 표시(프레임, 보이는 캐릭터 수, 지연)를 켜고 끄는 줄. Shipping 빌드에서도 있다. */
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UMmoButtonWidget> StatsButton;
 };

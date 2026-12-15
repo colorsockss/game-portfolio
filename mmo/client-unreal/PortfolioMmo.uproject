@@ -26,6 +26,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "ModelViewViewModel",
+			"Enabled": true
+		},
+		{
 			"Name": "AndroidDeviceProfileSelector",
 			"Enabled": true
 		},

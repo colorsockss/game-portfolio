@@ -10,6 +10,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 
 #include "World/DevCommand.h"
+#include "World/FailMessages.h"
 #include "World/GuideSeen.h"
 
 #include "UI/MmoText.h"
@@ -18,6 +19,8 @@
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
+#include "UnrealClient.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/MmoCueSubsystem.h"
@@ -28,14 +31,15 @@
 #include "Net/MmoConnection.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoConfirmWidget.h"
-#include "UI/MmoItemDetailWidget.h"
 #include "UI/MmoEnchantWidget.h"
 #include "UI/MmoNoticeWidget.h"
-#include "UI/MmoQuantityWidget.h"
 #include "UI/MmoTextBlock.h"
 #include "UI/MmoUiPaths.h"
 #include "UI/MmoUiRoot.h"
+#include "UI/ViewModels/MmoItemDetailViewModel.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+#include "UI/ViewModels/MmoMenuViewModels.h"
+#include "UI/ViewModels/MmoTradeViewModels.h"
 
 
 using MmoScreen::EScreen;
@@ -165,6 +169,88 @@ void UMmoUiManager::Deinitialize()
 	Super::Deinitialize();
 }
 
+void UMmoUiManager::Tick(float DeltaTime)
+{
+	UMmoSession& Net = Session();
+	for (const TPair<TObjectPtr<UClass>, TObjectPtr<UMmoViewModel>>& Pair : ViewModels)
+	{
+		Pair.Value->Refresh(Net);
+	}
+	if (Stack.IsOpen(EScreen::Hud))
+	{
+		UpdateInvite();
+		ShowEvents();
+	}
+}
+
+void UMmoUiManager::ShowEvents()
+{
+	UMmoSession& Net = Session();
+	const auto Name = [&Net](const std::string& Key) { return MmoText::Get(&Net, UTF8_TO_TCHAR(Key.c_str())).ToString(); };
+	UMmoCueSubsystem* Cues = GetLocalPlayer()->GetWorld() ? GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoCueSubsystem>() : nullptr;
+	// 실패한 요청의 이유를 알림 층에 띄운다(93의 알림 틀). 요청 번호가 있는 요청의 실패와 얻은 것(32)도 같다.
+	for (const portfolio::mmo::FailReason Reason : Net.Combat().TakeNotices())
+	{
+		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Reason))));
+	}
+	if (Net.Combat().TakeForceNotice())
+	{
+		ShowNotice(MmoText::Get(&Net, TEXT("notice.forceAttack")));
+	}
+	for (const MmoWorld::FRequestFailure& Failure : Net.Inventory().TakeFailures())
+	{
+		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Failure.Reason))));
+	}
+	if (Net.World().TakeRevivedOnEnter())
+	{
+		ShowNotice(MmoText::Get(&Net, TEXT("notice.revivedOnEnter")));
+	}
+	// 필드 보스의 등장(43): 알림 층의 글과 소리. 죽음은 채팅의 시스템 줄로만 알린다.
+	for (const uint32_t Boss : Net.Bosses().TakeAppeared())
+	{
+		const portfolio::mmo::data::MonstersRow* Row = Net.Data().Monster(Boss);
+		ShowNotice(MmoText::Format(&Net, TEXT("notice.bossAppeared"), { Row ? Name(Row->name_key()) : FString() }));
+		if (Cues)
+		{
+			Cues->PlayUi(EMmoCue::UiBossAppeared);
+		}
+	}
+	for (const uint32_t Skill : Net.Skills().TakeLearned())
+	{
+		const portfolio::mmo::data::SkillsRow* Row = Net.Data().Skill(Skill);
+		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? Name(Row->name_key()) : FString() }));
+	}
+	for (const MmoWorld::FItemGain& Gain : Net.Inventory().TakeGains())
+	{
+		if (Cues && Gain.Reason == portfolio::mmo::GAIN_REASON_PICK_UP)
+		{
+			Cues->PlayUi(EMmoCue::UiPickUp);
+		}
+		const portfolio::mmo::data::ItemsRow* Item = Net.Data().Item(Gain.ItemId);
+		ShowNotice(Item
+			? MmoText::Format(&Net, TEXT("notice.gainItem"), { Name(Item->name_key()), FString::FromInt(Gain.Count) })
+			: MmoText::Format(&Net, TEXT("notice.gainGold"), { FText::AsNumber(static_cast<uint64>(Gain.Gold)).ToString() }));
+	}
+}
+
+TStatId UMmoUiManager::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UMmoUiManager, STATGROUP_Tickables);
+}
+
+UMmoViewModel* UMmoUiManager::ViewModelOf(UClass* Class)
+{
+	if (UMmoViewModel* Found = ViewModels.FindRef(Class))
+	{
+		return Found;
+	}
+	UMmoViewModel* Created = NewObject<UMmoViewModel>(this, Class);
+	ViewModels.Add(Class, Created);
+	Created->Start();
+	Created->Refresh(Session());
+	return Created;
+}
+
 void UMmoUiManager::PlayerControllerChanged(APlayerController* NewPlayerController)
 {
 	Super::PlayerControllerChanged(NewPlayerController);
@@ -283,6 +369,11 @@ void UMmoUiManager::Open(EScreen Screen, FOnShown OnShown)
 
 void UMmoUiManager::Close(EScreen Screen)
 {
+	// 확인 창을 닫으면(사망, 로그아웃, 캐릭터 선택으로) 뒤에 선 물음도 버린다. 물음 하나에 답한 것은 뷰모델이 다음을 보이고, 남은 것이 없을 때만 여기로 온다.
+	if (UMmoConfirmViewModel* Asked = Screen == EScreen::Confirm ? Cast<UMmoConfirmViewModel>(ViewModels.FindRef(UMmoConfirmViewModel::StaticClass())) : nullptr)
+	{
+		Asked->Clear();
+	}
 	Stack.Close(Screen);
 	if (UUserWidget* Widget = Widgets.FindRef(Key(Screen)))
 	{
@@ -297,6 +388,12 @@ void UMmoUiManager::Back()
 	switch (Stack.Back(Session->Combat().Target() != 0))
 	{
 	case MmoScreen::FScreenStack::EBack::Close:
+		if (*Stack.BackTarget() == EScreen::Confirm)
+		{
+			// 답 없이 내린다. 뒤에 선 물음이 있으면 그것이 보인다.
+			ViewModel<UMmoConfirmViewModel>()->Dismiss();
+			break;
+		}
 		Close(*Stack.BackTarget());
 		break;
 	case MmoScreen::FScreenStack::EBack::ReleaseTarget:
@@ -363,24 +460,19 @@ void UMmoUiManager::ShowNotice(const FText& Message)
 	}));
 }
 
-void UMmoUiManager::Confirm(const FText& Message, TFunction<void()> OnYes, TFunction<void()> OnNo, const TCHAR* YesKey, const TCHAR* NoKey)
+int32 UMmoUiManager::Confirm(const FText& Message, TFunction<void()> OnYes, TFunction<void()> OnNo, const TCHAR* YesKey, const TCHAR* NoKey)
 {
-	bInvitePopup = false;
-	Open(EScreen::Confirm, [Message, OnYes = MoveTemp(OnYes), OnNo = MoveTemp(OnNo), YesKey, NoKey](UUserWidget& Widget)
-	{
-		CastChecked<UMmoConfirmWidget>(&Widget)->SetUp(Message, OnYes, OnNo, YesKey, NoKey);
-	});
+	return ViewModel<UMmoConfirmViewModel>()->Ask(Message, MoveTemp(OnYes), MoveTemp(OnNo), YesKey, NoKey);
 }
 
 void UMmoUiManager::UpdateInvite()
 {
 	MmoWorld::FParty& Party = Session().Party();
 	Party.ExpireInvite(Session().World().Clock().Now(FPlatformTime::Seconds()));
-	// 답하지 않은 초대가 만료되면 팝업도 닫는다(42).
-	if (bInvitePopup && !Party.Invite())
+	// 답하지 않은 초대가 만료되면 그 물음만 내린다(42). 떠 있든 다른 물음 뒤에 서 있든 같다.
+	if (InviteConfirm != 0 && !Party.Invite())
 	{
-		bInvitePopup = false;
-		Close(EScreen::Confirm);
+		ViewModel<UMmoConfirmViewModel>()->Remove(std::exchange(InviteConfirm, 0));
 	}
 }
 
@@ -398,10 +490,7 @@ void UMmoUiManager::TogglePartyWindow()
 
 void UMmoUiManager::Quantity(const FText& Title, int32 Max, TFunction<void(int32)> OnChosen)
 {
-	Open(EScreen::Quantity, [Title, Max, OnChosen = MoveTemp(OnChosen)](UUserWidget& Widget)
-	{
-		CastChecked<UMmoQuantityWidget>(&Widget)->SetUp(Title, Max, OnChosen);
-	});
+	ViewModel<UMmoQuantityViewModel>()->Ask(Title, Max, MoveTemp(OnChosen));
 }
 
 void UMmoUiManager::LogOut()
@@ -548,9 +637,10 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 			Session().Send(Reply);
 			Session().Party().ClearInvite();
 		};
-		Confirm(MmoText::Format(GetLocalPlayer(), TEXT("party.invited"), { UTF8_TO_TCHAR(Packet.party_invited().inviter_name().c_str()) }),
+		// 초대는 하나뿐이라(새 초대가 옛 초대를 바꿈) 옛 초대의 물음이 남아 있으면 먼저 내린다.
+		ViewModel<UMmoConfirmViewModel>()->Remove(InviteConfirm);
+		InviteConfirm = Confirm(MmoText::Format(GetLocalPlayer(), TEXT("party.invited"), { UTF8_TO_TCHAR(Packet.party_invited().inviter_name().c_str()) }),
 			[Answer] { Answer(true); }, [Answer] { Answer(false); }, TEXT("party.accept"), TEXT("party.decline"));
-		bInvitePopup = true;
 	}
 	// 창고를 열면(StorageOpen의 답) 창고 창을 연다(75).
 	if (Packet.body_case() == portfolio::mmo::Packet::kStorage && Stack.IsOpen(EScreen::Hud) && !Stack.IsOpen(EScreen::Death))
@@ -590,7 +680,13 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 		{
 			Keys.push_back(TCHAR_TO_UTF8(*Key));
 		}
-		if (!MmoWorld::FGuideSeen(Keys).Has(TCHAR_TO_UTF8(*Session().ServerAddress()), Session().EnteredCharacterId()))
+		bool bGuide = !MmoWorld::FGuideSeen(Keys).Has(TCHAR_TO_UTF8(*Session().ServerAddress()), Session().EnteredCharacterId());
+#if !UE_BUILD_SHIPPING
+		// 개발용: 화면을 찍을 때(-MmoShot)는 안내가 찍으려는 창을 가리지 않게 띄우지 않는다.
+		FString Shot;
+		bGuide = bGuide && !FParse::Value(FCommandLine::Get(), TEXT("MmoShot="), Shot);
+#endif
+		if (bGuide)
 		{
 			ShowGuide();
 		}
@@ -741,23 +837,32 @@ void UMmoUiManager::ToggleInventory()
 
 void UMmoUiManager::ShowItemDetail(uint32 Slot, bool bEquipment)
 {
-	Open(EScreen::ItemDetail, [Slot, bEquipment](UUserWidget& Widget)
+	// 칸에 아이템이 있을 때만 연다. 창은 뷰모델의 값을 바인딩으로 그린다.
+	if (ViewModel<UMmoItemDetailViewModel>()->Show(Session(), Slot, bEquipment))
 	{
-		CastChecked<UMmoItemDetailWidget>(&Widget)->SetUp(Slot, bEquipment);
-	});
+		Open(EScreen::ItemDetail);
+	}
 }
 
 void UMmoUiManager::ShowEnchant(uint32 ScrollItemId)
 {
 	Close(EScreen::ItemDetail);
-	Open(EScreen::Enchant, [ScrollItemId](UUserWidget& Widget)
-	{
-		CastChecked<UMmoEnchantWidget>(&Widget)->SetUp(ScrollItemId);
-	});
+	ViewModel<UMmoEnchantViewModel>()->Open(ScrollItemId);
+	Open(EScreen::Enchant);
 }
 
 void UMmoUiManager::OpenFromCommandLine()
 {
+#if !UE_BUILD_SHIPPING
+	// 개발용: -MmoShot=<파일>이면 처음 월드에 들어가고 5초 뒤에 UI까지 든 화면을 그 파일로 한 번 찍는다(화면 녹화 권한 없이 배치를 확인).
+	static bool bShot = false;
+	if (FString File; !bShot && FParse::Value(FCommandLine::Get(), TEXT("MmoShot="), File))
+	{
+		bShot = true;
+		FTimerHandle Handle;
+		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, [File] { FScreenshotRequest::RequestScreenshot(File, true, false); }, 5.0f, false);
+	}
+#endif
 	// 개발용: -MmoOpen=Settings|Character|Skills|Inventory|Confirm|Quantity|Notice면 처음 월드에 들어간 뒤 한 번 그 화면을 연다(화면 크기마다의 배치를 클릭 없이 봄).
 	static bool bOpened = false;
 	FString Screen;
@@ -765,7 +870,17 @@ void UMmoUiManager::OpenFromCommandLine()
 	{
 		return;
 	}
+	// 개발용: -MmoOpenAfter=<초>면 그만큼 기다렸다가 연다(여는 프레임의 비용을 입장하는 프레임과 떼어 잼. CSV 프로파일러에는 MmoOpen 이벤트가 남음).
+	static bool bWaited = false;
+	if (float Seconds = 0.0f; !bWaited && FParse::Value(FCommandLine::Get(), TEXT("MmoOpenAfter="), Seconds) && Seconds > 0.0f)
+	{
+		bWaited = true;
+		FTimerHandle Timer;
+		PlayerController()->GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateUObject(this, &UMmoUiManager::OpenFromCommandLine), Seconds, false);
+		return;
+	}
 	bOpened = true;
+	CSV_EVENT_GLOBAL(TEXT("MmoOpen"));
 	if (Screen == TEXT("Settings"))
 	{
 		Open(EScreen::Settings);

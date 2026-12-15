@@ -32,6 +32,9 @@ public class PortfolioMmoEditor : ModuleRules
             "NiagaraEditor",
             "MeshDescription",
             "StaticMeshDescription",
+            "FieldNotification",
+            "ModelViewViewModel",
+            "ModelViewViewModelBlueprint",
         });
     }
 }

@@ -33,6 +33,7 @@ public:
 	/** OnClicked와 같은 신호의 C++ 델리게이트. 람다로 묶어 버튼마다 값(퀵슬롯의 칸)을 함께 넘길 때 쓴다. */
 	FSimpleMulticastDelegate OnClickedNative;
 
+	UFUNCTION(BlueprintSetter)
 	void SetLabel(const FText& InLabel);
 	void SetKeyHint(const FText& InKeyHint);
 
@@ -40,16 +41,49 @@ public:
 	void SetRowLabel(const FText& Title, const FText& Detail);
 
 	/** 답을 기다리는 동안 true. 누를 수 없고 흐리게 보인다. */
-	void SetWaiting(bool bWaiting);
+	UFUNCTION(BlueprintSetter)
+	void SetWaiting(bool bInWaiting);
 
-	/** 고른 것(캐릭터 칸, 직업)을 SelectedTint로 보인다. */
-	void SetSelected(bool bSelected);
+	/** 지금 누를 수 있는 일인가(입을 수 없는 장비의 입기 버튼은 false). 기다림과 따로 두어, 둘 다 풀려야 누를 수 있다. */
+	UFUNCTION(BlueprintSetter)
+	void SetAllowed(bool bInAllowed);
+
+	/** 고른 것(캐릭터 칸, 직업, 켜진 자동 사냥)을 SelectedTint로 보인다. */
+	UFUNCTION(BlueprintSetter)
+	void SetSelected(bool bInSelected);
+
+	/** 아이콘 칸의 그림만 바꾼다(라벨은 건드리지 않음). 뷰모델의 바인딩이 그림과 라벨을 따로 넣을 때 쓴다. 그림이 없으면 라벨을 글자 아이콘의 크기로 쓴다. */
+	UFUNCTION(BlueprintSetter)
+	void SetShownIcon(UTexture2D* Texture);
 
 	/** 그림(아이콘 표의 줄)을 보이고, 없으면 Name의 첫 글자를 IconLetterSize로 쓴다. Name이 비면 빈 칸이다. */
 	void SetIcon(UTexture2D* Texture, const FText& Name);
 
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, BlueprintSetter = SetLabel)
 	FText Label;
+
+	/** 뷰모델의 바인딩이 넣는 상태(SetWaiting, SetAllowed). */
+	UPROPERTY(BlueprintReadWrite, BlueprintSetter = SetWaiting)
+	bool bWaiting = false;
+
+	UPROPERTY(BlueprintReadWrite, BlueprintSetter = SetAllowed)
+	bool bAllowed = true;
+
+	UPROPERTY(BlueprintReadWrite, BlueprintSetter = SetSelected)
+	bool bSelected = false;
+
+	UPROPERTY(BlueprintReadWrite, BlueprintSetter = SetShownIcon)
+	TObjectPtr<UTexture2D> ShownIcon;
+
+	/** 뷰모델의 바인딩이 제목과 설명을 따로 넣는 칸(캐릭터 선택의 칸). 둘로 SetRowLabel을 부른다. */
+	UFUNCTION(BlueprintSetter)
+	void SetRowTitle(const FText& InTitle) { RowTitle = InTitle; SetRowLabel(RowTitle, RowDetail); }
+	UFUNCTION(BlueprintSetter)
+	void SetRowDetail(const FText& InDetail) { RowDetail = InDetail; SetRowLabel(RowTitle, RowDetail); }
+	UPROPERTY(BlueprintReadWrite, BlueprintSetter = SetRowTitle)
+	FText RowTitle;
+	UPROPERTY(BlueprintReadWrite, BlueprintSetter = SetRowDetail)
+	FText RowDetail;
 
 	/** 라벨의 Strings 키(74). 있으면 실행 중에 그 문장으로 라벨을 채운다(Label은 디자인 화면에서만 보임). */
 	UPROPERTY(EditAnywhere)

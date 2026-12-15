@@ -1,13 +1,11 @@
 #include "UI/MmoCharacterSelectWidget.h"
 
-#include "UI/MmoText.h"
 #include "UI/MmoButtonWidget.h"
-#include "Components/TextBlock.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
-#include "Misc/CommandLine.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoUiManager.h"
+#include "UI/ViewModels/MmoFrontViewModels.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -26,135 +24,40 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 
-namespace
-{
-	FString ClassKey(portfolio::mmo::CharacterClass Class)
-	{
-		return Class == portfolio::mmo::CHARACTER_CLASS_MAGE ? TEXT("class.mage") : TEXT("class.knight");
-	}
-
-}
-
 void UMmoCharacterSelectWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	Slot0Button->OnClicked.AddDynamic(this, &UMmoCharacterSelectWidget::HandleSlot0Clicked);
-	Slot1Button->OnClicked.AddDynamic(this, &UMmoCharacterSelectWidget::HandleSlot1Clicked);
-	Slot2Button->OnClicked.AddDynamic(this, &UMmoCharacterSelectWidget::HandleSlot2Clicked);
-	Slot3Button->OnClicked.AddDynamic(this, &UMmoCharacterSelectWidget::HandleSlot3Clicked);
-	StartButton->OnClicked.AddDynamic(this, &UMmoCharacterSelectWidget::HandleStartClicked);
-	CreateButton->OnClicked.AddDynamic(this, &UMmoCharacterSelectWidget::HandleCreateClicked);
-	// 닫혀 있는 동안에도 목록이 바뀌면(만들기 화면에서 만듦) 다시 그린다. AddUObject는 이 위젯이 사라지면 저절로 건너뛴다.
-	Session().OnPacket.AddUObject(this, &UMmoCharacterSelectWidget::HandlePacket);
-	// 언어가 바뀌면 칸의 글(이름과 직업)을 다시 채운다.
-	// 화면은 닫혀도 남아 있으므로 보이는 동안만 다시 채운다(닫힌 채 다시 채우면 월드 안에서 미리 보기와 그 카메라가 다시 선다).
-	Session().OnLanguageChanged.AddWeakLambda(this, [this]
+	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	ViewModel = Ui->ViewModel<UMmoCharacterSelectViewModel>();
+	UMmoViewModel::SetOn(*this, *ViewModel);
+	UMmoButtonWidget* const Buttons[] = { Slot0Button, Slot1Button, Slot2Button, Slot3Button };
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Buttons); ++Index)
 	{
-		if (GetParent() != nullptr)
-		{
-			Refresh();
-		}
-	});
+		UMmoViewModel::SetOn(*this, *ViewModel->GetSlots()[Index], Index);
+		Buttons[Index]->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterSelectViewModel::Select, Index);
+	}
+	StartButton->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterSelectViewModel::Enter);
+	CreateButton->OnClickedNative.AddWeakLambda(Ui, [Ui] { Ui->Open(MmoScreen::EScreen::CharacterCreate); });
+	// 고른 캐릭터(직업, 입은 무기)가 바뀌면 미리 보기를 다시 세운다.
+	const auto Changed = INotifyFieldValueChanged::FFieldValueChangedDelegate::CreateUObject(this, &UMmoCharacterSelectWidget::HandlePreviewChanged);
+	ViewModel->AddFieldValueChangedDelegate(UMmoCharacterSelectViewModel::FFieldNotificationClassDescriptor::PreviewClass, Changed);
+	ViewModel->AddFieldValueChangedDelegate(UMmoCharacterSelectViewModel::FFieldNotificationClassDescriptor::PreviewWeapon, Changed);
 }
 
 void UMmoCharacterSelectWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	bEntering = false;
-	StatusText->SetText(FText::GetEmpty());
-	// 처음 열거나 월드에서 돌아오면 첫 캐릭터를 고른다.
-	Selected = Session().Characters().characters_size() > 0 ? 0 : INDEX_NONE;
-	Refresh();
-	EnterFromCommandLine();
+	ViewModel->Open();
+	ShowPreview(ViewModel->GetPreviewClass(), ViewModel->GetPreviewWeapon());
 }
 
-void UMmoCharacterSelectWidget::EnterFromCommandLine()
+void UMmoCharacterSelectWidget::HandlePreviewChanged(UObject* Object, UE::FieldNotification::FFieldId Field)
 {
-	static bool bUsedCommandLine = false;
-	if (!bUsedCommandLine && Session().Characters().characters_size() > 0 && FParse::Param(FCommandLine::Get(), TEXT("MmoEnter")))
+	// 화면은 닫혀도 남아 있으므로 보이는 동안만 세운다(닫힌 채 세우면 월드 안에서 미리 보기와 그 카메라가 다시 선다). 뜰 때는 NativeConstruct가 세운다.
+	if (GetParent() != nullptr)
 	{
-		bUsedCommandLine = true;
-		Selected = 0;
-		HandleStartClicked();
+		ShowPreview(ViewModel->GetPreviewClass(), ViewModel->GetPreviewWeapon());
 	}
-}
-
-void UMmoCharacterSelectWidget::HandleSlot0Clicked() { Select(0); }
-void UMmoCharacterSelectWidget::HandleSlot1Clicked() { Select(1); }
-void UMmoCharacterSelectWidget::HandleSlot2Clicked() { Select(2); }
-void UMmoCharacterSelectWidget::HandleSlot3Clicked() { Select(3); }
-
-void UMmoCharacterSelectWidget::HandleStartClicked()
-{
-	if (bEntering || Selected == INDEX_NONE || Selected >= Session().Characters().characters_size())
-	{
-		return;
-	}
-	bEntering = true;
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->BeginLoading(MmoScreen::EScreen::Hud, TEXT("select.entering"));
-	StatusText->SetText(MmoText::Get(this, TEXT("select.entering")));
-	Session().EnterWorld(Session().Characters().characters(Selected).id());
-	Refresh();
-}
-
-void UMmoCharacterSelectWidget::HandleCreateClicked()
-{
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Open(MmoScreen::EScreen::CharacterCreate);
-}
-
-void UMmoCharacterSelectWidget::HandlePacket(const portfolio::mmo::Packet& Packet)
-{
-	if (Packet.body_case() == portfolio::mmo::Packet::kCharacterList)
-	{
-		// 목록이 늘었으면 새로 만든 캐릭터(목록의 끝)를 고르고, 아니면 고른 칸을 목록 안에 둔다.
-		const int32 Count = Packet.character_list().characters_size();
-		Selected = (Count > ShownCount || Selected >= Count) ? Count - 1 : Selected;
-		Refresh();
-		EnterFromCommandLine();
-	}
-	else if (Packet.body_case() == portfolio::mmo::Packet::kEnterWorldResult
-		&& Packet.enter_world_result().result() != portfolio::mmo::ENTER_WORLD_RESULT_CODE_OK)
-	{
-		bEntering = false;
-		// 같은 계정의 다른 캐릭터가 월드에 남아 있으면 그 까닭을 알린다(46).
-		StatusText->SetText(MmoText::Get(this, Packet.enter_world_result().result() == portfolio::mmo::ENTER_WORLD_RESULT_CODE_OTHER_CHARACTER_IN_WORLD
-			? TEXT("select.otherInWorld") : TEXT("select.enterFailed")));
-		Refresh();
-	}
-}
-
-void UMmoCharacterSelectWidget::Select(int32 Index)
-{
-	Selected = Index;
-	Refresh();
-}
-
-void UMmoCharacterSelectWidget::Refresh()
-{
-	const portfolio::mmo::CharacterList& List = Session().Characters();
-	ShownCount = List.characters_size();
-	UMmoButtonWidget* const Buttons[] = { Slot0Button, Slot1Button, Slot2Button, Slot3Button };
-	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Buttons); ++Index)
-	{
-		const bool bFilled = Index < List.characters_size();
-		Buttons[Index]->SetIsEnabled(bFilled && !bEntering);
-		Buttons[Index]->SetSelected(Index == Selected);
-		if (bFilled)
-		{
-			const auto& Character = List.characters(Index);
-			const FText Detail = MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, ClassKey(Character.character_class())).ToString(),
-				FString::FromInt(Character.level()) });
-			Buttons[Index]->SetRowLabel(FText::FromString(UTF8_TO_TCHAR(Character.name().c_str())), Detail);
-		}
-		else
-		{
-			Buttons[Index]->SetRowLabel(MmoText::Get(this, TEXT("select.emptySlot")), FText::GetEmpty());
-		}
-	}
-	StartButton->SetIsEnabled(Selected != INDEX_NONE && !bEntering);
-	const bool bPicked = Selected != INDEX_NONE && Selected < List.characters_size();
-	ShowPreview(bPicked ? static_cast<uint32>(List.characters(Selected).character_class()) : 0, bPicked ? List.characters(Selected).weapon_item_id() : 0);
-	CreateButton->SetIsEnabled(List.characters_size() < portfolio::mmo::CONSTANT_MAX_CHARACTERS && !bEntering);
 }
 
 void UMmoCharacterSelectWidget::NativeDestruct()
@@ -165,7 +68,7 @@ void UMmoCharacterSelectWidget::NativeDestruct()
 
 bool UMmoCharacterSelectWidget::EnsurePreviewCamera() const
 {
-	if (Selected == INDEX_NONE || !GalleryMaterial.IsValid())
+	if (PreviewClass == 0 || !GalleryMaterial.IsValid())
 	{
 		return true;
 	}
@@ -293,11 +196,6 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		HiddenWeapon->SetScalarParameterValue(TEXT("Flash"), 0.0f);
 	}
 	// 목록의 입은 무기(38)를 든다.
-	MmoCharacterLook::ShowWeapon(*Mesh, PreviewWeapon, Session().Data().Item(WeaponItemId), Visuals, HiddenWeapon);
-}
-
-UMmoSession& UMmoCharacterSelectWidget::Session() const
-{
-	return *GetGameInstance()->GetSubsystem<UMmoSession>();
+	MmoCharacterLook::ShowWeapon(*Mesh, PreviewWeapon, GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Item(WeaponItemId), Visuals, HiddenWeapon);
 }
 

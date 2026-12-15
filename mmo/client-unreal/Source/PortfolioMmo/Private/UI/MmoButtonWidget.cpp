@@ -57,19 +57,34 @@ void UMmoButtonWidget::SetRowLabel(const FText& Title, const FText& Detail)
 	KeyText->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, .77f, .43f)));
 }
 
-void UMmoButtonWidget::SetWaiting(bool bWaiting)
+void UMmoButtonWidget::SetWaiting(bool bInWaiting)
 {
-	SetIsEnabled(!bWaiting);
+	bWaiting = bInWaiting;
+	SetIsEnabled(bAllowed && !bWaiting);
 	SetRenderOpacity(bWaiting ? 0.5f : 1.0f);
 }
 
-void UMmoButtonWidget::SetSelected(bool bSelected)
+void UMmoButtonWidget::SetAllowed(bool bInAllowed)
 {
+	bAllowed = bInAllowed;
+	SetIsEnabled(bAllowed && !bWaiting);
+}
+
+void UMmoButtonWidget::SetSelected(bool bInSelected)
+{
+	bSelected = bInSelected;
 	Button->SetBackgroundColor(bSelected ? SelectedTint : FLinearColor::White);
 }
 
 void UMmoButtonWidget::SetIcon(UTexture2D* Texture, const FText& Name)
 {
+	SetShownIcon(Texture);
+	SetLabel(Texture ? FText::GetEmpty() : FText::FromString(Name.ToString().Left(1)));
+}
+
+void UMmoButtonWidget::SetShownIcon(UTexture2D* Texture)
+{
+	ShownIcon = Texture;
 	// 그림이 있는 칸은 오른쪽 아래에 수량을 놓고 글자 대체 아이콘은 중앙으로 돌린다.
 	UOverlaySlot* Caption = CastChecked<UOverlaySlot>(LabelText->Slot);
 	Caption->SetHorizontalAlignment(Texture ? HAlign_Right : HAlign_Center);
@@ -83,10 +98,7 @@ void UMmoButtonWidget::SetIcon(UTexture2D* Texture, const FText& Name)
 	if (Texture)
 	{
 		IconImage->SetBrushFromTexture(Texture);
-		SetLabel(FText::GetEmpty());
-		return;
 	}
-	SetLabel(FText::FromString(Name.ToString().Left(1)));
 }
 
 void UMmoButtonWidget::NativePreConstruct()

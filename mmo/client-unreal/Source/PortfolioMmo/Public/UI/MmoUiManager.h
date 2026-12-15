@@ -5,6 +5,7 @@
 #include "Screen/ScreenTransition.h"
 #include "Screen/TouchOwners.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
+#include "Tickable.h"
 
 #include "MmoUiManager.generated.h"
 
@@ -14,6 +15,7 @@ class UMmoLoadingScreen;
 class UMmoNoticeWidget;
 class UMmoSession;
 class UMmoUiRoot;
+class UMmoViewModel;
 class UUserWidget;
 
 namespace portfolio::mmo
@@ -25,9 +27,10 @@ namespace portfolio::mmo
  * 화면 관리자. 뿌리 위젯(UMmoUiRoot)의 층에 화면을 올리고 내리며, 무엇이 열렸는지와 뒤로 가기, 입력 모드는 FScreenStack의 판단을 따른다.
  * 화면은 위젯 블루프린트(MmoUiPaths)를 비동기로 불러와 만들고, 닫아도 지우지 않고 다음에 다시 쓴다.
  * 세션을 들어 로그인하면 캐릭터 선택으로, 월드에 들어가면 HUD로, 연결이 끊기면 로그인 화면으로 바꾼다.
+ * 화면의 뷰모델(UMmoViewModel)도 여기서 만들어 가지고, 프레임마다 한 번 모델을 다시 읽게 한다(Tick).
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoUiManager : public ULocalPlayerSubsystem
+class PORTFOLIOMMO_API UMmoUiManager : public ULocalPlayerSubsystem, public FTickableGameObject
 {
 	GENERATED_BODY()
 
@@ -38,6 +41,19 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 	virtual void PlayerControllerChanged(APlayerController* NewPlayerController) override;
+
+	/** 만든 뷰모델을 모두 Refresh한다. 월드의 틱에서 돌아 Slate가 그리기 전에 값이 맞는다(패킷은 앞 프레임의 끝에 반영됨). */
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+	virtual ETickableTickType GetTickableTickType() const override { return IsTemplate() ? ETickableTickType::Never : ETickableTickType::Always; }
+	virtual UWorld* GetTickableGameObjectWorld() const override { return GetWorld(); }
+
+	/** 그 클래스의 화면 뷰모델. 처음 달라고 할 때 만들어 한 번 채우고, 앱이 끝날 때까지 가진다(화면 위젯을 닫아도 다시 쓰는 것과 같음). */
+	template <typename T>
+	T* ViewModel()
+	{
+		return CastChecked<T>(ViewModelOf(T::StaticClass()));
+	}
 
 	/** 화면을 연다. 이미 열려 있으면 그 층의 맨 위로 올린다. */
 	void Open(MmoScreen::EScreen Screen, FOnShown OnShown = nullptr);
@@ -98,7 +114,7 @@ public:
 	void ShowNotice(const FText& Message);
 
 	/** 예·아니요를 묻는 팝업. 예를 누르면 OnYes를, 아니요를 누르면 OnNo(있으면)를 부른다. 버튼 글은 Strings의 키로 바꿀 수 있다(파티 초대의 수락·거절. 42). */
-	void Confirm(const FText& Message, TFunction<void()> OnYes, TFunction<void()> OnNo = nullptr, const TCHAR* YesKey = TEXT("common.yes"), const TCHAR* NoKey = TEXT("common.no"));
+	int32 Confirm(const FText& Message, TFunction<void()> OnYes, TFunction<void()> OnNo = nullptr, const TCHAR* YesKey = TEXT("common.yes"), const TCHAR* NoKey = TEXT("common.no"));
 
 	/** 받은 파티 초대의 만료를 보고, 만료됐으면 초대 팝업을 닫는다(HUD가 프레임마다 부름. 42). */
 	void UpdateInvite();
@@ -129,6 +145,14 @@ public:
 
 private:
 	void EndLoading();
+	UMmoViewModel* ViewModelOf(UClass* Class);
+
+	/** 모델에 쌓인 알릴 일(실패한 요청의 이유, 얻은 것, 보스의 등장, 배운 스킬 등)을 꺼내 알림 층에 띄운다. HUD가 떠 있는 동안 프레임마다 부른다. */
+	void ShowEvents();
+
+	/** 뷰모델의 클래스 → 만든 뷰모델. */
+	UPROPERTY()
+	TMap<TObjectPtr<UClass>, TObjectPtr<UMmoViewModel>> ViewModels;
 
 	UPROPERTY()
 	TObjectPtr<UMmoLoadingScreen> Loading;
@@ -179,5 +203,5 @@ private:
 	bool bQuitting = false;
 
 	/** 열린 확인 팝업이 파티 초대의 것이다(만료되면 닫음. 42). */
-	bool bInvitePopup = false;
+	int32 InviteConfirm = 0;
 };
