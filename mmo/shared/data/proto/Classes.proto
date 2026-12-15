@@ -6,7 +6,7 @@ package portfolio.mmo.data;
 option csharp_namespace = "PortfolioMmo.Data";
 
 message ClassesRow {
-  // 직업(packets.proto의 CharacterClass 값: 1 기사, 2 마법사)
+  // 직업(packets.proto의 CharacterClass 값, 1 기사, 2 마법사, 3 엘프 궁수)
   uint32 id = 1;
   // 기본 공격의 사거리(m)
   double attack_range = 2;

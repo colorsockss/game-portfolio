@@ -64,6 +64,40 @@ namespace PortfolioMmo.Server.Tests
             Assert.Equal((1u, 0u), (session.Player!.Level, session.Player!.PetId));
         }
 
+        /// <summary>
+        /// 실제 게임 데이터로 일반·체험 궁수를 만들고 재접속한 뒤에도 직업, 장비, 스킬이 유지되는지 확인한다.
+        /// </summary>
+        [Theory]
+        [InlineData(false, 1u, 1221u, 1)]
+        [InlineData(true, 20u, 1232u, 6)]
+        public void ArcherStartsWithAClassBowAndSkills(bool demo, uint level, uint bow, int skillCount)
+        {
+            GameData data = GameData.Load(GameData.DefaultFolder);
+            var world = new World(10, 0, new Random(1), new CharacterStore(":memory:"), data, demo: true);
+            var session = new Session();
+            Packet login = LoginPacket("hero_03");
+            login.Login.DataHash = data.Hash;
+            world.Receive(session, login);
+            world.CompleteSaves();
+            Take(session);
+            world.Receive(session, new Packet { CreateCharacter = new CreateCharacter { Name = "Liora", CharacterClass = CharacterClass.Archer, Demo = demo } });
+            world.CompleteSaves();
+            var created = Take(session).Single(packet => packet.BodyCase == Packet.BodyOneofCase.CharacterList).CharacterList.Characters.Single();
+            Assert.Equal(CharacterClass.Archer, created.CharacterClass);
+            Assert.Equal(bow, created.WeaponItemId);
+            for (int round = 0; round < 2; round++)
+            {
+                Enter(world, session, (long)created.Id);
+                Player player = session.Player!;
+                Assert.Equal((CharacterClass.Archer, level, bow), (player.Class, player.Level, player.Bag.Equipment[0].ItemId));
+                Assert.Equal(Enumerable.Range(301, skillCount).Select(id => (uint)id), player.Skills.Order());
+                Assert.Equal((QuickslotKind.Skill, 301u), player.Quickslots[0]);
+                world.Receive(session, new Packet { LeaveWorld = new LeaveWorld() });
+                world.CompleteSaves();
+                Take(session);
+            }
+        }
+
         private static World DemoWorld(bool demo)
         {
             Classes classes = TestData.Classes;

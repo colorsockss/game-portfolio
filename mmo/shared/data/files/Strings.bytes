@@ -1187,3 +1187,70 @@ q
 connection.reconnecting4연결이 끊겨 다시 연결하는 중입니다… Connection lost. Reconnecting…
 E
 connection.reconnected다시 연결되었습니다.Reconnected.
+)
+class.archer엘프 궁수
+Elf Archer
+(
+skill.archer.wind	바람살Windshot
+3
+skill.archer.snare덩굴 올가미Briar Snare
+<
+item.book.302덩굴 올가미 교본Briar Snare Manual
+S
+item.desc.2402+궁수 기술 ‘덩굴 올가미’ 습득Teaches Briar Snare.
+*
+skill.archer.focus
+매의 눈Hawk Eye
+3
+item.book.303매의 눈 교본Hawk Eye Manual
+J
+item.desc.2403%궁수 기술 ‘매의 눈’ 습득Teaches Hawk Eye.
+*
+skill.archer.rain	화살비
+Arrow Rain
+4
+item.book.304화살비 교본Arrow Rain Manual
+K
+item.desc.2404$궁수 기술 ‘화살비’ 습득Teaches Arrow Rain.
+2
+skill.archer.silence고요의 화살Duskbind
+9
+item.book.305고요의 화살 교본Duskbind Manual
+P
+item.desc.2405+궁수 기술 ‘고요의 화살’ 습득Teaches Duskbind.
+,
+skill.archer.star별빛 관통Starfall
+6
+item.book.306별빛 관통 교본Starfall Manual
+M
+item.desc.2406(궁수 기술 ‘별빛 관통’ 습득Teaches Starfall.
+%
+item.eq.f22물푸레 활Ash Bow
+F
+item.desc.1221"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1222"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1223"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1224"엘프 궁수 전용 활입니다.For elf archers.
+1
+item.eq.f23수림의 장궁Woodland Longbow
+F
+item.desc.1231"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1232"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1233"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1234"엘프 궁수 전용 활입니다.For elf archers.
+'
+item.eq.f24별빛 가지	Starbough
+F
+item.desc.1241"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1242"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1243"엘프 궁수 전용 활입니다.For elf archers.
+F
+item.desc.1244"엘프 궁수 전용 활입니다.For elf archers.

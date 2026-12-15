@@ -19,20 +19,20 @@ namespace PortfolioMmo.Server.Tests
             List<Row> sameLevel = Report.SameLevel(data, 200, 1);
             List<Row> zoneEntry = Report.ZoneEntry(data, 200, 1);
 
-            // 두 직업 × 놓인 몬스터 9종, 사냥터 3곳 × 두 직업 × 사냥터의 3종.
-            Assert.Equal(18, sameLevel.Count);
-            Assert.Equal(18, zoneEntry.Count);
+            // 세 직업 × 놓인 몬스터 9종, 사냥터 3곳 × 세 직업 × 사냥터의 3종.
+            Assert.Equal(27, sameLevel.Count);
+            Assert.Equal(27, zoneEntry.Count);
             Assert.Empty(Report.Problems(sameLevel, zoneEntry));
         }
 
         /// <summary>
-        /// 1레벨에서 최대 레벨까지 두 직업 모두 2시간쯤(105–135분) 걸린다(성장 표, 수치 표 도구와 같은 40번).
+        /// 1레벨에서 최대 레벨까지 세 직업 모두 2시간쯤(105–135분) 걸린다(성장 표, 수치 표 도구와 같은 40번).
         /// </summary>
         [Fact]
-        public void BothClassesReachTheMaxLevelInAboutTwoHours()
+        public void AllClassesReachTheMaxLevelInAboutTwoHours()
         {
             List<GrowthRow> growth = Growth.Table(GameData.Load(GameData.DefaultFolder), 40, 1);
-            Assert.Equal(58, growth.Count);
+            Assert.Equal(87, growth.Count);
             Assert.Empty(Growth.Problems(growth));
         }
 

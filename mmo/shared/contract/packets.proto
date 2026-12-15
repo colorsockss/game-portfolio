@@ -219,6 +219,7 @@ enum CharacterClass {
   CHARACTER_CLASS_KNIGHT = 1;
   // 원거리 마법. 마나와 공격력이 높고 체력이 낮다.
   CHARACTER_CLASS_MAGE = 2;
+  CHARACTER_CLASS_ARCHER = 3;
 }
 
 // 캐릭터 선택 화면의 캐릭터 하나.

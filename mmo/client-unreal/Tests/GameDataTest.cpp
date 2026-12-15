@@ -67,7 +67,7 @@ namespace
 		// 서버의 GameDataTests가 같은 생성물에서 같은 값을 읽는다.
 		Expect(Data->Constants.field_size() == 600, "the field size comes from Constants");
 		Expect(Data->Zones.rows_size() == 6 && Data->Zones.rows(5).id() == 6, "Zones has six rows");
-		Expect(Data->Class(2) && Data->Class(2)->has_projectile_speed() && !Data->Class(1)->has_projectile_speed(), "only the mage shoots projectiles");
+		Expect(Data->Class(2) && Data->Class(2)->has_projectile_speed() && Data->Class(3) && Data->Class(3)->has_projectile_speed() && !Data->Class(1)->has_projectile_speed(), "the mage and archer shoot projectiles");
 		Expect(Data->Monsters.rows_size() == 12 && Data->Monster(6) && Data->Monster(6)->aggressive() && !Data->Monster(13), "twelve monster rows by id");
 		Expect(Data->Monster(12) && Data->Monster(12)->kind() == portfolio::mmo::data::MONSTER_KIND_SUMMON, "the twelfth row is the summon");
 		Expect(Data->Pets.rows_size() == 2 && Data->Pet(2) && Data->Pet(2)->pick_range() == 6, "two pets with their pick ranges");

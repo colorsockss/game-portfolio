@@ -113,7 +113,7 @@ namespace PortfolioMmo.Data {
     public const int IdFieldNumber = 1;
     private uint id_;
     /// <summary>
-    /// 직업(packets.proto의 CharacterClass 값: 1 기사, 2 마법사)
+    /// 직업(packets.proto의 CharacterClass 값, 1 기사, 2 마법사, 3 엘프 궁수)
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]

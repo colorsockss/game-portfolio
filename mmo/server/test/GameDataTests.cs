@@ -41,7 +41,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 장비(34)는 84줄이고 종마다 등급 넷이다. 1단계(필요 레벨 1) 장비는 사냥터 1의 몬스터(묶음 1–3), 2단계(10)는 사냥터 2와 3의 몬스터(4–9)의
+        /// 장비(34)는 96줄이고 종마다 등급 넷이다. 1단계(필요 레벨 1) 장비는 사냥터 1의 몬스터(묶음 1–3), 2단계(10)는 사냥터 2와 3의 몬스터(4–9)의
         /// 드롭 묶음에만 있고 3단계(20)는 어느 묶음에도 없다(제작 48). 직업의 기본 무기는 그 직업의 1단계 일반 등급 무기다.
         /// </summary>
         [Fact]
@@ -49,7 +49,7 @@ namespace PortfolioMmo.Server.Tests
         {
             GameData data = GameData.Load(GameData.DefaultFolder);
             ItemsRow[] equipment = Enumerable.Range(1000, 1000).Select(id => data.Item((uint)id)).OfType<ItemsRow>().Where(item => item.Kind == ItemKind.Equipment).ToArray();
-            Assert.Equal(84, equipment.Length);
+            Assert.Equal(96, equipment.Length);
             Assert.All(equipment.GroupBy(item => item.Family), family => Assert.Equal(new[] { ItemGrade.Common, ItemGrade.Uncommon, ItemGrade.Rare, ItemGrade.Epic }, family.Select(item => item.Grade).OrderBy(grade => grade)));
             for (uint group = 1; group <= 9; group++)
             {
@@ -65,7 +65,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 스킬북(36)은 직업마다 첫 스킬을 뺀 스킬의 책이고(10줄) 직업과 필요 레벨의 열을 비운다. 넷째와 다섯째 스킬의 책은 사냥터 2와 3의 몬스터의 묶음(4–9)마다,
+        /// 스킬북(36)은 직업마다 첫 스킬을 뺀 스킬의 책이고(15줄) 직업과 필요 레벨의 열을 비운다. 넷째와 다섯째 스킬의 책은 사냥터 2와 3의 몬스터의 묶음(4–9)마다,
         /// 여섯째 스킬의 책(기사, 마법사의 소환 95)은 사냥터 3의 묶음(7–9)마다 있고 그 밖의 묶음에는 없다. 둘째와 셋째 스킬의 책은 어느 묶음에도 없다(상점 37).
         /// </summary>
         [Fact]
@@ -80,20 +80,20 @@ namespace PortfolioMmo.Server.Tests
             for (uint group = 1; group <= 9; group++)
             {
                 uint[] dropped = data.DropGroup(group)!.Items.Where(id => data.Item(id)!.Use == ItemUse.LearnSkill).Select(id => data.Item(id)!.UseValue).Order().ToArray();
-                uint[] expected = group < 4 ? new uint[0] : group < 7 ? new uint[] { 104, 105, 204, 205 } : new uint[] { 104, 105, 106, 204, 205, 206 };
+                uint[] expected = group < 4 ? new uint[0] : group < 7 ? new uint[] { 104, 105, 204, 205, 304, 305 } : new uint[] { 104, 105, 106, 204, 205, 206, 304, 305, 306 };
                 Assert.Equal(expected, dropped);
             }
         }
 
         /// <summary>
-        /// 상점(37)은 9줄(1단계 체력·마나 물약, 귀환 주문서, 강화 주문서, 직업마다 둘째와 셋째 스킬의 책, 첫째 펫의 아이템 96)이고, 사는 값이 파는 값보다 커서 사고팔아 골드가 늘지 않는다.
+        /// 상점(37)은 11줄(1단계 체력·마나 물약, 귀환 주문서, 강화 주문서, 직업마다 둘째와 셋째 스킬의 책, 첫째 펫의 아이템 96)이고, 사는 값이 파는 값보다 커서 사고팔아 골드가 늘지 않는다.
         /// 상점 NPC와 창고 NPC(75)는 하나씩이고 마을 안에 선다.
         /// </summary>
         [Fact]
         public void TheShopSellsTheStarterGoodsFromTheTownMerchant()
         {
             GameData data = GameData.Load(GameData.DefaultFolder);
-            Assert.Equal(new uint[] { 2001, 2003, 2005, 2006, 2102, 2103, 2202, 2203, 2301 }, data.Shops.Rows.Select(row => row.ItemId));
+            Assert.Equal(new uint[] { 2001, 2003, 2005, 2006, 2102, 2103, 2202, 2203, 2301, 2402, 2403 }, data.Shops.Rows.Select(row => row.ItemId));
             Assert.All(data.Shops.Rows, row => Assert.True(row.Price > data.Item(row.ItemId)!.SellPrice));
             ZonesRow town = data.Zones.Rows.Single(zone => zone.Kind == ZoneKind.Town);
             foreach (NpcRole role in new[] { NpcRole.Shop, NpcRole.Storage })
@@ -105,14 +105,14 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 직업은 2줄, 레벨은 직업 2 × 레벨 1–30의 60줄이고, 같은 레벨에서 기사는 최대 체력과 방어력이, 마법사는 최대 마나와 공격력이 높다.
+        /// 직업은 3줄, 레벨은 직업 3 × 레벨 1–30의 90줄이고, 같은 레벨에서 기사는 최대 체력과 방어력이, 마법사는 최대 마나와 공격력이 높다.
         /// 마법사만 기본 공격의 발사체가 있다.
         /// </summary>
         [Fact]
-        public void ClassesAndLevelsCoverBothClassesUpToThirty()
+        public void ClassesAndLevelsCoverAllClassesUpToThirty()
         {
             GameData data = GameData.Load(GameData.DefaultFolder);
-            Assert.Equal(new uint[] { 1, 2 }, data.Classes.Rows.Select(row => row.Id));
+            Assert.Equal(new uint[] { 1, 2, 3 }, data.Classes.Rows.Select(row => row.Id));
             Assert.False(data.Classes.Rows[0].HasProjectileSpeed);
             Assert.True(data.Classes.Rows[1].HasProjectileSpeed);
             Assert.Equal(430u, data.Classes.Rows[0].HitDelayMs);
@@ -121,7 +121,10 @@ namespace PortfolioMmo.Server.Tests
             {
                 LevelsRow knight = data.Level(CharacterClass.Knight, level);
                 LevelsRow mage = data.Level(CharacterClass.Mage, level);
-                Assert.Equal((100 + level, 200 + level), (knight.Id, mage.Id));
+                LevelsRow archer = data.Level(CharacterClass.Archer, level);
+                Assert.Equal((100 + level, 200 + level, 300 + level), (knight.Id, mage.Id, archer.Id));
+                Assert.InRange(archer.MaxHp, mage.MaxHp, knight.MaxHp);
+                Assert.InRange(archer.Attack, knight.Attack, mage.Attack);
                 Assert.True(knight.MaxHp > mage.MaxHp);
                 Assert.True(knight.Defense > mage.Defense);
                 Assert.True(mage.MaxMp > knight.MaxMp);
@@ -148,11 +151,11 @@ namespace PortfolioMmo.Server.Tests
             SkillsRow slam = data.Skill(boss.Skill)!;
             Assert.Equal((SkillKind.AreaDamage, SkillCenter.Target, false, 1500u), (slam.Kind, slam.Center, slam.HasClass, slam.WarnMs));
             uint[] books = data.DropGroup(boss.DropGroup)!.Items.Where(id => data.Item(id)!.Use == ItemUse.LearnSkill).Select(id => data.Item(id)!.UseValue).Order().ToArray();
-            Assert.Equal(new uint[] { 104, 105, 106, 204, 205, 206 }, books);
+            Assert.Equal(new uint[] { 104, 105, 106, 204, 205, 206, 304, 305, 306 }, books);
         }
 
         /// <summary>
-        /// 체험 캐릭터(94)의 처음 상태: 두 직업 모두 레벨 20, 입은 장비는 칸마다 하나이고 그 직업이 입을 수 있는 레벨 20 이하의 장비이며, 아이템과 수의 차례가 같고, 펫이 있다.
+        /// 체험 캐릭터(94)의 처음 상태: 세 직업 모두 레벨 20, 입은 장비는 칸마다 하나이고 그 직업이 입을 수 있는 레벨 20 이하의 장비이며, 아이템과 수의 차례가 같고, 펫이 있다.
         /// </summary>
         [Fact]
         public void DemoCharactersStartReady()
@@ -245,7 +248,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 제작법(48)은 16개: 2단계 물약 2(체력, 마나)와 2·3단계 장비 14(무기 2종과 방어구 다섯 칸, 종마다 등급 넷이 Items에 있음)이다. 장비 제작법의 확률은 넷이고
+        /// 제작법(48)은 18개: 2단계 물약 2(체력, 마나)와 2·3단계 장비 16(무기 3종과 방어구 다섯 칸, 종마다 등급 넷이 Items에 있음)이다. 장비 제작법의 확률은 넷이고
         /// 합이 1이며, 2단계 물약과 3단계 장비는 Shops와 DropGroups에 없다. 재료는 모두 채집물이나 몬스터의 드롭에서 나온다.
         /// </summary>
         [Fact]
@@ -253,10 +256,10 @@ namespace PortfolioMmo.Server.Tests
         {
             GameData data = GameData.Load(GameData.DefaultFolder);
             RecipesRow[] recipes = data.Recipes.Rows.ToArray();
-            Assert.Equal(16, recipes.Length);
+            Assert.Equal(18, recipes.Length);
             Assert.Equal(new uint[] { 2002, 2004 }, recipes.Where(row => row.Kind == RecipeKind.Item).Select(row => row.ItemId).OrderBy(id => id));
             uint[] families = recipes.Where(row => row.Kind == RecipeKind.Equipment).Select(row => row.Family).OrderBy(family => family).ToArray();
-            Assert.Equal(new uint[] { 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20, 21 }, families);
+            Assert.Equal(new uint[] { 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20, 21, 23, 24 }, families);
             Assert.All(recipes.Where(row => row.Kind == RecipeKind.Equipment), row =>
             {
                 Assert.Equal(4, row.GradeChances.Count);
@@ -320,7 +323,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 플레이어의 스킬 12줄(직업마다 여섯)의 차례와 종류가 설계의 표와 같고, 필요 레벨은 1, 5, 10, 14, 17, 20이다. 마법사의 여섯째는 소환(95)이다.
+        /// 플레이어의 스킬 18줄(직업마다 여섯)의 차례와 종류가 설계의 표와 같고, 필요 레벨은 1, 5, 10, 14, 17, 20이다. 마법사의 여섯째는 소환(95)이다.
         /// 시전 시간은 마법사의 대상 중심 범위 피해, 회복, 시전하는 단일 피해, 소환에만 있고 그 줄의 타격까지의 시간은 0이다. 거는 효과는 Effects의 줄이고,
         /// Classes의 첫 스킬은 직업의 첫째 스킬이다.
         /// </summary>
@@ -330,7 +333,14 @@ namespace PortfolioMmo.Server.Tests
             GameData data = GameData.Load(GameData.DefaultFolder);
             List<SkillsRow> knight = data.Skills.Rows.Where(skill => skill.Class == 1).OrderBy(skill => skill.Id).ToList();
             List<SkillsRow> mage = data.Skills.Rows.Where(skill => skill.Class == 2).OrderBy(skill => skill.Id).ToList();
-            Assert.Equal(12, data.Skills.Rows.Count(skill => skill.HasClass));
+            List<SkillsRow> archer = data.Skills.Rows.Where(skill => skill.Class == 3).OrderBy(skill => skill.Id).ToList();
+            Assert.Equal(new uint[] { 301, 302, 303, 304, 305, 306 }, archer.Select(skill => skill.Id));
+            Assert.Equal(knight.Select(skill => skill.Level), archer.Select(skill => skill.Level));
+            ClassesRow ranger = data.Class(CharacterClass.Archer);
+            Assert.Equal(archer[0].Id, ranger.FirstSkill);
+            Assert.Equal(3u, data.Item(ranger.StartWeapon)!.Class);
+            Assert.True(ranger.HasProjectileSpeed);
+            Assert.Equal(18, data.Skills.Rows.Count(skill => skill.HasClass));
             EffectKind? Effect(SkillsRow skill) => skill.HasEffect ? data.Effect(skill.Effect).Kind : null;
             Assert.Equal(
                 new (SkillKind, SkillCenter, EffectKind?)[]

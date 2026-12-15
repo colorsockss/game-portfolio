@@ -142,7 +142,7 @@ namespace PortfolioMmo.Server
         public void CreateCharacter(Session session, CreateCharacter create)
         {
             CreateCharacterResultCode result;
-            if (create.CharacterClass is not (CharacterClass.Knight or CharacterClass.Mage))
+            if (!_data.Classes.Rows.Any(row => row.Id == (uint)create.CharacterClass))
             {
                 result = CreateCharacterResultCode.InvalidClass;
             }

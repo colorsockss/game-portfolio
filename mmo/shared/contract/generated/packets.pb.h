@@ -1070,6 +1070,7 @@ enum CharacterClass : int {
   CHARACTER_CLASS_UNSPECIFIED = 0,
   CHARACTER_CLASS_KNIGHT = 1,
   CHARACTER_CLASS_MAGE = 2,
+  CHARACTER_CLASS_ARCHER = 3,
   CharacterClass_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   CharacterClass_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -1080,11 +1081,11 @@ extern const uint32_t CharacterClass_internal_data_[];
 inline constexpr CharacterClass CharacterClass_MIN =
     static_cast<CharacterClass>(0);
 inline constexpr CharacterClass CharacterClass_MAX =
-    static_cast<CharacterClass>(2);
+    static_cast<CharacterClass>(3);
 [[nodiscard]] inline bool CharacterClass_IsValid(int value) {
-  return 0 <= value && value <= 2;
+  return 0 <= value && value <= 3;
 }
-inline constexpr int CharacterClass_ARRAYSIZE = 2 + 1;
+inline constexpr int CharacterClass_ARRAYSIZE = 3 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 CharacterClass_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(CharacterClass) {
@@ -1099,7 +1100,7 @@ template <typename T>
 }
 template <>
 [[nodiscard]] inline const ::std::string& CharacterClass_Name(CharacterClass value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<CharacterClass_descriptor, 0, 2>(
+  return ::google::protobuf::internal::NameOfDenseEnum<CharacterClass_descriptor, 0, 3>(
       static_cast<int>(value));
 }
 [[nodiscard]] inline bool CharacterClass_Parse(
