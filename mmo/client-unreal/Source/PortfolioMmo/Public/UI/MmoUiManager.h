@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Screen/ScreenStack.h"
+#include "Screen/ScreenTransition.h"
 #include "Screen/TouchOwners.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
 
@@ -9,6 +10,7 @@
 
 struct FStreamableHandle;
 class IInputProcessor;
+class UMmoLoadingScreen;
 class UMmoNoticeWidget;
 class UMmoSession;
 class UMmoUiRoot;
@@ -41,6 +43,10 @@ public:
 	void Open(MmoScreen::EScreen Screen, FOnShown OnShown = nullptr);
 
 	void Close(MmoScreen::EScreen Screen);
+
+	/** 로그인, 캐릭터 선택, 월드 입장에만 전체 화면을 덮는다. */
+	void BeginLoading(MmoScreen::EScreen Destination, const TCHAR* MessageKey);
+	void TickLoading(float DeltaTime);
 
 	/** 뒤로 가기(Esc, Android 뒤로 버튼). 닫을 창이 없고 게임 중이면 설정을 연다. */
 	void Back();
@@ -122,6 +128,12 @@ public:
 	void ShowGuide();
 
 private:
+	void EndLoading();
+
+	UPROPERTY()
+	TObjectPtr<UMmoLoadingScreen> Loading;
+	MmoScreen::FScreenTransition Transition;
+
 	/** 로그인 중 시작한 HUD 요청은 첫 화면을 만들 때까지만 유지한다. */
 	TSharedPtr<FStreamableHandle> PendingHud;
 

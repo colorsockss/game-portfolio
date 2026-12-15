@@ -181,7 +181,8 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		}
 		if (!Paths.IsEmpty())
 		{
-			EntryLook = Streamable.RequestSyncLoad(Paths);
+			// 로딩 화면과 네트워크 처리가 멈추지 않도록 입장 묶음을 먼저 비동기로 요청한다.
+			EntryLook = Streamable.RequestAsyncLoad(Paths, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
 		}
 	}
 	else if (!World.SelfEntity())

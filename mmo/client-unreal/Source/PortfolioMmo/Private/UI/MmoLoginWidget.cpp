@@ -3,6 +3,8 @@
 #include "Game/MmoGameUserSettings.h"
 
 #include "UI/MmoText.h"
+#include "UI/MmoUiManager.h"
+#include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
 #include "Components/EditableTextBox.h"
 #include "Components/TextBlock.h"
@@ -18,6 +20,7 @@ void UMmoLoginWidget::LogIn(const FString& LoginId)
 	LoginIdBox->SetText(FText::FromString(LoginId));
 	LogInButton->SetWaiting(true);
 	SetStatus(MmoText::Get(this, TEXT("login.connecting")));
+	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->BeginLoading(MmoScreen::EScreen::CharacterSelect, TEXT("login.connecting"));
 	Session().LogIn(LoginId);
 }
 
@@ -46,7 +49,6 @@ void UMmoLoginWidget::NativeOnInitialized()
 void UMmoLoginWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	LoginIdBox->SetHintText(MmoText::Get(this, TEXT("login.idHint")));
 	if (LoginIdBox->GetText().IsEmpty())
 	{
 		// 마지막으로 쓴 ID(77).

@@ -36,6 +36,9 @@ public:
 	void SetLabel(const FText& InLabel);
 	void SetKeyHint(const FText& InKeyHint);
 
+	/** 왼쪽에 번호 장식이 있는 칸에서 제목과 설명을 위아래로 놓는다. */
+	void SetRowLabel(const FText& Title, const FText& Detail);
+
 	/** 답을 기다리는 동안 true. 누를 수 없고 흐리게 보인다. */
 	void SetWaiting(bool bWaiting);
 
@@ -84,6 +87,10 @@ public:
 
 	UPROPERTY(EditAnywhere)
 	float MinHeightPointer = 0.0f;
+
+	/** 화면별 큰 제목 버튼만 지정한다. 0은 버튼 원본의 크기를 유지한다. */
+	UPROPERTY(EditAnywhere)
+	int32 CaptionSize = 0;
 
 	/** 고른 버튼의 배경 곱(스타일 표). */
 	UPROPERTY(EditAnywhere)

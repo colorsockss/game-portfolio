@@ -39,6 +39,24 @@ void UMmoButtonWidget::SetKeyHint(const FText& InKeyHint)
 	KeyText->SetVisibility(KeyHint.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
+void UMmoButtonWidget::SetRowLabel(const FText& Title, const FText& Detail)
+{
+	SetLabel(Title);
+	SetKeyHint(Detail);
+	UOverlaySlot* Top = CastChecked<UOverlaySlot>(LabelText->Slot);
+	Top->SetHorizontalAlignment(HAlign_Left);
+	Top->SetVerticalAlignment(Detail.IsEmpty() ? VAlign_Center : VAlign_Top);
+	Top->SetPadding(FMargin(76.f, Detail.IsEmpty() ? 0.f : 5.f, 0.f, 0.f));
+	UOverlaySlot* Bottom = CastChecked<UOverlaySlot>(KeyText->Slot);
+	Bottom->SetHorizontalAlignment(HAlign_Left);
+	Bottom->SetVerticalAlignment(VAlign_Bottom);
+	Bottom->SetPadding(FMargin(76.f, 0.f, 0.f, 7.f));
+	FSlateFontInfo Font = KeyText->GetFont();
+	Font.Size = 17;
+	KeyText->SetFont(Font);
+	KeyText->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, .77f, .43f)));
+}
+
 void UMmoButtonWidget::SetWaiting(bool bWaiting)
 {
 	SetIsEnabled(!bWaiting);
@@ -80,6 +98,13 @@ void UMmoButtonWidget::NativePreConstruct()
 		RefreshText();
 	}
 	SetKeyHint(KeyHint);
+	if (CaptionSize > 0)
+	{
+		FSlateFontInfo Font = LabelText->GetFont();
+		Font.Size = CaptionSize;
+		LabelText->SetFont(Font);
+		LabelText->SetShadowOffset(FVector2D(1., 2.));
+	}
 	const float Height = IsTouchDevice() ? MinHeightTouch : MinHeightPointer;
 	Size->SetMinDesiredHeight(Height);
 	if (bOwnStyle)

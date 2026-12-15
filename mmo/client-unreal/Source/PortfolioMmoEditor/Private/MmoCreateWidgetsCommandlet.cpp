@@ -19,6 +19,7 @@
 #include "Components/OverlaySlot.h"
 #include "Components/SafeZone.h"
 #include "Components/ScaleBox.h"
+#include "Components/ScaleBoxSlot.h"
 #include "Components/SafeZoneSlot.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
@@ -27,7 +28,12 @@
 #include "Components/UniformGridSlot.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
-#include "Engine/Texture2D.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionScreenPosition.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
+#include "Materials/MaterialExpressionViewSize.h"
+#include "UI/MmoFrontTrim.h"
 #include "AssetImportTask.h"
 #include "AssetToolsModule.h"
 #include "Engine/Texture2D.h"
@@ -155,8 +161,8 @@ namespace
 		float Section = 16.0f;
 		/** 창의 폭(좁은 창, 넓은 창). 창은 가운데에 이 폭으로 둔다. */
 		float WindowNarrow = 360.0f;
-		// 배경 회랑의 소재와 캐릭터의 색이 보이도록 선택 창만 약하게 가린다.
-		FLinearColor SelectionDim{ 0.004f, 0.007f, 0.02f, 0.15f };
+		FLinearColor FrontGold{ 1.f, .79f, .43f, 1.f };
+		FLinearColor FrontInk{ .003f, .007f, .016f, .87f };
 		float WindowWide = 440.0f;
 		/** 아이템 칸 한 변(32). */
 		float ItemSlot = 64.0f;
@@ -242,13 +248,82 @@ namespace
 		UTexture2D* JoystickBase = nullptr;
 		UTexture2D* JoystickThumb = nullptr;
 
+		UTexture2D* Login = nullptr;
+		UTexture2D* Title = nullptr;
+		UTexture2D* Action = nullptr;
+		UTexture2D* Gallery = nullptr;
+
+		/** 배경을 카메라 뒤판에 투영한다. 세로 화각을 고정한 카메라에서 발 위치를 기준으로 원화의 비율을 유지한다. */
+		bool ImportFront()
+		{
+			const auto Get = [](const TCHAR* Name) { return ImportTexture(TEXT("ui"), TEXT("/Game/UI/Art"), Name); };
+			Login = Get(TEXT("login_knight"));
+			Title = Get(TEXT("front_title"));
+			Action = Get(TEXT("front_action"));
+			Gallery = Get(TEXT("select_gallery"));
+			if (!Login || !Title || !Action || !Gallery)
+			{
+				return false;
+			}
+
+			const FString Path = TEXT("/Game/UI/Art/M_SelectionGallery");
+			const FString Filename = FPackageName::LongPackageNameToFilename(Path, FPackageName::GetAssetPackageExtension());
+			UPackage* Package = CreatePackage(*Path);
+			Package->FullyLoad();
+			UMaterial* Material = FindObject<UMaterial>(Package, TEXT("M_SelectionGallery"));
+			if (!Material)
+			{
+				Material = NewObject<UMaterial>(Package, TEXT("M_SelectionGallery"), RF_Public | RF_Standalone);
+				FAssetRegistryModule::AssetCreated(Material);
+			}
+			Material->GetExpressionCollection().Empty();
+			Material->SetShadingModel(MSM_Unlit);
+			Material->TwoSided = true;
+			auto* Art = NewObject<UMaterialExpressionTextureObjectParameter>(Material);
+			Art->ParameterName = TEXT("Gallery");
+			Art->Texture = Gallery;
+			auto* Paint = NewObject<UMaterialExpressionCustom>(Material);
+			Paint->OutputType = CMOT_Float3;
+			// 원화의 해 문양 중심은 (0.328, 0.784)다. 단상에 닿는 부드러운 그림자도 같은 좌표계를 쓴다.
+			Paint->Code = TEXT(
+				"float Ratio = Pixels.x / Pixels.y;\n"
+				"float2 P = (UV.xy - float2(.5,.795)) * float2(Ratio,1.) + float2(.31,0.);\n"
+				"float Scale = max(1., (Ratio*.5-.31)/.581);\n"
+				"float2 ST = float2(.328,.784) + P / (float2(1.777,1.)*Scale);\n"
+				"float2 D = P * float2(5.,27.);\n"
+				"float Shadow = 1. - .84*exp(-dot(D,D));\n"
+				"return Texture2DSample(Gallery, GallerySampler, clamp(ST,.001,.999)).rgb * Shadow * 3.7;");
+			Paint->Inputs.Empty();
+			const auto Input = [&](const TCHAR* Name, UMaterialExpression* Source)
+			{
+				FCustomInput& In = Paint->Inputs.AddDefaulted_GetRef();
+				In.InputName = Name;
+				In.Input.Connect(0, Source);
+				Material->GetExpressionCollection().AddExpression(Source);
+			};
+			Input(TEXT("Gallery"), Art);
+			Input(TEXT("UV"), NewObject<UMaterialExpressionScreenPosition>(Material));
+			Input(TEXT("Pixels"), NewObject<UMaterialExpressionViewSize>(Material));
+			Material->GetExpressionCollection().AddExpression(Paint);
+			Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Paint);
+			Material->PostEditChange();
+			FSavePackageArgs Args;
+			Args.TopLevelFlags = RF_Public | RF_Standalone;
+			return UPackage::SavePackage(Package, Material, *Filename, Args);
+		}
+
+		static bool ImportLoading()
+		{
+			return ImportTexture(TEXT("ui"), TEXT("/Game/UI/Art"), TEXT("loading_village")) != nullptr;
+		}
+
 		bool Import()
 		{
 			const auto Get = [](const TCHAR* Name) { return ImportTexture(TEXT("ui"), TEXT("/Game/UI/Art"), Name); };
 			BarFill = Get(TEXT("bar_fill"));
 			JoystickBase = Get(TEXT("joystick_base"));
 			JoystickThumb = Get(TEXT("joystick_thumb"));
-			return BarFill && JoystickBase && JoystickThumb;
+			return BarFill && JoystickBase && JoystickThumb && ImportLoading() && ImportFront();
 		}
 	};
 
@@ -627,18 +702,130 @@ namespace
 		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
 	}
 
+	void FillFront(UOverlay& Root, UWidget* Child)
+	{
+		UOverlaySlot* Layer = Root.AddChildToOverlay(Child);
+		Layer->SetHorizontalAlignment(HAlign_Fill);
+		Layer->SetVerticalAlignment(VAlign_Fill);
+	}
+
+	void FrontImage(UImage& Image, UTexture2D* Texture, FVector2D Size)
+	{
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.SetImageSize(Size);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Image.SetBrush(Brush);
+	}
+
+	/** 원화는 화면을 가득 채우고 조작부만 안전 영역 안에 놓는다. */
+	UVerticalBox* FrontPage(FWidgetBlueprintBuilder& Builder, bool bLogin)
+	{
+		UOverlay* Root = Builder.Add<UOverlay>(TEXT("FrontPage"));
+		Builder.SetRoot(Root);
+		UScaleBox* Cover = Builder.Add<UScaleBox>(TEXT("Cover"));
+		Cover->SetStretch(EStretch::ScaleToFill);
+		Cover->SetClipping(EWidgetClipping::ClipToBounds);
+		UImage* Back = Builder.Add<UImage>(bLogin ? TEXT("Knight") : TEXT("EmptyGallery"), !bLogin);
+		UTexture2D* Picture = bLogin ? Art.Login : Art.Gallery;
+		FrontImage(*Back, Picture, FVector2D(Picture->GetImportedSize()));
+		UScaleBoxSlot* PictureSlot = CastChecked<UScaleBoxSlot>(Cover->SetContent(Back));
+		// 긴 화면에서는 기사의 투구를 남기고 아래를 자른다. 빈 회랑은 단상을 남긴다.
+		PictureSlot->SetVerticalAlignment(bLogin ? VAlign_Top : VAlign_Bottom);
+		FillFront(*Root, Cover);
+		UMmoFrontTrim* Shade = Builder.Add<UMmoFrontTrim>(TEXT("Shade"));
+		Shade->SetVisibility(ESlateVisibility::HitTestInvisible);
+		FillFront(*Root, Shade);
+		USafeZone* Safe = Builder.Add<USafeZone>(TEXT("FrontSafe"));
+		FillFront(*Root, Safe);
+		UCanvasPanel* Canvas = Builder.Add<UCanvasPanel>(TEXT("FrontCanvas"));
+		Safe->AddChild(Canvas);
+		UVerticalBox* Column = Builder.Add<UVerticalBox>(TEXT("Column"));
+		UCanvasPanelSlot* Slot = Canvas->AddChildToCanvas(Column);
+		Slot->SetAnchors(FAnchors(.78f, .5f));
+		Slot->SetAlignment(FVector2D(.5, .5));
+		Slot->SetPosition(FVector2D::ZeroVector);
+		Slot->SetSize(bLogin ? FVector2D(564., 578.) : FVector2D(522., 722.));
+		return Column;
+	}
+
+	void FrontRule(FWidgetBlueprintBuilder& Builder, UVerticalBox& Column, const TCHAR* Name, float Gap)
+	{
+		UMmoFrontTrim* Divider = Builder.Add<UMmoFrontTrim>(Name);
+		Divider->Kind = EMmoFrontTrim::Divider;
+		Divider->SetVisibility(ESlateVisibility::HitTestInvisible);
+		AddWithGap(Column, Divider, Gap);
+	}
+
+	void FrontStatus(FWidgetBlueprintBuilder& Builder, UVerticalBox& Column)
+	{
+		UTextBlock* Status = Builder.Text(TEXT("StatusText"), FText::GetEmpty(), 19, true, Style.FrontGold);
+		Status->SetAutoWrapText(true);
+		Status->SetJustification(ETextJustify::Center);
+		Column.AddChildToVerticalBox(Status)->SetPadding(FMargin(0.f, 18.f, 0.f, 0.f));
+	}
+
+	UMmoButtonWidget* FrontButton(UMmoButtonWidget* Button, bool bPrimary, float Height)
+	{
+		Button->MinHeightPointer = Height;
+		Button->MinHeightTouch = Height;
+		Button->CaptionSize = bPrimary ? 27 : 22;
+		Button->bOwnStyle = true;
+		Button->SelectedTint = FLinearColor(9.f, 2.8f, .8f, 1.f);
+		FButtonStyle& Look = Button->OwnStyle;
+		Look.SetNormalPadding(FMargin(0.f));
+		Look.SetPressedPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+		if (bPrimary)
+		{
+			FSlateBrush Frame;
+			Frame.SetResourceObject(Art.Action);
+			Frame.DrawAs = ESlateBrushDrawType::Image;
+			// 그림 상하의 투명 여백을 제외해 테두리와 누름 영역을 맞춘다.
+			Frame.SetUVRegion(FBox2f(FVector2f(0.f, .193f), FVector2f(1.f, .789f)));
+			Frame.SetImageSize(FVector2D(140.f, Height));
+			Look.SetNormal(Frame);
+			Frame.TintColor = FLinearColor(1.42f, 1.35f, 1.2f);
+			Look.SetHovered(Frame);
+			Frame.TintColor = FLinearColor(.63f, .6f, .55f);
+			Look.SetPressed(Frame);
+			Look.SetDisabled(Frame);
+		}
+		else
+		{
+			Look.SetNormal(LineBox(FLinearColor(.014f, .017f, .024f, .91f), Style.Line, 2.f));
+			Look.SetHovered(LineBox(FLinearColor(.049f, .04f, .034f, .98f), Style.FrontGold, 2.f));
+			Look.SetPressed(LineBox(Style.FrontInk, Style.FrontGold, 2.f));
+			Look.SetDisabled(LineBox(Style.FrontInk, Style.LineDim, 2.f));
+		}
+		return Button;
+	}
+
 	bool CreateLogin()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Login, UMmoLoginWidget::StaticClass());
-		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.Backdrop);
-		AddWithGap(*Column, Builder.Text(TEXT("Title"), FText::AsCultureInvariant(TEXT("PortfolioMmo")), Style.TitleSize + 4), Style.Section);
-		UEditableTextBox* LoginIdBox = Builder.Add<UEditableTextBox>(TEXT("LoginIdBox"), true);
-		LoginIdBox->SetHintText(FText::FromString(TEXT("login.idHint")));
-		AddWithGap(*Column, LoginIdBox);
-		AddWithGap(*Column, Primary(Builder.Button(TEXT("LogInButton"), TEXT("login.logIn"))));
-		UTextBlock* Status = Builder.Text(TEXT("StatusText"), FText::GetEmpty(), Style.SmallSize + 2, true);
-		Status->SetAutoWrapText(true);
-		Column->AddChildToVerticalBox(Status);
+		UVerticalBox* Column = FrontPage(Builder, true);
+		UImage* Title = Builder.Add<UImage>(TEXT("Title"));
+		FrontImage(*Title, Art.Title, FVector2D(564., 188.));
+		AddWithGap(*Column, Title, 78.f);
+		UTextBlock* Hint = Builder.KeyText(TEXT("Hint"), TEXT("login.idHint"), 19, false, Style.FrontGold);
+		Hint->SetJustification(ETextJustify::Center);
+		AddWithGap(*Column, Hint, 15.f);
+		UEditableTextBox* Box = Builder.Add<UEditableTextBox>(TEXT("LoginIdBox"), true);
+		FEditableTextBoxStyle Field = Box->GetWidgetStyle();
+		Field.SetBackgroundImageNormal(LineBox(Style.FrontInk, Style.LineDim, 2.f));
+		Field.SetBackgroundImageHovered(LineBox(Style.FrontInk, Style.Line, 2.f));
+		Field.SetBackgroundImageFocused(LineBox(Style.FrontInk, Style.FrontGold, 2.f));
+		FSlateFontInfo Font = Field.TextStyle.Font;
+		Font.Size = 24;
+		Field.SetFont(Font);
+		Field.SetPadding(FMargin(15.f, 17.f));
+		Box->SetWidgetStyle(Field);
+		Box->SetJustification(ETextJustify::Center);
+		Column->AddChildToVerticalBox(Box)->SetPadding(FMargin(50.f, 0.f, 50.f, 24.f));
+		Column->AddChildToVerticalBox(FrontButton(Builder.Button(TEXT("LogInButton"), TEXT("login.logIn")), true, 90.f))
+			->SetPadding(FMargin(46.f, 0.f, 46.f, 24.f));
+		FrontRule(Builder, *Column, TEXT("LoginRule"), 0.f);
+		FrontStatus(Builder, *Column);
 		return Builder.Save();
 	}
 
@@ -1480,23 +1667,42 @@ namespace
 	bool CreateCharacterSelect()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::CharacterSelect, UMmoCharacterSelectWidget::StaticClass());
-		// 바탕은 반투명이라 뒤의 월드에 세운 고른 캐릭터(34)가 보인다.
-		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.SelectionDim);
-		Header(Builder, *Column, TEXT("select.title"), false);
+		UVerticalBox* Column = FrontPage(Builder, false);
+		UTextBlock* Title = Builder.KeyText(TEXT("Title"), TEXT("select.title"), 40, false, Style.FrontGold);
+		Title->SetJustification(ETextJustify::Center);
+		AddWithGap(*Column, Title, 10.f);
+		FrontRule(Builder, *Column, TEXT("CharacterRule"), 32.f);
 
-		// 칸 4개(Constant의 캐릭터 수). 글은 기반 클래스가 SetLabel로 채운다.
-		for (int32 Index = 0; Index < 4; ++Index)
+		const TCHAR* Order[] = { TEXT("I"), TEXT("II"), TEXT("III"), TEXT("IV") };
+		for (int32 Index = 0; Index < UE_ARRAY_COUNT(Order); ++Index)
 		{
-			AddWithGap(*Column, Builder.Button(*FString::Printf(TEXT("Slot%dButton"), Index), FText::GetEmpty()));
+			UOverlay* RowBox = Builder.Add<UOverlay>(*FString::Printf(TEXT("Row%d"), Index));
+			FillFront(*RowBox, FrontButton(Builder.Button(*FString::Printf(TEXT("Slot%dButton"), Index), FText::GetEmpty()), false, 94.f));
+			UMmoFrontTrim* Badge = Builder.Add<UMmoFrontTrim>(*FString::Printf(TEXT("Badge%d"), Index));
+			Badge->Kind = EMmoFrontTrim::Badge;
+			Badge->SetVisibility(ESlateVisibility::HitTestInvisible);
+			UOverlaySlot* Frame = RowBox->AddChildToOverlay(Badge);
+			Frame->SetVerticalAlignment(VAlign_Center);
+			Frame->SetPadding(FMargin(18.f, 0.f, 0.f, 0.f));
+			UTextBlock* Number = Builder.Text(*FString::Printf(TEXT("Order%d"), Index), FText::AsCultureInvariant(Order[Index]), 16, false, Style.FrontGold);
+			Number->SetJustification(ETextJustify::Center);
+			Number->SetMinDesiredWidth(60.f);
+			Number->SetVisibility(ESlateVisibility::HitTestInvisible);
+			UOverlaySlot* Left = RowBox->AddChildToOverlay(Number);
+			Left->SetPadding(FMargin(18.f, 0.f, 0.f, 0.f));
+			Left->SetVerticalAlignment(VAlign_Center);
+			Left->SetHorizontalAlignment(HAlign_Left);
+			AddWithGap(*Column, RowBox, 13.f);
 		}
-
-		Column->AddChildToVerticalBox(Row(Builder, TEXT("Buttons"), {
-			Builder.Button(TEXT("CreateButton"), TEXT("select.create")), Primary(Builder.Button(TEXT("StartButton"), TEXT("select.start"))) }))
-			->SetPadding(FMargin(0.0f, Style.Gap, 0.0f, Style.Gap));
-		Cast<UVerticalBoxSlot>(Column->GetChildAt(Column->GetChildrenCount() - 1)->Slot)->SetHorizontalAlignment(HAlign_Right);
-		UTextBlock* Status = Builder.Text(TEXT("StatusText"), FText::GetEmpty(), Style.SmallSize + 2, true);
-		Status->SetAutoWrapText(true);
-		Column->AddChildToVerticalBox(Status);
+		UHorizontalBox* Actions = Builder.Add<UHorizontalBox>(TEXT("Buttons"));
+		UHorizontalBoxSlot* Create = Actions->AddChildToHorizontalBox(FrontButton(Builder.Button(TEXT("CreateButton"), TEXT("select.create")), false, 86.f));
+		Create->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		Create->SetPadding(FMargin(0.f, 2.f, 12.f, 2.f));
+		FSlateChildSize Wide(ESlateSizeRule::Fill);
+		Wide.Value = 1.6f;
+		Actions->AddChildToHorizontalBox(FrontButton(Builder.Button(TEXT("StartButton"), TEXT("select.start")), true, 90.f))->SetSize(Wide);
+		Column->AddChildToVerticalBox(Actions)->SetPadding(FMargin(0.f, 26.f, 0.f, 0.f));
+		FrontStatus(Builder, *Column);
 		return Builder.Save();
 	}
 
@@ -1672,6 +1878,15 @@ namespace
 
 int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 {
+	if (FParse::Param(*Params, TEXT("FrontOnly")))
+	{
+		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
+		return FWidgetBlueprintBuilder::ButtonClass && Art.ImportFront() && CreateLogin() && CreateCharacterSelect() ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("LoadingOnly")))
+	{
+		return FMmoArt::ImportLoading() ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("NameTagOnly")))
 	{
 		return CreateNameTag() ? 0 : 1;

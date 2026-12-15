@@ -1,5 +1,7 @@
 #include "UI/MmoUiManager.h"
+#include "UI/MmoCharacterSelectWidget.h"
 #include "UI/MmoChatWidget.h"
+#include "UI/MmoLoadingScreen.h"
 #include "UI/MmoHudWidget.h"
 
 #include <utility>
@@ -15,9 +17,11 @@
 #include "Engine/AssetManager.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/MmoCueSubsystem.h"
+#include "Game/MmoEntitySubsystem.h"
 #include "Game/MmoPlayerController.h"
 #include "GameFramework/PlayerController.h"
 #include "Input/MmoKeys.h"
@@ -154,6 +158,10 @@ void UMmoUiManager::Deinitialize()
 		Net->OnReconnecting.Remove(ReconnectHandle);
 		Net->OnLanguageChanged.Remove(LanguageHandle);
 	}
+	if (Loading)
+	{
+		Loading->RemoveFromParent();
+	}
 	Super::Deinitialize();
 }
 
@@ -167,9 +175,68 @@ void UMmoUiManager::PlayerControllerChanged(APlayerController* NewPlayerControll
 	// 레벨이 하나라 컨트롤러가 처음 생길 때 한 번 뿌리를 만들고 로그인 화면을 연다.
 	Root = CreateWidget<UMmoUiRoot>(NewPlayerController, UMmoUiRoot::StaticClass());
 	Root->AddToViewport();
+	BeginLoading(EScreen::Login, TEXT("login.logIn"));
 	Open(EScreen::Login);
 	// 입장과 동시에 전투가 시작되어도 체력과 단축키가 늦게 뜨지 않도록 미리 요청한다.
 	PendingHud = UAssetManager::GetStreamableManager().RequestAsyncLoad(ClassOf(EScreen::Hud));
+}
+
+void UMmoUiManager::BeginLoading(EScreen Destination, const TCHAR* MessageKey)
+{
+	if (!Loading)
+	{
+		Loading = CreateWidget<UMmoLoadingScreen>(PlayerController(), UMmoLoadingScreen::StaticClass());
+	}
+	Transition.Begin(Destination);
+	Loading->SetMessage(MmoText::Get(GetLocalPlayer(), MessageKey));
+	if (!Loading->IsInViewport())
+	{
+		Loading->AddToViewport(100);
+	}
+	ApplyInputMode();
+}
+
+void UMmoUiManager::TickLoading(float DeltaTime)
+{
+	if (!Transition.Active())
+	{
+		return;
+	}
+	const EScreen Destination = Transition.Target();
+	const UUserWidget* Widget = Widgets.FindRef(Key(Destination));
+	bool bScreenReady = Stack.IsOpen(Destination) && Widget && Widget->GetParent();
+	if (Destination == EScreen::CharacterSelect && bScreenReady)
+	{
+		bScreenReady = CastChecked<UMmoCharacterSelectWidget>(Widget)->EnsurePreviewCamera();
+	}
+	bool bFieldReady = false;
+	if (Destination == EScreen::Hud && bScreenReady)
+	{
+		const APlayerController* PC = PlayerController();
+		const auto& World = Session().World();
+		const UMmoEntitySubsystem* Entities = GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoEntitySubsystem>();
+		bFieldReady = World.SelfEntity() && Entities && Entities->EntryReady() && PC && PC->GetPawn()
+			&& PC->GetPawn() == Entities->FindActor(World.SelfId()) && PC->GetViewTarget() == PC->GetPawn();
+	}
+	const double Opacity = Transition.Advance(DeltaTime, bScreenReady, bFieldReady);
+	if (Transition.Active())
+	{
+		Loading->SetRenderOpacity(static_cast<float>(Opacity));
+	}
+	else
+	{
+		EndLoading();
+	}
+}
+
+void UMmoUiManager::EndLoading()
+{
+	Transition.End();
+	if (Loading && Loading->IsInViewport())
+	{
+		Loading->RemoveFromParent();
+		ApplyInputMode();
+	}
 }
 
 void UMmoUiManager::Open(EScreen Screen, FOnShown OnShown)
@@ -196,6 +263,10 @@ void UMmoUiManager::Open(EScreen Screen, FOnShown OnShown)
 			UClass* Class = Path.ResolveClass();
 			if (!Class)
 			{
+				if (Transition.To(Screen))
+				{
+					EndLoading();
+				}
 				UE_LOG(LogMmoNet, Error, TEXT("Widget class %s is missing. Run the MmoCreateWidgets commandlet."), *Path.ToString());
 				return;
 			}
@@ -394,6 +465,7 @@ void UMmoUiManager::QuitGame()
 
 void UMmoUiManager::ReturnToCharacterSelect()
 {
+	BeginLoading(EScreen::CharacterSelect, TEXT("select.title"));
 	Session().LeaveWorld();
 	Close(EScreen::Confirm);
 	Close(EScreen::Settings);
@@ -433,7 +505,7 @@ void UMmoUiManager::ApplyInputMode()
 	{
 		return;
 	}
-	const MmoScreen::EInputMode Mode = Stack.InputMode();
+	const MmoScreen::EInputMode Mode = Transition.Active() ? MmoScreen::EInputMode::Ui : Stack.InputMode();
 	if (Mode == MmoScreen::EInputMode::Ui)
 	{
 		Controller->SetInputMode(FInputModeUIOnly());
@@ -456,6 +528,16 @@ void UMmoUiManager::ApplyInputMode()
 
 void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 {
+	if (Packet.body_case() == portfolio::mmo::Packet::kCharacterList && Transition.To(EScreen::CharacterSelect))
+	{
+		Transition.ReceivedList();
+	}
+	if ((Packet.body_case() == portfolio::mmo::Packet::kLoginResult && Packet.login_result().result() != portfolio::mmo::LOGIN_RESULT_CODE_OK)
+		|| (Packet.body_case() == portfolio::mmo::Packet::kEnterWorldResult && Packet.enter_world_result().result() != portfolio::mmo::ENTER_WORLD_RESULT_CODE_OK))
+	{
+		// 거절 사유가 원래 창의 상태 줄에 보이게 한다.
+		EndLoading();
+	}
 	// 파티 초대(42): 초대한 사람의 이름과 수락·거절을 묻는다. 답하면 그 답을 보내고 받은 초대를 지운다.
 	if (Packet.body_case() == portfolio::mmo::Packet::kPartyInvited && Stack.IsOpen(EScreen::Hud))
 	{
@@ -479,6 +561,7 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 	if (Packet.body_case() == portfolio::mmo::Packet::kLoginResult
 		&& Packet.login_result().result() == portfolio::mmo::LOGIN_RESULT_CODE_OK)
 	{
+		BeginLoading(EScreen::CharacterSelect, TEXT("select.title"));
 		Close(EScreen::Login);
 		Open(EScreen::CharacterSelect);
 		// 마지막으로 쓴 ID를 기기에 남긴다(77. 로그인 화면이 채워 둠).
@@ -489,6 +572,11 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 	else if (Packet.body_case() == portfolio::mmo::Packet::kEnterWorldResult
 		&& Packet.enter_world_result().result() == portfolio::mmo::ENTER_WORLD_RESULT_CODE_OK)
 	{
+		// 자동 재접속은 시작 버튼을 거치지 않는다.
+		if (!Transition.To(EScreen::Hud))
+		{
+			BeginLoading(EScreen::Hud, TEXT("select.entering"));
+		}
 		Close(EScreen::CharacterCreate);
 		Close(EScreen::CharacterSelect);
 		Open(EScreen::Hud);
@@ -756,6 +844,14 @@ void UMmoUiManager::HandleClosed(const FString& Reason)
 		return;
 	}
 	const bool bWasPlaying = Stack.IsOpen(EScreen::Hud);
+	if (Stack.IsOpen(EScreen::Login))
+	{
+		EndLoading();
+	}
+	else
+	{
+		BeginLoading(EScreen::Login, TEXT("login.logIn"));
+	}
 	Close(EScreen::Confirm);
 	Close(EScreen::Settings);
 	Close(EScreen::Character);

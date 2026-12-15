@@ -47,6 +47,9 @@ public:
 	/** 동작에 따라 흔들리지 않는 기준 키(cm). */
 	double BodyHeight(uint32 Id) const;
 
+	/** 첫 시야에 요청한 외형들이 모두 준비됐는지 확인한다. */
+	bool EntryReady() const { return !EntryLook || EntryLook->HasLoadCompleted(); }
+
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 

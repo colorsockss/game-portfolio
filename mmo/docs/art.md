@@ -24,7 +24,7 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 | 아이템 아이콘 | 장비 21종, 소모품 18(물약 4, 귀환·강화 주문서 2, 스킬북 10, 펫 2), 재료 15(채집 6, 몬스터 부산물 9) | 있음(아래 "아이콘". Codex image_gen, 100. 스킬북은 직업마다 한 그림) | - |
 | 스킬 아이콘 | 12(소환 95 포함) | 있음(아래 "아이콘". 100) | - |
 | 효과 아이콘 | 4와 전투 상태, 선공 표시 | 효과 4는 있음(HUD의 아이콘 칸. 100). 전투 상태와 선공 표시는 HUD의 글 한 줄 | - |
-| UI 그림(바의 광택 채움, 조이스틱) | 3 | 있음(아래 "UI 그림". Codex image_gen, 99). 창 판·버튼·바의 바탕·칸은 101에서 그림 대신 선으로 그림 | - |
+| UI 그림(바의 광택 채움, 조이스틱, 로딩 배경, 로그인과 캐릭터 선택) | 8 | 있음(아래 "UI 그림". Codex image_gen, 99). 공용 창 판·버튼·바의 바탕·칸은 101에서 그림 대신 선으로 그림 | - |
 | 메뉴와 버튼 아이콘 | 메뉴 5(가방, 캐릭터, 스킬, 퀘스트, 설정)와 터치 버튼 | 메뉴 5는 있음(100). 터치 버튼은 글을 쓴 버튼 | 터치 버튼은 정하지 않음 |
 | 글꼴 | 한글과 영문이 함께 나오는 것 1 | 엔진 기본 글꼴(한글도 그려짐) | 정하지 않음. CC0 글꼴이 없으면 엔진 기본 글꼴로 둠 |
 | 이펙트와 소리 | 아래 "이펙트와 소리"와 보스 등장(소리는 있음, 이펙트는 자리 표시) | 아래 표의 자리 표시(레벨 업은 31, 줍기는 33, 강화의 소리는 35가 더함). 보스 등장은 43이 연출 표에 줄을 더함 | 정하지 않음 |
@@ -209,10 +209,17 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 
 ## UI 그림
 
+로그인과 캐릭터 선택은 [원화·로고·버튼 프롬프트](../art/ui/source/front-prompts.md)로 생성한 그림 네 장을 씁니다. `MmoCreateWidgets -FrontOnly`가 `UI/Art/`에 텍스처와 회랑 머티리얼을 만들고 두 위젯을 갱신합니다. 회랑은 배경 그림이며 장비를 포함한 캐릭터는 게임에서 실시간으로 그립니다.
+
+로딩 배경은 석조 다리와 마을을 바라보는 기사를 그린 전용 원화입니다. 원본은 `mmo/art/ui/loading_village.png`에 두고 `MmoCreateWidgets -LoadingOnly`로 가져옵니다. 화면 비율에 맞춰 가장자리를 자르고 문구와 금빛 장식은 게임에서 그립니다.
+
 2026-11-17(backlog 99). 창 판, 버튼, 바의 바탕과 채움, 아이템 칸, 조이스틱의 바탕과 손잡이 7장을 판타지 MMO풍 한 화풍(어두운 가죽, 앤틱 금·청동 테두리)으로 생성했습니다(사용자가 Codex image_gen으로 정함). Codex(codex-cli 0.159.3)를 `codex exec`로 저장소 루트에서 돌려 `mmo/art/ui/source/prompts.md`의 규칙·공통 스타일·표대로 `imagegen` 스킬의 기본 `image_gen`(투명 배경)으로 한 장씩 뽑았고, 9-slice의 가운데가 평평하지 않거나 비율이 다른 것은 뽑은 그림을 편집해 한 가지씩 고쳤습니다(실제로 쓴 명세는 `source/prompts-used.md`). 원본(1024–2172 px)은 `mmo/art/ui/source/`, 최종본은 `mmo/art/ui/`(`source/process.py`가 저장소 밖 가상환경의 Pillow로 투명 여백을 잘라 줄이고 9-slice 가운데의 밝기 흩어짐을 잼. 0.5–0.8/255)입니다. 위젯 생성기가 `/Game/UI/Art/`로 가져와(UI 압축, 밉맵 없음) 브러시로 씁니다(MANUAL의 위젯 블루프린트).
 
 | 파일 | 쓰는 곳 | 최종 크기 | 만든 사람 | 도구 |
 |---|---|---|---|---|
+| `login_knight.png`, `select_gallery.png` | 로그인 배경과 캐릭터 선택 회랑 | 각 1672×941 | Codex | Codex image_gen |
+| `front_title.png`, `front_action.png` | 로그인 로고와 로그인·시작 버튼 | 각 2172×724 | Codex | Codex image_gen |
+| `loading_village.png` | 로그인·캐릭터 선택·월드 전환 배경 | 1860×846 | Codex | Codex image_gen |
 | `bar_fill.png` | 체력·마나·경험치·시전·보스 바의 채움(밝기만이라 색을 곱함) | 512×64 | colorsocks | Codex image_gen |
 | `joystick_base.png`, `joystick_thumb.png` | 터치의 가상 조이스틱(엔진의 모바일 HUD 텍스처를 바꿈) | 512×512, 256×256 | colorsocks | Codex image_gen |
 

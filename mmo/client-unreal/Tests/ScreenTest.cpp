@@ -4,6 +4,7 @@
 
 #include "Screen/CombatLabels.h"
 #include "Screen/ScreenStack.h"
+#include "Screen/ScreenTransition.h"
 #include "Screen/TouchGestures.h"
 #include "Screen/TouchOwners.h"
 
@@ -52,6 +53,42 @@ namespace
 			}
 			Placed.push_back(Number);
 		}
+	}
+
+	void LoadingWaitsForTheDestination()
+	{
+		MmoScreen::FScreenTransition Cover;
+		Cover.Begin(EScreen::Login);
+		Expect(Cover.Advance(.5, false, false) == 1., "wait for the login widget");
+		Expect(Cover.Advance(.5, true, false) == 1., "keep one full ready frame");
+		const double Fade = Cover.Advance(.5, true, false);
+		Expect(Fade > 0. && Fade < 1., "a slow frame cannot skip the fade");
+
+		Cover.Begin(EScreen::CharacterSelect);
+		Expect(Cover.Advance(.6, true, false) == 1., "wait for a character list, even with a cached widget");
+		Cover.ReceivedList();
+		Expect(Cover.Advance(.1, false, false) == 1., "the list alone cannot reveal a missing widget");
+		Expect(Cover.Advance(.1, true, false) == 1. && Cover.Advance(.1, true, false) < 1., "an empty list is ready too");
+		Cover.Begin(EScreen::CharacterSelect);
+		Cover.Advance(.5, true, true);
+		Expect(Cover.Advance(.5, true, true) == 1., "returning to selection needs a fresh list");
+
+		Cover.Begin(EScreen::Hud);
+		Expect(Cover.Advance(.5, true, false) == 1., "a HUD without the field is not ready");
+		Cover.Advance(.1, true, true);
+		Expect(Cover.Advance(.1, true, true) < 1., "reveal the field when ready");
+		Expect(Cover.Advance(.1, true, false) == 1., "restore the cover when the camera is lost");
+		for (int Frame = 0; Frame < 6; ++Frame)
+		{
+			Cover.Advance(.05, true, true);
+		}
+		Expect(!Cover.Active(), "release input after fading");
+		Cover.Begin(EScreen::Hud);
+		Cover.End();
+		Expect(!Cover.Active() && Cover.Advance(.1, false, false) == 0., "rejection immediately exposes the error");
+		Cover.Begin(EScreen::Login);
+		Cover.Advance(12., false, false);
+		Expect(!Cover.Active(), "a missing asset cannot block input forever");
 	}
 
 	void LoginThenGame()
@@ -193,6 +230,7 @@ namespace
 int main()
 {
 	CombatLabelsKeepTheTargetReadable();
+	LoadingWaitsForTheDestination();
 	LoginThenGame();
 	BackClosesTheTopFirst();
 	PopupWinsOverALaterWindow();

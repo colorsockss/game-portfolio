@@ -10,7 +10,8 @@
 #include "UI/MmoUiManager.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Camera/CameraActor.h"
-#include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraComponent.h"
+#include "Components/Image.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -85,11 +86,12 @@ void UMmoCharacterSelectWidget::HandleSlot3Clicked() { Select(3); }
 
 void UMmoCharacterSelectWidget::HandleStartClicked()
 {
-	if (Selected == INDEX_NONE || Selected >= Session().Characters().characters_size())
+	if (bEntering || Selected == INDEX_NONE || Selected >= Session().Characters().characters_size())
 	{
 		return;
 	}
 	bEntering = true;
+	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->BeginLoading(MmoScreen::EScreen::Hud, TEXT("select.entering"));
 	StatusText->SetText(MmoText::Get(this, TEXT("select.entering")));
 	Session().EnterWorld(Session().Characters().characters(Selected).id());
 	Refresh();
@@ -137,10 +139,17 @@ void UMmoCharacterSelectWidget::Refresh()
 		const bool bFilled = Index < List.characters_size();
 		Buttons[Index]->SetIsEnabled(bFilled && !bEntering);
 		Buttons[Index]->SetSelected(Index == Selected);
-		Buttons[Index]->SetLabel(bFilled
-			? MmoText::Format(this, TEXT("select.slot"), { UTF8_TO_TCHAR(List.characters(Index).name().c_str()), MmoText::Get(this, ClassKey(List.characters(Index).character_class())).ToString(),
-				FString::FromInt(List.characters(Index).level()) })
-			: MmoText::Get(this, TEXT("select.emptySlot")));
+		if (bFilled)
+		{
+			const auto& Character = List.characters(Index);
+			const FText Detail = MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, ClassKey(Character.character_class())).ToString(),
+				FString::FromInt(Character.level()) });
+			Buttons[Index]->SetRowLabel(FText::FromString(UTF8_TO_TCHAR(Character.name().c_str())), Detail);
+		}
+		else
+		{
+			Buttons[Index]->SetRowLabel(MmoText::Get(this, TEXT("select.emptySlot")), FText::GetEmpty());
+		}
 	}
 	StartButton->SetIsEnabled(Selected != INDEX_NONE && !bEntering);
 	const bool bPicked = Selected != INDEX_NONE && Selected < List.characters_size();
@@ -152,6 +161,26 @@ void UMmoCharacterSelectWidget::NativeDestruct()
 {
 	ShowPreview(0, 0);
 	Super::NativeDestruct();
+}
+
+bool UMmoCharacterSelectWidget::EnsurePreviewCamera() const
+{
+	if (Selected == INDEX_NONE || !GalleryMaterial.IsValid())
+	{
+		return true;
+	}
+	APlayerController* Controller = GetOwningPlayer();
+	if (!Controller || !PreviewCamera.IsValid() || !Preview.IsValid())
+	{
+		return false;
+	}
+	if (Controller->GetViewTarget() != PreviewCamera.Get())
+	{
+		Controller->SetViewTarget(PreviewCamera.Get());
+		return false;
+	}
+	// 에디터에서 첫 셰이더를 컴파일하는 동안 기본 체크무늬가 드러나지 않게 한다.
+	return !GalleryMaterial->IsCompiling();
 }
 
 void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 WeaponItemId)
@@ -168,6 +197,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	}
 	Preview.Reset();
 	PreviewWeapon = nullptr;
+	EmptyGallery->SetVisibility(ESlateVisibility::HitTestInvisible);
 	const UMmoEntityVisuals* Visuals = CharacterClass != 0 ? LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path) : nullptr;
 	const FMmoEntityVisual* Row = Visuals ? Visuals->Find(UMmoEntityVisuals::PlayerKind(), static_cast<int32>(CharacterClass)) : nullptr;
 	APlayerController* Controller = GetOwningPlayer();
@@ -178,47 +208,73 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 			PreviewCamera->Destroy();
 		}
 		PreviewCamera.Reset();
+		GalleryMaterial.Reset();
 		return;
 	}
 
-	// 필드와 겹치지 않게 높이 200 m에 세우고, 3 m 앞의 카메라가 몸의 가운데를 비춘다.
+	// 필드와 겹치지 않게 높이 200 m에 세우고, 세로 화각을 고정해 긴 화면에서도 단상 위에 선다.
 	// +Y를 보는 메시를 왼쪽에 세우고 카메라 쪽으로 조금 돌린다.
 	const FVector Stage(0.0, 0.0, 20000.0);
 	FActorSpawnParameters Spawn;
 	Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (!PreviewCamera.IsValid())
 	{
-		PreviewCamera = GetWorld()->SpawnActor<ACameraActor>(Stage + FVector(-300.0, 158.0, 110.0), FRotator(-5.0, 0.0, 0.0), Spawn);
+		PreviewCamera = GetWorld()->SpawnActor<ACameraActor>(Stage + FVector(-320.0, 82.0, 103.0), FRotator(-4.0, 0.0, 0.0), Spawn);
 		if (!PreviewCamera.IsValid())
 		{
 			return;
 		}
 
-		// 선택 창을 닫으면 카메라와 함께 사라진다. 필드에 그림자를 드리우거나 이동을 막지 않는다.
-		if (UStaticMesh* Hall = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Rotunda.Rotunda")))
+		UCameraComponent* Camera = PreviewCamera->GetCameraComponent();
+		Camera->SetConstraintAspectRatio(false);
+		Camera->bOverrideAspectRatioAxisConstraint = true;
+		Camera->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
+		Camera->SetFieldOfView(73.f);
+		// 전투용 후처리가 밝은 갑옷의 무늬를 지우지 않도록 미리 보기에서만 밝기를 낮춘다.
+		Camera->PostProcessSettings.bOverride_AutoExposureBias = true;
+		Camera->PostProcessSettings.AutoExposureBias = -1.68f;
+		Camera->PostProcessSettings.bOverride_BloomIntensity = true;
+		Camera->PostProcessSettings.BloomIntensity = .35f;
+		UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+		UMaterialInterface* Art = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/UI/Art/M_SelectionGallery.M_SelectionGallery"));
+		if (!Plane || !Art)
 		{
-			UStaticMeshComponent* Gallery = NewObject<UStaticMeshComponent>(PreviewCamera.Get());
-			Gallery->SetMobility(EComponentMobility::Movable);
-			Gallery->SetStaticMesh(Hall);
-			Gallery->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Gallery->SetCastShadow(false);
-			Gallery->SetupAttachment(PreviewCamera->GetRootComponent());
-			Gallery->RegisterComponent();
-			Gallery->SetWorldLocationAndRotation(Stage, FRotator(0.0, 9.0, 0.0));
+			PreviewCamera->Destroy();
+			PreviewCamera.Reset();
+			return;
 		}
+		UStaticMeshComponent* Gallery = NewObject<UStaticMeshComponent>(PreviewCamera.Get());
+		Gallery->SetMobility(EComponentMobility::Movable);
+		Gallery->SetStaticMesh(Plane);
+		GalleryMaterial = Art;
+		Gallery->SetMaterial(0, Art);
+		Gallery->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Gallery->SetCastShadow(false);
+		Gallery->SetupAttachment(Camera);
+		Gallery->SetRelativeLocationAndRotation(FVector(620., 0., 0.), FRotator(90., 0., 0.));
+		Gallery->SetRelativeScale3D(FVector(24.));
+		Gallery->RegisterComponent();
 
-		// 무대 앞의 부드러운 빛으로 투구 그늘과 금속 표면을 밝힌다. 카메라와 함께 사라지며 필드까지 닿지 않는다.
-		UPointLightComponent* Light = NewObject<UPointLightComponent>(PreviewCamera.Get());
-		Light->SetMobility(EComponentMobility::Movable);
-		Light->SetIntensityUnits(ELightUnits::Candelas);
-		Light->SetIntensity(157.0f);
-		Light->SetSourceRadius(65.0f);
-		Light->SetAttenuationRadius(500.0f);
-		Light->SetCastShadows(false);
-		Light->SetupAttachment(PreviewCamera->GetRootComponent());
-		Light->RegisterComponent();
-		Light->SetWorldLocation(Stage + FVector(-174.0, 114.0, 198.0));
+		// 회랑의 노을 쪽은 따뜻하게, 반대편은 차가운 반사광으로 윤곽을 밝힌다.
+		const auto Illuminate = [&](FVector Offset, FLinearColor Color, float Power, float Radius)
+		{
+			UPointLightComponent* Light = NewObject<UPointLightComponent>(PreviewCamera.Get());
+			Light->SetMobility(EComponentMobility::Movable);
+			Light->SetIntensityUnits(ELightUnits::Candelas);
+			Light->SetIntensity(Power);
+			Light->SetLightColor(Color);
+			Light->SetSourceRadius(Radius);
+			Light->SetAttenuationRadius(465.f);
+			Light->SetCastShadows(false);
+			Light->SetupAttachment(Camera);
+			Light->RegisterComponent();
+			Light->SetWorldLocation(Stage + Offset);
+		};
+		Illuminate(FVector(-168., 85., 196.), FLinearColor(1.f, .83f, .66f), 93.f, 65.f);
+		Illuminate(FVector(74., -100., 176.), FLinearColor(1.f, .41f, .14f), 155.f, 48.f);
+		Illuminate(FVector(66., 143., 127.), FLinearColor(.33f, .57f, 1.f), 97.f, 55.f);
 	}
+	EmptyGallery->SetVisibility(ESlateVisibility::Collapsed);
 	Controller->SetViewTarget(PreviewCamera.Get());
 	ASkeletalMeshActor* Actor = GetWorld()->SpawnActor<ASkeletalMeshActor>(Stage, FRotator(0.0, 65.0, 0.0), Spawn);
 	USkeletalMeshComponent* Mesh = Actor->GetSkeletalMeshComponent();

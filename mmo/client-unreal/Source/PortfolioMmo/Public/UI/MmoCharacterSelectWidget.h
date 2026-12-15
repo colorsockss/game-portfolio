@@ -6,8 +6,10 @@
 #include "MmoCharacterSelectWidget.generated.h"
 
 class ACameraActor;
+class UImage;
 class ASkeletalMeshActor;
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class UMmoButtonWidget;
 class UStaticMeshComponent;
 class UTextBlock;
@@ -27,6 +29,10 @@ class UMmoCharacterSelectWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	/** 월드에서 돌아올 때 폰 해제로 풀린 미리 보기 시점을 복구한다. 빈 목록에는 미리 보기가 없다. */
+	bool EnsurePreviewCamera() const;
+
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
@@ -36,10 +42,15 @@ private:
 	/** 고른 캐릭터를 월드의 높은 곳에 세워 전용 카메라로 비춘다(34). 목록의 입은 무기(38)를 든다. 직업이 0이면 미리 보기를 치운다. */
 	void ShowPreview(uint32 CharacterClass, uint32 WeaponItemId);
 
+	/** 선택할 캐릭터가 없거나 미리 보기를 만들 수 없으면 빈 회랑을 보인다. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UImage> EmptyGallery;
+
 	TWeakObjectPtr<ASkeletalMeshActor> Preview;
 
 	/** 미리 보기를 비추는 카메라(필드 위 높은 곳. 월드에 들어가 폰을 받으면 시점이 폰으로 돌아감). */
 	TWeakObjectPtr<ACameraActor> PreviewCamera;
+	TWeakObjectPtr<UMaterialInterface> GalleryMaterial;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> PreviewWeapon;
