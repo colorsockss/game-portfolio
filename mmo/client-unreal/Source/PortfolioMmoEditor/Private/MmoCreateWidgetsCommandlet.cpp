@@ -1263,15 +1263,36 @@ namespace
 	}
 
 	/** 상점 창(37): 제목, 사기 목록(한 줄 6칸), 팔 내 인벤토리(보이는 줄만), 고른 것의 이름과 값, 골드, 사기·팔기와 닫기. */
+	/** 거래와 소지품 창은 같은 안쪽 테두리와 청동색 스크롤 손잡이를 쓴다. */
+	UVerticalBox* TradeWindow(FWidgetBlueprintBuilder& Builder, bool bSide)
+	{
+		UVerticalBox* Column = Builder.Window(Style.ItemSlot * 6 + Style.PanelPadding * 2 + 18.f, bSide ? Style.SideDim : Style.Dim, bSide);
+		UBorder* Panel = CastChecked<UBorder>(Column->GetParent());
+		Panel->SetBrush(LineBox(FLinearColor(.014f, .018f, .022f, .97f), FLinearColor(.54f,.31f,.11f), 6.f));
+		return Column;
+	}
+
+	void StyleTradeGrid(UTileView& Grid)
+	{
+		FStructProperty* Property = FindFProperty<FStructProperty>(UListView::StaticClass(), TEXT("ScrollBarStyle"));
+		check(Property);
+		FScrollBarStyle& Bar = *Property->ContainerPtrToValuePtr<FScrollBarStyle>(&Grid);
+		Bar.SetThickness(7.f)
+			.SetNormalThumbImage(FSlateRoundedBoxBrush(FLinearColor(.38f,.22f,.09f), 3.f))
+			.SetHoveredThumbImage(FSlateRoundedBoxBrush(Style.Label, 3.f))
+			.SetDraggedThumbImage(FSlateRoundedBoxBrush(Style.Label, 3.f));
+	}
+
 	bool CreateShop(UClass* ItemSlotClass)
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Shop, UMmoShopWidget::StaticClass());
-		UVerticalBox* Column = Builder.Window(Style.ItemSlot * 6 + Style.Gap * 2, Style.Dim);
+		UVerticalBox* Column = TradeWindow(Builder, false);
 		Header(Builder, *Column, TEXT("shop.title"), true);
 		const auto Grid = [&](const TCHAR* Name, const TCHAR* TitleName, const TCHAR* TitleKey, int32 Rows)
 		{
 			AddWithGap(*Column, Builder.KeyText(TitleName, TitleKey, Style.SmallSize + 2, false, Style.Label));
 			UTileView* Tiles = Builder.Add<UTileView>(Name, true);
+			StyleTradeGrid(*Tiles);
 			Tiles->SetEntryWidth(Style.ItemSlot);
 			Tiles->SetEntryHeight(Style.ItemSlot);
 			FindFProperty<FClassProperty>(UListViewBase::StaticClass(), TEXT("EntryWidgetClass"))->SetObjectPropertyValue_InContainer(Tiles, ItemSlotClass);
@@ -1283,7 +1304,7 @@ namespace
 		Grid(TEXT("BuyGrid"), TEXT("BuyTitle"), TEXT("shop.buy"), 2);
 		Grid(TEXT("SellGrid"), TEXT("SellTitle"), TEXT("shop.sell"), 3);
 		AddWithGap(*Column, Builder.Text(TEXT("InfoText"), FText::GetEmpty(), Style.BodySize, true));
-		AddWithGap(*Column, Builder.Text(TEXT("GoldText"), FText::GetEmpty(), Style.BodySize, true), Style.Section);
+		AddWithGap(*Column, Builder.Text(TEXT("GoldText"), FText::GetEmpty(), Style.BodySize, true, Style.Label), Style.Section);
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
 			Primary(Builder.Button(TEXT("ActButton"), TEXT("shop.buy"))) }));
 		return Builder.Save();
@@ -1392,11 +1413,12 @@ namespace
 	bool CreateInventory(UClass* ItemSlotClass)
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Inventory, UMmoInventoryWidget::StaticClass());
-		UVerticalBox* Column = Builder.Window(Style.ItemSlot * 6 + Style.Gap * 2, Style.SideDim, true);
+		UVerticalBox* Column = TradeWindow(Builder, true);
 		Header(Builder, *Column, TEXT("inventory.title"), true);
 		// 입은 장비 여섯 칸(34): 무기, 투구, 갑옷, 장갑, 신발, 장신구.
 		AddWithGap(*Column, Builder.KeyText(TEXT("EquipmentTitle"), TEXT("inventory.equipment"), Style.SmallSize + 2, false, Style.Label));
 		UTileView* EquipGrid = Builder.Add<UTileView>(TEXT("EquipGrid"), true);
+		StyleTradeGrid(*EquipGrid);
 		EquipGrid->SetEntryWidth(Style.ItemSlot);
 		EquipGrid->SetEntryHeight(Style.ItemSlot);
 		FindFProperty<FClassProperty>(UListViewBase::StaticClass(), TEXT("EntryWidgetClass"))->SetObjectPropertyValue_InContainer(EquipGrid, ItemSlotClass);
@@ -1405,6 +1427,7 @@ namespace
 		EquipSize->SetContent(EquipGrid);
 		AddWithGap(*Column, EquipSize, Style.Section);
 		UTileView* Grid = Builder.Add<UTileView>(TEXT("Grid"), true);
+		StyleTradeGrid(*Grid);
 		Grid->SetEntryWidth(Style.ItemSlot);
 		Grid->SetEntryHeight(Style.ItemSlot);
 		// 항목 위젯의 클래스는 보호된 속성이라 리플렉션으로 넣는다.
@@ -1414,7 +1437,7 @@ namespace
 		GridSize->SetHeightOverride(Style.ItemSlot * 5);
 		GridSize->SetContent(Grid);
 		AddWithGap(*Column, GridSize);
-		AddWithGap(*Column, Builder.Text(TEXT("GoldText"), FText::GetEmpty(), Style.BodySize, true));
+		AddWithGap(*Column, Builder.Text(TEXT("GoldText"), FText::GetEmpty(), Style.BodySize, true, Style.Label));
 		return Builder.Save();
 	}
 
@@ -1652,6 +1675,12 @@ int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 	if (FParse::Param(*Params, TEXT("NameTagOnly")))
 	{
 		return CreateNameTag() ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("TradeOnly")))
+	{
+		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
+		UClass* Slot = MmoUiPaths::ClassOf(MmoUiPaths::ItemSlot).TryLoadClass<UMmoItemSlotWidget>();
+		return FWidgetBlueprintBuilder::ButtonClass && Slot && CreateInventory(Slot) && CreateShop(Slot) ? 0 : 1;
 	}
 	if (!Art.Import())
 	{

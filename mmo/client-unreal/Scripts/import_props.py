@@ -128,9 +128,13 @@ def connect_fade(mat, pigment):
     mask = materials.create_material_expression(mat, unreal.MaterialExpressionCustom, -350, 550)
     mask.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     mask.set_editor_property("code", """
-const float Order[16] = { 0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5 };
-int2 Cell = int2(fmod(floor(Parameters.SvPosition.xy),4.0));
-return min(Shape - .35, 1. - Gone - (Order[Cell.y*4+Cell.x]+.5)/16.);
+// 카메라가 바라보는 캡슐 주변만 비우고 경계에서만 화면에 고정된 미세한 점으로 섞는다.
+float2 Size = View.ViewSizeAndInvSize.xy;
+float2 Pixel = Parameters.SvPosition.xy - View.ViewRectMin.xy;
+float2 Delta = (Pixel - .5 * Size) / Size.y;
+float Aperture = 1. - smoothstep(.074, .158, length(Delta * float2(1.14,.86)));
+float Noise = frac(52.982 * frac(dot(floor(Pixel), float2(.06711056,.00583715))));
+return min(Shape - .35, 1. - Gone * Aperture - (.001 + .998 * Noise));
 """)
     pins = [unreal.CustomInput(), unreal.CustomInput()]
     pins[0].set_editor_property("input_name", "Shape")

@@ -19,8 +19,8 @@ namespace
 	constexpr float MaxArmLength = 5000.0f;
 	constexpr float FieldOfView = 36.0f;
 
-	/** 나를 가리는 맵의 것의 사라진 정도(0 다 보임 ~ 1 안 보임. 97). 디더라 남은 픽셀 사이로 내가 보인다. */
-	constexpr float OccluderFade = 0.6f;
+	/** 나를 가리는 맵의 것의 사라진 정도(0 다 보임 ~ 1 안 보임. 97). 화면 중심에서만 완전히 걷어 낸다. */
+	constexpr float OccluderFade = 1.0f;
 	/** 가리는 것을 찾는 구의 반지름(언리얼 단위). 몸의 가운데에서 몸통만큼. */
 	constexpr float OccluderProbeRadius = 40.0f;
 	/** 한 프레임에 찾는 가리는 것의 수. 카메라를 막는 것은 드물게 놓여 이만큼 겹치지 않는다. */

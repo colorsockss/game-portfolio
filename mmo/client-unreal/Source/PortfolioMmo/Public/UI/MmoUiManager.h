@@ -7,6 +7,7 @@
 
 #include "MmoUiManager.generated.h"
 
+struct FStreamableHandle;
 class IInputProcessor;
 class UMmoNoticeWidget;
 class UMmoSession;
@@ -121,6 +122,9 @@ public:
 	void ShowGuide();
 
 private:
+	/** 로그인 중 시작한 HUD 요청은 첫 화면을 만들 때까지만 유지한다. */
+	TSharedPtr<FStreamableHandle> PendingHud;
+
 	void Show(MmoScreen::EScreen Screen, UUserWidget& Widget, const FOnShown& OnShown);
 	void ApplyInputMode();
 	void OpenFromCommandLine();

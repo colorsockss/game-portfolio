@@ -37,7 +37,11 @@ void UMmoShopWidget::NativeOnInitialized()
 void UMmoShopWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	Selected = -1;
+	// 상점을 다시 열 때 이전 판매 칸을 잊고 첫 상품의 이름과 가격을 바로 보여 준다.
+	bBuying = true;
+	Selected = BuyEntries.IsEmpty() ? -1 : static_cast<int64>(BuyEntries[0]->ItemId);
+	BuyGrid->SetSelectedIndex(BuyEntries.IsEmpty() ? INDEX_NONE : 0);
+	SellGrid->ClearSelection();
 	PendingRequest = 0;
 	ShownVersion = MAX_uint32;
 }

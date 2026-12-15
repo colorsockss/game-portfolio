@@ -43,8 +43,8 @@ namespace
 	/** 돌려 그리는 메시가 도는 빠르기(FInterpTo의 속도). */
 	constexpr float FaceTurnSpeed = 15.0f;
 	/** 피격 번쩍임의 길이(초)와 처음 불투명도. */
-	constexpr double HitFlashSeconds = 0.1;
-	constexpr float HitFlashOpacity = 0.7f;
+	constexpr double HitFlashSeconds = 0.085;
+	constexpr float HitFlashOpacity = 0.19f;
 	/** 연출을 트는 높이(언리얼 단위): 가슴(1 m). */
 	const FVector Chest(0.0, 0.0, 100.0);
 
@@ -97,6 +97,14 @@ namespace
 		}
 	}
 
+	TArray<FSoftObjectPath> LookPaths(const FMmoEntityVisual& Row)
+	{
+		TArray<FSoftObjectPath> Paths{ Row.Mesh.ToSoftObjectPath(), Row.Animation.ToSoftObjectPath(), Row.Attack.ToSoftObjectPath(),
+			Row.Hit.ToSoftObjectPath(), Row.Death.ToSoftObjectPath(), Row.Gather.ToSoftObjectPath() };
+		Paths.RemoveAll([](const FSoftObjectPath& Path) { return Path.IsNull(); });
+		return Paths;
+	}
+
 	/** 액터의 스켈레탈 메시와 자리 표시 메시. 내 캐릭터와 다른 개체의 액터 클래스가 다르다. */
 	TPair<USkeletalMeshComponent*, UStaticMeshComponent*> ComponentsOf(AActor& Actor)
 	{
@@ -145,7 +153,42 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 
 	FActorSpawnParameters Spawn;
 	Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	for (const uint32 Id : World.TakeEntered())
+	const auto Entered = World.TakeEntered();
+	if (!Entered.empty() && !Visuals)
+	{
+		Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+		if (!Visuals)
+		{
+			UE_LOG(LogMmoNet, Error, TEXT("Missing visuals: %s"), UMmoEntityVisuals::Path);
+		}
+	}
+	// 월드에 들어올 때만 첫 시야의 외형과 첫 동작을 한 묶음으로 확보한다.
+	// 같은 종류의 무리는 한 번만 요청하고 이동 중 시야에 들어온 개체는 계속 비동기로 그린다.
+	if (Visuals && !Entered.empty() && World.SelfEntity() && !Actors.Contains(World.SelfId()))
+	{
+		TArray<FSoftObjectPath> Paths;
+		for (const auto& [Id, Entity] : World.Entities())
+		{
+			const FMmoEntityVisual* Row = Visuals->Find(Entity.Info.kind(), KeyOf(Entity.Info));
+			if (!Row || Row->Mesh.IsNull())
+			{
+				continue;
+			}
+			for (const FSoftObjectPath& Path : LookPaths(*Row))
+			{
+				Paths.AddUnique(Path);
+			}
+		}
+		if (!Paths.IsEmpty())
+		{
+			EntryLook = Streamable.RequestSyncLoad(Paths);
+		}
+	}
+	else if (!World.SelfEntity())
+	{
+		EntryLook.Reset();
+	}
+	for (const uint32 Id : Entered)
 	{
 		const auto Found = World.Entities().find(Id);
 		if (Found == World.Entities().end() || Actors.Contains(Id))
@@ -260,7 +303,11 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			}
 			if (const AActor* Target = Actors.FindRef(Event.Target))
 			{
-				Cues().Play(EMmoCue::Hit, CueKey(Event.Attacker).Key, CueKey(Event.Attacker).Value, ChestOf(*Target), FacingOf(Event.Attacker, Event.Target));
+				// 큰 몸의 중심에 파묻히지 않도록 공격자가 있는 쪽 표면으로 타격점을 당긴다.
+				const FRotator Direction = FacingOf(Event.Attacker, Event.Target);
+				const double Height = BodyHeight(Event.Target);
+				const FVector Impact = ChestOf(*Target) + FVector(0., 0., Height * .53 - 100.) - Direction.Vector() * FMath::Min(Height * .22, 110.);
+				Cues().Play(EMmoCue::Hit, CueKey(Event.Attacker).Key, CueKey(Event.Attacker).Value, Impact, Direction);
 			}
 		}
 		else if (Event.Kind == MmoWorld::ECombatEventKind::Death || Event.Kind == MmoWorld::ECombatEventKind::Revive)
@@ -953,18 +1000,19 @@ AActor* UMmoEntitySubsystem::SpawnPet(uint32 PetId, const FVector& Location)
 	return Pet;
 }
 
+double UMmoEntitySubsystem::BodyHeight(uint32 Id) const
+{
+	const FMmoEntityVisual* Row = Looks.FindRef(Id);
+	const USkeletalMesh* Mesh = Row ? Row->Mesh.Get() : nullptr;
+	return Mesh ? Mesh->GetImportedBounds().BoxExtent.Z * 2.0 * Row->Scale : 180.0;
+}
+
 void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::mmo::EntityEnter& Info)
 {
 	if (!Visuals)
 	{
-		Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
-		if (!Visuals)
-		{
-			UE_LOG(LogMmoNet, Error, TEXT("The entity visuals %s are missing. Run the MmoCreateCharacterAssets commandlet."), UMmoEntityVisuals::Path);
-			return;
-		}
+		return;
 	}
-
 	const auto [Mesh, Placeholder] = ComponentsOf(Actor);
 	const FMmoEntityVisual* Row = Visuals->Find(Info.kind(), KeyOf(Info));
 	// 움직이지 않는 개체(채집물, 바닥 아이템)는 스태틱 메시 하나다. 불러오는 동안은 종류의 자리 표시다.
@@ -1012,8 +1060,7 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 	const TWeakObjectPtr<AActor> Requested(&Actor);
 	const double Started = FPlatformTime::Seconds();
 	Streamable.RequestAsyncLoad(
-		TArray<FSoftObjectPath>{ Row->Mesh.ToSoftObjectPath(), Row->Animation.ToSoftObjectPath(), Row->Attack.ToSoftObjectPath(), Row->Hit.ToSoftObjectPath(), Row->Death.ToSoftObjectPath(),
-			Row->Gather.ToSoftObjectPath() },
+		LookPaths(*Row),
 		FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row, Started]()
 		{
 			// 그동안 개체가 나갔거나 다시 들어와 다른 액터가 되었으면 버린다(새 액터는 자기 요청을 따로 했다).

@@ -107,6 +107,20 @@ float2 Wedge = float2(max(Turn.x,Turn.y),min(Turn.x,Turn.y));
 float Along = min(Wedge.y, (Wedge.x-Wedge.y)*.7071)*DistanceToCenter;
 float Arrow = abs(Band + abs(frac(Along*1.3)-.5)*.58 - .255);
 float Gold = max(1.-smoothstep(.018,.046,Arrow),1.-smoothstep(.024,.054,abs(Band-.311)));
+// 우물의 물기와 가판대 앞 마모. 현재 광장 중심에서 본 월드 X, Y 오프셋이다.
+float Wet = Cobble * (1. - smoothstep(1.35,3.4,length(Mosaic-float2(5.,5.)) + Jag*3. + Gravel.r*.45));
+float Traffic = Cobble * (1. - smoothstep(.5,1.6,length((Mosaic-float2(-4.5,9.))*float2(.34,.64)) + Jag*1.7));
+// 거인의 주위에 파손된 이중 석환을 묻고 마모된 틈으로 그을린 흙이 드러나게 한다.
+float2 LocalStone = Meters - Arena.xy;
+float R = length(LocalStone);
+float2 Heading = LocalStone / max(.001, R);
+float Seam = min(abs(R-6.9), abs(R-8.45));
+float Ring = Scorch * (1. - smoothstep(.43,.53,Seam + Jag*.24)) * smoothstep(.24,.56,Drift.g + Jag*.7);
+float Sector = atan2(Heading.y, Heading.x + .00001) * 3.81972;
+float Fracture = abs(frac(Sector + step(7.7,R)*.5 + Jag*.09) - .5);
+float Broken = (1.-smoothstep(.008,.034,Fracture)) * Ring;
+float Bevel = smoothstep(.34,.47,Seam) * Ring;
+float Carving = (1.-smoothstep(.018,.051,abs(Seam-.29))) * Ring;
 float InlayMask = Gold * Border * Cobble * (1.-Scorch) * smoothstep(.21,.68,Paving.x);
 """
 GROUND_CODE = GROUND_COMMON + """
@@ -157,7 +171,13 @@ Color = lerp(Color, DirtColor, Dirt);
 Color = lerp(Color, CobbleColor, Cobble);
 // 광장의 닳은 자리: 돌길 위에 흙이 조금 비친다.
 Color = lerp(Color, DirtColor, Cobble * saturate(Mask.r * 1.5 + Jag) * 0.4);
+Color *= lerp(1.,float3(.44,.52,.57), Wet);
+Color = lerp(Color,DirtColor*1.22,Traffic*(.23+.34*Patina));
 Color = lerp(Color, ScorchColor, Scorch);
+float3 Relic = float3(.22,.177,.137) * (.44 + .64 * Grain.g + .4 * Gravel.r);
+Color = lerp(Color, Relic, Ring * .83);
+Color *= 1. - .65 * max(Broken, Bevel * .64);
+Color = lerp(Color, float3(.55,.276,.078), Carving * .76);
 float Cloud = smoothstep(0.39, 0.66, Texture2DSample(TexNoise, TexNoiseSampler, Meters / 106.0 + Time * float2(0.0035, 0.002)).r);
 Color = lerp(Color, float3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
 return Color * lerp(1.0, 0.56, Cloud) * lerp(.55,1.,Surface.w);
@@ -186,7 +206,12 @@ float4 Stone = lerp(Pavers,Slab,Paving.w);
 MaterialData = lerp(MaterialData,Stone,Cobble);
 MaterialData = lerp(MaterialData,Soil,Cobble*saturate(Mask.r*1.5+Jag)*.4);
 MaterialData = lerp(MaterialData,Ash,Scorch);
-MaterialData.z = lerp(MaterialData.z,.29,InlayMask);
+MaterialData.z = lerp(MaterialData.z,.22, Wet * .8);
+MaterialData.z = lerp(MaterialData.z,.69, Traffic * .55);
+MaterialData.z = lerp(MaterialData.z,.52, Ring);
+MaterialData.xy += Heading * sign(R - (R < 7.7 ? 6.9 : 8.45)) * Bevel * .13;
+MaterialData.w *= 1. - .64 * Broken;
+MaterialData.z = lerp(MaterialData.z,.29,max(InlayMask,Carving));
 // 광원과 무관한 물체 아래의 가림은 흙과 포장에만 한 번 곱한다.
 float Occluded = Texture2DSample(TexOcclusion, TexOcclusionSampler, FieldUV).r;
 Occluded *= 1. - smoothstep(.495,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
@@ -339,6 +364,9 @@ weight_inputs.append(("Plaza", center))
 paving = custom_inputs(ground, PAVING, weight_inputs, -660, -140)
 paving.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 weight_inputs.append(("Paving", paving))
+arena = materials.create_material_expression(ground, unreal.MaterialExpressionVectorParameter, -900, -690)
+arena.set_editor_property("parameter_name", "ArenaCenter")
+weight_inputs.append(("Arena", arena))
 surface = custom_inputs(ground, GROUND_SURFACE, weight_inputs + [("TexOcclusion", ground_ao)] + [
     (name.capitalize() + "Data", texture_object(ground, ground_surfaces[name], MASKS, -900, 700 + index * 100))
     for index, name in enumerate(layers)
@@ -361,7 +389,7 @@ def ground_channel(code, y, vector=False):
     return expr
 
 
-metal = custom_inputs(ground, GROUND_COMMON + "return .84 * InlayMask;", weight_inputs, -220, 750)
+metal = custom_inputs(ground, GROUND_COMMON + "return .84 * max(InlayMask, Carving);", weight_inputs, -220, 750)
 metal.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
 for expr, output in (
     (ground_color, unreal.MaterialProperty.MP_BASE_COLOR),

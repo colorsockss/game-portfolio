@@ -5,6 +5,7 @@
 #include "UI/MmoText.h"
 
 #include "Components/Image.h"
+#include "Components/OverlaySlot.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Engine/World.h"
@@ -51,6 +52,15 @@ void UMmoButtonWidget::SetSelected(bool bSelected)
 
 void UMmoButtonWidget::SetIcon(UTexture2D* Texture, const FText& Name)
 {
+	// 그림이 있는 칸은 오른쪽 아래에 수량을 놓고 글자 대체 아이콘은 중앙으로 돌린다.
+	UOverlaySlot* Caption = CastChecked<UOverlaySlot>(LabelText->Slot);
+	Caption->SetHorizontalAlignment(Texture ? HAlign_Right : HAlign_Center);
+	Caption->SetVerticalAlignment(Texture ? VAlign_Bottom : VAlign_Center);
+	FSlateFontInfo CaptionFont = LabelText->GetFont();
+	CaptionFont.Size = Texture ? 15 : IconLetterSize;
+	CaptionFont.OutlineSettings.OutlineSize = Texture ? 2 : 0;
+	CaptionFont.OutlineSettings.OutlineColor = FLinearColor(.012f, .007f, .004f, .98f);
+	LabelText->SetFont(CaptionFont);
 	IconImage->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (Texture)
 	{
@@ -58,9 +68,6 @@ void UMmoButtonWidget::SetIcon(UTexture2D* Texture, const FText& Name)
 		SetLabel(FText::GetEmpty());
 		return;
 	}
-	FSlateFontInfo Font = LabelText->GetFont();
-	Font.Size = IconLetterSize;
-	LabelText->SetFont(Font);
 	SetLabel(FText::FromString(Name.ToString().Left(1)));
 }
 

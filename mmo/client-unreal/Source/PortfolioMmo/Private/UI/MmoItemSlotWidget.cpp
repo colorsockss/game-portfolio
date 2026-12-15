@@ -43,8 +43,8 @@ void UMmoItemSlotWidget::Show(uint32 ItemId, uint32 Count)
 {
 	UMmoSession* Session = GetGameInstance()->GetSubsystem<UMmoSession>();
 	const portfolio::mmo::data::ItemsRow* Item = ItemId != 0 ? Session->Data().Item(ItemId) : nullptr;
-	// 칸의 테두리 색이다. 빈 칸은 어두운 회색.
-	GradeBorder->SetBrushColor(Item ? GradeColor(Item->grade()) : FLinearColor(0.16f, 0.16f, 0.17f));
+	// 칸의 테두리 색이다. 빈 칸은 낮은 채도의 청동색.
+	GradeBorder->SetBrushColor(Item ? GradeColor(Item->grade()) : FLinearColor(0.115f, 0.078f, 0.045f));
 	const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
 	UTexture2D* Texture = Item && Icons ? Icons->Load(EMmoIconKind::Item, static_cast<int32>(ItemId)) : nullptr;
 	IconImage->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);

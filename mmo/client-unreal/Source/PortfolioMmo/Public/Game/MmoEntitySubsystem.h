@@ -31,7 +31,7 @@ namespace portfolio::mmo
  * 월드 모델(FWorldState)의 개체를 액터로 그린다. 프레임마다 나간 개체의 액터를 지우고, 들어온 개체의 액터를 만들고,
  * 다른 개체의 액터를 보간한 자리(RenderTick)에 놓는다. 내 개체는 AMmoCharacter로 만들어 플레이어 컨트롤러에 붙이고 자리는 건드리지 않는다.
  * 액터마다 틱을 돌리지 않고 여기서 한 번에 갱신한다.
- * 모습은 표현 표(UMmoEntityVisuals)의 (종류, 키) 줄이다. 처음 보는 줄은 비동기로 불러오고 그동안 자리 표시 메시를 보이며,
+ * 모습은 표현 표(UMmoEntityVisuals)의 (종류, 키) 줄이다. 첫 시야의 캐릭터 외형을 함께 불러오고 이동 중 처음 보는 줄은 비동기로 불러온다. 그동안 자리 표시 메시를 보이며,
  * 다 불러오기 전에 개체가 나갔으면 결과를 버린다. 한 번 불러온 줄은 메모리에 남아 다음 개체에는 바로 입힌다.
  * 전투 모델(FCombatState)의 사건을 받은 순서대로 꺼내 공격·피격 동작을 틀고 OnCombatEvent로 알린다(피해 숫자는 이름표 층이 그림).
  * 기본 공격의 발사체는 표현 표에 화살이 있으면 그 메시와 잔상을, 없으면 연출 표의 반복 효과를 쓴다.
@@ -44,6 +44,9 @@ class UMmoEntitySubsystem : public UTickableWorldSubsystem
 	GENERATED_BODY()
 
 public:
+	/** 동작에 따라 흔들리지 않는 기준 키(cm). */
+	double BodyHeight(uint32 Id) const;
+
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 
@@ -241,4 +244,6 @@ private:
 	TMap<uint32, bool> CastsShadow;
 
 	FStreamableManager Streamable;
+	/** 입장 직후 동작도 재생할 수 있게 첫 시야의 소프트 참조를 월드에 있는 동안 유지한다. */
+	TSharedPtr<FStreamableHandle> EntryLook;
 };

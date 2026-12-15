@@ -203,6 +203,7 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> BossHpText;
 
+	FVector2D BossBelowTarget = FVector2D::ZeroVector;
 	uint32 ShownBoss = MAX_uint32;
 	uint64 ShownBossHp = MAX_uint64;
 

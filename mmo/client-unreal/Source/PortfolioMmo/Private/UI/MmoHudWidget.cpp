@@ -69,6 +69,7 @@ namespace
 void UMmoHudWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+	BossBelowTarget = CastChecked<UCanvasPanelSlot>(BossPanel->Slot)->GetPosition();
 	AttackButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleAttackClicked);
 	MinimapButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleMinimapClicked);
 	AutoButton->SetKeyHint(MmoKeys::Hint(EMmoAction::AutoHunt));
@@ -389,6 +390,15 @@ void UMmoHudWidget::ShowBoss()
 	}
 	if (Boss != 0)
 	{
+		// 일반 대상이 없으면 그 자리를 쓰고 알림과 피해 숫자가 보스 바를 덮지 않게 한다.
+		const uint32 Target = Session->Combat().Target();
+		const bool bOther = Target != Boss && Session->World().Entities().contains(Target);
+		const FVector2D Position = bOther ? BossBelowTarget : CastChecked<UCanvasPanelSlot>(TargetPanel->Slot)->GetPosition();
+		UCanvasPanelSlot* BossSlot = CastChecked<UCanvasPanelSlot>(BossPanel->Slot);
+		if (BossSlot->GetPosition() != Position)
+		{
+			BossSlot->SetPosition(Position);
+		}
 		const portfolio::mmo::EntityEnter& Info = Session->World().Entities().at(Boss).Info;
 		ShowBar(*BossHpBar, *BossHpText, Info.hp(), Info.max_hp(), ShownBossHp);
 	}
@@ -478,7 +488,8 @@ void UMmoHudWidget::ShowTarget()
 	UMmoSession* Session = GetGameInstance()->GetSubsystem<UMmoSession>();
 	const auto& Entities = Session->World().Entities();
 	const auto Found = Entities.find(Session->Combat().Target());
-	if (Found == Entities.end())
+	// 보스 전용 막대가 같은 대상을 표시할 때는 일반 대상 창만 접는다.
+	if (Found == Entities.end() || Found->first == ShownBoss)
 	{
 		if (ShownTarget != 0)
 		{
@@ -608,6 +619,7 @@ void UMmoHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	ShowBar(*HpBar, *HpText, Vitals.Hp, Vitals.MaxHp, ShownHp);
 	ShowBar(*MpBar, *MpText, Vitals.Mp, Vitals.MaxMp, ShownMp);
 	ShowExp();
+	ShowBoss();
 	ShowTarget();
 	const double Now = FPlatformTime::Seconds();
 	const double ServerTick = Session->World().Clock().Now(Now);
@@ -622,7 +634,6 @@ void UMmoHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	ShowMinimap(Now);
 	ShowInteract();
 	ShowParty();
-	ShowBoss();
 	ShowQuest();
 	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->UpdateInvite();
 	ShowStats(InDeltaTime);

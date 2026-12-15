@@ -168,6 +168,8 @@ void UMmoUiManager::PlayerControllerChanged(APlayerController* NewPlayerControll
 	Root = CreateWidget<UMmoUiRoot>(NewPlayerController, UMmoUiRoot::StaticClass());
 	Root->AddToViewport();
 	Open(EScreen::Login);
+	// 입장과 동시에 전투가 시작되어도 체력과 단축키가 늦게 뜨지 않도록 미리 요청한다.
+	PendingHud = UAssetManager::GetStreamableManager().RequestAsyncLoad(ClassOf(EScreen::Hud));
 }
 
 void UMmoUiManager::Open(EScreen Screen, FOnShown OnShown)
@@ -199,6 +201,10 @@ void UMmoUiManager::Open(EScreen Screen, FOnShown OnShown)
 			}
 			Widget = CreateWidget<UUserWidget>(PlayerController(), Class);
 			Widgets.Add(Key(Screen), Widget);
+			if (Screen == EScreen::Hud)
+			{
+				PendingHud.Reset();
+			}
 		}
 		Show(Screen, *Widget, OnShown);
 	}));

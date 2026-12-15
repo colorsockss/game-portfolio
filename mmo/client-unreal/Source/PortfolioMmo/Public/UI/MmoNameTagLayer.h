@@ -9,6 +9,7 @@
 class UCanvasPanel;
 class UMmoNameTagWidget;
 class UTextBlock;
+namespace MmoScreen { class FCombatLabels; }
 
 /**
  * 이름표 층. 화면 하나의 캔버스에서 프레임마다 시야 안 개체(내 캐릭터 포함)의 머리 위를 화면 좌표로 바꿔 이름표를 놓는다.
@@ -36,7 +37,7 @@ private:
 	void HandleCombatEvent(const MmoWorld::FCombatEvent& Event);
 
 	/** 떠 있는 숫자들을 옮기고, 다 산 숫자는 풀로 돌린다. */
-	void UpdateNumbers(float DeltaTime);
+	void UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& Layout);
 
 	/** 떠 있는 피해 숫자 하나. 글 위젯은 캔버스의 자식이라 GC가 지킨다. */
 	struct FNumber

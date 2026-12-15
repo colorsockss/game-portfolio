@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "Screen/CombatLabels.h"
 #include "Screen/ScreenStack.h"
 #include "Screen/TouchGestures.h"
 #include "Screen/TouchOwners.h"
@@ -21,6 +22,37 @@ namespace
 
 	using MmoScreen::EInputMode;
 	using MmoScreen::EScreen;
+
+	void CombatLabelsKeepTheTargetReadable()
+	{
+		MmoScreen::FCombatLabels Layout;
+		const auto Self = Layout.Place({ 600., 410., 100., 34. });
+		const auto Target = Layout.Place({ 587., 409., 110., 32. });
+		const auto Nearby = Layout.Place({ 549., 400., 96., 32. });
+		const auto Fourth = Layout.Place({ 552., 399., 96., 32. });
+		Expect(!Fourth.Overlaps(Self) && !Fourth.Overlaps(Target) && !Fourth.Overlaps(Nearby), "a fourth melee label has a lateral escape");
+		const auto Hit = Layout.Place({ 587., 366., 58., 30. }, true);
+		Expect(Self.Y == 410. && !Self.Overlaps(Target), "self stays anchored when a target is adjacent");
+		Expect(!Nearby.Overlaps(Target) && !Nearby.Overlaps(Self), "a third label uses the next free lane");
+		Expect(!Hit.Overlaps(Self) && !Hit.Overlaps(Target) && !Hit.Overlaps(Nearby), "damage avoids the occupied labels");
+		Expect(!Layout.Place(Hit, true).Overlaps(Hit), "simultaneous hits use separate positions");
+
+		MmoScreen::FCombatLabels Crowd;
+		std::vector<MmoScreen::FLabelRect> Placed;
+		for (int Index = 0; Index < 6; ++Index)
+		{
+			Placed.push_back(Crowd.Place({ 600. + (Index % 2) * 21., 410. - (Index / 2) * 36., 100., 33. }));
+		}
+		for (int Index = 0; Index < 5; ++Index)
+		{
+			const auto Number = Crowd.Place({ 600., 364., 46., 27. }, true);
+			for (const auto& Other : Placed)
+			{
+				Expect(!Number.Overlaps(Other), "a burst of five hits clears the melee cluster");
+			}
+			Placed.push_back(Number);
+		}
+	}
 
 	void LoginThenGame()
 	{
@@ -160,6 +192,7 @@ namespace
 
 int main()
 {
+	CombatLabelsKeepTheTargetReadable();
 	LoginThenGame();
 	BackClosesTheTopFirst();
 	PopupWinsOverALaterWindow();
