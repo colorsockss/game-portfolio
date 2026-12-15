@@ -59,6 +59,7 @@ namespace
 		const TCHAR* Skill = nullptr;
 		const TCHAR* Cast = nullptr;
 		const TCHAR* Gather = nullptr;
+		const TCHAR* SelectionIdle = nullptr;
 	};
 
 	/** 폴더에서 이름이 <뼈대>Armature_<Clip>으로 끝나는 애니메이션. Clip이 nullptr이면 nullptr. */
@@ -327,16 +328,18 @@ namespace
 		for (const FCreature& Creature : Creatures)
 		{
 			const FString Folder(Creature.Folder);
-			// 기사는 기존 v3 본체를 유지한다. 나머지도 동작은 원본 골격의 폴더에서 읽는다.
+			// 기사는 동작과 같은 폴더에서 본체도 읽는다. 나머지도 동작은 원본 골격의 폴더에서 읽는다.
 			const FString MeshPath = Creature.Kind == UMmoEntityVisuals::PlayerKind() && Creature.Keys.Contains(UMmoEntityVisuals::KnightKey())
 				? FString::Printf(TEXT("%s/%s.%s"), *Folder, Creature.Source, Creature.Source)
 				: FString::Printf(TEXT("/Game/Characters/Cast/%s/%s.%s"), Creature.Name, Creature.Name, Creature.Name);
 			USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
 			UClass* Animation = LoadObject<UClass>(nullptr, *FString::Printf(TEXT("%s/ABP_%s.ABP_%s_C"), *Folder, Creature.Name, Creature.Name));
+			UAnimSequence* SelectionIdle = FindClip(Creature, Creature.SelectionIdle);
 			UAnimSequence* Attack = FindClip(Creature, Creature.Attack);
 			UAnimSequence* Death = FindClip(Creature, Creature.Death);
 			if (!Mesh || !Animation || !Attack || !Death || (Creature.Hit && !FindClip(Creature, Creature.Hit)) || (Creature.Skill && !FindClip(Creature, Creature.Skill))
-				|| (Creature.Cast && !FindClip(Creature, Creature.Cast)) || (Creature.Gather && !FindClip(Creature, Creature.Gather)))
+				|| (Creature.Cast && !FindClip(Creature, Creature.Cast)) || (Creature.Gather && !FindClip(Creature, Creature.Gather))
+				|| (Creature.SelectionIdle && !SelectionIdle))
 			{
 				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("%s: the mesh, the anim blueprint or an animation is missing."), *Folder);
 				return false;
@@ -354,6 +357,7 @@ namespace
 				Row.Key = Key;
 				Row.Mesh = Mesh;
 				Row.Animation = TSoftClassPtr<UMmoAnimInstance>(FSoftObjectPath(Animation));
+				Row.SelectionIdle = Soft(SelectionIdle);
 				Row.Attack = Soft(Attack);
 				if (FCString::Strcmp(Creature.Name, TEXT("GoblinArcher")) == 0)
 				{
@@ -423,7 +427,7 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 	};
 	TArray<FCreature> Creatures = {
 		{ TEXT("/Game/Characters/Knight"), TEXT("Knight"), TEXT("knight"), Player, { UMmoEntityVisuals::KnightKey() }, 0.0f, 1.8f, RunSpeed,
-			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), TEXT("Hit"), TEXT("Death"), TEXT("Skill"), nullptr, TEXT("Gather") },
+			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), TEXT("Hit"), TEXT("Death"), TEXT("Skill"), nullptr, TEXT("Gather"), TEXT("SelectionIdle") },
 		{ TEXT("/Game/Characters/Mage"), TEXT("Mage"), TEXT("mage"), Player, { UMmoEntityVisuals::MageKey() }, 0.0f, 180.0f / 421.0f, RunSpeed,
 			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), nullptr, TEXT("Death"), TEXT("Skill"), TEXT("Cast"), TEXT("Gather") },
 		{ nullptr, TEXT("Slime"), TEXT("Slime"), Monster, { 1 }, 0.7f, 1.0f, 250.0f, TEXT("Slime_Idle"), TEXT("Slime_Walk"), TEXT("Slime_Attack"), nullptr, TEXT("Slime_Death") },

@@ -8,7 +8,7 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 
 | 무엇 | 수 | 지금 | 넣을 것 |
 |---|---|---|---|
-| 캐릭터 메시 | 2(기사, 마법사) | 기사 V3와 새 로브의 마법사. 아래 "게임용 캐릭터 베이크" 참조 | - |
+| 캐릭터 메시 | 2(기사, 마법사) | 타이틀 기사와 새 로브의 마법사. 아래 "게임용 캐릭터 베이크" 참조 | - |
 | 몬스터 메시 | 9종과 필드 보스 1 | 있음(골격은 아래 "몬스터·소환수·NPC", 본체는 "게임용 캐릭터 베이크") | - |
 | NPC 메시 | 5종(상점, 창고, 제작, 퀘스트, 경비병) | 있음(아래 "몬스터·소환수·NPC") | - |
 | 채집물 메시 | 6종(나무·광석·약초 × 2단계) | 있음(아래 "맵의 것과 움직이지 않는 개체") | - |
@@ -54,15 +54,27 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 
 ## 캐릭터
 
-### 기사 V3
+### 타이틀 기사
 
-2026-12-14. `mmo/art/models/source/knight_v3_sheet.png`를 기준으로 Blender에서 새로 만들었습니다. 원본은 `mmo/art/models/knight_v3/knight_v3.blend`, 게임용은 같은 폴더 아래 `game/knight_v3_game.blend`와 `game/knight_v3.fbx`입니다. `client-unreal/Scripts/export_knight.py`가 게임용 FBX에 관절과 동작을 더해 `mmo/art/characters/knight.fbx`로 내고, 같은 폴더의 `textures/`에 1024×1024 색상·노멀·ORM PNG를 복사합니다. Unreal에서 본체와 장비를 합쳐 삼각형 7,006개, 뼈 53개입니다.
+2026-12-16. [로그인 타이틀 왼쪽의 기사](../art/ui/login_knight.png)를 바탕으로 Codex image_gen에서 [전신 시트](../art/models/knight_tripo/Turnaround.png)를 새로 그렸습니다. [시트 생성 프롬프트](../art/models/knight_tripo/prompt.txt)에 원화에서 보이지 않는 하체의 판금과 장화, 바람 없이 늘어뜨린 망토를 지정했습니다.
+
+- Tripo에는 시트에서 잘라 낸 480×818 이미지 네 장만 보냈습니다. 원점은 왼쪽 위이며 각 이미지의 시작 x 좌표는 정면 24, 왼쪽을 보는 측면 1440, 후면 960, 오른쪽을 보는 측면 485입니다. y는 모두 0입니다.
+- [하이폴 원본](../art/models/knight_tripo/SolarKnight.glb)은 Tripo HD v3.5 Detailed 멀티뷰로 생성했습니다. 모델 ID는 `01a27a97-5221-77b4-87ac-a2f0ed6e2f38`입니다. 공개 배포 시 [기존 Tripo 출력과 같은 플랜 확인 기준](../art/models/prompts.md#시작-전에-유료-플랜)을 따릅니다.
+- Blender 5.3에서 메시 1개, 버텍스 2,592,133개, 삼각형 4,994,418개, UV 1세트를 확인했습니다. 2048×2048 기본색, 노멀, 거칠기(G)·금속도(B) 통합 맵이 GLB에 들어 있습니다.
+
+[게임용 원본](../art/models/knight_tripo/game/SolarKnight_Game.blend)은 위 하이폴에서 UV 경계의 중복 정점을 합친 뒤 두 단계로 단순화한 메시입니다. 손가락·투구·무릎·망토의 정점을 더 보존했습니다. 게임용 기사만 키 180cm를 유지하며 투구 꼭대기부터 턱 끝까지를 22.5cm로 맞춰 8등신으로 조정했습니다. 장화 위에서 골반까지 다리와 뼈를 함께 늘리고, 투구 턱은 목을 따라 휘지 않도록 머리뼈에 고정했습니다. 본체는 정점 3,045개, 삼각형 6,386개입니다. 새 UV에 원본 기본색과 노멀, 거칠기·금속도를 다시 굽고 주변광 차폐를 ORM의 R 채널에 담았습니다. 세 장 모두 2K이며 블렌더 파일에 내장했습니다.
+
+[내보내기 스크립트](../client-unreal/Scripts/export_knight.py)가 원본의 뼈 56개에 장비용 뼈를 추가하고 UAL 동작 7개를 옮깁니다. 장갑은 손가락별로 세 마디에 연결하고 망토는 등부터 아래까지 네 마디로 나눠 동작에 맞춰 움직입니다. 한 정점에 영향을 주는 뼈는 최대 4개입니다. [게임용 FBX](../art/characters/knight.fbx)는 장비 620삼각형을 더해 총 7,006삼각형, 뼈 57개입니다. 언리얼 LOD 0에서는 UV와 법선 경계에서 나뉜 정점까지 본체 8,128개, 장비 1,570개로 총 9,698개입니다.
+
+선택 단상의 기사는 발을 고정하고 곧게 서서 천천히 숨을 쉽니다. `export_knight.py`의 `selection_idle`이 30 fps에서 4초마다 반복하는 `SelectionIdle`을 만듭니다. 등과 투구, 망토 네 마디가 시차를 두고 움직입니다. 선택 동작에서는 몸을 비스듬히 돌리고 오른팔을 내립니다. 장비 뼈 `Weapon_R`과 오른손의 손가락 15마디에 각각 다른 회전값을 줍니다. 내보내기 전에 `check_selection_pose`가 121프레임 모두에서 양팔의 굽힘 방향, 오른손목 각도, 본체와 검의 교차를 검사합니다. 골반의 회전을 제거한 옆모습에서 팔꿈치가 어깨와 손목을 잇는 선 뒤에 있어야 합니다. 오른팔의 팔꿈치에서 손목까지의 방향과 손목에서 중지 첫 마디까지의 방향이 8도 넘게 벌어지면 이 선택 동작의 내보내기를 중단합니다. 손가락과 손잡이를 포함해 두 메시가 교차해도 중단합니다. 필드 동작 7개는 이 뼈의 기본 위치와 회전을 첫 프레임에 기록해 FBX를 내보낼 때 선택 자세가 섞이지 않게 합니다. 선택 화면은 표현 표의 이 동작을 재생하고 필드는 기존 `Idle`과 `Run`을 블렌딩합니다. [장비 모델](../art/models/celestial.blend)의 `Weapon_Sword`는 금빛 날개가 둘러싼 태양과 푸른 수정으로 갑옷 문양을 이어갑니다. 마법사의 `Weapon_Staff`는 그대로입니다.
+
+이전 기사 V3의 원본과 게임용 모델은 [knight_v3](../art/models/knight_v3/)에 보관합니다. 당시 게임용 본체도 6,386삼각형이었습니다.
 
 이전 기사(107)의 Tripo 원본은 `mmo/art/models/knight/`에 보관합니다. 제작 기록은 `mmo/art/models/prompts.md`에 있습니다.
 
 | 무엇 | 원본 | 받는 곳 | 라이선스 |
 |---|---|---|---|
-| 메시, 뼈대, 텍스처 | Blender에서 제작한 V3(본체 삼각형 6,386개) | 위 게임용 원본 | 자체 제작 |
+| 타이틀 기사 메시와 텍스처 | Tripo HD v3.5 Detailed에서 생성하고 Blender에서 경량화·리깅·베이크 | 위 게임용 원본 | [Tripo 출력 확인 기준](../art/models/prompts.md#시작-전에-유료-플랜) |
 | 이전 기사(보관용) | Tripo(삼각형 5,451) | 사용자가 Tripo에서 만듦 | 유료 플랜으로 만든 출력은 사용자의 것입니다([Tripo 도움말](https://www.tripo3d.ai/help/privacy-policy/how-to-use-tripo-models-commercially), 약관 5.2.2. 무료 플랜의 출력은 Tripo의 것이라 넣지 않음) |
 | 어라운드 시트 | Codex image_gen | 아래 "UI 그림"과 같음 | 아래 "UI 그림"과 같음 |
 | 동작 `Sword_Idle`(대기), `Jog_Fwd_Loop`(달리기), `Sword_Attack`(공격), `Hit_Chest`(피격), `Death01`(죽음) | Universal Animation Library(Standard, `UAL1_Standard.fbx`의 제자리 판) | [itch.io: Universal Animation Library](https://quaternius.itch.io/universal-animation-library) (`Universal Animation Library[Standard].zip`, 15.9 MB) | CC0 1.0(팩의 License.txt) |
@@ -70,7 +82,7 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 | 검과 지팡이 | `mmo/art/models/celestial.blend`(각각 삼각형 620개, 624개) | `Scripts/attach_equipment.py`로 두 직업에 연결 | 자체 제작 |
 
 - UAL의 zip은 `MMO_ART_SOURCE`의 `ual1/`, `ual2/`에 받은 대로 풉니다. 두 팩에 함께 받았지만 쓰지 않은 동작이 많습니다(마법사, NPC, 고블린·오크, 해골에 쓸 것은 `prompts.md`의 "동작").
-- 게임용 기사에 붉은 주름 망토와 금빛 별 문양을 추가했습니다. 망토는 상체 뼈를 따라 움직입니다. ORM의 R에는 메시에서 구운 주변광 차폐가 들어갑니다. 두 직업의 장비는 `M_Celestial`로 금속성, 거칠기, 발광을 구분합니다.
+- 두 직업의 장비는 `M_Celestial`로 금속성, 거칠기, 발광을 구분합니다.
 
 ### 마법사(98)
 
@@ -88,7 +100,7 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 
 2026-12-14. [롬의 클래스 소개](https://rom.redlabgames.net/episode_amos/kr/)와 [인게임 화면](https://m.gamechosun.co.kr/news/view.php?no=202459)을 참고해 실루엣, 옷의 겹과 금속 테두리, 생물의 피부와 갈기 색을 정했습니다. [어라운드 시트와 정면 보충 시트](../art/models/cast/sheets/)은 Codex 내장 image_gen으로 제작했습니다. [생성 문구](../art/models/cast/sheets/prompt.txt)는 시트 이름 순으로 나눴습니다. 시트는 콘셉트용이며 관절 위치는 실제 골격에 맞습니다.
 
-- 기존 기사 V3는 본체 6,386삼각형과 장비 620삼각형을 유지합니다. `Direction.png`의 기사는 비교용으로만 그렸습니다. 마법사 1종, 주민 5종, 몬스터 10종, 정령 1종과 펫 2종이 이번 베이크 대상입니다.
+- 타이틀 기사는 본체 6,386삼각형과 장비 620삼각형을 유지합니다. `Direction.png`의 기사는 비교용으로만 그렸습니다. 마법사 1종, 주민 5종, 몬스터 10종, 정령 1종과 펫 2종이 이번 베이크 대상입니다.
 - 상인 보리는 [상인 시트](../art/models/cast/merchant_sculpt/Turnaround.png)에서 만든 [Tripo GLB](../art/models/cast/merchant_tripo/Merchant.glb)를 사용합니다. 원본 119,640삼각형을 [게임용 상인](../art/models/cast/Merchant.blend) 6,386삼각형으로 줄이고 Quaternius OldClassy_Male의 골격과 동작을 연결했습니다. 원본의 이용 조건은 애니메이션 팩과 별개입니다. [변환 및 검수](../art/models/cast/merchant_tripo/README.md)를 참고합니다.
 - [나머지 NPC 4종과 몬스터 10종](../art/models/cast/tripo/README.md)은 캐릭터마다 시트에서 네 방향을 추출해 Tripo Studio에서 원본 GLB를 만들었습니다. 각 캐릭터의 블렌더 파일에는 게임용 메시와 기존 동작용 골격, 2K PBR 맵을 보관합니다. 경비병 네 명은 같은 메시를 공유합니다.
 - 마법사·소환수·펫은 [forms.py](../art/models/cast/forms.py)에서 부위별 단면을 정의합니다. `bake.py`는 단면 사이를 보간하고 시트의 재질별 명암 무늬와 주름, 부식, 돌결을 더합니다. 고해상도 격자의 기준선을 추려 게임 메시를 만들고 작은 부품의 둘레를 줄여 기사 삼각형 수 안에 맞춥니다. 작은 동물은 더 적은 면을 씁니다. 각 .blend 안에서 숨긴 `High_<이름>`을 켜면 고해상도 조형이 보입니다. 원본 색은 점의 `Pigment` 속성에 있습니다.

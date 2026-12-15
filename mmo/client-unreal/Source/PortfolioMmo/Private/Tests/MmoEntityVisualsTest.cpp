@@ -4,6 +4,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StreamableManager.h"
 #include "Game/MmoEntityVisuals.h"
 #include "UObject/UnrealType.h"
@@ -17,6 +19,19 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+	const FMmoEntityVisual* Knight = Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::KnightKey());
+	if (!TestNotNull(TEXT("Knight visuals exist"), Knight))
+	{
+		return false;
+	}
+	USkeletalMesh* Body = Knight->Mesh.LoadSynchronous();
+	UAnimSequence* Idle = Knight->SelectionIdle.LoadSynchronous();
+	if (TestNotNull(TEXT("Knight preview mesh loads"), Body) && TestNotNull(TEXT("Knight selection idle loads"), Idle))
+	{
+		TestTrue(TEXT("Selection idle matches the knight skeleton"), Body->GetSkeleton() == Idle->GetSkeleton());
+		TestTrue(TEXT("Selection idle has motion frames"), Idle->GetPlayLength() > 0.f);
+	}
+
 	FStreamableManager Streamable;
 	for (const FMmoEntityVisual& Row : Visuals->Rows)
 	{

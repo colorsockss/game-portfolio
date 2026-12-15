@@ -6,6 +6,7 @@
 #include "Net/MmoSession.h"
 #include "UI/MmoUiManager.h"
 #include "UI/ViewModels/MmoFrontViewModels.h"
+#include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -183,8 +184,15 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	USkeletalMeshComponent* Mesh = Actor->GetSkeletalMeshComponent();
 	Mesh->SetMobility(EComponentMobility::Movable);
 	Mesh->SetSkeletalMesh(Row->Mesh.LoadSynchronous());
-	Mesh->SetAnimationMode(EAnimationMode::AnimationBlueprint);
-	Mesh->SetAnimInstanceClass(Row->Animation.LoadSynchronous());
+	if (UAnimSequence* SelectionIdle = Row->SelectionIdle.LoadSynchronous())
+	{
+		Mesh->PlayAnimation(SelectionIdle, true);
+	}
+	else
+	{
+		Mesh->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+		Mesh->SetAnimInstanceClass(Row->Animation.LoadSynchronous());
+	}
 	Mesh->SetWorldScale3D(FVector(Row->Scale));
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Preview = Actor;

@@ -32,6 +32,10 @@ struct FMmoEntityVisual
 	UPROPERTY(EditAnywhere)
 	TSoftClassPtr<UMmoAnimInstance> Animation;
 
+	/** 캐릭터 선택 화면 전용 대기 동작. 비어 있으면 필드의 대기 동작을 쓴다. */
+	UPROPERTY(EditAnywhere)
+	TSoftObjectPtr<UAnimSequence> SelectionIdle;
+
 	/** 공격 동작의 시작(AttackSwing)에 트는 동작. */
 	UPROPERTY(EditAnywhere)
 	TSoftObjectPtr<UAnimSequence> Attack;
