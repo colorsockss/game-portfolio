@@ -59,6 +59,8 @@ public:
 	void Open(MmoScreen::EScreen Screen, FOnShown OnShown = nullptr);
 
 	void Close(MmoScreen::EScreen Screen);
+	/** 그때 닫을 화면을 모두 닫는다(내가 죽음, 캐릭터 선택으로, 끊김). 목록은 화면 규칙 표(FScreenStack::ClosedBy)가 낸다. */
+	void CloseFor(MmoScreen::ELeave Leave);
 
 	/** 로그인, 캐릭터 선택, 월드 입장에만 전체 화면을 덮는다. */
 	void BeginLoading(MmoScreen::EScreen Destination, const TCHAR* MessageKey);

@@ -2,6 +2,14 @@
 
 #include "Protocol/MmoPackets.h"
 
+TArray<FSoftObjectPath> FMmoEntityVisual::Paths() const
+{
+	TArray<FSoftObjectPath> All{ Mesh.ToSoftObjectPath(), Animation.ToSoftObjectPath(), Attack.ToSoftObjectPath(), Hit.ToSoftObjectPath(), Death.ToSoftObjectPath(),
+		Skill.ToSoftObjectPath(), Cast.ToSoftObjectPath(), Gather.ToSoftObjectPath(), Prop.ToSoftObjectPath() };
+	All.RemoveAll([](const FSoftObjectPath& Path) { return Path.IsNull(); });
+	return All;
+}
+
 const FMmoEntityVisual* UMmoEntityVisuals::Find(int32 Kind, int32 Key) const
 {
 	const FMmoEntityVisual* Found = Rows.FindByPredicate([Kind, Key](const FMmoEntityVisual& Row) { return Row.Kind == Kind && Row.Key == Key; });

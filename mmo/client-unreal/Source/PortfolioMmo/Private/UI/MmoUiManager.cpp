@@ -1,4 +1,6 @@
 #include "UI/MmoUiManager.h"
+
+#include "Game/MmoDev.h"
 #include "UI/MmoCharacterSelectWidget.h"
 #include "UI/MmoChatWidget.h"
 #include "UI/MmoLoadingScreen.h"
@@ -132,10 +134,8 @@ void UMmoUiManager::Initialize(FSubsystemCollectionBase& Collection)
 		TouchReleaser = MakeShared<FMmoTouchReleaser>(Touches);
 		FSlateApplication::Get().RegisterInputPreProcessor(TouchReleaser);
 		KeyCodeInput = MakeShared<FMmoKeyCodeInput>();
-#if !UE_BUILD_SHIPPING
 		// 개발용: -MmoStats면 시연 표시를 켠 채 시작한다(클릭 없이 확인하고 영상을 찍는 데 씀).
-		bShowStats = FParse::Param(FCommandLine::Get(), TEXT("MmoStats"));
-#endif
+		bShowStats = MmoDev::Has(TEXT("MmoStats"));
 		FSlateApplication::Get().RegisterInputPreProcessor(KeyCodeInput);
 	}
 	UMmoSession& Net = Session();
@@ -382,6 +382,19 @@ void UMmoUiManager::Close(EScreen Screen)
 	ApplyInputMode();
 }
 
+void UMmoUiManager::CloseFor(MmoScreen::ELeave Leave)
+{
+	for (const EScreen Screen : Stack.ClosedBy(Leave))
+	{
+		Close(Screen);
+	}
+	// 확인 창이 떠 있지 않아도(불러오는 중) 뒤에 선 물음은 버린다.
+	if (UMmoConfirmViewModel* Asked = Cast<UMmoConfirmViewModel>(ViewModels.FindRef(UMmoConfirmViewModel::StaticClass())))
+	{
+		Asked->Clear();
+	}
+}
+
 void UMmoUiManager::Back()
 {
 	UMmoSession* Session = GetLocalPlayer()->GetGameInstance()->GetSubsystem<UMmoSession>();
@@ -556,20 +569,7 @@ void UMmoUiManager::ReturnToCharacterSelect()
 {
 	BeginLoading(EScreen::CharacterSelect, TEXT("select.title"));
 	Session().LeaveWorld();
-	Close(EScreen::Confirm);
-	Close(EScreen::Settings);
-	Close(EScreen::Character);
-	Close(EScreen::Inventory);
-	Close(EScreen::ItemDetail);
-	Close(EScreen::Enchant);
-	Close(EScreen::Skills);
-	Close(EScreen::Shop);
-	Close(EScreen::Craft);
-	Close(EScreen::Quest);
-	Close(EScreen::Storage);
-	Close(EScreen::Map);
-	Close(EScreen::Party);
-	Close(EScreen::Hud);
+	CloseFor(MmoScreen::ELeave::LeftWorld);
 	Open(EScreen::CharacterSelect);
 }
 
@@ -681,11 +681,9 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 			Keys.push_back(TCHAR_TO_UTF8(*Key));
 		}
 		bool bGuide = !MmoWorld::FGuideSeen(Keys).Has(TCHAR_TO_UTF8(*Session().ServerAddress()), Session().EnteredCharacterId());
-#if !UE_BUILD_SHIPPING
 		// 개발용: 화면을 찍을 때(-MmoShot)는 안내가 찍으려는 창을 가리지 않게 띄우지 않는다.
 		FString Shot;
-		bGuide = bGuide && !FParse::Value(FCommandLine::Get(), TEXT("MmoShot="), Shot);
-#endif
+		bGuide = bGuide && !MmoDev::Value(TEXT("MmoShot="), Shot);
 		if (bGuide)
 		{
 			ShowGuide();
@@ -695,7 +693,7 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 		// ;로 나눈 여러 명령은 차례로 보낸다("level 10;item 2202").
 		static bool bSentDevCommand = false;
 		FString DevLine;
-		if (!bSentDevCommand && FParse::Value(FCommandLine::Get(), TEXT("MmoDevCommand="), DevLine, false))
+		if (!bSentDevCommand && MmoDev::List(TEXT("MmoDevCommand="), DevLine))
 		{
 			bSentDevCommand = true;
 			TArray<FString> Lines;
@@ -722,20 +720,7 @@ void UMmoUiManager::ShowDeath()
 {
 	{
 		// 내가 죽으면 열린 창을 닫고 사망 화면을 띄운다(대상은 전투 모델이 이미 풀었고, 자동 사냥은 컨트롤러가 끈다. 40).
-		Close(EScreen::Settings);
-		Close(EScreen::Character);
-		Close(EScreen::Inventory);
-		Close(EScreen::ItemDetail);
-		Close(EScreen::Enchant);
-		Close(EScreen::Skills);
-		Close(EScreen::Shop);
-		Close(EScreen::Craft);
-		Close(EScreen::Quest);
-		Close(EScreen::Storage);
-		Close(EScreen::Map);
-		Close(EScreen::Party);
-		Close(EScreen::Confirm);
-		Close(EScreen::Quantity);
+		CloseFor(MmoScreen::ELeave::Died);
 		Open(EScreen::Death);
 	}
 }
@@ -856,7 +841,7 @@ void UMmoUiManager::OpenFromCommandLine()
 #if !UE_BUILD_SHIPPING
 	// 개발용: -MmoShot=<파일>이면 처음 월드에 들어가고 5초 뒤에 UI까지 든 화면을 그 파일로 한 번 찍는다(화면 녹화 권한 없이 배치를 확인).
 	static bool bShot = false;
-	if (FString File; !bShot && FParse::Value(FCommandLine::Get(), TEXT("MmoShot="), File))
+	if (FString File; !bShot && MmoDev::Value(TEXT("MmoShot="), File))
 	{
 		bShot = true;
 		FTimerHandle Handle;
@@ -866,13 +851,13 @@ void UMmoUiManager::OpenFromCommandLine()
 	// 개발용: -MmoOpen=Settings|Character|Skills|Inventory|Confirm|Quantity|Notice면 처음 월드에 들어간 뒤 한 번 그 화면을 연다(화면 크기마다의 배치를 클릭 없이 봄).
 	static bool bOpened = false;
 	FString Screen;
-	if (bOpened || !FParse::Value(FCommandLine::Get(), TEXT("MmoOpen="), Screen))
+	if (bOpened || !MmoDev::Value(TEXT("MmoOpen="), Screen))
 	{
 		return;
 	}
 	// 개발용: -MmoOpenAfter=<초>면 그만큼 기다렸다가 연다(여는 프레임의 비용을 입장하는 프레임과 떼어 잼. CSV 프로파일러에는 MmoOpen 이벤트가 남음).
 	static bool bWaited = false;
-	if (float Seconds = 0.0f; !bWaited && FParse::Value(FCommandLine::Get(), TEXT("MmoOpenAfter="), Seconds) && Seconds > 0.0f)
+	if (float Seconds = 0.0f; !bWaited && MmoDev::Value(TEXT("MmoOpenAfter="), Seconds) && Seconds > 0.0f)
 	{
 		bWaited = true;
 		FTimerHandle Timer;
@@ -967,22 +952,7 @@ void UMmoUiManager::HandleClosed(const FString& Reason)
 	{
 		BeginLoading(EScreen::Login, TEXT("login.logIn"));
 	}
-	Close(EScreen::Confirm);
-	Close(EScreen::Settings);
-	Close(EScreen::Character);
-	Close(EScreen::Inventory);
-	Close(EScreen::ItemDetail);
-	Close(EScreen::Enchant);
-	Close(EScreen::Skills);
-	Close(EScreen::Shop);
-	Close(EScreen::Craft);
-	Close(EScreen::Quest);
-	Close(EScreen::Storage);
-	Close(EScreen::Map);
-	Close(EScreen::Party);
-	Close(EScreen::Hud);
-	Close(EScreen::CharacterCreate);
-	Close(EScreen::CharacterSelect);
+	CloseFor(MmoScreen::ELeave::Disconnected);
 	Open(EScreen::Login);
 	if (bWasPlaying && Reason != UMmoSession::LoggedOutReason)
 	{

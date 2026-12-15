@@ -227,6 +227,39 @@ namespace
 	}
 }
 
+	/** 한꺼번에 닫는 목록은 표가 낸다: 죽으면 창과 팝업만, 캐릭터 선택으로 가면 월드의 화면 모두(사망 화면과 수량 창까지), 끊기면 로그인 말고 모두. */
+	void LeavingClosesByScope()
+	{
+		using MmoScreen::ELeave;
+		MmoScreen::FScreenStack Stack;
+		Stack.Open(EScreen::Hud);
+		Stack.Open(EScreen::Inventory);
+		Stack.Open(EScreen::Quantity);
+		Expect(Stack.ClosedBy(ELeave::Died) == std::vector<EScreen>({ EScreen::Quantity, EScreen::Inventory }), "dying closes windows and popups, last opened first, and keeps the HUD");
+		Stack.Close(EScreen::Quantity);
+		Stack.Close(EScreen::Inventory);
+		Stack.Open(EScreen::Death);
+		Stack.Open(EScreen::Settings);
+		Stack.Open(EScreen::Confirm);
+		Expect(Stack.ClosedBy(ELeave::LeftWorld) == std::vector<EScreen>({ EScreen::Confirm, EScreen::Settings, EScreen::Death, EScreen::Hud }),
+			"leaving the world closes every world screen, the death screen included");
+		MmoScreen::FScreenStack Front;
+		Front.Open(EScreen::Login);
+		Front.Open(EScreen::CharacterSelect);
+		Front.Open(EScreen::CharacterCreate);
+		Expect(Front.ClosedBy(ELeave::LeftWorld).empty(), "leaving the world closes no front screen");
+		Expect(Front.ClosedBy(ELeave::Disconnected) == std::vector<EScreen>({ EScreen::CharacterCreate, EScreen::CharacterSelect }), "a disconnect closes everything but the login screen");
+		Expect(Stack.ClosedBy(ELeave::Disconnected).size() == 4, "a disconnect closes every world screen too");
+		// 화면이 늘어도 규칙이 빠지지 않는다: 창과 팝업은 모두 죽을 때 닫힌다(HUD 층과 앞 화면, 사망 화면만 남음).
+		for (int Index = 0; Index <= static_cast<int>(EScreen::Quest); ++Index)
+		{
+			const EScreen Screen = static_cast<EScreen>(Index);
+			const MmoScreen::FScreenRule& Rule = MmoScreen::RuleOf(Screen);
+			const bool bStays = Rule.Scope != MmoScreen::EScope::Window;
+			Expect(bStays == (Rule.Mode == EInputMode::Ui || Screen == EScreen::Hud || Screen == EScreen::Death), "only front screens, the HUD and the death screen survive dying");
+		}
+	}
+
 int main()
 {
 	CombatLabelsKeepTheTargetReadable();
@@ -240,6 +273,7 @@ int main()
 	QuantityIsAPopupClosedByBack();
 	FingersKeepTheirOwnerUntilReleased();
 	TapsAndDragsAreTold();
+	LeavingClosesByScope();
 	if (Failures > 0)
 	{
 		return EXIT_FAILURE;

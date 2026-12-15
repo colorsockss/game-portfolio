@@ -1,5 +1,6 @@
 #include "Game/MmoPlayerController.h"
 
+#include "Game/MmoDev.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -288,10 +289,8 @@ void AMmoPlayerController::BeginPlay()
 	}
 	PacketHandle = GetGameInstance()->GetSubsystem<UMmoSession>()->OnPacket.AddUObject(this, &AMmoPlayerController::HandlePacket);
 	ReconnectHandle = GetGameInstance()->GetSubsystem<UMmoSession>()->OnReconnecting.AddUObject(this, &AMmoPlayerController::HandleReconnecting);
-#if !UE_BUILD_SHIPPING
 	// 개발용: -MmoDevOverlay면 개발용 표시(F3)를 켠 채 시작한다.
-	bDevOverlay = FParse::Param(FCommandLine::Get(), TEXT("MmoDevOverlay"));
-#endif
+	bDevOverlay = MmoDev::Has(TEXT("MmoDevOverlay"));
 }
 
 void AMmoPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -359,7 +358,7 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	// 개발용: -MmoWalkTo=x,z(m)면 들어온 뒤 한 번 땅을 누른 것처럼 그곳까지 걷는다(눌러서 이동을 키 입력 없이 확인).
 	static bool bWalkedFromCommandLine = false;
 	FString WalkTo;
-	if (Self && !bWalkedFromCommandLine && FParse::Value(FCommandLine::Get(), TEXT("MmoWalkTo="), WalkTo, false))
+	if (Self && !bWalkedFromCommandLine && MmoDev::List(TEXT("MmoWalkTo="), WalkTo))
 	{
 		bWalkedFromCommandLine = true;
 		FString X, Z;
@@ -391,7 +390,7 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	}
 
 	// 개발용: -MmoAttack이면 걷기가 끝난 뒤 대상이 없을 때마다 가장 가까운 적에게 공격하러 간다(키 입력 없이 전투를 확인).
-	if (PathFollower.IsDone() && !bEngaged && Session().Combat().Target() == 0 && FParse::Param(FCommandLine::Get(), TEXT("MmoAttack")))
+	if (PathFollower.IsDone() && !bEngaged && Session().Combat().Target() == 0 && MmoDev::Has(TEXT("MmoAttack")))
 	{
 		AttackOrTargetNearest();
 	}
@@ -400,8 +399,8 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	static double NextSkillSeconds = 0;
 	static int32 NextSlot = 0;
 	int32 OnlySlot = 0;
-	const bool bOnly = FParse::Value(FCommandLine::Get(), TEXT("MmoSkills="), OnlySlot);
-	if (Session().Combat().Target() != 0 && (bOnly || FParse::Param(FCommandLine::Get(), TEXT("MmoSkills"))) && FPlatformTime::Seconds() >= NextSkillSeconds)
+	const bool bOnly = MmoDev::Value(TEXT("MmoSkills="), OnlySlot);
+	if (Session().Combat().Target() != 0 && (bOnly || MmoDev::Has(TEXT("MmoSkills"))) && FPlatformTime::Seconds() >= NextSkillSeconds)
 	{
 		NextSkillSeconds = FPlatformTime::Seconds() + 2.0;
 		const std::vector<portfolio::mmo::Quickslot>& Slots = Session().Skills().Slots();

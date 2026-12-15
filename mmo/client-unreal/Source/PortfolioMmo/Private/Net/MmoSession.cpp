@@ -1,5 +1,6 @@
 #include "Net/MmoSession.h"
 
+#include "Game/MmoDev.h"
 #include <utility>
 
 #include "Game/MmoGameUserSettings.h"
@@ -79,9 +80,7 @@ void UMmoSession::LoadData()
 			StringTable.Load(GameData.Strings);
 			// 기기에 남긴 언어(77. 처음에는 기기의 언어)로 시작한다. 개발용 -MmoLanguage=ko|en이 이긴다.
 			FString Language = UMmoGameUserSettings::Get().LanguageCode();
-#if !UE_BUILD_SHIPPING
-			FParse::Value(FCommandLine::Get(), TEXT("MmoLanguage="), Language);
-#endif
+			MmoDev::Value(TEXT("MmoLanguage="), Language);
 			StringTable.SetLanguage(Language == TEXT("en") ? MmoData::ELanguage::English : MmoData::ELanguage::Korean);
 			FieldMap = MmoWorld::FFieldMap::Make(GameData.Constants.field_size(), GameData.Zones.rows(), GameData.Grid);
 			if (!FieldMap)
@@ -116,7 +115,7 @@ void UMmoSession::LogIn(const FString& InLoginId)
 {
 	CurrentLoginId = InLoginId;
 	Reconnect.SetCharacter(0);
-	WorldState.Reset();
+	State.Reset(true);
 	CharacterList.Clear();
 	Connection().Connect(Host, Port);
 }
@@ -124,7 +123,7 @@ void UMmoSession::LogIn(const FString& InLoginId)
 void UMmoSession::LogOut()
 {
 	// 월드 안이면 Logout을 보내고 서버가 저장하고 닫기를 기다린다(77). 닫히면 끊김 알림이 아니라 로그아웃으로 알린다.
-	if (WorldState.InWorld() && Connection().IsConnected())
+	if (State.World.InWorld() && Connection().IsConnected())
 	{
 		bLoggingOut = true;
 		portfolio::mmo::Packet Packet;
@@ -200,20 +199,14 @@ void UMmoSession::LeaveWorld()
 	Packet.mutable_leave_world();
 	Connection().Send(Packet);
 	Reconnect.SetCharacter(0);
-	WorldState.Reset();
-	CombatState.Reset();
-	InventoryState.Reset();
-	StorageState.Reset();
-	SkillBook.Reset();
-	// 캐릭터 선택으로 가면 서버가 파티에서 뺀다(42).
-	PartyState.Reset();
-	QuestModel.Reset();
+	// 캐릭터 선택으로 가면 서버가 파티에서 뺀다(42). 채팅 기록은 남긴다.
+	State.Reset(false);
 }
 
 std::optional<MmoWorld::FPoint> UMmoSession::QuestGoal(int32 X, int32 Z) const
 {
-	const MmoWorld::FEntity* Me = WorldState.SelfEntity();
-	return QuestModel.Goal(GameData, InventoryState, Me ? Me->Info.level() : 0, { X, Z });
+	const MmoWorld::FEntity* Me = State.World.SelfEntity();
+	return State.Quests.Goal(GameData, State.Inventory, Me ? Me->Info.level() : 0, { X, Z });
 }
 
 void UMmoSession::Send(const portfolio::mmo::Packet& Packet)
@@ -255,7 +248,7 @@ void UMmoSession::HandlePacket(const portfolio::mmo::Packet& Packet)
 		// 다시 들어갔으면 끊기기 전의 월드를 비우고 새로 받은 것으로 바꾼다(액터는 나간 큐로 지워지고 새 EntitiesEnter로 다시 생김). 시계는 EnterWorldResult가 다시 맞춘다.
 		// 거절됐으면 캐릭터 선택에 있으므로 다시 붙는 것을 그만두고 끊김으로 알린다.
 		const bool bEntered = Packet.enter_world_result().result() == portfolio::mmo::ENTER_WORLD_RESULT_CODE_OK;
-		ResetModels(!bEntered);
+		State.Reset(!bEntered);
 		Reconnect.Finish();
 		if (!bEntered)
 		{
@@ -266,18 +259,11 @@ void UMmoSession::HandlePacket(const portfolio::mmo::Packet& Packet)
 		UE_LOG(LogMmoNet, Display, TEXT("Reconnected and re-entered the world as entity %u"), Packet.enter_world_result().self_id());
 		OnReconnecting.Broadcast(false);
 	}
-	WorldState.Apply(Packet, Now, Field());
-	InventoryState.Apply(Packet);
-	StorageState.Apply(Packet);
-	SkillBook.Apply(Packet);
-	ChatLog.Apply(Packet, WorldState);
-	PartyState.Apply(Packet);
-	QuestModel.Apply(Packet);
-	BossState.Apply(Packet, WorldState.Clock().Now(Now), ChatLog, GameData, StringTable);
-	if (const std::optional<portfolio::mmo::Packet> Stop = CombatState.Apply(Packet, WorldState, GameData, Now))
+	if (const std::optional<portfolio::mmo::Packet> Stop = State.Apply(Packet, Now, Field(), GameData, StringTable))
 	{
 		Send(*Stop);
 	}
+
 	// 다시 붙어 로그인이 되면 월드에 있던 캐릭터로 다시 들어가고(답을 기다리던 요청은 다시 보내지 않음), 캐릭터 선택에 있었으면 거기서 그친다.
 	if (bWasReconnecting && Packet.body_case() == portfolio::mmo::Packet::kLoginResult && Packet.login_result().result() == portfolio::mmo::LOGIN_RESULT_CODE_OK)
 	{
@@ -291,22 +277,6 @@ void UMmoSession::HandlePacket(const portfolio::mmo::Packet& Packet)
 		OnReconnecting.Broadcast(false);
 	}
 	OnPacket.Broadcast(Packet);
-}
-
-void UMmoSession::ResetModels(bool bChat)
-{
-	WorldState.Reset();
-	CombatState.Reset();
-	InventoryState.Reset();
-	StorageState.Reset();
-	SkillBook.Reset();
-	if (bChat)
-	{
-		ChatLog.Reset();
-	}
-	PartyState.Reset();
-	QuestModel.Reset();
-	BossState.Reset();
 }
 
 void UMmoSession::ScheduleReconnect(double Delay)
@@ -343,7 +313,9 @@ void UMmoSession::HandleClosed(const FString& InReason)
 		return;
 	}
 	// 다시 붙지 않거나 그만뒀다(OnReconnecting(false)는 다시 붙었을 때만 옴). 보이던 개체(내 캐릭터 포함)가 모두 나간 것으로 큐에 들어가 화면이 지운다.
-	ResetModels(true);
+	// 남은 다시 연결의 예약은 지운다(다시 붙기를 기다리는 중에 로그아웃했을 때 타이머가 다시 로그인하지 않게).
+	FTSTicker::GetCoreTicker().RemoveTicker(ReconnectTimer);
+	State.Reset(true);
 	OnClosed.Broadcast(Reason);
 }
 

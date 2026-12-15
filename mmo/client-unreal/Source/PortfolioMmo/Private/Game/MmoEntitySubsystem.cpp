@@ -1,5 +1,6 @@
 #include "Game/MmoEntitySubsystem.h"
 
+#include "Game/MmoDev.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Game/MmoCharacter.h"
@@ -97,14 +98,6 @@ namespace
 		}
 	}
 
-	TArray<FSoftObjectPath> LookPaths(const FMmoEntityVisual& Row)
-	{
-		TArray<FSoftObjectPath> Paths{ Row.Mesh.ToSoftObjectPath(), Row.Animation.ToSoftObjectPath(), Row.Attack.ToSoftObjectPath(),
-			Row.Hit.ToSoftObjectPath(), Row.Death.ToSoftObjectPath(), Row.Gather.ToSoftObjectPath() };
-		Paths.RemoveAll([](const FSoftObjectPath& Path) { return Path.IsNull(); });
-		return Paths;
-	}
-
 	/** 액터의 스켈레탈 메시와 자리 표시 메시. 내 캐릭터와 다른 개체의 액터 클래스가 다르다. */
 	TPair<USkeletalMeshComponent*, UStaticMeshComponent*> ComponentsOf(AActor& Actor)
 	{
@@ -174,7 +167,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			{
 				continue;
 			}
-			for (const FSoftObjectPath& Path : LookPaths(*Row))
+			for (const FSoftObjectPath& Path : Row->Paths())
 			{
 				Paths.AddUnique(Path);
 			}
@@ -188,6 +181,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	else if (!World.SelfEntity())
 	{
 		EntryLook.Reset();
+		LookLoads.Empty();
 	}
 	for (const uint32 Id : Entered)
 	{
@@ -751,7 +745,7 @@ void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, con
 {
 	FString List;
 	const AActor* Self = Actors.FindRef(World.SelfId());
-	if (!Self || !FParse::Value(FCommandLine::Get(), TEXT("MmoFxPreview="), List, false))
+	if (!Self || !MmoDev::List(TEXT("MmoFxPreview="), List))
 	{
 		return;
 	}
@@ -1008,6 +1002,16 @@ double UMmoEntitySubsystem::BodyHeight(uint32 Id) const
 	return Mesh ? Mesh->GetImportedBounds().BoxExtent.Z * 2.0 * Row->Scale : 180.0;
 }
 
+void UMmoEntitySubsystem::LoadLook(const FMmoEntityVisual& Row, FStreamableDelegate Loaded)
+{
+	const TSharedPtr<FStreamableHandle> Handle = Streamable.RequestAsyncLoad(Row.Paths(), MoveTemp(Loaded));
+	// 같은 줄의 다음 요청은 같은 에셋이라 첫 핸들만 잡아 두면 된다.
+	if (!LookLoads.Contains(&Row))
+	{
+		LookLoads.Add(&Row, Handle);
+	}
+}
+
 void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::mmo::EntityEnter& Info)
 {
 	if (!Visuals)
@@ -1028,7 +1032,7 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 		MmoCharacterLook::ShowPlaceholder(*Mesh, *Placeholder, Look ? Look->Mesh.Get() : nullptr, Visuals->PlaceholderMaterial, Look ? Look->Color : FLinearColor::White,
 			Look ? Look->Scale : FVector(0.6, 0.6, 1.8));
 		const TWeakObjectPtr<AActor> Requested(&Actor);
-		Streamable.RequestAsyncLoad(Row->Prop.ToSoftObjectPath(), FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row]()
+		LoadLook(*Row, FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row]()
 		{
 			AActor* Current = Actors.FindRef(Id);
 			if (Requested.IsValid() && Current == Requested.Get() && Row->Prop.Get())
@@ -1060,8 +1064,8 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 
 	const TWeakObjectPtr<AActor> Requested(&Actor);
 	const double Started = FPlatformTime::Seconds();
-	Streamable.RequestAsyncLoad(
-		LookPaths(*Row),
+	LoadLook(
+		*Row,
 		FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row, Started]()
 		{
 			// 그동안 개체가 나갔거나 다시 들어와 다른 액터가 되었으면 버린다(새 액터는 자기 요청을 따로 했다).

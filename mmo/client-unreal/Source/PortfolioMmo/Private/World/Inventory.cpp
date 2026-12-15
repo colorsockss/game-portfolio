@@ -14,6 +14,7 @@ namespace MmoWorld
 		Waiting.clear();
 		Gains.clear();
 		Failures.clear();
+		EnchantResults.clear();
 	}
 
 	void FInventory::Put(const portfolio::mmo::ItemSlot& Slot)

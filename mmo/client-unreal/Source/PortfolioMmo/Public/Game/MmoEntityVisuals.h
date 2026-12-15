@@ -73,6 +73,9 @@ struct FMmoEntityVisual
 	 */
 	UPROPERTY(EditAnywhere)
 	TSoftObjectPtr<UStaticMesh> Prop;
+
+	/** 이 줄이 가리키는 소프트 참조 모두(빈 것은 뺌). 줄의 에셋은 이 목록으로 한 번에 불러온다(목록에 없는 것은 불러와지지 않음. 테스트 Mmo.Look.Paths). */
+	TArray<FSoftObjectPath> Paths() const;
 };
 
 /** 표에 줄이 없는 개체(와 불러오는 동안)의 자리 표시 하나: 개체 종류 → 도형과 색. */

@@ -6,23 +6,17 @@
 #include "Protocol/MmoPackets.h"
 #include "Data/GameData.h"
 #include "Data/Strings.h"
+#include "World/ClientState.h"
 #include "World/FieldMap.h"
-#include "World/BossWatch.h"
-#include "World/ChatLog.h"
-#include "World/CombatState.h"
-#include "World/Inventory.h"
-#include "World/Party.h"
-#include "World/QuestState.h"
 #include "World/ReconnectPolicy.h"
-#include "World/SkillBook.h"
-#include "World/WorldState.h"
 
 #include "MmoSession.generated.h"
 
 class UMmoConnection;
 
 /**
- * 로그인한 세션 하나: 서버 주소, 로그인 ID, 서버가 알려 준 월드(FWorldState). 게임 인스턴스와 수명이 같아 화면이 바뀌어도 남는다.
+ * 로그인한 세션 하나: 서버 주소, 로그인 ID, 다시 연결, 서버가 알려 준 것으로 채우는 모델(FClientState). 게임 인스턴스와 수명이 같아 화면이 바뀌어도 남는다.
+ * 모델에 패킷을 반영하는 차례와 비우는 목록은 엔진 없는 FClientState에 있고, 세션은 연결과 로그인의 흐름만 맡는다.
  * 패킷은 늘 월드에 먼저 반영한 뒤 알리므로, 화면은 연결(UMmoConnection)이 아니라 이 세션의 델리게이트를 듣는다.
  */
 UCLASS()
@@ -72,38 +66,38 @@ public:
 	static inline const FString LoggedOutReason = TEXT("Logged out");
 
 	const FString& LoginId() const { return CurrentLoginId; }
-	const MmoWorld::FWorldState& World() const { return WorldState; }
+	const MmoWorld::FWorldState& World() const { return State.World; }
 	/** 들어오고 나간 개체의 큐를 꺼내는 화면(UMmoEntitySubsystem)만 쓴다. */
-	MmoWorld::FWorldState& World() { return WorldState; }
+	MmoWorld::FWorldState& World() { return State.World; }
 
 	/** 내 대상과 기본 공격, 전투 사건. 서버의 패킷은 월드에 반영한 뒤 여기에 넘기고, 대상이 죽거나 나가 생긴 AttackStop은 세션이 보낸다. */
-	MmoWorld::FCombatState& Combat() { return CombatState; }
+	MmoWorld::FCombatState& Combat() { return State.Combat; }
 
 	/** 내 인벤토리(32). 요청 번호가 있는 요청(UseItem)은 여기서 패킷을 만들어 Send로 보낸다. */
-	MmoWorld::FInventory& Inventory() { return InventoryState; }
+	MmoWorld::FInventory& Inventory() { return State.Inventory; }
 
 	/** 내 창고(75). StorageOpen의 답(Storage)부터 채워진다. 맡기기와 찾기의 요청은 Inventory()가 만든다. */
-	const MmoWorld::FInventory& Storage() const { return StorageState; }
+	const MmoWorld::FInventory& Storage() const { return State.Storage; }
 
 	/** 채팅 기록(41). ChatReceived를 받으면 줄이 들고, 시스템 줄은 알림 패킷을 받은 쪽이 넣는다. 로그아웃하거나 끊기면 비운다. */
-	MmoWorld::FChatLog& Chat() { return ChatLog; }
+	MmoWorld::FChatLog& Chat() { return State.Chat; }
 
 	/** 예고된 범위와 나와 있는 보스(43). AreaWarning과 FieldNotice가 오면 바뀌고, 등장과 죽음은 채팅의 시스템 줄로 쌓는다. 로그아웃하거나 끊기면 비운다. */
-	MmoWorld::FBossWatch& Bosses() { return BossState; }
+	MmoWorld::FBossWatch& Bosses() { return State.Bosses; }
 
 	/** 내 파티와 받은 초대(42). 파티의 요청(PartyInvite 등)은 화면이 만들어 Send로 보낸다. 로그아웃하거나 끊기면 비운다(서버도 파티에서 뺌). */
-	const MmoWorld::FParty& Party() const { return PartyState; }
-	MmoWorld::FParty& Party() { return PartyState; }
+	const MmoWorld::FParty& Party() const { return State.Party; }
+	MmoWorld::FParty& Party() { return State.Party; }
 
 	/** 퀘스트의 상태(50). QuestState가 오면 바뀌고, 받기와 끝내기는 인벤토리의 요청 번호로 보낸다(FInventory::QuestAccept). 로그아웃하거나 끊기면 비운다. */
-	const MmoWorld::FQuestState& Quests() const { return QuestModel; }
+	const MmoWorld::FQuestState& Quests() const { return State.Quests; }
 
 	/** 퀘스트의 목표 자리(50. 내 레벨과 인벤토리로 (X, Z)에서 가장 가까운 것). 없으면 nullopt. HUD, 지도, 퀘스트 창, 목표까지 걷기가 함께 쓴다. */
 	std::optional<MmoWorld::FPoint> QuestGoal(int32 X, int32 Z) const;
 
 	/** 배운 스킬과 퀵슬롯(36). 퀵슬롯을 바꾸는 SetQuickslot은 여기서 만들어 Send로 보내고, 서버의 Quickslots가 오면 바뀐다. */
-	const MmoWorld::FSkillBook& Skills() const { return SkillBook; }
-	MmoWorld::FSkillBook& Skills() { return SkillBook; }
+	const MmoWorld::FSkillBook& Skills() const { return State.Skills; }
+	MmoWorld::FSkillBook& Skills() { return State.Skills; }
 
 	/** 월드 안의 요청(AttackStart 등)을 보낸다. 연결이 없으면 버린다. */
 	void Send(const portfolio::mmo::Packet& Packet);
@@ -149,8 +143,6 @@ private:
 	void HandleClosed(const FString& Reason);
 	UMmoConnection& Connection() const;
 
-	/** 월드와 그에 딸린 모델을 비운다(보이던 개체는 나간 큐로 가 화면이 지움). bChat이면 채팅 기록도 비운다. */
-	void ResetModels(bool bChat);
 
 	/** Delay초 뒤에 같은 서버로 다시 연결한다(64). */
 	void ScheduleReconnect(double Delay);
@@ -168,15 +160,8 @@ private:
 	bool bDemoAvailable = false;
 	uint64 LastCharacterId = 0;
 	FString CurrentLoginId;
-	MmoWorld::FWorldState WorldState;
-	MmoWorld::FCombatState CombatState;
-	MmoWorld::FInventory InventoryState;
-	MmoWorld::FInventory StorageState{ true };
-	MmoWorld::FSkillBook SkillBook;
-	MmoWorld::FChatLog ChatLog;
-	MmoWorld::FParty PartyState;
-	MmoWorld::FQuestState QuestModel;
-	MmoWorld::FBossWatch BossState;
+	/** 서버가 알려 준 것으로 채우는 모델 전부. */
+	MmoWorld::FClientState State;
 	bool bLoggingOut = false;
 	portfolio::mmo::CharacterList CharacterList;
 	/** 시작할 때 한 번 읽은 기획 데이터. 읽지 못하면 해시가 0이라 서버가 DATA_MISMATCH로 거절한다. */

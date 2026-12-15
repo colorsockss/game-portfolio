@@ -1,5 +1,6 @@
 #include "UI/ViewModels/MmoFrontViewModels.h"
 
+#include "Game/MmoDev.h"
 #include "Game/MmoGameUserSettings.h"
 #include "Misc/CommandLine.h"
 #include "Net/MmoConnection.h"
@@ -18,7 +19,7 @@ void UMmoLoginViewModel::Start()
 	// 명령줄의 -MmoLogin=아이디는 처음 한 번만 쓴다(로그아웃 뒤에 다시 로그인하지 않게).
 	static bool bUsedCommandLine = false;
 	FString Id;
-	if (!bUsedCommandLine && FParse::Value(FCommandLine::Get(), TEXT("MmoLogin="), Id))
+	if (!bUsedCommandLine && MmoDev::Value(TEXT("MmoLogin="), Id))
 	{
 		bUsedCommandLine = true;
 		LogIn(Id);
@@ -147,7 +148,7 @@ void UMmoCharacterSelectViewModel::Enter()
 void UMmoCharacterSelectViewModel::EnterFromCommandLine()
 {
 	static bool bUsedCommandLine = false;
-	if (!bUsedCommandLine && Session().Characters().characters_size() > 0 && FParse::Param(FCommandLine::Get(), TEXT("MmoEnter")))
+	if (!bUsedCommandLine && Session().Characters().characters_size() > 0 && MmoDev::Has(TEXT("MmoEnter")))
 	{
 		bUsedCommandLine = true;
 		Selected = 0;

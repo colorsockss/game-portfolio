@@ -1,10 +1,11 @@
 #include "Net/MmoConnection.h"
 
+#include "Game/MmoDev.h"
 #include <atomic>
 #include <vector>
 
-#include "HAL/Runnable.h"
-#include "HAL/RunnableThread.h"
+#include "Async/Async.h"
+#include "Containers/Queue.h"
 #include "Protocol/PacketFrames.h"
 #include "SocketSubsystem.h"
 #include "Sockets.h"
@@ -20,29 +21,40 @@ namespace
 	const FTimespan ConnectTimeout = FTimespan::FromSeconds(5);
 }
 
-/** 이름을 풀고 조회 결과를 차례로 연결해 본 뒤, 받은 바이트를 프레임으로 잘라 Packet을 큐에 넣는다. 끝날 때는 항상 Closed를 넣는다. */
-class FMmoReceiveWorker : public FRunnable
+/**
+ * 연결 하나에서 수신 스레드와 게임 스레드가 함께 쓰는 것. 둘이 나눠 쥐고, 마지막으로 놓는 쪽에서 소켓을 없앤다.
+ * 수신 스레드는 이름을 풀고 조회 결과를 차례로 연결해 본 뒤, 받은 바이트를 프레임으로 잘라 Packet을 큐에 넣는다. 끝날 때는 항상 Closed를 넣는다.
+ */
+struct FMmoLink
 {
-public:
-	FMmoReceiveWorker(UMmoConnection& InOwner, FString InHost, int32 InPort)
-		: Owner(InOwner), Host(MoveTemp(InHost)), Port(InPort)
+	using FInbound = UMmoConnection::FInbound;
+
+	~FMmoLink()
 	{
+		ISocketSubsystem* Sockets = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
+		if (FSocket* Open = Socket.load(); Open && Sockets)
+		{
+			Open->Close();
+			Sockets->DestroySocket(Open);
+		}
 	}
 
-	virtual uint32 Run() override
+	/** 수신 스레드의 몸통. */
+	void Run(const FString& Host, int32 Port)
 	{
-		Owner.Inbox.Enqueue({ UMmoConnection::FInbound::EKind::Closed, nullptr, Receive() });
-		return 0;
+		Inbox.Enqueue({ FInbound::EKind::Closed, nullptr, Receive(Host, Port) });
 	}
 
-	virtual void Stop() override
-	{
-		bStopping = true;
-	}
+	/** 수신 스레드가 넣고 게임 스레드가 꺼낸다. */
+	TQueue<FInbound, EQueueMode::Spsc> Inbox;
+	/** 연결된 소켓. 수신 스레드가 Connected를 넣기 전에 한 번 쓰고, 게임 스레드는 보내기와 닫기에만 쓴다. */
+	std::atomic<FSocket*> Socket = nullptr;
+	/** 게임 스레드가 닫을 때 세운다. */
+	std::atomic<bool> bStopping = false;
 
 private:
 	/** 연결이 끝날 때까지 받는다. 끝난 까닭을 돌려준다. */
-	FString Receive()
+	FString Receive(const FString& Host, int32 Port)
 	{
 		ISocketSubsystem* Sockets = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
 		// IPv4와 IPv6를 모두 받아 조회 결과의 차례대로 시도한다(IPv6만 되는 망에서는 DNS64가 만든 IPv6 주소, localhost는 ::1 다음 127.0.0.1).
@@ -52,35 +64,34 @@ private:
 		{
 			return FString::Printf(TEXT("Cannot resolve %s"), *Host);
 		}
-		FSocket* Socket = nullptr;
+		FSocket* Connected = nullptr;
 		for (const FAddressInfoResultData& Result : Resolved.Results)
 		{
 			Result.Address->SetPort(Port);
-			Socket = TryConnect(*Sockets, *Result.Address);
-			if (Socket || bStopping)
+			Connected = TryConnect(*Sockets, *Result.Address);
+			if (Connected || bStopping)
 			{
 				break;
 			}
 			UE_LOG(LogMmoNet, Log, TEXT("Cannot connect to %s"), *Result.Address->ToString(true));
 		}
-		if (!Socket)
+		if (!Connected)
 		{
 			return bStopping ? TEXT("Closed") : FString::Printf(TEXT("Cannot connect to %s:%d"), *Host, Port);
 		}
-		// 게임 스레드는 Connected를 꺼낸 뒤(Send)나 이 스레드가 끝난 뒤(Shutdown)에만 Socket을 본다.
-		Owner.Socket = Socket;
-		Owner.Inbox.Enqueue({ UMmoConnection::FInbound::EKind::Connected, nullptr, FString() });
+		Socket = Connected;
+		Inbox.Enqueue({ FInbound::EKind::Connected, nullptr, FString() });
 
 		MmoProtocol::FFrameReader Reader;
 		uint8 Buffer[16 * 1024];
 		while (!bStopping)
 		{
-			if (!Socket->Wait(ESocketWaitConditions::WaitForRead, PollInterval))
+			if (!Connected->Wait(ESocketWaitConditions::WaitForRead, PollInterval))
 			{
 				continue;
 			}
 			int32 BytesRead = 0;
-			if (!Socket->Recv(Buffer, sizeof(Buffer), BytesRead))
+			if (!Connected->Recv(Buffer, sizeof(Buffer), BytesRead))
 			{
 				return TEXT("Server closed the connection");
 			}
@@ -97,7 +108,7 @@ private:
 				{
 					return TEXT("Malformed frame from server");
 				}
-				Owner.Inbox.Enqueue({ UMmoConnection::FInbound::EKind::Packet, MoveTemp(Packet), FString() });
+				Inbox.Enqueue({ FInbound::EKind::Packet, MoveTemp(Packet), FString() });
 			}
 		}
 		return TEXT("Closed");
@@ -106,36 +117,31 @@ private:
 	/** 주소 하나에 연결한다. 연결되면 소켓을, 거절되거나 시간이 지나거나 멈추라고 하면 소켓을 닫고 nullptr를 낸다. */
 	FSocket* TryConnect(ISocketSubsystem& Sockets, const FInternetAddr& Address)
 	{
-		FSocket* Socket = Sockets.CreateSocket(NAME_Stream, TEXT("MmoConnection"), Address.GetProtocolType());
-		if (!Socket)
+		FSocket* Opening = Sockets.CreateSocket(NAME_Stream, TEXT("MmoConnection"), Address.GetProtocolType());
+		if (!Opening)
 		{
 			return nullptr;
 		}
 		// 수신 스레드가 Wait로 기다리다 멈춤 요청을 확인할 수 있게 논블로킹으로 쓴다.
-		Socket->SetNonBlocking(true);
-		Socket->SetNoDelay(true);
-		bool bOk = Socket->Connect(Address);
+		Opening->SetNonBlocking(true);
+		Opening->SetNoDelay(true);
+		bool bOk = Opening->Connect(Address);
 		const FDateTime Deadline = FDateTime::UtcNow() + ConnectTimeout;
 		// 연결이 끝나면 붙은 것은 쓸 수 있게, 거절된 것은 읽을 수 있게(macOS는 POLLIN|POLLHUP) 된다. 서버는 로그인 전에 보내지 않는다.
-		while (bOk && !Socket->Wait(ESocketWaitConditions::WaitForWrite, PollInterval) && !Socket->Wait(ESocketWaitConditions::WaitForRead, FTimespan::Zero()))
+		while (bOk && !Opening->Wait(ESocketWaitConditions::WaitForWrite, PollInterval) && !Opening->Wait(ESocketWaitConditions::WaitForRead, FTimespan::Zero()))
 		{
 			bOk = !bStopping && FDateTime::UtcNow() <= Deadline;
 		}
 		// 상대 주소가 있어야 붙은 것이다. GetConnectionState는 Connect 뒤 5초 동안 오류가 없으면 붙었다고 해 거절을 놓친다.
 		const TSharedRef<FInternetAddr> Peer = Sockets.CreateInternetAddr(Address.GetProtocolType());
-		if (!bOk || bStopping || !Socket->GetPeerAddress(*Peer))
+		if (!bOk || bStopping || !Opening->GetPeerAddress(*Peer))
 		{
-			Socket->Close();
-			Sockets.DestroySocket(Socket);
+			Opening->Close();
+			Sockets.DestroySocket(Opening);
 			return nullptr;
 		}
-		return Socket;
+		return Opening;
 	}
-
-	UMmoConnection& Owner;
-	FString Host;
-	int32 Port;
-	std::atomic<bool> bStopping = false;
 };
 
 void UMmoConnection::Initialize(FSubsystemCollectionBase& Collection)
@@ -144,8 +150,8 @@ void UMmoConnection::Initialize(FSubsystemCollectionBase& Collection)
 	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UMmoConnection::Tick));
 #if !UE_BUILD_SHIPPING
 	double LagMs = 0.0;
-	FParse::Value(FCommandLine::Get(), TEXT("MmoLag="), LagMs);
-	FParse::Value(FCommandLine::Get(), TEXT("MmoLoss="), LossChance);
+	MmoDev::Value(TEXT("MmoLag="), LagMs);
+	MmoDev::Value(TEXT("MmoLoss="), LossChance);
 	LagSeconds = FMath::Max(0.0, LagMs) / 1000.0;
 	LossChance = FMath::Clamp(LossChance, 0.0, 1.0);
 	if (LagSeconds > 0.0 || LossChance > 0.0)
@@ -165,9 +171,12 @@ void UMmoConnection::Deinitialize()
 void UMmoConnection::Connect(const FString& Host, int32 Port)
 {
 	Shutdown();
-	// 소켓은 수신 스레드가 이름을 푼 뒤 그 주소의 종류(IPv4, IPv6)로 만든다.
-	Worker = MakeUnique<FMmoReceiveWorker>(*this, Host, Port);
-	Thread.Reset(FRunnableThread::Create(Worker.Get(), TEXT("MmoReceive")));
+	// 소켓은 수신 스레드가 이름을 푼 뒤 그 주소의 종류(IPv4, IPv6)로 만든다. 스레드는 링크를 쥐고 돌다가 스스로 끝난다.
+	Link = MakeShared<FMmoLink>();
+	Async(EAsyncExecution::Thread, [Opened = Link.ToSharedRef(), Host, Port]
+	{
+		Opened->Run(Host, Port);
+	});
 	UE_LOG(LogMmoNet, Log, TEXT("Connecting to %s:%d"), *Host, Port);
 }
 
@@ -189,7 +198,7 @@ void UMmoConnection::Send(const portfolio::mmo::Packet& Packet)
 	{
 		int32 BytesSent = 0;
 		// 논블로킹 소켓이라 보낼 버퍼가 가득 차도 실패한다. 패킷이 작아 서버가 오래 읽지 않을 때만 그렇게 되므로 끊는다.
-		if (!Socket->Send(Frame.data() + Offset, static_cast<int32>(Frame.size()) - Offset, BytesSent))
+		if (!Link->Socket.load()->Send(Frame.data() + Offset, static_cast<int32>(Frame.size()) - Offset, BytesSent))
 		{
 			CloseWithReason(TEXT("Send failed"));
 			return;
@@ -198,7 +207,7 @@ void UMmoConnection::Send(const portfolio::mmo::Packet& Packet)
 	}
 }
 
-bool UMmoConnection::Handle(FInbound& Item, double Now)
+void UMmoConnection::Handle(FInbound& Item, double Now)
 {
 	LastReceivedSeconds = Now;
 	switch (Item.Kind)
@@ -218,24 +227,21 @@ bool UMmoConnection::Handle(FInbound& Item, double Now)
 		break;
 	case FInbound::EKind::Closed:
 		CloseWithReason(Item.Reason);
-		// 델리게이트가 다시 연결했을 수 있으므로 새 연결의 일은 다음 틱에 처리한다.
-		return false;
+		break;
 	}
-	return true;
 }
 
 bool UMmoConnection::Tick(float DeltaTime)
 {
 	const double Now = FPlatformTime::Seconds();
+	// 델리게이트가 닫거나 다시 연결하면 Link가 바뀐다. 그 뒤로는 옛 연결의 큐를 읽지 않는다(새 연결의 일은 다음 틱에).
+	const TSharedPtr<FMmoLink> Current = Link;
 	FInbound Item;
 	if (LagSeconds <= 0.0 && LossChance <= 0.0)
 	{
-		while (Inbox.Dequeue(Item))
+		while (Current && Current == Link && Current->Inbox.Dequeue(Item))
 		{
-			if (!Handle(Item, Now))
-			{
-				return true;
-			}
+			Handle(Item, Now);
 		}
 	}
 	else
@@ -253,22 +259,18 @@ bool UMmoConnection::Tick(float DeltaTime)
 				}
 			}
 		}
-		while (Inbox.Dequeue(Item))
+		while (Current && Current->Inbox.Dequeue(Item))
 		{
 			LastReleaseSeconds = FMath::Max3(LastReleaseSeconds, Now + LagSeconds, StallUntil);
 			Delayed.Add({ LastReleaseSeconds, MoveTemp(Item) });
 		}
-		int32 Released = 0;
-		while (Released < Delayed.Num() && Delayed[Released].At <= Now)
+		// 꺼낸 뒤에 넘긴다: 델리게이트가 닫으면 Delayed가 비워진다(닫히면 그 뒤의 것은 버려짐).
+		while (!Delayed.IsEmpty() && Delayed[0].At <= Now)
 		{
-			const bool bOpen = Handle(Delayed[Released].Item, Now);
-			++Released;
-			if (!bOpen)
-			{
-				break;
-			}
+			FInbound Next = MoveTemp(Delayed[0].Item);
+			Delayed.RemoveAt(0);
+			Handle(Next, Now);
 		}
-		Delayed.RemoveAt(0, Released);
 	}
 
 	// 쌓인 것을 다 꺼낸 뒤에 잰다. 게임 스레드가 오래 멈췄다 돌아와도 그동안 받은 것이 있으면 살아 있는 연결이다.
@@ -292,19 +294,16 @@ bool UMmoConnection::Tick(float DeltaTime)
 
 void UMmoConnection::Shutdown()
 {
-	if (Thread)
+	if (Link)
 	{
-		Thread->Kill(true);
-		Thread.Reset();
+		// 스레드를 기다리지 않는다. 멈춤을 표시하고 소켓의 양쪽을 닫아(서버가 바로 앎) 받기를 기다리던 스레드를 깨운 뒤 놓는다.
+		Link->bStopping = true;
+		if (FSocket* Open = Link->Socket.load())
+		{
+			Open->Shutdown(ESocketShutdownMode::ReadWrite);
+		}
+		Link.Reset();
 	}
-	Worker.Reset();
-	if (Socket)
-	{
-		Socket->Close();
-		ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->DestroySocket(Socket);
-		Socket = nullptr;
-	}
-	Inbox.Empty();
 	Delayed.Empty();
 	LastReleaseSeconds = 0.0;
 	StallUntil = 0.0;

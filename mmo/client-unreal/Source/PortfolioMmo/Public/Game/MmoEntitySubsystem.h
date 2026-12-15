@@ -249,4 +249,13 @@ private:
 	FStreamableManager Streamable;
 	/** 입장 직후 동작도 재생할 수 있게 첫 시야의 소프트 참조를 월드에 있는 동안 유지한다. */
 	TSharedPtr<FStreamableHandle> EntryLook;
+	/**
+	 * 줄 → 그 줄의 에셋을 불러온 핸들. 월드에 있는 동안 잡아 둔다(연출 표 UMmoCueSubsystem과 같은 방식). 메시와 애니메이션 블루프린트는
+	 * 컴포넌트가 잡지만 공격·피격·죽음·스킬·시전 동작은 틀 때만 쓰여, 핸들을 버리면 GC가 내리고 다음 개체가 다시 불러올 때까지 동작이 나오지 않는다.
+	 * 줄은 수십 개라 한 번 본 것을 월드를 나갈 때까지 둔다.
+	 */
+	TMap<const FMmoEntityVisual*, TSharedPtr<FStreamableHandle>> LookLoads;
+
+	/** 줄의 에셋을 비동기로 불러오고 핸들을 잡아 둔다. */
+	void LoadLook(const FMmoEntityVisual& Row, FStreamableDelegate Loaded);
 };

@@ -63,15 +63,38 @@ namespace MmoScreen
 		Window,
 	};
 
+	/** 화면이 있는 곳. 열린 화면을 한꺼번에 닫을 때(ELeave) 무엇이 닫히는지를 정한다. */
+	enum class EScope : uint8_t
+	{
+		/** 월드 밖의 앞 화면(로그인, 캐릭터 선택과 만들기). */
+		Front,
+		/** 월드에 있는 동안 떠 있는 화면(HUD, 사망 화면). */
+		World,
+		/** 월드 안에서 열고 닫는 창과 팝업. 내가 죽으면 닫힌다. */
+		Window,
+	};
+
+	/** 열린 화면을 한꺼번에 닫는 때. */
+	enum class ELeave : uint8_t
+	{
+		/** 내가 죽었다: 창과 팝업을 닫는다(HUD는 남고 사망 화면이 뜬다). */
+		Died,
+		/** 캐릭터 선택으로 간다: 월드의 화면을 모두 닫는다. */
+		LeftWorld,
+		/** 끊겼거나 로그아웃했다: 로그인 말고 모두 닫는다. */
+		Disconnected,
+	};
+
 	struct FScreenRule
 	{
 		ELayer Layer;
 		/** 뒤로 가기(Esc, Android 뒤로 버튼)로 닫히는가. */
 		bool bBackCloses;
 		EInputMode Mode;
+		EScope Scope;
 	};
 
-	/** 화면마다 정해진 층, 뒤로 가기, 입력. */
+	/** 화면마다 정해진 층, 뒤로 가기, 입력, 있는 곳. */
 	const FScreenRule& RuleOf(EScreen Screen);
 
 	/** 열린 화면들과 연 차례. */
@@ -104,6 +127,9 @@ namespace MmoScreen
 
 		/** 열린 창이 있으면 맨 위 창을 닫고, 없으면(HUD에서) 대상을 풀고, 대상도 없으면 설정 창을 연다. */
 		EBack Back(bool bHasTarget) const;
+
+		/** 그때 닫을 화면: 열려 있는 것만, 나중에 연 것부터. 닫는 목록은 여기 한 곳이다. */
+		std::vector<EScreen> ClosedBy(ELeave Leave) const;
 
 		/** 하나라도 Ui면 Ui, 아니면 하나라도 Window면 Window, 아니면 Game. */
 		EInputMode InputMode() const;
