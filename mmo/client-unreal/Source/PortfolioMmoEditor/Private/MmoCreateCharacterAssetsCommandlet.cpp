@@ -525,13 +525,6 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 		}
 	}
 	// 직업 데이터와 메시를 따로 들여올 수 있다. 본체를 가져오기 전에는 이 직업의 표현 행을 만들지 않는다.
-	if (!FPackageName::DoesPackageExist(TEXT("/Game/Characters/Archer/archer")))
-	{
-		Creatures.RemoveAll([Player](const FCreature& Creature)
-		{
-			return Creature.Kind == Player && Creature.Keys.Contains(UMmoEntityVisuals::ArcherKey());
-		});
-	}
 	if (FParse::Param(*Params, TEXT("PlayerLODs")))
 	{
 		for (const FCreature& Creature : Creatures)

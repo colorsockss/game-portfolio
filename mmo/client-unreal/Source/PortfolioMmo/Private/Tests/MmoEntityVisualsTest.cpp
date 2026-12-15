@@ -22,14 +22,15 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 	for (int32 Key : { UMmoEntityVisuals::KnightKey(), UMmoEntityVisuals::MageKey(), UMmoEntityVisuals::ArcherKey() })
 	{
 		const FMmoEntityVisual* Player = Visuals->Find(UMmoEntityVisuals::PlayerKind(), Key);
-		if (Key == UMmoEntityVisuals::ArcherKey() && !FPackageName::DoesPackageExist(TEXT("/Game/Characters/Archer/archer")))
-		{
-			TestNull(TEXT("An unavailable archer has no fallback character"), Player);
-			continue;
-		}
 		if (!TestNotNull(TEXT("Player visuals exist"), Player))
 		{
 			return false;
+		}
+		if (Key == UMmoEntityVisuals::ArcherKey())
+		{
+			TestTrue(TEXT("Archer uses the dedicated elf model"), Player->Mesh.ToSoftObjectPath().GetAssetName() == TEXT("archer"));
+			TestFalse(TEXT("Archer projectile is assigned"), Player->Arrow == nullptr);
+			TestFalse(TEXT("Archer trail is assigned"), Player->ArrowTrail == nullptr);
 		}
 		USkeletalMesh* Body = Player->Mesh.LoadSynchronous();
 		if (TestNotNull(TEXT("Player preview mesh loads"), Body))

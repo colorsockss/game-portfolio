@@ -21,8 +21,6 @@ CLASSES = {"Knight": "knight", "Mage": "mage", "Archer": "archer"}
 only = os.environ.get("MMO_CHARACTER")
 if only:
     CLASSES = {only: CLASSES[only]}
-elif not os.path.isfile(os.path.join(ART, "archer.fbx")):
-    CLASSES.pop("Archer")
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -132,7 +130,7 @@ for class_name, source_name in CLASSES.items():
         slots.append(slot)
     mesh.modify()
     mesh.set_editor_property("materials", slots)
-    # 이 프로젝트에서는 에디터 전용 플러그인 -EnablePlugins=SkeletalReduction 을 명령행으로 켠다.
+    # 프로젝트에서 활성화한 에디터 전용 SkeletalReduction으로 중거리와 원거리 메시를 만든다.
     reduction = unreal.SkeletalMeshEditorSubsystem
     if not reduction.regenerate_lod(mesh, 3, False, False) or reduction.get_lod_count(mesh) != 3:
         raise RuntimeError("Enable SkeletalReduction to generate player LODs")
