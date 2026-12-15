@@ -8,6 +8,7 @@
 namespace portfolio::mmo
 {
 	class Packet;
+	enum CharacterClass : int;
 }
 
 /**
@@ -140,7 +141,7 @@ private:
 };
 
 /**
- * 캐릭터 만들기(캐릭터 선택 위의 팝업): 직업(기사, 마법사)과 체험 캐릭터(94)를 고르고 이름으로 만든다. 성공하면 닫는다.
+ * 캐릭터 만들기(캐릭터 선택 위의 팝업): 직업(기사, 마법사, 엘프 궁수)과 체험 캐릭터(94)를 고르고 이름으로 만든다. 성공하면 닫는다.
  * 이름의 형식과 겹침은 서버가 검사하고, 실패하면 그 까닭을 보인다.
  */
 UCLASS()
@@ -154,7 +155,7 @@ public:
 
 	/** 팝업이 뜰 때: 기사를 고르고 상태 줄을 비운다. 체험 캐릭터는 서버가 만들 수 있다고 알렸을 때만 보인다. */
 	void Open();
-	void PickClass(bool bMage);
+	void PickClass(portfolio::mmo::CharacterClass Class);
 	void ToggleDemo();
 	void Create(const FString& Name);
 
@@ -172,6 +173,9 @@ private:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
 	bool bMageSelected = false;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	bool bArcherSelected = false;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
 	bool bDemoSelected = false;

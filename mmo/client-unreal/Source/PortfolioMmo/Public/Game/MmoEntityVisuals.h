@@ -140,7 +140,7 @@ public:
 	/** 종류의 자리 표시. 없으면 첫 줄, 표가 비었으면 nullptr. */
 	const FMmoPlaceholder* PlaceholderOf(int32 Kind) const;
 
-	/** 플레이어 줄의 종류와, 직업(기사, 마법사)의 키. 에디터 모듈의 생성기가 protobuf 헤더 없이 줄을 만들 때 쓴다. */
+	/** 플레이어 줄의 종류와, 직업(기사, 마법사, 엘프 궁수)의 키. 에디터 모듈의 생성기가 protobuf 헤더 없이 줄을 만들 때 쓴다. */
 	static int32 PlayerKind();
 	static int32 MonsterKind();
 	static int32 NpcKind();
@@ -151,4 +151,5 @@ public:
 	static int32 PetKind();
 	static int32 KnightKey();
 	static int32 MageKey();
+	static int32 ArcherKey();
 };

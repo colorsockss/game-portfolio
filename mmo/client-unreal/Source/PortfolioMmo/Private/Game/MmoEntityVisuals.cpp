@@ -66,3 +66,8 @@ int32 UMmoEntityVisuals::MageKey()
 {
 	return portfolio::mmo::CHARACTER_CLASS_MAGE;
 }
+
+int32 UMmoEntityVisuals::ArcherKey()
+{
+	return portfolio::mmo::CHARACTER_CLASS_ARCHER;
+}

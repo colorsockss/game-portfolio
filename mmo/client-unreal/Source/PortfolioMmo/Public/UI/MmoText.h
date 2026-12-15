@@ -10,6 +10,7 @@
  */
 namespace MmoText
 {
+	PORTFOLIOMMO_API const TCHAR* ClassKey(int32 Class);
 	PORTFOLIOMMO_API FText Get(const UObject* Context, const FString& Key);
 
 	/** 키의 문장의 {0}, {1}…을 Args로 채운다. */

@@ -66,7 +66,9 @@ def export(name):
     print(f"[export] {dest}: {len(actions)} clips, {len(rig.data.bones)} bones")
 
 
-for character in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["Mage"]:
+models = Path(__file__).resolve().parents[2] / "art/models"
+available = [name for name in ("Mage", "Archer") if (models / (name.lower() + "_tripo/game") / (name + "_Game.blend")).is_file()]
+for character in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else available:
     if character not in {"Mage", "Archer"}:
         raise ValueError("Unknown class " + character)
     export(character)

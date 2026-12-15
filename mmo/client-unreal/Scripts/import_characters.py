@@ -4,7 +4,7 @@
 # 다시 돌리면 직업의 폴더를 지우고 새로 만든다. 캐릭터 머티리얼(M_Character, M_CharacterPBR, M_Celestial)은 먼저 create_entity_materials.py로 만든다.
 #
 #   "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/mmo/client-unreal/PortfolioMmo.uproject" \
-#     -run=pythonscript -script="$PWD/mmo/client-unreal/Scripts/import_characters.py" -unattended -nosplash -nullrhi
+#     -EnablePlugins=SkeletalReduction -run=pythonscript -script="$PWD/mmo/client-unreal/Scripts/import_characters.py" -unattended -nosplash -nullrhi
 # 대기·달리기 블렌드 스페이스와 애니메이션 블루프린트, 표현 표의 줄은 그 뒤에 에디터 모듈의 MmoCreateCharacterAssets 커맨드렛이 만든다.
 import os
 
@@ -16,11 +16,13 @@ CHARACTER_PBR = "/Game/Characters/M_CharacterPBR"
 EQUIPMENT = "/Game/Characters/M_Celestial"
 
 # 직업의 폴더 이름 → FBX 이름. 메시는 FBX의 이름, 스켈레톤은 <FBX>_Skeleton이 된다.
-CLASSES = {"Knight": "knight", "Mage": "mage"}
+CLASSES = {"Knight": "knight", "Mage": "mage", "Archer": "archer"}
 # 한 직업만 교체할 때 다른 직업의 에셋을 지웠다가 다시 만들지 않는다.
 only = os.environ.get("MMO_CHARACTER")
 if only:
     CLASSES = {only: CLASSES[only]}
+elif not os.path.isfile(os.path.join(ART, "archer.fbx")):
+    CLASSES.pop("Archer")
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -130,6 +132,10 @@ for class_name, source_name in CLASSES.items():
         slots.append(slot)
     mesh.modify()
     mesh.set_editor_property("materials", slots)
+    # 이 프로젝트에서는 에디터 전용 플러그인 -EnablePlugins=SkeletalReduction 을 명령행으로 켠다.
+    reduction = unreal.SkeletalMeshEditorSubsystem
+    if not reduction.regenerate_lod(mesh, 3, False, False) or reduction.get_lod_count(mesh) != 3:
+        raise RuntimeError("Enable SkeletalReduction to generate player LODs")
     save(mesh)
 
 # 가져오기 작업은 돌려준 에셋(메시)만 저장하므로, 함께 만든 스켈레톤과 애니메이션을 여기서 저장한다.

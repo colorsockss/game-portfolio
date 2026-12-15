@@ -46,7 +46,7 @@ private:
 
 	/** 미리 보기를 비추는 카메라(필드 위 높은 곳. 월드에 들어가 폰을 받으면 시점이 폰으로 돌아감). */
 	TWeakObjectPtr<ACameraActor> PreviewCamera;
-	TWeakObjectPtr<UMaterialInterface> GalleryMaterial;
+	TWeakObjectPtr<UMaterialInstanceDynamic> GalleryMaterial;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> PreviewWeapon;

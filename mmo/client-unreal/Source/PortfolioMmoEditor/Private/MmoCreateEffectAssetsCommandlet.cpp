@@ -788,6 +788,21 @@ namespace
 		Lit(Light(Fire, 14.0f, 6.0f, 1.0f));
 		Add(EMmoCue::SkillHit, 106, nullptr, nullptr, {});
 
+		// 엘프 궁수는 짧은 빛과 잎빛 잔광으로 표적을 가리지 않는다.
+		Add(EMmoCue::SkillCast, 301, nullptr, CastSound, { Ground(Ring, Spirit, 0.55, 1.9, 0.26f) });
+		Add(EMmoCue::SkillHit, 301, SpiritStars, HitSound, { Flat(Glow, Spirit, 0.45, 1.1, 0.17f) });
+		Add(EMmoCue::SkillCast, 302, nullptr, CastSound, {});
+		Add(EMmoCue::SkillHit, 302, HealStars, HitSound, { Ground(RuneB, Heal, 1.65, 0.7, 0.65f) });
+		Add(EMmoCue::SkillCast, 303, HealStars, CastSound, { Ground(RuneA, Gold, 0.6, 2.3, 0.62f) });
+		Add(EMmoCue::SkillHit, 303, nullptr, nullptr, {});
+		Add(EMmoCue::SkillCast, 304, SpiritStars, CastSound, { Ground(Ring, Spirit, 0.6, 2.0, 0.32f) });
+		Add(EMmoCue::SkillHit, 304, SteelSparks, HitSound, { Ground(Disc, Spirit * 0.42f, 1.0, 4.0, 0.46f), Ground(Ring, Gold, 0.7, 3.8, 0.34f) });
+		Add(EMmoCue::SkillCast, 305, nullptr, CastSound, {});
+		Add(EMmoCue::SkillHit, 305, ArcaneSparks, HitSound, { Ground(RuneA, Arcane, 1.2, 1.55, 0.62f) });
+		Add(EMmoCue::SkillCast, 306, SteelSparks, CastSound, { Ground(RuneB, Gold, 1.65, 0.6, 0.46f) });
+		Add(EMmoCue::SkillHit, 306, SteelSparks, HitSound, { Flat(Glow, Gold, 0.45, 1.95, 0.21f), Ground(Ring, Spirit, 0.4, 2.7, 0.4f) });
+		Lit(Light(Gold, 7.0f, 3.5f, 0.28f));
+
 		// 마법사 201 마력탄: 손 앞에 서는 보랏빛 마법진(발사체는 마력의 흔적).
 		{
 			FMmoFxLayer Circle = Flat(RuneA, Arcane * 1.4f, 1.4, 2.6, 0.4f);
@@ -1067,6 +1082,7 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	// 직업과 몬스터 템플릿마다의 줄은 그림과 소리가 생기는 91이 더한다. 지금은 종류의 기본 줄(키 0)이 받는다. 스킬마다의 줄은 아래(104).
 	Add(EMmoCue::Hit, Player, UMmoEntityVisuals::KnightKey(), Burst, Hit);
 	Add(EMmoCue::Hit, Player, UMmoEntityVisuals::MageKey(), Burst, Hit);
+	Add(EMmoCue::Hit, Player, UMmoEntityVisuals::ArcherKey(), Burst, Hit);
 	Add(EMmoCue::Hit, Monster, 0, Burst, Hit);
 	// 받지 않은 공격자(번호 0)의 타격과 발사체.
 	Add(EMmoCue::Hit, 0, 0, Burst, Hit);

@@ -20,6 +20,17 @@ namespace
 
 namespace MmoText
 {
+	const TCHAR* ClassKey(int32 Class)
+	{
+		switch (Class)
+		{
+		case portfolio::mmo::CHARACTER_CLASS_KNIGHT: return TEXT("class.knight");
+		case portfolio::mmo::CHARACTER_CLASS_MAGE: return TEXT("class.mage");
+		case portfolio::mmo::CHARACTER_CLASS_ARCHER: return TEXT("class.archer");
+		default: return TEXT("");
+		}
+	}
+
 	FText Get(const UObject* Context, const FString& Key)
 	{
 		const MmoData::FStrings* Strings = StringsOf(Context);

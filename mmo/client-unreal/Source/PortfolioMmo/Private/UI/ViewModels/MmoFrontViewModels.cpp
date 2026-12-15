@@ -185,7 +185,7 @@ void UMmoCharacterSelectViewModel::Show()
 		if (bFilled)
 		{
 			const auto& Character = List.characters(Index);
-			const TCHAR* ClassKey = Character.character_class() == portfolio::mmo::CHARACTER_CLASS_MAGE ? TEXT("class.mage") : TEXT("class.knight");
+			const TCHAR* ClassKey = MmoText::ClassKey(Character.character_class());
 			Slots[Index]->Set(FText::FromString(UTF8_TO_TCHAR(Character.name().c_str())),
 				MmoText::Format(&Net, TEXT("hud.level"), { MmoText::Get(&Net, ClassKey).ToString(), FString::FromInt(Character.level()) }),
 				!bEntering, Index == Selected);
@@ -213,15 +213,16 @@ void UMmoCharacterCreateViewModel::Open()
 	MMO_SET_TEXT(NameHint, MmoText::Get(&Net, TEXT("create.nameHint")));
 	MMO_SET_TEXT(Status, FText::GetEmpty());
 	UE_MVVM_SET_PROPERTY_VALUE(bCreateWaiting, false);
-	PickClass(false);
+	PickClass(portfolio::mmo::CHARACTER_CLASS_KNIGHT);
 	UE_MVVM_SET_PROPERTY_VALUE(bDemoSelected, false);
 	UE_MVVM_SET_PROPERTY_VALUE(DemoVisibility, Net.IsDemoAvailable() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 
-void UMmoCharacterCreateViewModel::PickClass(bool bMage)
+void UMmoCharacterCreateViewModel::PickClass(portfolio::mmo::CharacterClass Class)
 {
-	UE_MVVM_SET_PROPERTY_VALUE(bKnightSelected, !bMage);
-	UE_MVVM_SET_PROPERTY_VALUE(bMageSelected, bMage);
+	UE_MVVM_SET_PROPERTY_VALUE(bKnightSelected, Class == portfolio::mmo::CHARACTER_CLASS_KNIGHT);
+	UE_MVVM_SET_PROPERTY_VALUE(bMageSelected, Class == portfolio::mmo::CHARACTER_CLASS_MAGE);
+	UE_MVVM_SET_PROPERTY_VALUE(bArcherSelected, Class == portfolio::mmo::CHARACTER_CLASS_ARCHER);
 }
 
 void UMmoCharacterCreateViewModel::ToggleDemo()
@@ -234,7 +235,9 @@ void UMmoCharacterCreateViewModel::Create(const FString& Name)
 	UMmoSession& Net = Session();
 	UE_MVVM_SET_PROPERTY_VALUE(bCreateWaiting, true);
 	MMO_SET_TEXT(Status, MmoText::Get(&Net, TEXT("create.creating")));
-	Net.CreateCharacter(Name, bMageSelected ? portfolio::mmo::CHARACTER_CLASS_MAGE : portfolio::mmo::CHARACTER_CLASS_KNIGHT, bDemoSelected && Net.IsDemoAvailable());
+	const auto Class = bArcherSelected ? portfolio::mmo::CHARACTER_CLASS_ARCHER
+		: bMageSelected ? portfolio::mmo::CHARACTER_CLASS_MAGE : portfolio::mmo::CHARACTER_CLASS_KNIGHT;
+	Net.CreateCharacter(Name, Class, bDemoSelected && Net.IsDemoAvailable());
 }
 
 void UMmoCharacterCreateViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)

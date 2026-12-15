@@ -138,7 +138,9 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Camera->PostProcessSettings.bOverride_AutoExposureBias = true;
 		Camera->PostProcessSettings.AutoExposureBias = -1.68f;
 		Camera->PostProcessSettings.bOverride_BloomIntensity = true;
-		Camera->PostProcessSettings.BloomIntensity = .35f;
+		Camera->PostProcessSettings.BloomIntensity = .41f;
+		Camera->PostProcessSettings.bOverride_MotionBlurAmount = true;
+		Camera->PostProcessSettings.MotionBlurAmount = 0.f;
 		UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
 		UMaterialInterface* Art = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/UI/Art/M_SelectionGallery.M_SelectionGallery"));
 		if (!Plane || !Art)
@@ -150,8 +152,8 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		UStaticMeshComponent* Gallery = NewObject<UStaticMeshComponent>(PreviewCamera.Get());
 		Gallery->SetMobility(EComponentMobility::Movable);
 		Gallery->SetStaticMesh(Plane);
-		GalleryMaterial = Art;
-		Gallery->SetMaterial(0, Art);
+		GalleryMaterial = UMaterialInstanceDynamic::Create(Art, Gallery);
+		Gallery->SetMaterial(0, GalleryMaterial.Get());
 		Gallery->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Gallery->SetCastShadow(false);
 		Gallery->SetupAttachment(Camera);
@@ -184,6 +186,27 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	USkeletalMeshComponent* Mesh = Actor->GetSkeletalMeshComponent();
 	Mesh->SetMobility(EComponentMobility::Movable);
 	Mesh->SetSkeletalMesh(Row->Mesh.LoadSynchronous());
+	Mesh->SetForcedLOD(1);
+	// 새 직업을 고를 때만 색조와 회전이 바뀐다. 광원은 미리보기 액터와 함께 없어진다.
+	const bool bMage = Row->Key == UMmoEntityVisuals::MageKey();
+	const bool bArcher = Row->Key == UMmoEntityVisuals::ArcherKey();
+	Actor->SetActorRotation(FRotator(0., bArcher ? 76. : bMage ? 72. : 65., 0.));
+	UPointLightComponent* Accent = NewObject<UPointLightComponent>(Actor);
+	Accent->SetupAttachment(Mesh);
+	Accent->SetMobility(EComponentMobility::Movable);
+	Accent->SetCastShadows(false);
+	Accent->SetIntensityUnits(ELightUnits::Candelas);
+	const FLinearColor Glow = bMage ? FLinearColor(.18f, .72f, 1.f) : bArcher ? FLinearColor(.23f, 1.f, .6f) : FLinearColor(1.f, .69f, .26f);
+	Accent->SetLightColor(Glow);
+	if (GalleryMaterial.IsValid())
+	{
+		GalleryMaterial->SetVectorParameterValue(TEXT("AuraColor"), Glow);
+		GalleryMaterial->SetScalarParameterValue(TEXT("EnteredAt"), GetWorld()->GetTimeSeconds());
+	}
+	Accent->SetIntensity(36.f);
+	Accent->SetSourceRadius(32.f);
+	Accent->SetAttenuationRadius(220.f);
+	Accent->RegisterComponent();
 	if (UAnimSequence* SelectionIdle = Row->SelectionIdle.LoadSynchronous())
 	{
 		Mesh->PlayAnimation(SelectionIdle, true);
@@ -194,6 +217,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Mesh->SetAnimInstanceClass(Row->Animation.LoadSynchronous());
 	}
 	Mesh->SetWorldScale3D(FVector(Row->Scale));
+	Accent->SetWorldLocation(Stage + FVector(38., bArcher ? -72. : 72., 149.));
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Preview = Actor;
 

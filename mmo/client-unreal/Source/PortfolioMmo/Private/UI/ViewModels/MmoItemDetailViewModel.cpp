@@ -87,7 +87,7 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 	}
 	if (View->Class)
 	{
-		Lines += TEXT("\n") + Format(TEXT("detail.class"), { Text(*View->Class == portfolio::mmo::CHARACTER_CLASS_MAGE ? TEXT("class.mage") : TEXT("class.knight")).ToString() });
+		Lines += TEXT("\n") + Format(TEXT("detail.class"), { Text(MmoText::ClassKey(*View->Class)).ToString() });
 	}
 	Lines += TEXT("\n") + Format(TEXT("detail.sell"), { FString::FromInt(Item.sell_price()) });
 	MMO_SET_TEXT(Info, FText::FromString(Lines));

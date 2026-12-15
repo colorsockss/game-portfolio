@@ -30,6 +30,9 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionTime.h"
+#include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionScreenPosition.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionViewSize.h"
@@ -309,8 +312,21 @@ namespace
 				"float Scale = max(1., (Ratio*.5-.31)/.581);\n"
 				"float2 ST = float2(.328,.784) + P / (float2(1.777,1.)*Scale);\n"
 				"float2 D = P * float2(5.,27.);\n"
-				"float Shadow = 1. - .84*exp(-dot(D,D));\n"
-				"return Texture2DSample(Gallery, GallerySampler, clamp(ST,.001,.999)).rgb * Shadow * 3.7;");
+				"float2 Foot = (abs(P.xy)-float2(.072,.009))*float2(19.,74.);\n"
+				"float Shadow = (1.-.75*exp(-dot(D,D)))*(1.-.65*exp(-dot(Foot,Foot)));\n"
+				"float3 Hall = Texture2DSample(Gallery,GallerySampler,clamp(ST,.001,.999)).rgb*Shadow*3.7;\n"
+				"float Age = max(0., ClockSec - StartSec);\n"
+				"float2 Local = P*float2(1.,5.8);\n"
+				"float R = length(Local);\n"
+				"float Wave = exp(-Age*2.9)*exp(-abs(R-.36*saturate(Age*1.5))*116.);\n"
+				"float Ring = exp(-abs(R-.343)*165.)*(.25+.15*sin(ClockSec*1.7+Local.x*21.));\n"
+				"float2 Cloud = (P+float2(.009*sin(ClockSec+P.y*18.),ClockSec*.034))*float2(13.,8.);\n"
+				"float2 Cell = floor(Cloud);\n"
+				"float Seed = frac(sin(dot(Cell,float2(17.5,41.3)))*2121.);\n"
+				"float2 Speck = (frac(Cloud)-(.15+.7*float2(Seed,frac(Seed*5.7))))*float2(1.,1.625);\n"
+				"float Glow = exp(-dot(Speck,Speck)*1650.)*pow(saturate(.5+.5*sin(6.28*Seed+ClockSec*1.56)),3.);\n"
+				"Glow *= saturate(-P.y*12.)*saturate((P.y+.78)*5.)*saturate(2.-abs(P.x)*4.);\n"
+				"return Hall+Aura.rgb*(Wave*3.+Ring+Glow*3.1);");
 			Paint->Inputs.Empty();
 			const auto Input = [&](const TCHAR* Name, UMaterialExpression* Source)
 			{
@@ -319,6 +335,14 @@ namespace
 				In.Input.Connect(0, Source);
 				Material->GetExpressionCollection().AddExpression(Source);
 			};
+			auto* Tint = NewObject<UMaterialExpressionVectorParameter>(Material);
+			Tint->ParameterName = TEXT("AuraColor");
+			Tint->DefaultValue = FLinearColor(1.f, .6f, .18f);
+			auto* Start = NewObject<UMaterialExpressionScalarParameter>(Material);
+			Start->ParameterName = TEXT("EnteredAt");
+			Input(TEXT("StartSec"), Start);
+			Input(TEXT("Aura"), Tint);
+			Input(TEXT("ClockSec"), NewObject<UMaterialExpressionTime>(Material));
 			Input(TEXT("Gallery"), Art);
 			Input(TEXT("UV"), NewObject<UMaterialExpressionScreenPosition>(Material));
 			Input(TEXT("Pixels"), NewObject<UMaterialExpressionViewSize>(Material));
@@ -2009,7 +2033,8 @@ namespace
 		UEditableTextBox* NameBox = Builder.Add<UEditableTextBox>(TEXT("NameBox"), true);
 		AddWithGap(*Column, NameBox, Style.Section);
 		AddWithGap(*Column, Row(Builder, TEXT("Classes"), {
-			Builder.Button(TEXT("KnightButton"), TEXT("class.knight")), Builder.Button(TEXT("MageButton"), TEXT("class.mage")) }), Style.Section);
+			Builder.Button(TEXT("KnightButton"), TEXT("class.knight")), Builder.Button(TEXT("MageButton"), TEXT("class.mage")),
+			Builder.Button(TEXT("ArcherButton"), TEXT("class.archer")) }), Style.Section);
 		// 체험 캐릭터(94). 서버가 만들 수 있다고 알렸을 때만 보인다(뷰모델이 정함).
 		AddWithGap(*Column, Builder.Button(TEXT("DemoButton"), TEXT("create.demo")), Style.Section);
 		UHorizontalBox* Buttons = Row(Builder, TEXT("Buttons"), {
@@ -2024,6 +2049,7 @@ namespace
 		Builder.Bind(TEXT("Status"), TEXT("StatusText"), TEXT("Text"));
 		Builder.Bind(TEXT("bKnightSelected"), TEXT("KnightButton"), TEXT("bSelected"));
 		Builder.Bind(TEXT("bMageSelected"), TEXT("MageButton"), TEXT("bSelected"));
+		Builder.Bind(TEXT("bArcherSelected"), TEXT("ArcherButton"), TEXT("bSelected"));
 		Builder.Bind(TEXT("bDemoSelected"), TEXT("DemoButton"), TEXT("bSelected"));
 		Builder.Bind(TEXT("DemoVisibility"), TEXT("DemoButton"), TEXT("Visibility"));
 		Builder.Bind(TEXT("bCreateWaiting"), TEXT("CreateButton"), TEXT("bWaiting"));
@@ -2148,11 +2174,12 @@ namespace
 			{ 3201, TEXT("item_pine_log") }, { 3202, TEXT("item_copper_ore") }, { 3203, TEXT("item_mugwort") }, { 3204, TEXT("item_oak_log") },
 			{ 3205, TEXT("item_iron_ore") }, { 3206, TEXT("item_ginseng") },
 		};
-		// 스킬북은 직업마다 한 그림이다(기사 2102–2106, 마법사 2202–2206).
+		// 스킬북은 직업마다 한 그림이다(기사 2102–2106, 마법사 2202–2206, 엘프 궁수 2402–2406).
 		for (const int32 Book : { 2102, 2103, 2104, 2105, 2106 })
 		{
 			Items.Add({ Book, TEXT("item_skillbook_knight") });
 			Items.Add({ Book + 100, TEXT("item_skillbook_mage") });
+			Items.Add({ Book + 300, TEXT("item_skillbook_archer") });
 		}
 		TArray<TPair<int32, FString>> Skills;
 		TArray<TPair<int32, FString>> Effects;
@@ -2207,6 +2234,11 @@ namespace
 
 int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 {
+	if (FParse::Param(*Params, TEXT("ClassesOnly")))
+	{
+		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
+		return FWidgetBlueprintBuilder::ButtonClass && CreateCharacterCreate() && CreateIcons() ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("FrontOnly")))
 	{
 		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
