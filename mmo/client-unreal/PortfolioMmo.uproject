@@ -42,6 +42,13 @@
 			"Enabled": true
 		},
 		{
+			"Name": "SkeletalReduction",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
 			"Name": "ContentBrowserAssetDataSource",
 			"Enabled": true,
 			"TargetAllowList": [

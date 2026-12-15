@@ -13,6 +13,7 @@
 #include "Game/MmoFxActor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Animation/AnimInstance.h"
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/StaticMesh.h"
@@ -830,7 +831,17 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 	AActor* Actor = Actors.FindRef(Id);
 	if (Row && Actor)
 	{
-		MmoCharacterLook::PlayAction(*ComponentsOf(*Actor).Key, (Row->*Action).Get());
+		USkeletalMeshComponent& Mesh = *ComponentsOf(*Actor).Key;
+		// 연속 피격이 공격의 타격 프레임이나 시전을 지우지 않게 한다. 이때도 피격 섬광은 따로 표시한다.
+		if (Action == &FMmoEntityVisual::Hit && Row->Kind == UMmoEntityVisuals::PlayerKind())
+		{
+			const UAnimInstance* Animation = Mesh.GetAnimInstance();
+			if (Animation && Animation->IsAnyMontagePlaying())
+			{
+				return;
+			}
+		}
+		MmoCharacterLook::PlayAction(Mesh, (Row->*Action).Get());
 	}
 }
 

@@ -272,7 +272,10 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 			{
 				Name += TEXT(" ") + MmoText::Format(this, TEXT("detail.count"), { FString::FromInt(Info.count()) }).ToString();
 			}
-			FLinearColor Color = Item ? UMmoItemSlotViewModel::GradeColor(Item->grade()) : FLinearColor::White;
+			// 어두운 청동색 칸 테두리는 흙 위에서 읽히지 않아 일반 전리품 글자는 상아색으로 구분한다.
+			FLinearColor Color = bGold ? FLinearColor(1.f, .74f, .19f)
+				: Item && Item->grade() != portfolio::mmo::data::ITEM_GRADE_COMMON ? UMmoItemSlotViewModel::GradeColor(Item->grade())
+				: FLinearColor(1.f, .91f, .7f);
 			Color.A = MmoWorld::FInteraction::CanPickUp(Info, World.SelfId(), World.Clock().Now(FPlatformTime::Seconds()), Session->Party().Id()) ? 1.0f : 0.45f;
 			Tag.SetName(Name, Color);
 		}
@@ -316,7 +319,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		Tag.SetProgress(Progress ? static_cast<float>(*Progress) : -1.0f);
 		const TPair<FString, double>* Bubble = Bubbles.Find(Id);
 		Tag.SetBubble(Bubble ? Bubble->Key : FString());
-		const int32 Priority = Id == World.SelfId() ? 0 : Id == Session->Combat().Target() ? 1 : 2;
+		const int32 Priority = Id == World.SelfId() ? 0 : Id == Session->Combat().Target() ? 1 : Info.kind() == portfolio::mmo::ENTITY_KIND_GROUND_ITEM ? 3 : 2;
 		Pending.Add(FPendingTag{ Id, &Tag, Position, Priority });
 		Shown.Add(Id);
 	}
@@ -340,7 +343,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 	for (const FPendingTag& Entry : Pending)
 	{
 		const FVector2D Size = Entry.Tag->GetDesiredSize();
-		const auto Box = Layout.Place({ Entry.Position.X, Entry.Position.Y, FMath::Max(Size.X, 88.), FMath::Max(Size.Y, 30.) });
+		const auto Box = Layout.Place({ Entry.Position.X, Entry.Position.Y, FMath::Max(Size.X, 88.), FMath::Max(Size.Y, 30.) }, false, Entry.Priority == 3);
 		CastChecked<UCanvasPanelSlot>(Entry.Tag->Slot)->SetPosition(FVector2D(Box.X, Box.Y));
 	}
 	UpdateNumbers(DeltaTime, Layout);

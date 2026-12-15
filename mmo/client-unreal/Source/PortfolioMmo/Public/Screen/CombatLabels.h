@@ -24,11 +24,11 @@ namespace MmoScreen
 	{
 	public:
 		/** 가까운 빈 자리부터 찾고, 몬스터와 동떨어질 만큼 멀리 옮기지 않는다. */
-		FLabelRect Place(FLabelRect Anchor, bool bDamage = false)
+		FLabelRect Place(FLabelRect Anchor, bool bDamage = false, bool bLoot = false)
 		{
 			FLabelRect Best = Anchor;
 			size_t Fewest = Used.size() + 1;
-			const int Rows = bDamage ? 5 : 3;
+			const int Rows = bDamage || bLoot ? 5 : 3;
 			for (int Row = 0; Row < Rows; ++Row)
 			{
 				for (const int Side : { 0, -1, 1, -2, 2 })
@@ -39,7 +39,7 @@ namespace MmoScreen
 					{
 						continue;
 					}
-					Box.X += Side * (bDamage ? 72. : 58.);
+					Box.X += Side * (bLoot ? Anchor.Width + 6. : bDamage ? 72. : 58.);
 					Box.Y -= Row * (Anchor.Height + 5.);
 					if (Box.Y < Box.Height)
 					{

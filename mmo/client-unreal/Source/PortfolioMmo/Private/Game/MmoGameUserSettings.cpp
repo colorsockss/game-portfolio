@@ -50,6 +50,13 @@ void UMmoGameUserSettings::ApplyMmo(UWorld* World)
 		}
 	};
 	Set(TEXT("r.ScreenPercentage"), Level.ScreenPercentage);
+	// 축소 렌더링에서 장비 문양과 잔디가 뭉개지는 정도를 완화한다.
+	Set(TEXT("r.Tonemapper.Sharpen"), QualityLevel() == 2 ? .29f : .51f);
+	// 먼 시점에서는 작은 금속 표면에만 반사가 남는다. 낮은 설정은 하늘 반사만 쓴다.
+	Set(TEXT("r.SSR.Quality"), QualityLevel() == 2 ? 2.f : QualityLevel() == 1 ? 1.f : 0.f);
+	Set(TEXT("r.BloomQuality"), QualityLevel() == 2 ? 4.f : 3.f);
+	Set(TEXT("r.ViewDistanceScale"), QualityLevel() == 0 ? .72f : QualityLevel() == 1 ? .87f : 1.f);
+	Set(TEXT("r.Streaming.MipBias"), QualityLevel() == 0 ? 1.f : 0.f);
 	Set(TEXT("r.ShadowQuality"), Level.Shadows == 0 ? 0.0f : Level.Shadows == 1 ? 1.0f : 3.0f);
 	Set(TEXT("Mmo.CameraShake"), bCameraShake ? 1.0f : 0.0f);
 	if (UMmoCueSubsystem* Cues = World ? World->GetSubsystem<UMmoCueSubsystem>() : nullptr)

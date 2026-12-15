@@ -15,6 +15,14 @@ void UMmoNoticeWidget::NativeOnInitialized()
 
 void UMmoNoticeWidget::Show(const FText& Message)
 {
+	// 연속 처치로 같은 문장이 들어오면 한 줄에 모아 표적과 드롭 이름을 가리지 않는다.
+	if (!Lines.IsEmpty() && Lines.Last().Message.EqualTo(Message))
+	{
+		++Lines.Last().Count;
+		Lines.Last().RemainingSeconds = ShowSeconds;
+		Refresh();
+		return;
+	}
 	if (Lines.Num() == MaxLines)
 	{
 		Lines.RemoveAt(0);
@@ -46,6 +54,11 @@ void UMmoNoticeWidget::Refresh()
 	{
 		const bool bShown = Lines.IsValidIndex(Index);
 		Rows[Index]->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-		Texts[Index]->SetText(bShown ? Lines[Index].Message : FText::GetEmpty());
+		if (bShown)
+		{
+			const FLine& Line = Lines[Index];
+			Texts[Index]->SetText(Line.Count == 1 ? Line.Message
+				: FText::Format(INVTEXT("{0}  ×{1}"), Line.Message, FText::AsNumber(Line.Count)));
+		}
 	}
 }

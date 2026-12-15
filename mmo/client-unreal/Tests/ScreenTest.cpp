@@ -38,6 +38,18 @@ namespace
 		Expect(!Hit.Overlaps(Self) && !Hit.Overlaps(Target) && !Hit.Overlaps(Nearby), "damage avoids the occupied labels");
 		Expect(!Layout.Place(Hit, true).Overlaps(Hit), "simultaneous hits use separate positions");
 
+		MmoScreen::FCombatLabels Loot;
+		const auto Actor = Loot.Place({ 400., 300., 105., 40. });
+		std::vector<MmoScreen::FLabelRect> Drops{ Actor };
+		for (int Index = 0; Index < 9; ++Index)
+		{
+			const auto Label = Loot.Place({ 400., 300., 142., 30. }, false, true);
+			for (const auto& Previous : Drops)
+			{
+				Expect(!Label.Overlaps(Previous), "loot labels clear the player and adjacent stacks");
+			}
+			Drops.push_back(Label);
+		}
 		MmoScreen::FCombatLabels Crowd;
 		std::vector<MmoScreen::FLabelRect> Placed;
 		for (int Index = 0; Index < 6; ++Index)

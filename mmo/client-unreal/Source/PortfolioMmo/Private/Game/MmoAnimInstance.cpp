@@ -65,10 +65,16 @@ void UMmoAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Montage_Pause(DeathMontage);
 	}
 	// 온몸으로 트는 동작 중에 움직이기 시작하면 다리가 미끄러지지 않게 같은 자리부터 상체 슬롯으로 넘긴다(한 그룹이라 온몸의 것은 섞여 꺼짐).
-	if (bActionFullBody && !DeathMontage && ActionMontage && ActionSequence && Speed >= StandingSpeed && Montage_IsPlaying(ActionMontage))
+	// 정지할 때는 더 낮은 기준으로 되돌려 보간 오차로 두 슬롯을 반복 전환하지 않는다.
+	const bool bWantsFullBody = Speed < (bActionFullBody ? StandingSpeed : StandingSpeed * .45f);
+	if (bWantsFullBody != bActionFullBody && !DeathMontage && ActionMontage && ActionSequence && Montage_IsPlaying(ActionMontage))
 	{
 		const float Position = Montage_GetPosition(ActionMontage);
-		bActionFullBody = false;
-		ActionMontage = PlaySlotAnimationAsDynamicMontage(ActionSequence, UpperSlotName, 0.15f, 0.15f, 1.0f, bActionLoop ? MAX_int32 : 1, -1.0f, Position);
+		if (bActionLoop || ActionMontage->GetPlayLength() - Position > .16f)
+		{
+			bActionFullBody = bWantsFullBody;
+			ActionMontage = PlaySlotAnimationAsDynamicMontage(ActionSequence, bActionFullBody ? SlotName : UpperSlotName,
+				.1f, .15f, 1.f, bActionLoop ? MAX_int32 : 1, -1.f, Position);
+		}
 	}
 }

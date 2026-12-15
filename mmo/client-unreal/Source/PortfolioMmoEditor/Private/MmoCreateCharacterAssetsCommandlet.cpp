@@ -1,4 +1,5 @@
 #include "MmoCreateCharacterAssetsCommandlet.h"
+#include "MmoMeshBuilder.h"
 
 #include "AnimGraphNode_BlendSpacePlayer.h"
 #include "AnimGraphNode_LayeredBoneBlend.h"
@@ -30,6 +31,52 @@ namespace
 {
 	/** 플레이어의 달리기 속도(언리얼 단위/초). Constant의 최대 속도 6 m/s다. */
 	constexpr float RunSpeed = 600.0f;
+
+	/** 일반 아이템과 금화를 멀리서도 구분한다. 금속 띠와 테두리는 장비의 8칸 팔레트를 공유한다. */
+	UStaticMesh* CreateGoldPile()
+	{
+		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Characters/M_Celestial.M_Celestial"));
+		if (!Material)
+		{
+			return nullptr;
+		}
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Indices;
+		const auto Face = [&](FVector3f A, FVector3f B, FVector3f C, int32 Band)
+		{
+			const int32 Start = Points.Num();
+			Points.Append({ A, B, C });
+			UVs.Append({ FVector2f((Band + .2f) / 8, .2f), FVector2f((Band + .8f) / 8, .2f), FVector2f((Band + .5f) / 8, .8f) });
+			Indices.Append({ Start, Start + 1, Start + 2 });
+		};
+		const auto Stack = [&](float X, float Y, float Height)
+		{
+			const auto At = [&](int32 I, float R, float Z)
+			{
+				const float Angle = I * UE_TWO_PI / 10.f;
+				return FVector3f(X + FMath::Cos(Angle) * R, Y + FMath::Sin(Angle) * R, Z);
+			};
+			for (int32 I = 0; I < 10; ++I)
+			{
+				const FVector3f A = At(I, 10.f, Height);
+				const FVector3f B = At(I + 1, 10.f, Height);
+				const FVector3f C = At(I, 10.f, 0.f);
+				const FVector3f D = At(I + 1, 10.f, 0.f);
+				const FVector3f E = At(I, 7.8f, Height + 1.3f);
+				const FVector3f F = At(I + 1, 7.8f, Height + 1.3f);
+				Face(A, B, C, 3);
+				Face(C, B, D, 3);
+				Face(A, E, B, 4);
+				Face(B, E, F, 4);
+				Face(E, FVector3f(X, Y, Height + 2.f), F, 4);
+			}
+		};
+		Stack(-10.f, -6.f, 9.f);
+		Stack(10.f, -6.f, 5.f);
+		Stack(0.f, 11.f, 14.f);
+		return MmoMeshBuilder::Create(TEXT("/Game/Props/SM_GoldPile"), Points, UVs, Indices, Material, false);
+	}
 
 	/**
 	 * 모습 하나: 가져온 메시(import_characters.py, import_creatures.py)와 그 동작으로 블렌드 스페이스, 애니메이션 블루프린트, 표현 표의 줄을 만든다.
@@ -130,6 +177,16 @@ namespace
 		Speed.GridNum = 4;
 
 		BlendSpace->AddSample(Idle, FVector(0.0, 0.0, 0.0));
+		if (Creature.Kind == UMmoEntityVisuals::PlayerKind() && !Creature.Keys.Contains(UMmoEntityVisuals::KnightKey()))
+		{
+			UAnimSequence* Walk = FindClip(Creature, TEXT("Walk"));
+			if (!Walk)
+			{
+				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing walk cycle for %s"), Creature.Name);
+				return false;
+			}
+			BlendSpace->AddSample(Walk, FVector(Creature.MoveSpeed / 3.f, 0.0, 0.0));
+		}
 		BlendSpace->AddSample(Move, FVector(Creature.MoveSpeed, 0.0, 0.0));
 		BlendSpace->ValidateSampleData();
 		BlendSpace->ResampleData();
@@ -359,13 +416,13 @@ namespace
 				Row.Animation = TSoftClassPtr<UMmoAnimInstance>(FSoftObjectPath(Animation));
 				Row.SelectionIdle = Soft(SelectionIdle);
 				Row.Attack = Soft(Attack);
-				if (FCString::Strcmp(Creature.Name, TEXT("GoblinArcher")) == 0)
+				if (FCString::Strcmp(Creature.Name, TEXT("GoblinArcher")) == 0 || (Row.Kind == UMmoEntityVisuals::PlayerKind() && Key == UMmoEntityVisuals::ArcherKey()))
 				{
 					Row.Arrow = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Cast/GoblinArcher/MoonleafArrow.MoonleafArrow"));
 					Row.ArrowTrail = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Cast/GoblinArcher/MoonleafTrail.MoonleafTrail"));
 					if (!Row.Arrow || !Row.ArrowTrail)
 					{
-						UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing GoblinArcher projectile meshes."));
+						UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing archer projectile meshes."));
 						return false;
 					}
 				}
@@ -377,6 +434,10 @@ namespace
 				Row.Scale = Scale;
 			}
 		}
+		if (!CreateGoldPile())
+		{
+			return false;
+		}
 		// 움직이지 않는 개체(91): 채집물의 키는 GatherNodes의 id, 바닥 아이템은 아이템마다가 아니라 기본 줄(키 0) 하나다.
 		// 메시는 Scripts/import_props.py가 크기와 원점을 맞춰 /Game/Props/에 가져온 것이다.
 		const struct { int32 Kind; int32 Key; const TCHAR* Name; } Props[] = {
@@ -387,6 +448,7 @@ namespace
 			{ UMmoEntityVisuals::GatherNodeKind(), 5, TEXT("gather_iron") },
 			{ UMmoEntityVisuals::GatherNodeKind(), 6, TEXT("gather_ginseng") },
 			{ UMmoEntityVisuals::GroundItemKind(), 0, TEXT("ground_item") },
+			{ UMmoEntityVisuals::GroundItemKind(), 4001, TEXT("SM_GoldPile") },
 		};
 		for (const auto& Prop : Props)
 		{
@@ -430,6 +492,8 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), TEXT("Hit"), TEXT("Death"), TEXT("Skill"), nullptr, TEXT("Gather"), TEXT("SelectionIdle") },
 		{ TEXT("/Game/Characters/Mage"), TEXT("Mage"), TEXT("mage"), Player, { UMmoEntityVisuals::MageKey() }, 0.0f, 1.8f, RunSpeed,
 			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), TEXT("Hit"), TEXT("Death"), TEXT("Skill"), TEXT("Cast"), TEXT("Gather"), TEXT("SelectionIdle") },
+		{ TEXT("/Game/Characters/Archer"), TEXT("Archer"), TEXT("archer"), Player, { UMmoEntityVisuals::ArcherKey() }, 0.0f, 1.8f, RunSpeed,
+			TEXT("Idle"), TEXT("Run"), TEXT("Attack"), TEXT("Hit"), TEXT("Death"), TEXT("Skill"), nullptr, TEXT("Gather"), TEXT("SelectionIdle") },
 		{ nullptr, TEXT("Slime"), TEXT("Slime"), Monster, { 1 }, 0.7f, 1.0f, 250.0f, TEXT("Slime_Idle"), TEXT("Slime_Walk"), TEXT("Slime_Attack"), nullptr, TEXT("Slime_Death") },
 		{ nullptr, TEXT("Mushroom"), TEXT("Mushnub"), Monster, { 2 }, 1.0f, 1.0f, 250.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Bite_Front"), TEXT("HitRecieve"), TEXT("Death") },
 		{ nullptr, TEXT("Boar"), TEXT("Bull"), Monster, { 3 }, 1.1f, 1.0f, 350.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Attack_Headbutt"), TEXT("Idle_HitReact_Left"), TEXT("Death") },
@@ -459,6 +523,46 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 		{
 			Creature.Folder = *Folders.Add_GetRef(FString::Printf(TEXT("/Game/Creatures/%s"), Creature.Name));
 		}
+	}
+	// 직업 데이터와 메시를 따로 들여올 수 있다. 본체를 가져오기 전에는 이 직업의 표현 행을 만들지 않는다.
+	if (!FPackageName::DoesPackageExist(TEXT("/Game/Characters/Archer/archer")))
+	{
+		Creatures.RemoveAll([Player](const FCreature& Creature)
+		{
+			return Creature.Kind == Player && Creature.Keys.Contains(UMmoEntityVisuals::ArcherKey());
+		});
+	}
+	if (FParse::Param(*Params, TEXT("PlayerLODs")))
+	{
+		for (const FCreature& Creature : Creatures)
+		{
+			if (Creature.Kind != Player)
+			{
+				continue;
+			}
+			const FString Path = FString::Printf(TEXT("%s/%s.%s"), Creature.Folder, Creature.Source, Creature.Source);
+			USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Path);
+			if (!Mesh || Mesh->GetLODNum() != 3)
+			{
+				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Expected three LODs for %s"), *Path);
+				return 1;
+			}
+			// 화면을 크게 채운 선택창은 원본, 필드의 작은 개체만 단계별로 단순화한다.
+			Mesh->Modify();
+			for (int32 Index = 1; Index <= 2; ++Index)
+			{
+				FSkeletalMeshLODInfo* Info = Mesh->GetLODInfo(Index);
+				Info->ScreenSize.Default = Index == 1 ? .19f : .105f;
+				Info->LODHysteresis = .009f;
+			}
+			Mesh->PostEditChange();
+			UPackage* Package = Mesh->GetPackage();
+			if (!Save(Package, Mesh, FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension())))
+			{
+				return 1;
+			}
+		}
+		return 0;
 	}
 	// 저장된 표현 표를 그대로 읽는다. 경비병처럼 여러 행에서 쓰는 메시는 한 번만 센다.
 	if (FParse::Param(*Params, TEXT("ReportTriangles")))
@@ -492,6 +596,11 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 				UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Vertices %s LOD0 %s %u"), Creature.Name, *Slot.ToString(), Section.NumVertices);
 			}
 			UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Vertices %s LOD0 Total %u"), Creature.Name, Lod.GetNumVertices());
+			if (Creature.Kind == Player && Lod.GetNumVertices() > 10000)
+			{
+				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("LOD0 exceeds 10000 vertices including equipment for %s"), Creature.Name);
+				return 1;
+			}
 			for (int32 Index = 0; Index < Model->LODModels.Num(); ++Index)
 			{
 				uint32 Total = 0;

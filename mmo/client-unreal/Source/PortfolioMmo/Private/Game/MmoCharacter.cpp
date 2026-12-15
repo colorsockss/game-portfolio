@@ -13,8 +13,8 @@
 
 namespace
 {
-	// 16:9에서 중심을 지나는 화면 너비는 약 25.7 m다. 기본 자세의 기사가 화면 높이의 약 10%다.
-	constexpr float DefaultArmLength = 3950.0f;
+	// 16:9에서 중심을 지나는 화면 너비는 약 23.7 m다. 기본 자세의 기사가 화면 높이의 약 11%다.
+	constexpr float DefaultArmLength = 3650.0f;
 	constexpr float MinArmLength = 1800.0f;
 	constexpr float MaxArmLength = 5000.0f;
 	constexpr float FieldOfView = 36.0f;
@@ -62,6 +62,13 @@ AMmoCharacter::AMmoCharacter()
 	Camera->bOverrideAspectRatioAxisConstraint = true;
 	Camera->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
 	Camera->SetFieldOfView(FieldOfView);
+	// 달리면서 바닥과 머리 위 글자가 흐려지지 않도록 필드 카메라만 조정한다.
+	Camera->PostProcessSettings.bOverride_MotionBlurAmount = true;
+	Camera->PostProcessSettings.MotionBlurAmount = 0.f;
+	Camera->PostProcessSettings.bOverride_ColorSaturation = true;
+	Camera->PostProcessSettings.ColorSaturation = FVector4(.98, .92, .96, 1.);
+	Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
+	Camera->PostProcessSettings.VignetteIntensity = .53f;
 
 	// 캡슐의 가운데가 원기둥의 가운데다.
 	Placeholder = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Placeholder"));
@@ -113,7 +120,8 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 	const FVector Pivot = CameraArm->GetComponentLocation();
 	const FVector Back = -Owner->GetControlRotation().Vector();
 	const FCollisionShape Probe = FCollisionShape::MakeSphere(30.0f);
-	float Length = WantedArmLength;
+	// 줌 입력과 가림 해제는 부드럽게 따라가되, 충돌할 때는 같은 프레임에 당긴다.
+	float Length = FMath::FInterpTo(CameraArm->TargetArmLength, WantedArmLength, DeltaSeconds, 12.f);
 	while (Length > 0.0f && GetWorld()->OverlapBlockingTestByChannel(Pivot + Back * Length, FQuat::Identity, ECC_Camera, Probe))
 	{
 		Length -= 50.0f;

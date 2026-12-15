@@ -19,17 +19,36 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	const FMmoEntityVisual* Knight = Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::KnightKey());
-	if (!TestNotNull(TEXT("Knight visuals exist"), Knight))
+	for (int32 Key : { UMmoEntityVisuals::KnightKey(), UMmoEntityVisuals::MageKey(), UMmoEntityVisuals::ArcherKey() })
 	{
-		return false;
-	}
-	USkeletalMesh* Body = Knight->Mesh.LoadSynchronous();
-	UAnimSequence* Idle = Knight->SelectionIdle.LoadSynchronous();
-	if (TestNotNull(TEXT("Knight preview mesh loads"), Body) && TestNotNull(TEXT("Knight selection idle loads"), Idle))
-	{
-		TestTrue(TEXT("Selection idle matches the knight skeleton"), Body->GetSkeleton() == Idle->GetSkeleton());
-		TestTrue(TEXT("Selection idle has motion frames"), Idle->GetPlayLength() > 0.f);
+		const FMmoEntityVisual* Player = Visuals->Find(UMmoEntityVisuals::PlayerKind(), Key);
+		if (Key == UMmoEntityVisuals::ArcherKey() && !FPackageName::DoesPackageExist(TEXT("/Game/Characters/Archer/archer")))
+		{
+			TestNull(TEXT("An unavailable archer has no fallback character"), Player);
+			continue;
+		}
+		if (!TestNotNull(TEXT("Player visuals exist"), Player))
+		{
+			return false;
+		}
+		USkeletalMesh* Body = Player->Mesh.LoadSynchronous();
+		if (TestNotNull(TEXT("Player preview mesh loads"), Body))
+		{
+			TestFalse(TEXT("Playable characters use their class meshes"), Body->GetPathName().Contains(TEXT("/Cast/")));
+			TestEqual(TEXT("Player mesh has near, mid and far LODs"), Body->GetLODNum(), 3);
+			for (auto Clip : { Player->SelectionIdle, Player->Attack, Player->Hit, Player->Skill, Player->Death, Player->Gather })
+			{
+				if (UAnimSequence* Action = Clip.LoadSynchronous())
+				{
+					TestTrue(TEXT("Player animation matches the class skeleton"), Body->GetSkeleton() == Action->GetSkeleton());
+					TestTrue(TEXT("Player animation has motion frames"), Action->GetPlayLength() > 0.f);
+				}
+				else
+				{
+					AddError(TEXT("Missing player animation"));
+				}
+			}
+		}
 	}
 
 	FStreamableManager Streamable;

@@ -52,6 +52,7 @@ private:
 	{
 		FText Message;
 		float RemainingSeconds = 0;
+		int32 Count = 1;
 	};
 	/** 보이는 줄(오래된 것이 앞). */
 	TArray<FLine> Lines;

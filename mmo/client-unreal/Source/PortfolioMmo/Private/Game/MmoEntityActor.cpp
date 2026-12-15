@@ -15,6 +15,8 @@ AMmoEntityActor::AMmoEntityActor()
 	Body->SetCanEverAffectNavigation(false);
 	// 화면에 보이지 않는 캐릭터는 포즈를 계산하지 않는다(시야 안의 캐릭터가 수백일 수 있다).
 	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// 내 캐릭터와 선택 미리보기는 이 액터를 쓰지 않는다. 작은 원거리 개체만 갱신을 건너뛴다.
+	Body->bEnableUpdateRateOptimizations = true;
 	Pick = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Pick"));
 	Pick->SetupAttachment(GetRootComponent());
 	Pick->InitCapsuleSize(40.0f, 90.0f);
