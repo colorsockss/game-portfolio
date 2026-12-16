@@ -130,7 +130,12 @@ private:
 void UMmoUiManager::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	// 기기에 남긴 설정의 엔진 쪽(프레임 상한, 해상도 배율, 그림자, 카메라 흔들림)을 시작할 때 적용한다(77. 소리는 월드에 들어갈 때).
+	// 개발용: 이 실행의 그래픽 품질을 준다(-MmoQuality=0|1|2. 남기지 않음). 단계별로 잴 때 쓴다(CSV 프로파일러 옵션과 함께 띄우면 엔진이 남긴 단계를 읽지 않았다. 111).
+	if (int32 Quality = 0; MmoDev::Value(TEXT("MmoQuality="), Quality))
+	{
+		UMmoGameUserSettings::Get().SetQualityLevel(FMath::Clamp(Quality, 0, 2));
+	}
+	// 기기에 남긴 설정의 엔진 쪽(프레임 상한, scalability 단계, 카메라 흔들림)을 시작할 때 적용한다(77. 소리는 월드에 들어갈 때).
 	UMmoGameUserSettings::Get().ApplyMmo(nullptr);
 	if (FSlateApplication::IsInitialized())
 	{

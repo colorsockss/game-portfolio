@@ -203,7 +203,7 @@ void UMmoSettingsViewModel::NextMusicVolume()
 void UMmoSettingsViewModel::NextQuality()
 {
 	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
-	Settings.Quality = (Settings.QualityLevel() + 1) % 3;
+	Settings.SetQualityLevel((Settings.QualityLevel() + 1) % 3);
 	Changed();
 }
 
