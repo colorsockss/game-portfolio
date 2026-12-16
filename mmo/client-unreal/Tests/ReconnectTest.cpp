@@ -52,6 +52,18 @@ namespace
 		Expect(Policy.Closed(false, Now + 10) == 1.0, "a later drop starts over from one second");
 	}
 
+	/** 간격은 난수로 0.75배에서 1.25배까지 흩어진다(서버가 다시 뜰 때 모두가 같은 때에 붙지 않게). */
+	void DelaysAreJittered()
+	{
+		MmoWorld::FReconnectPolicy Low;
+		MmoWorld::FReconnectPolicy High;
+		Expect(Low.Closed(false, 0, 0.0) == 0.75 && High.Closed(false, 0, 1.0) == 1.25, "the first delay spreads from 0.75 to 1.25 seconds");
+		Expect(Low.Closed(false, 1, 0.0) == 1.5 && High.Closed(false, 1, 1.0) == 2.5, "the doubled delay spreads by the same ratio");
+		MmoWorld::FReconnectPolicy Late;
+		Late.Closed(false, 0);
+		Expect(Late.Closed(false, 119.5, 1.0) == 0.5, "jitter never pushes an attempt past the two minutes");
+	}
+
 	/** 망이 끊긴 것과 무응답·서버 내려감·서버 오류로 끊긴 것은 다시 붙고, 내가 닫은 것과 그 밖의 끊긴 이유, 로그인 거절은 다시 붙지 않는다. */
 	void OnlyRecoverableDropsReconnect()
 	{
@@ -106,6 +118,7 @@ namespace
 int main()
 {
 	DelaysDoubleToThirtySecondsForTwoMinutes();
+	DelaysAreJittered();
 	OnlyRecoverableDropsReconnect();
 	ReentersOnlyFromTheWorld();
 	if (Failures > 0)

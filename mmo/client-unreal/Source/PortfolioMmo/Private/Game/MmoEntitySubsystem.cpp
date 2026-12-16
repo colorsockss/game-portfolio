@@ -119,17 +119,10 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	// 나간 것을 먼저 지워야, 같은 프레임에 나갔다가 다시 들어온 개체가 새 액터로 만들어진다.
 	for (const uint32 Id : World.TakeLeft())
 	{
-		Looks.Remove(Id);
-		Weapons.Remove(Id);
-		ShownWeapons.Remove(Id);
-		Facings.Remove(Id);
-		MeshYaw.Remove(Id);
-		FlashMaterials.Remove(Id);
-		FlashUntil.Remove(Id);
-		CastsShadow.Remove(Id);
-		const float Visible = Shown.FindRef(Id);
-		Shown.Remove(Id);
-		if (TObjectPtr<AActor> Actor; Actors.RemoveAndCopyValue(Id, Actor) && Actor)
+		// 그 개체의 그리기 상태(모습, 무기, 돌린 각, 번쩍임, 그림자)는 액터와 함께 통째로 없어진다.
+		FMmoEntityView View;
+		const float Visible = Views.RemoveAndCopyValue(Id, View) ? View.Shown.Get(0.0f) : 0.0f;
+		if (AActor* Actor = View.Actor)
 		{
 			// 다른 개체는 그 자리에서 서서히 사라진 뒤 지운다(누를 수 없게 충돌을 끔). 내 캐릭터(월드를 떠남)는 바로 지운다.
 			if (Cast<AMmoEntityActor>(Actor) && Visible > 0.0f)
@@ -158,7 +151,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	}
 	// 월드에 들어올 때만 첫 시야의 외형과 첫 동작을 한 묶음으로 확보한다.
 	// 같은 종류의 무리는 한 번만 요청하고 이동 중 시야에 들어온 개체는 계속 비동기로 그린다.
-	if (Visuals && !Entered.empty() && World.SelfEntity() && !Actors.Contains(World.SelfId()))
+	if (Visuals && !Entered.empty() && World.SelfEntity() && !Views.Contains(World.SelfId()))
 	{
 		TArray<FSoftObjectPath> Paths;
 		for (const auto& [Id, Entity] : World.Entities())
@@ -187,7 +180,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	for (const uint32 Id : Entered)
 	{
 		const auto Found = World.Entities().find(Id);
-		if (Found == World.Entities().end() || Actors.Contains(Id))
+		if (Found == World.Entities().end() || Views.Contains(Id))
 		{
 			continue;
 		}
@@ -199,7 +192,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			AMmoCharacter* Self = GetWorld()->SpawnActor<AMmoCharacter>(Location, Rotation, Spawn);
 			Self->Teleport(Location);
 			GetWorld()->GetFirstPlayerController()->Possess(Self);
-			Actors.Add(Id, Self);
+			Views.Add(Id).Actor = Self;
 			ShowEntity(Id, *Self, Entity.Info);
 		}
 		else
@@ -213,25 +206,25 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 				Other->SetActorLabel(UTF8_TO_TCHAR(Entity.Info.name().c_str()));
 			}
 #endif
-			Actors.Add(Id, Other);
+			Views.Add(Id).Actor = Other;
 			ShowEntity(Id, *Other, Entity.Info);
 		}
 	}
 
 	const double Now = FPlatformTime::Seconds();
-	for (const TPair<uint32, TObjectPtr<AActor>>& Pair : Actors)
+	for (const TPair<uint32, FMmoEntityView>& Pair : Views)
 	{
 		if (Pair.Key == World.SelfId())
 		{
 			// 내 캐릭터는 이동 컴포넌트가 옮기므로 그 속도로 달리고, 그 자리를 모델에 넣는다(발사체가 여기서 나가고 여기로 옴).
-			AMmoCharacter* Self = CastChecked<AMmoCharacter>(Pair.Value);
+			AMmoCharacter* Self = CastChecked<AMmoCharacter>(Pair.Value.Actor);
 			MmoCharacterLook::SetSpeed(*Self->GetMesh(), Self->GetVelocity().Size2D());
 			const FVector SelfLocation = Self->GetActorLocation();
 			Cues().Walk(Pair.Key, CueKey(Pair.Key).Key, CueKey(Pair.Key).Value, SelfLocation, Self->GetVelocity().Size2D() * DeltaTime);
 			World.SetSelfPosition(MmoCoordinates::ToX(SelfLocation), MmoCoordinates::ToZ(SelfLocation), MmoCoordinates::ToYaw(Self->GetActorRotation()));
 			continue;
 		}
-		AMmoEntityActor* Other = CastChecked<AMmoEntityActor>(Pair.Value);
+		AMmoEntityActor* Other = CastChecked<AMmoEntityActor>(Pair.Value.Actor);
 		const MmoWorld::FPose Pose = World.DrawnPose(World.Entities().at(Pair.Key), Now);
 		const FVector Location = MmoCoordinates::ToWorld(Pose.X, Pose.Z);
 		// 다른 캐릭터는 이번 프레임에 보간이 옮긴 거리로 달리는 속도를 정한다.
@@ -246,16 +239,17 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	}
 
 	// 입은 무기가 바뀌었거나 모습을 막 입힌 플레이어의 손에 무기를 그린다(34).
-	for (const auto& [Id, Look] : Looks)
+	for (const TPair<uint32, FMmoEntityView>& Pair : Views)
 	{
+		const uint32 Id = Pair.Key;
 		const auto Found = World.Entities().find(Id);
-		AActor* Actor = Actors.FindRef(Id);
-		if (Found == World.Entities().end() || !Actor || Found->second.Info.kind() != portfolio::mmo::ENTITY_KIND_PLAYER)
+		AActor* Actor = Pair.Value.Actor;
+		if (!Pair.Value.Look || Found == World.Entities().end() || !Actor || Found->second.Info.kind() != portfolio::mmo::ENTITY_KIND_PLAYER)
 		{
 			continue;
 		}
 		const uint32 Worn = Found->second.Info.weapon_item_id();
-		if (const uint32* Drawn = ShownWeapons.Find(Id); !Drawn || *Drawn != Worn)
+		if (!Pair.Value.ShownWeapon.IsSet() || Pair.Value.ShownWeapon.GetValue() != Worn)
 		{
 			ShowWeapon(Id, *Actor, Worn);
 		}
@@ -293,11 +287,11 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		{
 			PlayAction(Event.Target, &FMmoEntityVisual::Hit);
 			FlashHit(Event.Target, Now);
-			if (AMmoCharacter* Self = Event.Target == World.SelfId() && Event.Damage > 0 ? Cast<AMmoCharacter>(Actors.FindRef(Event.Target)) : nullptr)
+			if (AMmoCharacter* Self = Event.Target == World.SelfId() && Event.Damage > 0 ? Cast<AMmoCharacter>(FindActor(Event.Target)) : nullptr)
 			{
 				Self->Shake();
 			}
-			if (const AActor* Target = Actors.FindRef(Event.Target))
+			if (const AActor* Target = FindActor(Event.Target))
 			{
 				// 큰 몸의 중심에 파묻히지 않도록 공격자가 있는 쪽 표면으로 타격점을 당긴다.
 				const FRotator Direction = FacingOf(Event.Attacker, Event.Target);
@@ -309,9 +303,9 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		else if (Event.Kind == MmoWorld::ECombatEventKind::Death || Event.Kind == MmoWorld::ECombatEventKind::Revive)
 		{
 			const bool bDead = Event.Kind == MmoWorld::ECombatEventKind::Death;
-			if (AActor* Actor = Actors.FindRef(Event.Target))
+			if (AActor* Actor = FindActor(Event.Target))
 			{
-				const FMmoEntityVisual* Row = Looks.FindRef(Event.Target);
+				const FMmoEntityVisual* Row = LookOf(Event.Target);
 				const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
 				MmoCharacterLook::SetDead(*Mesh, *Placeholder, Row ? Row->Death.Get() : nullptr, bDead, false);
 				if (!bDead)
@@ -326,7 +320,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	{
 		if (Event.Kind == MmoWorld::FGrowthEvent::EKind::LevelUp)
 		{
-			if (const AActor* Actor = Actors.FindRef(Event.Id))
+			if (const AActor* Actor = FindActor(Event.Id))
 			{
 				Cues().Play(EMmoCue::LevelUp, 0, 0, ChestOf(*Actor));
 			}
@@ -369,11 +363,12 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 	const MmoWorld::FEntity* Self = World.SelfEntity();
 	Drawing.Update(MmoWorld::FDrawSelection::Candidates(World), Self ? Self->X : 0, Self ? Self->Z : 0, Party, Session.Combat().Target(), static_cast<size_t>(Level.DrawCharacters), Now);
 
-	const AActor* SelfActor = Actors.FindRef(World.SelfId());
+	const AActor* SelfActor = FindActor(World.SelfId());
 	const float Step = DeltaTime / FadeSeconds;
-	for (const TPair<uint32, TObjectPtr<AActor>>& Pair : Actors)
+	for (TPair<uint32, FMmoEntityView>& Pair : Views)
 	{
-		AActor* Actor = Pair.Value;
+		FMmoEntityView& View = Pair.Value;
+		AActor* Actor = View.Actor;
 		if (!Actor)
 		{
 			continue;
@@ -382,14 +377,13 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 		if (!bSelf)
 		{
 			// 막 들어온 개체는 감춘 채 0에서 시작한다(그리지 않는 개체는 그대로 감춰 둠).
-			float* Found = Shown.Find(Pair.Key);
-			if (!Found)
+			if (!View.Shown.IsSet())
 			{
-				Found = &Shown.Add(Pair.Key, 0.0f);
+				View.Shown = 0.0f;
 				Actor->SetActorHiddenInGame(true);
 				SetFade(*Actor, 0.0f);
 			}
-			float& Visible = *Found;
+			float& Visible = View.Shown.GetValue();
 			const float Goal = Drawing.Draws(World, Pair.Key) ? 1.0f : 0.0f;
 			if (Visible != Goal)
 			{
@@ -402,11 +396,11 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 		// 그림자: 낮음은 끔(엔진의 그림자 품질 0), 중간은 내 캐릭터만, 높음은 내 캐릭터와 가까운 개체까지.
 		const bool bCast = Level.Shadows == 1 ? bSelf
 			: Level.Shadows == 2 && (bSelf || (SelfActor && FVector::DistSquared2D(Actor->GetActorLocation(), SelfActor->GetActorLocation()) <= ShadowDistance * ShadowDistance));
-		if (bool* Cast = CastsShadow.Find(Pair.Key); !Cast || *Cast != bCast)
+		if (!View.bCastsShadow.IsSet() || View.bCastsShadow.GetValue() != bCast)
 		{
 			const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
 			SetShadow(*Mesh, *Placeholder, bCast);
-			CastsShadow.Add(Pair.Key, bCast);
+			View.bCastsShadow = bCast;
 		}
 	}
 
@@ -438,9 +432,10 @@ void UMmoEntitySubsystem::DrawPets(const MmoWorld::FWorldState& World, const Mmo
 	{
 		const uint32 PetId = Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER ? Entity.Info.pet_id() : 0;
 		const portfolio::mmo::data::PetsRow* Pet = Data.Pet(PetId);
-		const AActor* Owner = Actors.FindRef(Id);
+		const FMmoEntityView* OwnerView = Views.Find(Id);
+		const AActor* Owner = OwnerView ? OwnerView->Actor.Get() : nullptr;
 		// 펫은 주인과 함께 나타나고 사라진다(59). 그리지 않는 주인(다 사라짐)의 펫은 없다.
-		const float OwnerShown = Id == World.SelfId() ? 1.0f : Shown.FindRef(Id);
+		const float OwnerShown = Id == World.SelfId() ? 1.0f : OwnerView ? OwnerView->Shown.Get(0.0f) : 0.0f;
 		if (!Pet || !Owner || !Field || (Id != World.SelfId() && !bOthers) || OwnerShown <= 0.0f)
 		{
 			continue;
@@ -449,11 +444,9 @@ void UMmoEntitySubsystem::DrawPets(const MmoWorld::FWorldState& World, const Mmo
 		Seen.Add(Id);
 		const FVector OwnerLocation = Owner->GetActorLocation();
 		const MmoWorld::FPoint OwnerPoint{ MmoCoordinates::ToX(OwnerLocation), MmoCoordinates::ToZ(OwnerLocation) };
-		MmoWorld::FPetStep Step{ OwnerPoint.X, OwnerPoint.Z, MmoCoordinates::ToYaw(Owner->GetActorRotation()), PetPoints.FindRef(Id), DeltaTime, std::nullopt };
-		if (!PetPoints.Contains(Id))
-		{
-			Step.Last = OwnerPoint;
-		}
+		// 처음 그리는 펫은 주인의 자리에서 시작한다.
+		const FMmoPetView* Drawn = Pets.Find(Id);
+		MmoWorld::FPetStep Step{ OwnerPoint.X, OwnerPoint.Z, MmoCoordinates::ToYaw(Owner->GetActorRotation()), Drawn ? Drawn->Point : OwnerPoint, DeltaTime, std::nullopt };
 		// 내 펫은 줍는 거리 안의 주울 수 있는 드롭(플레이어가 떨어뜨리지 않은 것) 쪽을 향한다. 줍는 것은 서버다.
 		if (Id == World.SelfId())
 		{
@@ -472,14 +465,14 @@ void UMmoEntitySubsystem::DrawPets(const MmoWorld::FWorldState& World, const Mmo
 			}
 		}
 		const MmoWorld::FPoint Next = MmoWorld::NextPetPosition(*Field, Step);
-		PetPoints.Add(Id, Next);
 		const FVector Location = MmoCoordinates::ToWorld(Next.X, Next.Z);
-		AActor* Actor = PetActors.FindRef(Id);
-		if (!Actor)
+		FMmoPetView& PetView = Pets.FindOrAdd(Id);
+		PetView.Point = Next;
+		if (!PetView.Actor)
 		{
-			Actor = SpawnPet(PetId, Location);
-			PetActors.Add(Id, Actor);
+			PetView.Actor = SpawnPet(PetId, Location);
 		}
+		AActor* Actor = PetView.Actor;
 		// 움직인 만큼 걷기와 대기를 섞고 가는 쪽을 본다(펫의 걸음은 주인을 따르는 클라이언트의 계산이라 서버의 속도가 없다).
 		const FVector Moved = Location - Actor->GetActorLocation();
 		const double Speed = DeltaTime > 0.0f ? Moved.Size2D() / DeltaTime : 0.0;
@@ -492,12 +485,12 @@ void UMmoEntitySubsystem::DrawPets(const MmoWorld::FWorldState& World, const Mmo
 		MmoCharacterLook::SetSpeed(*ComponentsOf(*Actor).Key, Speed);
 		SetFade(*Actor, OwnerShown);
 	}
-	for (auto It = PetActors.CreateIterator(); It; ++It)
+	for (auto It = Pets.CreateIterator(); It; ++It)
 	{
 		if (!Seen.Contains(It.Key()))
 		{
 			// 주인이 시야에서 나갔으면 그 자리에서 서서히 사라지고, 주인을 다 감췄거나 펫을 넣었으면 바로 지운다.
-			if (AActor* Pet = It.Value(); Pet && !World.Entities().contains(It.Key()))
+			if (AActor* Pet = It.Value().Actor; Pet && !World.Entities().contains(It.Key()))
 			{
 				LeavingActors.Add(Pet);
 				LeavingShown.Add(1.0f);
@@ -506,7 +499,6 @@ void UMmoEntitySubsystem::DrawPets(const MmoWorld::FWorldState& World, const Mmo
 			{
 				Pet->Destroy();
 			}
-			PetPoints.Remove(It.Key());
 			It.RemoveCurrent();
 		}
 	}
@@ -552,11 +544,11 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 {
 	CastEnds.Remove(Event.Attacker);
 	FaceTarget(Event.Attacker, Event.Target, FPlatformTime::Seconds());
-	const FMmoEntityVisual* Row = Looks.FindRef(Event.Attacker);
+	const FMmoEntityVisual* Row = LookOf(Event.Attacker);
 	PlayAction(Event.Attacker, Row && !Row->Skill.IsNull() ? &FMmoEntityVisual::Skill : &FMmoEntityVisual::Attack);
 
 	EndCharge(Event.Attacker);
-	if (const AActor* Caster = Actors.FindRef(Event.Attacker))
+	if (const AActor* Caster = FindActor(Event.Attacker))
 	{
 		Cues().Play(EMmoCue::SkillCast, 0, static_cast<int32>(Event.Skill), ChestOf(*Caster), FacingOf(Event.Attacker, Event.Target));
 	}
@@ -578,84 +570,82 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 void UMmoEntitySubsystem::FaceTarget(uint32 Attacker, uint32 Target, double Now)
 {
 	// 받지 않은 행위자(번호 0)나 대상(직선 발사체의 SkillUsed가 받지 않은 대상을 실을 수 있음), 자기에게 쓴 스킬은 돌리지 않는다.
-	if (Attacker != 0 && Target != Attacker && Actors.Contains(Attacker) && Actors.Contains(Target))
+	if (FMmoEntityView* View = Attacker != 0 && Target != Attacker && Views.Contains(Target) ? Views.Find(Attacker) : nullptr)
 	{
-		Facings.Add(Attacker, { Target, Now + FaceSeconds });
+		View->FaceTarget = Target;
+		View->FaceUntil = Now + FaceSeconds;
 	}
 }
 
 void UMmoEntitySubsystem::DrawFacingAndFlashes(double Now, float DeltaTime)
 {
-	for (auto It = Facings.CreateIterator(); It; ++It)
+	for (TPair<uint32, FMmoEntityView>& Pair : Views)
 	{
-		if (Now >= It.Value().Until || !Actors.Contains(It.Value().Target))
-		{
-			It.RemoveCurrent();
-		}
-		else
-		{
-			MeshYaw.FindOrAdd(It.Key());
-		}
-	}
-	for (auto It = MeshYaw.CreateIterator(); It; ++It)
-	{
-		AActor* Actor = Actors.FindRef(It.Key());
+		FMmoEntityView& View = Pair.Value;
+		AActor* Actor = View.Actor;
 		if (!Actor)
 		{
-			It.RemoveCurrent();
 			continue;
 		}
-		// 대상 쪽(동작 동안)과 서버의 방향(액터의 방향, 그 뒤) 사이의 각을 돌린다.
-		float Goal = 0.0f;
-		if (const FFacing* Facing = Facings.Find(It.Key()))
+		// 동작이 끝났거나 대상이 나갔으면 서버의 방향으로 돌아간다.
+		const AActor* Faced = View.FaceTarget != 0 && Now < View.FaceUntil ? FindActor(View.FaceTarget) : nullptr;
+		if (!Faced)
 		{
-			const FVector ToTarget = Actors.FindRef(Facing->Target)->GetActorLocation() - Actor->GetActorLocation();
-			if (!ToTarget.IsNearlyZero(1.0))
+			View.FaceTarget = 0;
+		}
+		else if (!View.MeshYaw.IsSet())
+		{
+			View.MeshYaw = 0.0f;
+		}
+		if (View.MeshYaw.IsSet())
+		{
+			// 대상 쪽(동작 동안)과 서버의 방향(액터의 방향, 그 뒤) 사이의 각을 돌린다.
+			float Goal = 0.0f;
+			if (const FVector ToTarget = Faced ? Faced->GetActorLocation() - Actor->GetActorLocation() : FVector::ZeroVector; !ToTarget.IsNearlyZero(1.0))
 			{
 				Goal = FMath::FindDeltaAngleDegrees(Actor->GetActorRotation().Yaw, ToTarget.Rotation().Yaw);
 			}
-		}
-		float& Yaw = It.Value();
-		Yaw = FMath::FInterpTo(Yaw, Goal, DeltaTime, FaceTurnSpeed);
-		USkeletalMeshComponent* Mesh = ComponentsOf(*Actor).Key;
-		// 들여온 메시는 −90° 돌려 둔다(MmoCharacterLook::SetUpBody). 그 위에 더한다.
-		Mesh->SetRelativeRotation(FRotator(0.0, -90.0 + Yaw, 0.0));
-		if (!Facings.Contains(It.Key()) && FMath::Abs(Yaw) < 0.5f)
-		{
-			Mesh->SetRelativeRotation(FRotator(0.0, -90.0, 0.0));
-			It.RemoveCurrent();
-		}
-	}
-
-	for (auto It = FlashUntil.CreateIterator(); It; ++It)
-	{
-		const AActor* Actor = Actors.FindRef(It.Key());
-		UMaterialInstanceDynamic* Material = FlashMaterials.FindRef(It.Key());
-		const double Left = It.Value() - Now;
-		if (Material)
-		{
-			Material->SetScalarParameterValue(TEXT("Flash"), Left > 0.0 ? HitFlashOpacity * static_cast<float>(Left / HitFlashSeconds) : 0.0f);
-		}
-		if (Left <= 0.0)
-		{
-			if (Actor)
+			float& Yaw = View.MeshYaw.GetValue();
+			Yaw = FMath::FInterpTo(Yaw, Goal, DeltaTime, FaceTurnSpeed);
+			USkeletalMeshComponent* Mesh = ComponentsOf(*Actor).Key;
+			// 들여온 메시는 −90° 돌려 둔다(MmoCharacterLook::SetUpBody). 그 위에 더한다.
+			Mesh->SetRelativeRotation(FRotator(0.0, -90.0 + Yaw, 0.0));
+			if (!Faced && FMath::Abs(Yaw) < 0.5f)
 			{
-				const auto [Mesh, Placeholder] = ComponentsOf(*const_cast<AActor*>(Actor));
+				Mesh->SetRelativeRotation(FRotator(0.0, -90.0, 0.0));
+				View.MeshYaw.Reset();
+			}
+		}
+		if (View.FlashUntil.IsSet())
+		{
+			const double Left = View.FlashUntil.GetValue() - Now;
+			if (View.FlashMaterial)
+			{
+				View.FlashMaterial->SetScalarParameterValue(TEXT("Flash"), Left > 0.0 ? HitFlashOpacity * static_cast<float>(Left / HitFlashSeconds) : 0.0f);
+			}
+			if (Left <= 0.0)
+			{
+				const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
 				Mesh->SetOverlayMaterial(nullptr);
 				Placeholder->SetOverlayMaterial(nullptr);
+				View.FlashUntil.Reset();
 			}
-			It.RemoveCurrent();
 		}
 	}
 }
 
 void UMmoEntitySubsystem::ShowWeapon(uint32 Id, AActor& Actor, uint32 ItemId)
 {
-	ShownWeapons.Add(Id, ItemId);
+	FMmoEntityView* View = Views.Find(Id);
+	if (!View)
+	{
+		return;
+	}
+	View->ShownWeapon = ItemId;
 	const auto [Mesh, Placeholder] = ComponentsOf(Actor);
 	if (!Mesh->GetSkeletalMeshAsset())
 	{
-		ShownWeapons.Remove(Id);
+		View->ShownWeapon.Reset();
 		return;
 	}
 	if (!HiddenWeaponMaterial && Cues().HitFlashMaterial())
@@ -664,18 +654,19 @@ void UMmoEntitySubsystem::ShowWeapon(uint32 Id, AActor& Actor, uint32 ItemId)
 		HiddenWeaponMaterial->SetScalarParameterValue(TEXT("Flash"), 0.0f);
 	}
 	const portfolio::mmo::data::ItemsRow* Item = ItemId != 0 ? GetWorld()->GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Item(ItemId) : nullptr;
-	MmoCharacterLook::ShowWeapon(*Mesh, Weapons.FindOrAdd(Id), Item, Visuals, HiddenWeaponMaterial);
+	MmoCharacterLook::ShowWeapon(*Mesh, View->Weapon, Item, Visuals, HiddenWeaponMaterial);
 }
 
 void UMmoEntitySubsystem::FlashHit(uint32 Id, double Now)
 {
-	AActor* Actor = Actors.FindRef(Id);
+	FMmoEntityView* View = Views.Find(Id);
+	AActor* Actor = View ? View->Actor.Get() : nullptr;
 	UMaterialInterface* Base = Actor ? Cues().HitFlashMaterial() : nullptr;
 	if (!Base)
 	{
 		return;
 	}
-	TObjectPtr<UMaterialInstanceDynamic>& Material = FlashMaterials.FindOrAdd(Id);
+	TObjectPtr<UMaterialInstanceDynamic>& Material = View->FlashMaterial;
 	if (!Material)
 	{
 		Material = UMaterialInstanceDynamic::Create(Base, this);
@@ -684,7 +675,7 @@ void UMmoEntitySubsystem::FlashHit(uint32 Id, double Now)
 	// 모습을 입힌 메시와 자리 표시 가운데 보이는 쪽에 덮는다.
 	const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
 	(Mesh->IsVisible() ? static_cast<UMeshComponent*>(Mesh) : static_cast<UMeshComponent*>(Placeholder))->SetOverlayMaterial(Material);
-	FlashUntil.Add(Id, Now + HitFlashSeconds);
+	View->FlashUntil = Now + HitFlashSeconds;
 }
 
 UMmoCueSubsystem& UMmoEntitySubsystem::Cues() const
@@ -707,8 +698,8 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 	{
 		// 채집(47)과 제작(48. 팩에 제작 동작이 없어 같은 줍는 동작): 끝나는 틱까지 그 동작을 되풀이한다(남의 것도 보임).
 		CastEnds.Add(Event.Target, Found->second.Info.progress().end_tick());
-		const FMmoEntityVisual* Row = Looks.FindRef(Event.Target);
-		AActor* Actor = Actors.FindRef(Event.Target);
+		const FMmoEntityVisual* Row = LookOf(Event.Target);
+		AActor* Actor = FindActor(Event.Target);
 		if (Row && Actor && !Row->Gather.IsNull() && Row->Gather.Get())
 		{
 			MmoCharacterLook::PlayAction(*ComponentsOf(*Actor).Key, Row->Gather.Get(), true);
@@ -724,8 +715,8 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 	const portfolio::mmo::EntityEnter& Info = Found->second.Info;
 	CastEnds.Add(Event.Target, Info.has_progress() ? Info.progress().end_tick()
 		: static_cast<uint32>(World.Clock().Now(FPlatformTime::Seconds())) + MmoWorld::Units::TicksFromMilliseconds(Skill->cast_ms()));
-	const FMmoEntityVisual* Row = Looks.FindRef(Event.Target);
-	AActor* Actor = Actors.FindRef(Event.Target);
+	const FMmoEntityVisual* Row = LookOf(Event.Target);
+	AActor* Actor = FindActor(Event.Target);
 	if (Row && Actor && !Row->Cast.IsNull())
 	{
 		MmoCharacterLook::PlayAction(*ComponentsOf(*Actor).Key, Row->Cast.Get(), true);
@@ -745,7 +736,7 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, double Now)
 {
 	FString List;
-	const AActor* Self = Actors.FindRef(World.SelfId());
+	const AActor* Self = FindActor(World.SelfId());
 	if (!Self || !MmoDev::List(TEXT("MmoFxPreview="), List))
 	{
 		return;
@@ -805,8 +796,8 @@ void UMmoEntitySubsystem::EndCharge(uint32 Id)
 
 FRotator UMmoEntitySubsystem::FacingOf(uint32 Caster, uint32 Target) const
 {
-	const AActor* From = Actors.FindRef(Caster);
-	const AActor* To = Actors.FindRef(Target);
+	const AActor* From = FindActor(Caster);
+	const AActor* To = FindActor(Target);
 	if (!From)
 	{
 		return To ? To->GetActorRotation() : FRotator::ZeroRotator;
@@ -819,7 +810,7 @@ void UMmoEntitySubsystem::StopAction(uint32 Id)
 {
 	CastEnds.Remove(Id);
 	EndCharge(Id);
-	if (AActor* Actor = Actors.FindRef(Id); Actor && Looks.Contains(Id))
+	if (AActor* Actor = FindActor(Id); Actor && LookOf(Id))
 	{
 		MmoCharacterLook::StopAction(*ComponentsOf(*Actor).Key);
 	}
@@ -827,8 +818,8 @@ void UMmoEntitySubsystem::StopAction(uint32 Id)
 
 void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FMmoEntityVisual::* Action)
 {
-	const FMmoEntityVisual* Row = Looks.FindRef(Id);
-	AActor* Actor = Actors.FindRef(Id);
+	const FMmoEntityVisual* Row = LookOf(Id);
+	AActor* Actor = FindActor(Id);
 	if (Row && Actor)
 	{
 		USkeletalMeshComponent& Mesh = *ComponentsOf(*Actor).Key;
@@ -940,7 +931,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		{
 			continue;
 		}
-		if (const AActor* At = Actors.FindRef(PendingHits[Index].Anchor))
+		if (const AActor* At = FindActor(PendingHits[Index].Anchor))
 		{
 			Cues().Play(EMmoCue::SkillHit, 0, static_cast<int32>(PendingHits[Index].Skill), ChestOf(*At),
 				FacingOf(PendingHits[Index].Caster, PendingHits[Index].Anchor));
@@ -949,7 +940,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 	}
 
 	// 대상의 발밑에 납작한 원을 둔다.
-	const AActor* Target = Combat.Target() != 0 ? Actors.FindRef(Combat.Target()) : nullptr;
+	const AActor* Target = Combat.Target() != 0 ? FindActor(Combat.Target()) : nullptr;
 	if (!TargetMarker && Target)
 	{
 		TargetMarker = SpawnMarker(TEXT("Cylinder"), FVector(1.2, 1.2, 0.02), TargetColor);
@@ -1008,7 +999,7 @@ AActor* UMmoEntitySubsystem::SpawnPet(uint32 PetId, const FVector& Location)
 
 double UMmoEntitySubsystem::BodyHeight(uint32 Id) const
 {
-	const FMmoEntityVisual* Row = Looks.FindRef(Id);
+	const FMmoEntityVisual* Row = LookOf(Id);
 	const USkeletalMesh* Mesh = Row ? Row->Mesh.Get() : nullptr;
 	return Mesh ? Mesh->GetImportedBounds().BoxExtent.Z * 2.0 * Row->Scale : 180.0;
 }
@@ -1045,7 +1036,7 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 		const TWeakObjectPtr<AActor> Requested(&Actor);
 		LoadLook(*Row, FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row]()
 		{
-			AActor* Current = Actors.FindRef(Id);
+			AActor* Current = FindActor(Id);
 			if (Requested.IsValid() && Current == Requested.Get() && Row->Prop.Get())
 			{
 				const auto [LoadedMesh, LoadedPlaceholder] = ComponentsOf(*Current);
@@ -1058,7 +1049,7 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 	if (Row && Row->Mesh.Get() && Row->Animation.Get() && Row->Attack.Get() && (Row->Hit.IsNull() || Row->Hit.Get()) && Row->Death.Get())
 	{
 		MmoCharacterLook::Apply(*Mesh, *Placeholder, Row->Mesh.Get(), Row->Animation.Get(), Row->Scale);
-		Looks.Add(Id, Row);
+		Views.FindChecked(Id).Look = Row;
 		ShowDeadIfDead(Id, *Mesh, *Placeholder, Row);
 		return;
 	}
@@ -1080,7 +1071,7 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 		FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row, Started]()
 		{
 			// 그동안 개체가 나갔거나 다시 들어와 다른 액터가 되었으면 버린다(새 액터는 자기 요청을 따로 했다).
-			AActor* Current = Actors.FindRef(Id);
+			AActor* Current = FindActor(Id);
 			if (!Requested.IsValid() || Current != Requested.Get() || !Row->Mesh.Get() || !Row->Animation.Get())
 			{
 				return;
@@ -1088,7 +1079,7 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 
 			const auto [LoadedMesh, LoadedPlaceholder] = ComponentsOf(*Current);
 			MmoCharacterLook::Apply(*LoadedMesh, *LoadedPlaceholder, Row->Mesh.Get(), Row->Animation.Get(), Row->Scale);
-			Looks.Add(Id, Row);
+			Views.FindChecked(Id).Look = Row;
 			ShowDeadIfDead(Id, *LoadedMesh, *LoadedPlaceholder, Row);
 			UE_LOG(LogMmoNet, Display, TEXT("Loaded the look of entity %u in %.0f ms"), Id, (FPlatformTime::Seconds() - Started) * 1000.0);
 		}));

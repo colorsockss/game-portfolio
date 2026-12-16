@@ -304,7 +304,7 @@ void UMmoSession::HandleClosed(const FString& InReason)
 {
 	// 내가 로그아웃해 서버가 닫은 것은 끊김이 아니다.
 	const FString Reason = std::exchange(bLoggingOut, false) ? LoggedOutReason : InReason;
-	if (const std::optional<double> Delay = Reconnect.Closed(Reason == LoggedOutReason, FPlatformTime::Seconds()))
+	if (const std::optional<double> Delay = Reconnect.Closed(Reason == LoggedOutReason, FPlatformTime::Seconds(), FMath::FRand()))
 	{
 		// 다시 붙는 동안 월드(액터와 HUD)는 그대로 둔다.
 		UE_LOG(LogMmoNet, Display, TEXT("Connection lost (%s); reconnecting in %.0f s"), *Reason, *Delay);

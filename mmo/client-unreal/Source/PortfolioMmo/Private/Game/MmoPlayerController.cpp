@@ -209,6 +209,7 @@ void AMmoPlayerController::DrawDevOverlay()
 		}
 	}
 	// 내 길찾기 경로(꺾이는 점).
+	const std::vector<MmoWorld::FPoint>& Path = Intent.Path();
 	for (size_t Index = 1; Index < Path.size(); ++Index)
 	{
 		DrawDebugLine(World, MmoCoordinates::ToWorld(Path[Index - 1].X, Path[Index - 1].Z) + FVector(0.0, 0.0, 20.0),
@@ -291,6 +292,17 @@ void AMmoPlayerController::BeginPlay()
 	}
 	PacketHandle = GetGameInstance()->GetSubsystem<UMmoSession>()->OnPacket.AddUObject(this, &AMmoPlayerController::HandlePacket);
 	ReconnectHandle = GetGameInstance()->GetSubsystem<UMmoSession>()->OnReconnecting.AddUObject(this, &AMmoPlayerController::HandleReconnecting);
+	Intent.OnPath = [](MmoWorld::FPoint From, MmoWorld::FPoint To, int32_t PointCount, int32_t ClosedCells)
+	{
+		if (PointCount < 0)
+		{
+			UE_LOG(LogMmoNet, Display, TEXT("No path from (%d, %d) to (%d, %d), closed %d cells"), From.X, From.Z, To.X, To.Z, ClosedCells);
+		}
+		else
+		{
+			UE_LOG(LogMmoNet, Display, TEXT("Walking from (%d, %d) to (%d, %d) through %d points"), From.X, From.Z, To.X, To.Z, PointCount);
+		}
+	};
 	// 개발용: -MmoDevOverlay면 개발용 표시(F3)를 켠 채 시작한다.
 	bDevOverlay = MmoDev::Has(TEXT("MmoDevOverlay"));
 }
@@ -329,19 +341,7 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	{
 		UpdateAutoHunt();
 	}
-	if (Interaction.IsPending())
-	{
-		UpdateInteraction();
-	}
-	else if (Session().Combat().PendingSkill() != 0)
-	{
-		UpdateSkillUse();
-	}
-	else
-	{
-		UpdateEngagement();
-	}
-	FollowPath();
+	UpdateIntent();
 	if (bDevOverlay)
 	{
 		DrawDevOverlay();
@@ -378,9 +378,7 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	// 죽은 동안에는 이동과 행동의 요청을 만들지 않는다(사망 화면이 손 조작을 막음). 부활의 PositionReset 뒤에 다시 보낸다.
 	if (Session().World().SelfState().bDead)
 	{
-		PathFollower.Start({});
-		bEngaged = false;
-		Interaction.Cancel();
+		Intent.Stop(Session().Combat());
 		return;
 	}
 
@@ -392,7 +390,7 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	}
 
 	// 개발용: -MmoAttack이면 걷기가 끝난 뒤 대상이 없을 때마다 가장 가까운 적에게 공격하러 간다(키 입력 없이 전투를 확인).
-	if (PathFollower.IsDone() && !bEngaged && Session().Combat().Target() == 0 && MmoDev::Has(TEXT("MmoAttack")))
+	if (Intent.IsIdle() && Session().Combat().Target() == 0 && MmoDev::Has(TEXT("MmoAttack")))
 	{
 		AttackOrTargetNearest();
 	}
@@ -446,57 +444,56 @@ bool AMmoPlayerController::WalkToQuestGoal()
 		return false;
 	}
 	// 눌러서 이동(88)과 같다: 대상에게 가던 것과 상호작용을 그만두고 걷는다.
-	bEngaged = false;
-	Interaction.Cancel();
-	Session().Combat().CancelSkill();
 	return WalkTo(MmoCoordinates::ToWorld(Goal->X, Goal->Z));
 }
 
 bool AMmoPlayerController::WalkTo(const FVector& Ground)
 {
 	const APawn* Self = GetPawn();
-	const MmoWorld::FFieldMap* Field = GetGameInstance()->GetSubsystem<UMmoSession>()->Field();
+	const MmoWorld::FFieldMap* Field = Session().Field();
 	if (!Self || !Field)
 	{
 		return false;
 	}
-	if (!PathFinder)
-	{
-		PathFinder.emplace(*Field);
-	}
-
 	const FVector Location = Self->GetActorLocation();
-	const MmoWorld::FPoint From{ MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) };
-	const MmoWorld::FPoint To{ MmoCoordinates::ToX(Ground), MmoCoordinates::ToZ(Ground) };
-	if (!PathFinder->Find(From, To, Path))
-	{
-		UE_LOG(LogMmoNet, Display, TEXT("No path from (%d, %d) to (%d, %d), closed %d cells"), From.X, From.Z, To.X, To.Z, PathFinder->ClosedCells());
-		bPathFailed = true;
-		return false;
-	}
-
-	UE_LOG(LogMmoNet, Display, TEXT("Walking from (%d, %d) to (%d, %d) through %d points"), From.X, From.Z, To.X, To.Z, static_cast<int32>(Path.size()));
-	PathFollower.Start(Path);
-	return true;
+	return Intent.WalkTo(*Field, { MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) }, { MmoCoordinates::ToX(Ground), MmoCoordinates::ToZ(Ground) }, Session().Combat());
 }
 
-void AMmoPlayerController::FollowPath()
+void AMmoPlayerController::UpdateIntent()
 {
-	APawn* Self = GetPawn();
-	if (!Self || PathFollower.IsDone() || IsStunned())
+	UMmoSession& Net = Session();
+	ACharacter* Self = GetPawn<ACharacter>();
+	const MmoWorld::FFieldMap* Field = Net.Field();
+	if (!Self || !Field)
 	{
+		Intent.Stop(Net.Combat());
 		return;
 	}
-
 	const FVector Location = Self->GetActorLocation();
-	if (const std::optional<std::pair<double, double>> Direction = PathFollower.Direction({ MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) }))
+	const int32 X = MmoCoordinates::ToX(Location);
+	const int32 Z = MmoCoordinates::ToZ(Location);
+	const MmoWorld::FIntentStep Step = Intent.Update({ Net.World(), Net.Combat(), *Field, Net.Data(), MoveSender, &Net.Party(), X, Z,
+		MmoCoordinates::ToYaw(Self->GetActorRotation()), IsWalking(), IsStunned(), FPlatformTime::Seconds() });
+	if (Step.bStopNow)
+	{
+		Self->GetCharacterMovement()->StopMovementImmediately();
+	}
+	for (const portfolio::mmo::Packet& Packet : Step.Packets)
+	{
+		Net.Send(Packet);
+	}
+	if (Step.Act)
+	{
+		Act(*Step.Act);
+	}
+	if (Step.Direction)
 	{
 		// 패킷의 z(앞)가 Unreal의 X, x(오른쪽)가 Y다.
-		Self->AddMovementInput(FVector(Direction->second, Direction->first, 0.0));
+		Self->AddMovementInput(FVector(Step.Direction->second, Step.Direction->first, 0.0));
 	}
-	else
+	else if (Step.bArrived)
 	{
-		UE_LOG(LogMmoNet, Display, TEXT("Reached the end of the path at (%d, %d)"), MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location));
+		UE_LOG(LogMmoNet, Display, TEXT("Reached the end of the path at (%d, %d)"), X, Z);
 	}
 }
 
@@ -544,64 +541,12 @@ void AMmoPlayerController::UseQuickslot(int32 Index)
 	if (Reason != portfolio::mmo::FAIL_REASON_NONE)
 	{
 		UE_LOG(LogMmoNet, Display, TEXT("Skill %u is not ready: %s"), Slot.id(), UTF8_TO_TCHAR(portfolio::mmo::FailReason_Name(Reason).c_str()));
-		return;
-	}
-	EngagedGoal = { MIN_int32, MIN_int32 };
-}
-
-void AMmoPlayerController::UpdateSkillUse()
-{
-	UMmoSession& Net = Session();
-	ACharacter* Self = GetPawn<ACharacter>();
-	const MmoWorld::FFieldMap* Field = Net.Field();
-	if (!Self || !Field || IsStunned())
-	{
-		Net.Combat().CancelSkill();
-		return;
-	}
-
-	const FVector Location = Self->GetActorLocation();
-	const int32 X = MmoCoordinates::ToX(Location);
-	const int32 Z = MmoCoordinates::ToZ(Location);
-	const MmoWorld::FSkillStep Step = Net.Combat().UpdateSkill(Net.World(), *Field, Net.Data(), X, Z, &Net.Party());
-	if (Step.Kind == MmoWorld::FSkillStep::EKind::Approach)
-	{
-		const double Moved = FMath::Sqrt(FMath::Square(static_cast<double>(Step.Goal.X) - EngagedGoal.X) + FMath::Square(static_cast<double>(Step.Goal.Z) - EngagedGoal.Z));
-		if (PathFollower.IsDone() || Moved > MmoWorld::Units::PerMeter)
-		{
-			EngagedGoal = Step.Goal;
-			if (!WalkTo(MmoCoordinates::ToWorld(Step.Goal.X, Step.Goal.Z)))
-			{
-				Net.Combat().CancelSkill();
-			}
-		}
-		return;
-	}
-	if (Step.Kind != MmoWorld::FSkillStep::EKind::Fire)
-	{
-		return;
-	}
-
-	PathFollower.Start({});
-	const MmoWorld::FSkillFire Fire = Net.Combat().FireSkill(Net.World(), Net.Data(), MoveSender, X, Z, MmoCoordinates::ToYaw(Self->GetActorRotation()), IsWalking(), FPlatformTime::Seconds());
-	if (Fire.bStop)
-	{
-		// 시전은 세운 자리에서 해야 다음 Move가 시전을 취소하지 않는다. 공격하러 가던 길도 버린다.
-		bEngaged = false;
-		Self->GetCharacterMovement()->StopMovementImmediately();
-	}
-	for (const portfolio::mmo::Packet& Packet : Fire.Packets)
-	{
-		Net.Send(Packet);
 	}
 }
 
 void AMmoPlayerController::SelectTarget(uint32 Id)
 {
-	bEngaged = false;
-	Interaction.Cancel();
-	Session().Combat().CancelSkill();
-	if (const std::optional<portfolio::mmo::Packet> Stop = Session().Combat().SetTarget(Id))
+	if (const std::optional<portfolio::mmo::Packet> Stop = Intent.SelectTarget(Id, Session().Combat()))
 	{
 		Session().Send(*Stop);
 	}
@@ -610,11 +555,7 @@ void AMmoPlayerController::SelectTarget(uint32 Id)
 void AMmoPlayerController::Engage()
 {
 	// 플레이어는 강제 공격을 켠 채일 때만 다가가 공격한다(44. 아니면 알림만).
-	MmoWorld::FCombatState& Combat = Session().Combat();
-	bEngaged = Combat.Target() != 0 && Combat.MayAttack(Session().World(), Combat.Target(), &Session().Party());
-	// 길은 다음 UpdateEngagement가 찾는다.
-	EngagedGoal = { MIN_int32, MIN_int32 };
-	PathFollower.Start({});
+	Intent.Engage(Session().World(), Session().Combat(), &Session().Party());
 }
 
 void AMmoPlayerController::AttackOrTargetNearest()
@@ -641,58 +582,6 @@ void AMmoPlayerController::TargetNearest()
 	}
 	const FVector Location = Self->GetActorLocation();
 	SelectTarget(MmoWorld::FCombatState::NearestEnemy(Session().World(), MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location)));
-}
-
-void AMmoPlayerController::UpdateEngagement()
-{
-	UMmoSession& Net = Session();
-	MmoWorld::FCombatState& Combat = Net.Combat();
-	const APawn* Self = GetPawn();
-	const MmoWorld::FFieldMap* Field = Net.Field();
-	const MmoWorld::FEntity* Me = Net.World().SelfEntity();
-	const auto& Entities = Net.World().Entities();
-	const auto Target = Entities.find(Combat.Target());
-	if (!bEngaged || !Self || !Field || !Me || Target == Entities.end() || Target->second.Info.dead())
-	{
-		bEngaged = false;
-		return;
-	}
-	const std::optional<MmoWorld::FCombatState::FAttack> Attack = MmoWorld::FCombatState::AttackOf(Me->Info, Net.Data());
-	if (!Attack)
-	{
-		bEngaged = false;
-		return;
-	}
-
-	const FVector Location = Self->GetActorLocation();
-	const int32 X = MmoCoordinates::ToX(Location);
-	const int32 Z = MmoCoordinates::ToZ(Location);
-	const MmoWorld::FEntity& Goal = Target->second;
-	if (MmoWorld::FCombatState::CanStrikeFrom(*Field, X, Z, Goal, Attack->RangeMeters))
-	{
-		PathFollower.Start({});
-		if (!Combat.IsAttacking() && !IsStunned())
-		{
-			// 밀린 위치를 먼저 보내 서버가 지금 자리에서 사거리와 선을 보게 한다. 길을 버리고 서서 치므로 움직이는 중 표시는 끈다.
-			portfolio::mmo::Packet Move;
-			if (MoveSender.Flush(X, Z, MmoCoordinates::ToYaw(Self->GetActorRotation()), false, Net.World().Ack(), *Move.mutable_move()))
-			{
-				Net.Send(Move);
-			}
-			if (const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(Net.World().SelfId()))
-			{
-				Net.Send(*Start);
-			}
-		}
-		return;
-	}
-
-	const double Moved = FMath::Sqrt(FMath::Square(static_cast<double>(Goal.X) - EngagedGoal.X) + FMath::Square(static_cast<double>(Goal.Z) - EngagedGoal.Z));
-	if (PathFollower.IsDone() || Moved > MmoWorld::Units::PerMeter)
-	{
-		EngagedGoal = { Goal.X, Goal.Z };
-		bEngaged = WalkTo(MmoCoordinates::ToWorld(Goal.X, Goal.Z));
-	}
 }
 
 void AMmoPlayerController::HandleClick()
@@ -727,10 +616,7 @@ void AMmoPlayerController::PressAt(const FVector2D& ScreenPosition, bool bWalk)
 		const MmoWorld::EInteractKind Kind = Found != Entities.end() ? MmoWorld::FInteraction::KindOf(Found->second, Session().Data()) : MmoWorld::EInteractKind::None;
 		if (Kind != MmoWorld::EInteractKind::None)
 		{
-			bEngaged = false;
-			Session().Combat().CancelSkill();
-			Interaction.Start({ Picked->EntityId, Kind });
-			InteractGoal = { MIN_int32, MIN_int32 };
+			Intent.Interact({ Picked->EntityId, Kind }, Session().Combat());
 		}
 		else if (Found != Entities.end() && Picked->EntityId == Session().Combat().Target()
 			&& (Found->second.Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER || Found->second.Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER
@@ -754,13 +640,11 @@ void AMmoPlayerController::PressAt(const FVector2D& ScreenPosition, bool bWalk)
 
 	// 화면의 광선이 땅에 닿는 곳이다(높이 0의 평면과 만나는 곳에서 시작해 그 자리의 땅 높이의 평면으로 몇 번 고쳐 감. 땅의 비탈은 완만해
 	// 몇 번이면 맞음. 106). 맵의 것(건물 등)을 눌러도 그 뒤의 땅이다. 대상은 그대로다.
-	bEngaged = false;
-	Interaction.Cancel();
 	if (IsStunned())
 	{
+		Intent.Stop(Session().Combat());
 		return;
 	}
-	Session().Combat().CancelSkill();
 	FVector Origin, Direction;
 	if (!DeprojectScreenPositionToWorld(ScreenPosition.X, ScreenPosition.Y, Origin, Direction) || Direction.Z >= -KINDA_SMALL_NUMBER)
 	{
@@ -803,43 +687,7 @@ void AMmoPlayerController::Interact()
 	}
 	if (const std::optional<MmoWorld::FInteractTarget> Candidate = InteractCandidate())
 	{
-		bEngaged = false;
-		Session().Combat().CancelSkill();
-		Interaction.Start(*Candidate);
-		InteractGoal = { MIN_int32, MIN_int32 };
-	}
-}
-
-void AMmoPlayerController::UpdateInteraction()
-{
-	UMmoSession& Net = Session();
-	const APawn* Self = GetPawn();
-	const MmoWorld::FFieldMap* Field = Net.Field();
-	if (!Self || !Field || IsStunned())
-	{
-		Interaction.Cancel();
-		return;
-	}
-	const FVector Location = Self->GetActorLocation();
-	const MmoData::FGameData& Data = Net.Data();
-	const MmoWorld::FInteractStep Step = Interaction.Update(Net.World(), *Field, MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location), Data.Constants.interact_range(),
-		[&Data](const MmoWorld::FEntity& Entity) { return MmoWorld::FInteraction::KindOf(Entity, Data); });
-	if (Step.Kind == MmoWorld::FInteractStep::EKind::Act)
-	{
-		PathFollower.Start({});
-		Act(Step.Target);
-	}
-	else if (Step.Kind == MmoWorld::FInteractStep::EKind::Approach)
-	{
-		const double Moved = FMath::Sqrt(FMath::Square(static_cast<double>(Step.Goal.X) - InteractGoal.X) + FMath::Square(static_cast<double>(Step.Goal.Z) - InteractGoal.Z));
-		if (PathFollower.IsDone() || Moved > MmoWorld::Units::PerMeter)
-		{
-			InteractGoal = Step.Goal;
-			if (!WalkTo(MmoCoordinates::ToWorld(Step.Goal.X, Step.Goal.Z)))
-			{
-				Interaction.Cancel();
-			}
-		}
+		Intent.Interact(*Candidate, Session().Combat());
 	}
 }
 
@@ -930,10 +778,7 @@ void AMmoPlayerController::HandleMove(const FInputActionValue& Value)
 	if (!Axis.IsNearlyZero())
 	{
 		NoteManual();
-		PathFollower.Start({});
-		bEngaged = false;
-		Session().Combat().CancelSkill();
-		Interaction.Cancel();
+		Intent.Stop(Session().Combat());
 	}
 	const FRotationMatrix Facing(FRotator(0.0, GetControlRotation().Yaw, 0.0));
 	Self->AddMovementInput(Facing.GetUnitAxis(EAxis::X), Axis.Y);
@@ -1089,7 +934,7 @@ void AMmoPlayerController::SetAutoHunt(bool bOn)
 		AutoHunt.Start({ MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) });
 		NextAutoSeconds = 0;
 		ManualUntil = 0;
-		bPathFailed = false;
+		Intent.TakePathFailed();
 		AutoGoal = 0;
 	}
 	else
@@ -1124,13 +969,10 @@ void AMmoPlayerController::UpdateAutoHunt()
 	}
 	const portfolio::mmo::data::Constants& Constants = Net.Data().Constants;
 	const double ExcludeSeconds = Constants.auto_hunt_exclude_ms() / 1000.0;
-	if (bPathFailed)
+	if (Intent.TakePathFailed())
 	{
-		// 걸어갈 길이 없는 몬스터와 바닥 아이템은 잠시 후보에서 뺀다.
-		bPathFailed = false;
+		// 걸어갈 길이 없는 몬스터와 바닥 아이템은 잠시 후보에서 뺀다(그 일은 이미 그만뒀다).
 		AutoHunt.Exclude(AutoGoal, Now, ExcludeSeconds);
-		bEngaged = false;
-		Interaction.Cancel();
 	}
 	const FVector Location = Self->GetActorLocation();
 	const MmoWorld::FPoint Here{ MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) };
@@ -1144,8 +986,7 @@ void AMmoPlayerController::UpdateAutoHunt()
 	if (AutoHunt.Observe(Decision, Distance, Now, Constants.auto_hunt_stall_ms() / 1000.0, ExcludeSeconds))
 	{
 		// 가까워지지 못한 대상은 뺐다. 다음 판단이 다른 대상을 고른다.
-		bEngaged = false;
-		PathFollower.Start({});
+		Intent.Stop(Combat);
 		return;
 	}
 
@@ -1166,9 +1007,7 @@ void AMmoPlayerController::UpdateAutoHunt()
 		break;
 	case MmoWorld::EAutoAction::PickUp:
 		AutoGoal = Decision.Id;
-		bEngaged = false;
-		Interaction.Start({ Decision.Id, MmoWorld::EInteractKind::PickUp });
-		InteractGoal = { MIN_int32, MIN_int32 };
+		Intent.Interact({ Decision.Id, MmoWorld::EInteractKind::PickUp }, Combat);
 		break;
 	case MmoWorld::EAutoAction::SelectTarget:
 		SelectTarget(Decision.Id);
@@ -1176,7 +1015,7 @@ void AMmoPlayerController::UpdateAutoHunt()
 	case MmoWorld::EAutoAction::Approach:
 	case MmoWorld::EAutoAction::Attack:
 		AutoGoal = Decision.Id;
-		if (!bEngaged)
+		if (Intent.Kind() != MmoWorld::EIntent::Engage)
 		{
 			Engage();
 		}

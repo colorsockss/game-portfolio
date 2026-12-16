@@ -48,7 +48,7 @@ namespace MmoWorld
 		}
 	}
 
-	std::optional<double> FReconnectPolicy::Closed(bool bMine, double NowSeconds)
+	std::optional<double> FReconnectPolicy::Closed(bool bMine, double NowSeconds, double Roll)
 	{
 		const bool bRecoverable = !bMine && Recoverable();
 		Kick.reset();
@@ -63,7 +63,7 @@ namespace MmoWorld
 		{
 			Since = NowSeconds;
 		}
-		const double Delay = std::min(MaxDelaySeconds, FirstDelaySeconds * std::pow(2.0, Attempts));
+		const double Delay = std::min(MaxDelaySeconds, FirstDelaySeconds * std::pow(2.0, Attempts)) * (1.0 - JitterRatio + 2.0 * JitterRatio * Roll);
 		++Attempts;
 		// 마지막 시도는 2분 한도 안에서 한다.
 		return std::min(Delay, std::max(0.0, *Since + GiveUpSeconds - NowSeconds));

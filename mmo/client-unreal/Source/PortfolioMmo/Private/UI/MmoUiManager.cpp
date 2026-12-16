@@ -5,6 +5,7 @@
 #include "UI/MmoChatWidget.h"
 #include "UI/MmoLoadingScreen.h"
 #include "UI/MmoHudWidget.h"
+#include "UI/MmoIcons.h"
 
 #include <utility>
 
@@ -390,8 +391,32 @@ void UMmoUiManager::Close(EScreen Screen)
 	ApplyInputMode();
 }
 
+void UMmoUiManager::PreloadWorldAssets()
+{
+	TArray<FSoftObjectPath> Paths;
+	for (int32 Index = 0; Index <= static_cast<int32>(EScreen::Quest); ++Index)
+	{
+		if (const EScreen Screen = static_cast<EScreen>(Index); MmoScreen::RuleOf(Screen).Scope == MmoScreen::EScope::Window)
+		{
+			Paths.Add(ClassOf(Screen));
+		}
+	}
+	if (const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path))
+	{
+		for (const FMmoIcon& Icon : Icons->Rows)
+		{
+			Paths.Add(Icon.Texture.ToSoftObjectPath());
+		}
+	}
+	WorldAssets = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+}
+
 void UMmoUiManager::CloseFor(MmoScreen::ELeave Leave)
 {
+	if (Leave != MmoScreen::ELeave::Died)
+	{
+		WorldAssets.Reset();
+	}
 	for (const EScreen Screen : Stack.ClosedBy(Leave))
 	{
 		Close(Screen);
@@ -683,6 +708,7 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 		Close(EScreen::CharacterCreate);
 		Close(EScreen::CharacterSelect);
 		Open(EScreen::Hud);
+		PreloadWorldAssets();
 		// 기기에 남긴 설정(소리의 두 크기, 이펙트 상한 등)을 이 월드의 연출에 적용한다(77).
 		UMmoGameUserSettings::Get().ApplyMmo(GetLocalPlayer()->GetWorld());
 		OpenFromCommandLine();

@@ -8,7 +8,7 @@
 #include "Screen/TouchOwners.h"
 #include "World/AutoHunt.h"
 #include "World/Interaction.h"
-#include "World/PathFinder.h"
+#include "World/PlayerIntent.h"
 
 #include <optional>
 #include <vector>
@@ -99,8 +99,6 @@ private:
 	 */
 	void PressAt(const FVector2D& ScreenPosition, bool bWalk);
 
-	/** 상호작용하러 가는 중이면: 실행 거리 안이고 선이 트였으면 그 일을 하고, 아니면 길을 찾아 걷는다(UpdateEngagement처럼). */
-	void UpdateInteraction();
 
 	/** 상호작용의 일(줍기 33, 채집 47, 말하기 37이 넣음). 지금은 로그만 남긴다. */
 	void Act(const MmoWorld::FInteractTarget& Target);
@@ -116,26 +114,14 @@ private:
 
 	/** 개발 빌드: 개발용 표시를 그린다(켠 동안 프레임마다). 다른 개체의 서버 위치(빨강)와 그린 위치(초록), 내 길찾기 경로(노랑), 둘레 8 m의 막힌 칸, 넣은 지연. */
 	void DrawDevOverlay();
-	/** 경로를 따라가는 중이면 다음 점 쪽을 이번 프레임의 이동 입력으로 넣는다. */
-	void FollowPath();
+	/** 하려는 일(FPlayerIntent)의 이번 프레임의 답대로 한다: 세우고, 패킷을 보내고, 상호작용의 일을 하고, 길의 다음 점 쪽을 이동 입력으로 넣는다. */
+	void UpdateIntent();
 
-	/** 대상을 고른다(0이면 푼다). 공격 중에 바뀌면 AttackStop을 보낸다. 공격하러 가던 것은 그만둔다. */
+	/** 대상을 고른다(0이면 푼다). 공격 중에 바뀌면 AttackStop을 보낸다. 다가가던 일(공격, 상호작용)은 그만둔다. */
 	void SelectTarget(uint32 Id);
 
-	/** 대상에게 공격하러 간다(UpdateEngagement가 이어 감). */
+	/** 대상에게 공격하러 간다(FPlayerIntent가 이어 감). */
 	void Engage();
-
-	/**
-	 * 공격하러 가는 중이면: 지금 자리에서 칠 수 있으면(사거리 안, 선이 트임, 몬스터면 안전 지대 밖) 서서 밀린 위치를 보내고 AttackStart를 보낸다.
-	 * 아니면 대상까지 길을 찾아 걷는다(대상이 1 m 넘게 옮기면 다시 찾음). 공격 중에 대상이 사거리 밖으로 나가면 같은 방법으로 다시 다가간다.
-	 */
-	void UpdateEngagement();
-
-	/**
-	 * 누른 스킬이 있으면: 보낼 수 있으면 보내고(시전이면 세우고 밀린 위치를 먼저 보냄), 아니면 대상까지 길을 찾아 걷는다(UpdateEngagement처럼).
-	 * 누른 스킬이 있는 동안은 공격하러 가기를 쉰다.
-	 */
-	void UpdateSkillUse();
 
 	/** 내가 기절해 있다(이동과 행동의 입력을 막음). */
 	bool IsStunned() const;
@@ -199,10 +185,8 @@ private:
 	TArray<TObjectPtr<UInputAction>> SlotActions;
 
 	MmoWorld::FMoveSender MoveSender;
-	/** 세션의 필드로 처음 걸을 때 만든다(버퍼가 필드 크기라 한 번만). */
-	std::optional<MmoWorld::FPathFinder> PathFinder;
-	MmoWorld::FPathFollower PathFollower;
-	MmoWorld::FInteraction Interaction;
+	/** 하려는 일 하나와 그 길(엔진 없는 코드. 112). 땅으로 걷기, 공격하러 가기, 상호작용하러 가기를 여기서만 바꾼다. */
+	MmoWorld::FPlayerIntent Intent;
 
 	/** 자동 사냥(40): 0.2초마다 FAutoHunt::Decide를 불러 그 일을 이동과 패킷으로 옮긴다. 손으로 조작하면 ManualUntil까지 부르지 않는다. */
 	void UpdateAutoHunt();
@@ -214,8 +198,6 @@ private:
 	double ManualUntil = 0;
 	/** 마지막으로 다가가거나 주우러 간 개체. 길이 없으면 이것을 후보에서 뺀다. */
 	uint32 AutoGoal = 0;
-	/** WalkTo가 길을 내지 못했다(자동 사냥이 꺼내 감). */
-	bool bPathFailed = false;
 
 	UPROPERTY()
 	TObjectPtr<UInputAction> AutoHuntAction;
@@ -235,17 +217,10 @@ private:
 	/** 강제 공격(44. PC의 Ctrl을 누르는 동안). */
 	UPROPERTY()
 	TObjectPtr<UInputAction> ForceAttackAction;
-	/** 상호작용하러 가는 길을 찾은 때의 개체 자리. */
-	MmoWorld::FPoint InteractGoal;
 	MmoScreen::FTouchGestures Gestures;
 	/** 손가락마다 카메라의 것이었는지(뗄 때 탭인지 보려고. 주인은 뗄 때 이미 놓임). */
 	bool bCameraFinger[MmoScreen::FTouchOwners::MaxFingers] = {};
-	std::vector<MmoWorld::FPoint> Path;
 	bool bManualMoveBlocked = false;
-	/** 대상에게 공격하러 가는 중(손 이동 입력, 대상 바꿈, 대상이 풀림으로 끝남). */
-	bool bEngaged = false;
-	/** 공격하러 가는 길을 찾은 때의 대상 자리. 스킬을 쓰러 갈 때도 쓴다. */
-	MmoWorld::FPoint EngagedGoal;
 	/** 이번 프레임에 손 이동 입력이 있었다(시전 때 쥐고 있던 입력을 놓았는지 보는 데 씀). */
 	bool bMoveInput = false;
 	/** 지난 프레임의 손가락마다의 자리와 눌림. */

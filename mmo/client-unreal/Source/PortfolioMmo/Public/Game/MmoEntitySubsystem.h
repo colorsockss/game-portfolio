@@ -28,6 +28,57 @@ namespace portfolio::mmo
 }
 
 /**
+ * 개체 하나를 그리는 것(112): 액터와 그 액터에 딸린 그리기 상태. 개체가 들어올 때 만들고 나갈 때 통째로 지운다.
+ * 전에는 개체 번호를 키로 하는 맵 열 개였다(나갈 때 맵마다 지웠고, 하나를 빠뜨리면 같은 번호로 다시 들어온 개체에 옛 값이 남음).
+ */
+USTRUCT()
+struct FMmoEntityView
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TObjectPtr<AActor> Actor;
+
+	/** 모습을 입혔으면 그 표현 줄(UMmoEntityVisuals의 줄을 가리킴). 자리 표시면 nullptr. */
+	const FMmoEntityVisual* Look = nullptr;
+
+	/** 플레이어의 손에 붙인 무기(34)와 마지막으로 그린 입은 무기(아이템 번호. 그린 적이 없으면 비어 있음). */
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Weapon;
+	TOptional<uint32> ShownWeapon;
+
+	/** 동작 동안 대상 쪽으로 돌려 그린다: 대상(0이면 없음)과 끝나는 때(초). */
+	uint32 FaceTarget = 0;
+	double FaceUntil = 0.0;
+
+	/** 메시를 서버의 방향에서 돌린 각(도). 0으로 돌아오면 비운다. 그리기만 바꾸고 액터와 보내는 Move의 방향은 그대로다. */
+	TOptional<float> MeshYaw;
+
+	/** 번쩍임에 덮는 머티리얼(파라미터 Flash를 줄임)과 끝나는 때(초. 번쩍이지 않으면 비어 있음). */
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> FlashMaterial;
+	TOptional<double> FlashUntil;
+
+	/** 보이는 정도(0 안 보임 ~ 1 다 보임). 처음 그리기 전에는 비어 있고, 내 캐릭터는 쓰지 않는다(59). */
+	TOptional<float> Shown;
+
+	/** 지금 그림자를 드리우는지(바뀔 때만 컴포넌트를 고침). */
+	TOptional<bool> bCastsShadow;
+};
+
+/** 펫 하나를 그리는 것(96): 액터(AMmoEntityActor. 표에 그 펫의 줄이 없으면 자리 표시 구)와 그린 자리. */
+USTRUCT()
+struct FMmoPetView
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TObjectPtr<AActor> Actor;
+
+	MmoWorld::FPoint Point;
+};
+
+/**
  * 월드 모델(FWorldState)의 개체를 액터로 그린다. 프레임마다 나간 개체의 액터를 지우고, 들어온 개체의 액터를 만들고,
  * 다른 개체의 액터를 보간한 자리(RenderTick)에 놓는다. 내 개체는 AMmoCharacter로 만들어 플레이어 컨트롤러에 붙이고 자리는 건드리지 않는다.
  * 액터마다 틱을 돌리지 않고 여기서 한 번에 갱신한다.
@@ -54,7 +105,11 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	/** 개체 번호의 액터(내 캐릭터 포함). 아직 만들지 않았으면 nullptr. */
-	AActor* FindActor(uint32 Id) const { return Actors.FindRef(Id); }
+	AActor* FindActor(uint32 Id) const
+	{
+		const FMmoEntityView* View = Views.Find(Id);
+		return View ? View->Actor.Get() : nullptr;
+	}
 
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnCombatEvent, const MmoWorld::FCombatEvent&);
 
@@ -136,20 +191,20 @@ private:
 	/** 펫 액터를 만든다. 표에 그 펫의 줄이 있으면 모습을 입히고, 없으면 펫마다 색이 다른 작은 구다. 그림자는 드리우지 않는다. */
 	AActor* SpawnPet(uint32 PetId, const FVector& Location);
 
-	/** 개체 번호 → 그 개체의 액터(내 캐릭터 포함). */
+	/** 개체 번호 → 그 개체의 액터(내 캐릭터 포함)와 그리기 상태. 들어올 때 만들고 나갈 때 통째로 지운다. */
 	UPROPERTY()
-	TMap<uint32, TObjectPtr<AActor>> Actors;
+	TMap<uint32, FMmoEntityView> Views;
+
+	/** 모습을 입힌 개체의 표현 줄. 자리 표시이거나 없는 개체면 nullptr. */
+	const FMmoEntityVisual* LookOf(uint32 Id) const
+	{
+		const FMmoEntityView* View = Views.Find(Id);
+		return View ? View->Look : nullptr;
+	}
 
 	/** 표현 표. 처음 개체를 그릴 때 읽는다(소프트 참조만 있어 작음). */
 	UPROPERTY()
 	TObjectPtr<UMmoEntityVisuals> Visuals;
-
-	/** 모습을 입힌 개체 → 그 표현 줄(Visuals의 줄을 가리킴). */
-	TMap<uint32, const FMmoEntityVisual*> Looks;
-
-	/** 플레이어의 손에 붙인 무기(34)와 마지막으로 그린 입은 무기(아이템 번호). */
-	TMap<uint32, TObjectPtr<UStaticMeshComponent>> Weapons;
-	TMap<uint32, uint32> ShownWeapons;
 
 	/** 캐릭터 메시에 구워진 무기를 감추는 투명한 재질(피격 번쩍임의 재질을 0으로). */
 	UPROPERTY()
@@ -165,22 +220,6 @@ private:
 	/** 시야에서 궁수가 나가도 이미 날아간 화살은 도착까지 유지한다. */
 	UPROPERTY()
 	TMap<uint32, TObjectPtr<AMmoFxActor>> Arrows;
-
-	/** 동작 동안 대상 쪽으로 돌려 그리는 개체: 대상과 끝나는 때(초). */
-	struct FFacing
-	{
-		uint32 Target = 0;
-		double Until = 0.0;
-	};
-	TMap<uint32, FFacing> Facings;
-
-	/** 메시를 서버의 방향에서 돌린 각(도). 0으로 돌아오면 지운다. 그리기만 바꾸고 액터와 보내는 Move의 방향은 그대로다. */
-	TMap<uint32, float> MeshYaw;
-
-	/** 번쩍이는 개체 → 덮은 머티리얼(파라미터 Flash를 줄임)과 끝나는 때(초). */
-	UPROPERTY()
-	TMap<uint32, TObjectPtr<UMaterialInstanceDynamic>> FlashMaterials;
-	TMap<uint32, double> FlashUntil;
 
 	/** 직선 발사체(서버의 번호) → 그 발사체에 붙인 이펙트. 따라가는 발사체와 번호 공간이 달라 따로 둔다. */
 	UPROPERTY()
@@ -207,10 +246,9 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<AStaticMeshActor>> WarningFills;
 
-	/** 주인 → 펫의 액터(AMmoEntityActor. 표에 그 펫의 줄이 없으면 자리 표시 구)와 그린 자리(96). */
+	/** 주인 → 펫의 액터와 그린 자리(96). 주인이 시야에서 나가도 펫은 사라지는 동안 남으므로 Views와 따로 둔다. */
 	UPROPERTY()
-	TMap<uint32, TObjectPtr<AActor>> PetActors;
-	TMap<uint32, MmoWorld::FPoint> PetPoints;
+	TMap<uint32, FMmoPetView> Pets;
 
 
 	/** 시전 동작을 트는 개체 → 시전이 끝나는 서버 틱. */
@@ -235,16 +273,10 @@ private:
 	/** 그릴 다른 플레이어(59). */
 	MmoWorld::FDrawSelection Drawing;
 
-	/** 개체 번호 → 보이는 정도(0 안 보임 ~ 1 다 보임). 내 캐릭터는 없다. */
-	TMap<uint32, float> Shown;
-
 	/** 시야에서 나가 사라지는 중인 액터(개체, 펫)와 저마다 남은 보이는 정도. */
 	UPROPERTY()
 	TArray<TObjectPtr<AActor>> LeavingActors;
 	TArray<float> LeavingShown;
-
-	/** 개체 번호 → 지금 그림자를 드리우는지(바뀔 때만 컴포넌트를 고침). */
-	TMap<uint32, bool> CastsShadow;
 
 	FStreamableManager Streamable;
 	/** 입장 직후 동작도 재생할 수 있게 첫 시야의 소프트 참조를 월드에 있는 동안 유지한다. */

@@ -167,6 +167,13 @@ private:
 	/** 로그인 중 시작한 HUD 요청은 첫 화면을 만들 때까지만 유지한다. */
 	TSharedPtr<FStreamableHandle> PendingHud;
 
+	/**
+	 * 월드의 창과 팝업의 위젯 클래스, 아이콘 그림을 입장할 때 미리 불러온 핸들(112). 월드에 있는 동안 잡아 둔다.
+	 * 미리 불러오지 않으면 창을 처음 여는 프레임에 그 패키지를 읽고(게임 스레드 +2.9 ms) 칸의 아이콘을 동기로 읽는다(+0.6 ms).
+	 */
+	TSharedPtr<FStreamableHandle> WorldAssets;
+	void PreloadWorldAssets();
+
 	void Show(MmoScreen::EScreen Screen, UUserWidget& Widget, const FOnShown& OnShown);
 	void ApplyInputMode();
 	void OpenFromCommandLine();
