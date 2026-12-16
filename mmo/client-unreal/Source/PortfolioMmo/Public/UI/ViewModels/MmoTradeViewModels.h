@@ -20,14 +20,14 @@ public:
 	void Show(const FText& InText, bool bGood = true);
 	void Hide();
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Text;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FSlateColor Color = FSlateColor(FLinearColor::White);
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility Visibility = ESlateVisibility::Collapsed;
 };
 
@@ -85,20 +85,23 @@ public:
 private:
 	void Send(uint32 Count);
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Info;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Gold;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText ActLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bActAllowed = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bActWaiting = false;
+
+private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoItemSlotViewModel>> BuyEntries;
@@ -135,15 +138,17 @@ public:
 	void Pick(int32 Index);
 	void Act();
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Result;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bActAllowed = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bActWaiting = false;
+
+private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoItemSlotViewModel>> Entries;
@@ -179,18 +184,21 @@ public:
 private:
 	void Send();
 
+public:
 	/** 대상 목록의 항목(UMmoItemSlotViewModel). 목록 위젯의 SetListItems에 묶여, 대상의 구성이 바뀔 때만 알린다. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	TArray<TObjectPtr<UObject>> Targets;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Info;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Result;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bGoAllowed = false;
+
+private:
 
 	/** 항목을 다시 쓴다(인벤토리가 바뀔 때마다 새로 만들지 않게). Targets는 이 가운데 앞의 몇 개다. */
 	UPROPERTY()

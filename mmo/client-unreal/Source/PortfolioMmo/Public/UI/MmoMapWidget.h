@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/MmoScreenWidget.h"
 
 #include "MmoMapWidget.generated.h"
 
@@ -17,7 +17,7 @@ class UTexture2D;
  * 지도에서 목표를 눌러 걷는 것은 50이 더한다.
  */
 UCLASS(Abstract)
-class UMmoMapWidget : public UUserWidget
+class UMmoMapWidget : public UMmoScreenWidget
 {
 	GENERATED_BODY()
 

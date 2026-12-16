@@ -30,42 +30,45 @@ public:
 private:
 	void Send(bool bAccept);
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Line;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility LineVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Name;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Description;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Condition;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Reward;
 
 	/** 설명·조건·보상 줄의 보임. 퀘스트를 모두 끝냈으면 감춘다. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility DetailVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bGoalAllowed = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bAcceptAllowed = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCompleteAllowed = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bAcceptWaiting = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCompleteWaiting = false;
+
+private:
 
 	uint32 PendingRequest = 0;
 	bool bPendingAccept = false;

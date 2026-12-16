@@ -68,19 +68,19 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 	const portfolio::mmo::data::QuestsRow* Current = State.Current(Data);
 	MMO_SET_TEXT(Line, Current ? MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Current), FString::FromInt(Progress.Have), FString::FromInt(Progress.Need) })
 		: FText::GetEmpty());
-	UE_MVVM_SET_PROPERTY_VALUE(LineVisibility, Current ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	MMO_SET(LineVisibility, Current ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 
 	// 창: 지금 퀘스트(받지 않았으면 다음 차례).
-	UE_MVVM_SET_PROPERTY_VALUE(bAcceptWaiting, PendingRequest != 0 && bPendingAccept);
-	UE_MVVM_SET_PROPERTY_VALUE(bCompleteWaiting, PendingRequest != 0 && !bPendingAccept);
+	MMO_SET(bAcceptWaiting, PendingRequest != 0 && bPendingAccept);
+	MMO_SET(bCompleteWaiting, PendingRequest != 0 && !bPendingAccept);
 	const portfolio::mmo::data::QuestsRow* Quest = State.Next(Data);
-	UE_MVVM_SET_PROPERTY_VALUE(DetailVisibility, Quest ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	MMO_SET(DetailVisibility, Quest ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (!Quest)
 	{
 		MMO_SET_TEXT(Name, MmoText::Get(&InSession, TEXT("quest.allDone")));
-		UE_MVVM_SET_PROPERTY_VALUE(bGoalAllowed, false);
-		UE_MVVM_SET_PROPERTY_VALUE(bAcceptAllowed, false);
-		UE_MVVM_SET_PROPERTY_VALUE(bCompleteAllowed, false);
+		MMO_SET(bGoalAllowed, false);
+		MMO_SET(bAcceptAllowed, false);
+		MMO_SET(bCompleteAllowed, false);
 		return;
 	}
 	MMO_SET_TEXT(Name, State.IsAccepted() ? Named(InSession, Quest->name_key()) : MmoText::Format(&InSession, TEXT("quest.next"), { NameOf(&InSession, Quest->name_key()) }));
@@ -103,9 +103,9 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 	MMO_SET_TEXT(Reward, MmoText::Format(&InSession, TEXT("quest.reward"), { FString::Join(Rewards, TEXT(" · ")) }));
 	const MmoWorld::EQuestMark Mark = State.Mark(Data, InSession.Inventory(), Level);
 	// 목표가 있는지는 자리와 상관없다(자리는 가장 가까운 것을 고를 뿐).
-	UE_MVVM_SET_PROPERTY_VALUE(bGoalAllowed, InSession.QuestGoal(0, 0).has_value());
-	UE_MVVM_SET_PROPERTY_VALUE(bAcceptAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanAccept);
-	UE_MVVM_SET_PROPERTY_VALUE(bCompleteAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanComplete);
+	MMO_SET(bGoalAllowed, InSession.QuestGoal(0, 0).has_value());
+	MMO_SET(bAcceptAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanAccept);
+	MMO_SET(bCompleteAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanComplete);
 }
 
 void UMmoQuestViewModel::Open()

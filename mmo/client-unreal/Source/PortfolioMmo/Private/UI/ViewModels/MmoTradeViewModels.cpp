@@ -27,13 +27,13 @@ namespace
 void UMmoLineViewModel::Show(const FText& InText, bool bGood)
 {
 	MMO_SET_TEXT(Text, InText);
-	UE_MVVM_SET_PROPERTY_VALUE(Color, FSlateColor(bGood ? FLinearColor::White : ShortColor));
-	UE_MVVM_SET_PROPERTY_VALUE(Visibility, ESlateVisibility::HitTestInvisible);
+	MMO_SET(Color, FSlateColor(bGood ? FLinearColor::White : ShortColor));
+	MMO_SET(Visibility, ESlateVisibility::HitTestInvisible);
 }
 
 void UMmoLineViewModel::Hide()
 {
-	UE_MVVM_SET_PROPERTY_VALUE(Visibility, ESlateVisibility::Collapsed);
+	MMO_SET(Visibility, ESlateVisibility::Collapsed);
 }
 
 void UMmoStorageViewModel::Refresh(UMmoSession& InSession)
@@ -107,7 +107,7 @@ void UMmoShopViewModel::Refresh(UMmoSession& InSession)
 	{
 		PendingRequest = 0;
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(bActWaiting, PendingRequest != 0);
+	MMO_SET(bActWaiting, PendingRequest != 0);
 	if (InSession.Inventory().Version() == ShownVersion && InSession.Strings().Version() == ShownLanguage)
 	{
 		return;
@@ -124,7 +124,7 @@ void UMmoShopViewModel::Refresh(UMmoSession& InSession)
 		? MmoText::Format(&InSession, bBuying ? TEXT("shop.price") : TEXT("shop.sellPrice"), { Named(InSession, Choice.Item->name_key()).ToString(), Number(Choice.Price) })
 		: MmoText::Get(&InSession, bBuying ? TEXT("shop.pickBuy") : TEXT("shop.pickSell")));
 	MMO_SET_TEXT(ActLabel, MmoText::Get(&InSession, bBuying ? TEXT("shop.buy") : TEXT("shop.sell")));
-	UE_MVVM_SET_PROPERTY_VALUE(bActAllowed, Choice.Max > 0);
+	MMO_SET(bActAllowed, Choice.Max > 0);
 }
 
 void UMmoShopViewModel::Open()
@@ -207,7 +207,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	{
 		PendingRequest = 0;
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(bActWaiting, PendingRequest != 0);
+	MMO_SET(bActWaiting, PendingRequest != 0);
 
 	const MmoWorld::FEntity* Me = InSession.World().SelfEntity();
 	const bool bBusy = Me && Me->Info.progress().kind() == portfolio::mmo::PROGRESS_KIND_CRAFT;
@@ -226,7 +226,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	if (Selected < 0 || Selected >= Data.Recipes.rows_size())
 	{
 		MMO_SET_TEXT(Result, MmoText::Get(&InSession, TEXT("craft.pick")));
-		UE_MVVM_SET_PROPERTY_VALUE(bActAllowed, false);
+		MMO_SET(bActAllowed, false);
 		return;
 	}
 
@@ -260,7 +260,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	{
 		Lines[Room]->Show(MmoText::Get(&InSession, TEXT("craft.noRoom")), false);
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(bActAllowed, Check.CanCraft() && PendingRequest == 0 && !bBusy);
+	MMO_SET(bActAllowed, Check.CanCraft() && PendingRequest == 0 && !bBusy);
 }
 
 void UMmoCraftViewModel::Open()
@@ -332,7 +332,7 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 		{
 			Targets.Add(Pool[Index]);
 		}
-		UE_MVVM_BROADCAST_FIELD_VALUE_CHANGED(Targets);
+		MMO_NOTIFY(Targets);
 	}
 
 	const MmoScreen::FEnchantChoice Choice = MmoScreen::EnchantChoice(InSession.Data(), Inventory, ScrollItemId,
@@ -354,7 +354,7 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 		}
 	}
 	MMO_SET_TEXT(Info, FText::FromString(Text));
-	UE_MVVM_SET_PROPERTY_VALUE(bGoAllowed, Choice.bCanGo && PendingRequest == 0);
+	MMO_SET(bGoAllowed, Choice.bCanGo && PendingRequest == 0);
 }
 
 void UMmoEnchantViewModel::Open(uint32 InScrollItemId)

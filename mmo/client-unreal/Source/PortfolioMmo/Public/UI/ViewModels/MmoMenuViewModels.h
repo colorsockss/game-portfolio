@@ -51,17 +51,20 @@ private:
 	/** 맨 앞의 물음을 보인다. 없으면 창을 닫는다. */
 	void Show();
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Message;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText YesLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText NoLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility NoVisibility = ESlateVisibility::Visible;
+
+private:
 
 	MmoScreen::FPopupQueue Queue;
 	TMap<int32, FRequest> Requests;
@@ -90,18 +93,21 @@ public:
 private:
 	void Show();
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Title;
 
 	/** "고른 수 / 최대". */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Value;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCanDecrease = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCanIncrease = false;
+
+private:
 
 	int32 Current = 1;
 	int32 Max = 1;
@@ -129,10 +135,11 @@ private:
 	void HandlePacket(const portfolio::mmo::Packet& Packet);
 	void ShowPenalty();
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Penalty;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bReviveWaiting = false;
 };
 
@@ -158,26 +165,29 @@ private:
 	void Changed();
 	void Show(const UMmoSession& InSession);
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText EffectVolumeLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText MusicVolumeLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText QualityLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText FrameLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText LanguageLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText ShakeLabel;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText StatsLabel;
+
+private:
 
 	/** 마지막으로 채운 언어의 판과 시연 표시. 같으면 다시 채우지 않는다(설정의 값은 이 뷰모델의 명령만 바꾼다). */
 	uint32 ShownLanguage = MAX_uint32;

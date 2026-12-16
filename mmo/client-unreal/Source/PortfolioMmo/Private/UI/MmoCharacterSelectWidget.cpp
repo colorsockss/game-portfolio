@@ -1,5 +1,6 @@
 #include "UI/MmoCharacterSelectWidget.h"
 
+#include "Components/TextBlock.h"
 #include "UI/MmoButtonWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -30,15 +31,15 @@ void UMmoCharacterSelectWidget::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
 	ViewModel = Ui->ViewModel<UMmoCharacterSelectViewModel>();
-	UMmoViewModel::SetOn(*this, *ViewModel);
+	Bind(*ViewModel);
 	UMmoButtonWidget* const Buttons[] = { Slot0Button, Slot1Button, Slot2Button, Slot3Button };
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Buttons); ++Index)
 	{
-		UMmoViewModel::SetOn(*this, *ViewModel->GetSlots()[Index], Index);
-		Buttons[Index]->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterSelectViewModel::Select, Index);
+		Bind(*ViewModel->GetSlots()[Index], Index);
+		Buttons[Index]->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterSelectViewModel::Select, Index);
 	}
-	StartButton->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterSelectViewModel::Enter);
-	CreateButton->OnClickedNative.AddWeakLambda(Ui, [Ui] { Ui->Open(MmoScreen::EScreen::CharacterCreate); });
+	StartButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterSelectViewModel::Enter);
+	CreateButton->OnClicked().AddWeakLambda(Ui, [Ui] { Ui->Open(MmoScreen::EScreen::CharacterCreate); });
 	// 고른 캐릭터(직업, 입은 무기)가 바뀌면 미리 보기를 다시 세운다.
 	const auto Changed = INotifyFieldValueChanged::FFieldValueChangedDelegate::CreateUObject(this, &UMmoCharacterSelectWidget::HandlePreviewChanged);
 	ViewModel->AddFieldValueChangedDelegate(UMmoCharacterSelectViewModel::FFieldNotificationClassDescriptor::PreviewClass, Changed);
@@ -231,3 +232,19 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	MmoCharacterLook::ShowWeapon(*Mesh, PreviewWeapon, GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Item(WeaponItemId), Visuals, HiddenWeapon);
 }
 
+void UMmoCharacterSelectWidget::Bind(UMmoCharacterSelectViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Status, StatusText, SetText);
+	MMO_BIND(Model, bEnterAllowed, StartButton, SetAllowed);
+	MMO_BIND(Model, bCreateAllowed, CreateButton, SetAllowed);
+}
+
+void UMmoCharacterSelectWidget::Bind(UMmoCharacterSlotViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Title, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowTitle);
+	MMO_BIND(Model, Detail, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowDetail);
+	MMO_BIND(Model, bAllowed, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetAllowed);
+	MMO_BIND(Model, bSelected, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetSelected);
+}

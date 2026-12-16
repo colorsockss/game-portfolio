@@ -17,6 +17,7 @@ class UMmoSession;
 class UMmoUiRoot;
 class UMmoViewModel;
 class UUserWidget;
+struct FUIInputConfig;
 
 namespace portfolio::mmo
 {
@@ -66,8 +67,11 @@ public:
 	void BeginLoading(MmoScreen::EScreen Destination, const TCHAR* MessageKey);
 	void TickLoading(float DeltaTime);
 
-	/** 뒤로 가기(Esc, Android 뒤로 버튼). 닫을 창이 없고 게임 중이면 설정을 연다. */
+	/** 뒤로 가기(Esc, Android 뒤로 버튼). 닫을 창이 없고 게임 중이면 설정을 연다. CommonUI가 맨 위 화면(UMmoScreenWidget)에 준 뒤로 가기가 여기로 온다. */
 	void Back();
+
+	/** 지금의 입력 설정: 화면 규칙 표의 입력 모드(불러오는 중이면 Ui)를 CommonUI의 설정으로 옮긴 것. 화면 위젯도 이것을 답한다. */
+	FUIInputConfig InputConfig() const;
 
 	/** 인벤토리 창을 열고 닫는다(HUD의 가방 버튼과 I 키. 32). 닫을 때 상세 창도 닫는다. */
 	void ToggleInventory();

@@ -72,7 +72,7 @@ void UMmoConfirmViewModel::Show()
 	MMO_SET_TEXT(Message, Request->Message);
 	MMO_SET_TEXT(YesLabel, MmoText::Get(&Net, Request->YesKey));
 	MMO_SET_TEXT(NoLabel, Request->NoKey.IsEmpty() ? FText::GetEmpty() : MmoText::Get(&Net, Request->NoKey));
-	UE_MVVM_SET_PROPERTY_VALUE(NoVisibility, Request->NoKey.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	MMO_SET(NoVisibility, Request->NoKey.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
 	Ui().Open(MmoScreen::EScreen::Confirm);
 }
 
@@ -95,8 +95,8 @@ void UMmoQuantityViewModel::Change(int32 Delta)
 void UMmoQuantityViewModel::Show()
 {
 	MMO_SET_TEXT(Value, MmoText::Format(&Session(), TEXT("common.quantity"), { FString::FromInt(Current), FString::FromInt(Max) }));
-	UE_MVVM_SET_PROPERTY_VALUE(bCanDecrease, Current > 1);
-	UE_MVVM_SET_PROPERTY_VALUE(bCanIncrease, Current < Max);
+	MMO_SET(bCanDecrease, Current > 1);
+	MMO_SET(bCanIncrease, Current < Max);
 }
 
 void UMmoQuantityViewModel::Ok()
@@ -122,13 +122,13 @@ void UMmoDeathViewModel::Start()
 
 void UMmoDeathViewModel::Open()
 {
-	UE_MVVM_SET_PROPERTY_VALUE(bReviveWaiting, false);
+	MMO_SET(bReviveWaiting, false);
 	ShowPenalty();
 }
 
 void UMmoDeathViewModel::Revive()
 {
-	UE_MVVM_SET_PROPERTY_VALUE(bReviveWaiting, true);
+	MMO_SET(bReviveWaiting, true);
 	portfolio::mmo::Packet Packet;
 	Packet.mutable_revive();
 	Session().Send(Packet);
@@ -138,7 +138,7 @@ void UMmoDeathViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 {
 	if (Packet.body_case() == portfolio::mmo::Packet::kActionFailed && Packet.action_failed().request() == portfolio::mmo::REQUEST_KIND_REVIVE)
 	{
-		UE_MVVM_SET_PROPERTY_VALUE(bReviveWaiting, false);
+		MMO_SET(bReviveWaiting, false);
 	}
 	else if (Packet.body_case() == portfolio::mmo::Packet::kDeathPenalty)
 	{

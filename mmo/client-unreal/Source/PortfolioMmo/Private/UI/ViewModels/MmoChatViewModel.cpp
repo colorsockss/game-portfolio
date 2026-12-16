@@ -52,7 +52,7 @@ void UMmoChatViewModel::Refresh(UMmoSession& InSession)
 	{
 		ShownChannel = Channel;
 		MMO_SET_TEXT(ChannelLabel, MmoText::Get(&InSession, KindKey(KindOf(static_cast<portfolio::mmo::ChatChannel>(Channel)))));
-		UE_MVVM_SET_PROPERTY_VALUE(ToVisibility, Channel == portfolio::mmo::CHAT_CHANNEL_WHISPER ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		MMO_SET(ToVisibility, Channel == portfolio::mmo::CHAT_CHANNEL_WHISPER ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 		MMO_SET_TEXT(Hint, MmoText::Get(&InSession, TEXT("chat.hint")));
 		MMO_SET_TEXT(ToHint, MmoText::Get(&InSession, TEXT("chat.to")));
 	}
@@ -76,7 +76,7 @@ void UMmoChatViewModel::Refresh(UMmoSession& InSession)
 			: MmoText::Format(&InSession, TEXT("chat.line"), { Kind, UTF8_TO_TCHAR(Line.Sender.c_str()), Body }));
 		LineKinds.Add(static_cast<int32>(Line.Kind));
 	}
-	UE_MVVM_BROADCAST_FIELD_VALUE_CHANGED(Lines);
+	MMO_NOTIFY(Lines);
 }
 
 void UMmoChatViewModel::CycleChannel()

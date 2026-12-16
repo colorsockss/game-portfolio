@@ -37,15 +37,18 @@ private:
 	void HandlePacket(const portfolio::mmo::Packet& Packet);
 	void HandleClosed(const FString& Reason);
 
+public:
 	/** 아이디 칸에 넣을 글. 로그인할 때와 화면이 뜰 때만 바뀐다(치는 글은 칸이 가진다). */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText LoginId;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Status;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bLogInWaiting = false;
+
+private:
 
 	/** 로그인 실패나 Kicked를 이미 보여 줬다. 뒤따르는 연결 끊김으로 그 메시지를 덮지 않는다. */
 	bool bExplained = false;
@@ -60,17 +63,17 @@ class PORTFOLIOMMO_API UMmoCharacterSlotViewModel : public UMmoViewModel
 public:
 	void Set(const FText& InTitle, const FText& InDetail, bool bInAllowed, bool bInSelected);
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Title;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Detail;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bAllowed = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bSelected = false;
 };
 
@@ -112,21 +115,24 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoCharacterSlotViewModel>> Slots;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Status;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bEnterAllowed = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCreateAllowed = false;
 
 	/** 고른 캐릭터의 직업. 고른 것이 없으면 0. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	int32 PreviewClass = 0;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	int32 PreviewWeapon = 0;
+
+private:
 
 	/** 고른 칸. 없으면 INDEX_NONE. */
 	int32 Selected = INDEX_NONE;
@@ -162,28 +168,29 @@ public:
 private:
 	void HandlePacket(const portfolio::mmo::Packet& Packet);
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText NameHint;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Status;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bKnightSelected = true;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bMageSelected = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bArcherSelected = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bDemoSelected = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility DemoVisibility = ESlateVisibility::Collapsed;
 
 	/** CreateCharacter를 보내고 답을 기다린다. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCreateWaiting = false;
 };

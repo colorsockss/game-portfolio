@@ -1,9 +1,19 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/MmoScreenWidget.h"
 
 #include "MmoHudWidget.generated.h"
+
+class UMmoEffectViewModel;
+class UMmoEffectsViewModel;
+class UMmoHudViewModel;
+class UMmoPartyMemberViewModel;
+class UMmoProgressViewModel;
+class UMmoQuestViewModel;
+class UMmoQuickslotViewModel;
+class UMmoTargetViewModel;
+class UMmoVitalsViewModel;
 
 class UTexture2D;
 
@@ -33,11 +43,22 @@ namespace MmoWorld
  * 자리에 넣고 버튼을 명령에 잇는다. 직접 그리는 것은 미니맵(76)뿐이다. 터치 기기의 가상 조이스틱과 채팅창(41)도 여기 있다.
  */
 UCLASS(Abstract)
-class UMmoHudWidget : public UUserWidget
+class UMmoHudWidget : public UMmoScreenWidget
 {
 	GENERATED_BODY()
 
 public:
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	void Bind(UMmoVitalsViewModel& Model);
+	void Bind(UMmoTargetViewModel& Model);
+	void Bind(UMmoEffectsViewModel& Model);
+	void Bind(UMmoEffectViewModel& Model, int32 Index);
+	void Bind(UMmoProgressViewModel& Model);
+	void Bind(UMmoPartyMemberViewModel& Model, int32 Index);
+	void Bind(UMmoQuickslotViewModel& Model, int32 Index);
+	void Bind(UMmoQuestViewModel& Model);
+	void Bind(UMmoHudViewModel& Model);
+
 	/** 퀵슬롯의 칸 수(packets.proto의 CONSTANT_QUICKSLOT_COUNT). 위젯 생성기가 칸을 이만큼 만든다. */
 	static PORTFOLIOMMO_API int32 QuickslotCount();
 

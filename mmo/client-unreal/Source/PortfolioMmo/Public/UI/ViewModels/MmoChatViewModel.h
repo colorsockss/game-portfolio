@@ -35,22 +35,24 @@ public:
 	/** Constants의 채팅 길이(UTF-8 바이트)를 넘는 글을 잘라 돌려준다. */
 	FString Trim(const FString& Text) const;
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	TArray<FText> Lines;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText ChannelLabel;
 
 	/** 받는 사람의 칸은 귓속말일 때만 보인다. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility ToVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Hint;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText ToHint;
+
+private:
 
 	TArray<int32> LineKinds;
 

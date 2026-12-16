@@ -1,5 +1,7 @@
 #include "UI/MmoCraftWidget.h"
 
+#include "Components/TextBlock.h"
+#include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
@@ -19,15 +21,15 @@ void UMmoCraftWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	UMmoCraftViewModel& ViewModel = Craft(*this);
-	UMmoViewModel::SetOn(*this, ViewModel);
+	Bind(ViewModel);
 	for (int32 Index = 0; Index < ViewModel.GetLines().Num(); ++Index)
 	{
-		UMmoViewModel::SetOn(*this, *ViewModel.GetLines()[Index], Index);
+		Bind(*ViewModel.GetLines()[Index], Index);
 	}
 	RecipeGrid->SetListItems(ViewModel.GetEntries());
 	RecipeGrid->OnItemClicked().AddUObject(this, &UMmoCraftWidget::HandleRecipeClicked);
-	ActButton->OnClicked.AddDynamic(this, &UMmoCraftWidget::HandleActClicked);
-	CloseButton->OnClicked.AddDynamic(this, &UMmoCraftWidget::HandleCloseClicked);
+	ActButton->OnClicked().AddUObject(this, &UMmoCraftWidget::HandleActClicked);
+	CloseButton->OnClicked().AddUObject(this, &UMmoCraftWidget::HandleCloseClicked);
 }
 
 void UMmoCraftWidget::NativeConstruct()
@@ -52,4 +54,22 @@ void UMmoCraftWidget::HandleActClicked()
 void UMmoCraftWidget::HandleCloseClicked()
 {
 	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Craft);
+}
+
+void UMmoCraftWidget::Bind(UMmoCraftViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Result, MmoBind::Find<UTextBlock>(*this, TEXT("ResultText")), SetText);
+	MMO_BIND(Model, bActAllowed, ActButton, SetAllowed);
+	MMO_BIND(Model, bActWaiting, ActButton, SetWaiting);
+}
+
+void UMmoCraftWidget::Bind(UMmoLineViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	static const TCHAR* const Names[] = { TEXT("LevelText"), TEXT("Material0Text"), TEXT("Material1Text"), TEXT("Material2Text"), TEXT("GoldText"), TEXT("GradesText"), TEXT("RoomText") };
+	UTextBlock* Line = MmoBind::Find<UTextBlock>(*this, Names[Index]);
+	MMO_BIND(Model, Text, Line, SetText);
+	MMO_BIND(Model, Color, Line, SetColorAndOpacity);
+	MMO_BIND(Model, Visibility, Line, SetVisibility);
 }

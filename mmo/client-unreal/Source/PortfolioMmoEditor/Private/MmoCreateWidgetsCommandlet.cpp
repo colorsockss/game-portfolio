@@ -6,7 +6,8 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
-#include "Components/ButtonSlot.h"
+#include "CommonButtonBase.h"
+#include "Components/SizeBoxSlot.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/EditableTextBox.h"
@@ -43,14 +44,6 @@
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "Kismet2/KismetEditorUtilities.h"
-#include "MVVMBlueprintView.h"
-#include "MVVMBlueprintViewBinding.h"
-#include "MVVMBlueprintViewModelContext.h"
-#include "MVVMPropertyPath.h"
-#include "MVVMWidgetBlueprintExtension_View.h"
-#include "Types/MVVMBindingMode.h"
-#include "Types/MVVMExecutionMode.h"
-#include "Types/MVVMFieldVariant.h"
 #include "UObject/SavePackage.h"
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoCharacterCreateWidget.h"
@@ -384,6 +377,70 @@ namespace
 		return FSlateRoundedBoxBrush(Fill, Outline, Width);
 	}
 
+
+	/**
+	 * 버튼의 바탕(FButtonStyle) → CommonUI의 버튼 스타일 에셋(UI/Styles/BS_<Name>). 버튼은 이 클래스를 스타일로 받는다(UMmoButtonWidget::SetLook).
+	 * 고른 버튼의 바탕은 같은 바탕에 SelectedTint를 곱한 것이다. 같은 이름은 한 실행에 한 번만 만든다.
+	 */
+	TSubclassOf<UCommonButtonStyle> ButtonLook(const FString& Name, const FButtonStyle& Look, const FLinearColor& SelectedTint)
+	{
+		static TMap<FString, TSubclassOf<UCommonButtonStyle>> Made;
+		if (const TSubclassOf<UCommonButtonStyle>* Found = Made.Find(Name))
+		{
+			return *Found;
+		}
+		const FString PackageName = FString::Printf(TEXT("/Game/UI/Styles/BS_%s"), *Name);
+		const FString Filename = FPackageName::LongPackageNameToFilename(PackageName, FPackageName::GetAssetPackageExtension());
+		IFileManager::Get().Delete(*Filename, false, true, true);
+		UPackage* Package = CreatePackage(*PackageName);
+		const FName AssetName(*FPackageName::GetShortName(PackageName));
+		if (UObject* Old = StaticFindObject(nullptr, Package, *AssetName.ToString()))
+		{
+			Old->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
+		}
+		UBlueprint* Blueprint = FKismetEditorUtilities::CreateBlueprint(
+			UCommonButtonStyle::StaticClass(), Package, AssetName, BPTYPE_Normal, UBlueprint::StaticClass(), UBlueprintGeneratedClass::StaticClass());
+		// 화면을 만드는 도중에 불린다: 컴파일의 GC가 아직 트리에 붙지 않은 그 화면의 위젯을 지우지 않게 건너뛴다.
+		FKismetEditorUtilities::CompileBlueprint(Blueprint, EBlueprintCompileOptions::SkipGarbageCollection);
+		const auto Tinted = [&SelectedTint](FSlateBrush Brush)
+		{
+			Brush.TintColor = FSlateColor(Brush.TintColor.GetSpecifiedColor() * SelectedTint);
+			return Brush;
+		};
+		UCommonButtonStyle* Values = CastChecked<UCommonButtonStyle>(Blueprint->GeneratedClass->GetDefaultObject());
+		Values->bSingleMaterial = false;
+		Values->NormalBase = Look.Normal;
+		Values->NormalHovered = Look.Hovered;
+		Values->NormalPressed = Look.Pressed;
+		Values->Disabled = Look.Disabled;
+		Values->SelectedBase = Tinted(Look.Normal);
+		Values->SelectedHovered = Tinted(Look.Hovered);
+		Values->SelectedPressed = Tinted(Look.Pressed);
+		Values->ButtonPadding = FMargin(0.0f);
+		Values->CustomPadding = FMargin(0.0f);
+		Values->MinWidth = 0;
+		Values->MinHeight = 0;
+		FAssetRegistryModule::AssetCreated(Blueprint);
+		FSavePackageArgs Args;
+		Args.TopLevelFlags = RF_Public | RF_Standalone;
+		if (!UPackage::SavePackage(Package, Blueprint, *Filename, Args))
+		{
+			UE_LOG(LogMmoCreateWidgets, Error, TEXT("Could not save %s."), *Filename);
+		}
+		UE_LOG(LogMmoCreateWidgets, Display, TEXT("Created %s"), *PackageName);
+		return Made.Add(Name, Blueprint->GeneratedClass.Get());
+	}
+
+	/** 공용 버튼의 바탕(짙은 바탕에 금빛 선). 놓는 버튼마다 넣는다: WBP_Button 클래스의 기본값에 두면 다른 화면의 트리에 놓인 버튼에는 가지 않았다(스타일이 빈 채 저장됨). */
+	TSubclassOf<UCommonButtonStyle> CommonButtonLook()
+	{
+		FButtonStyle Look;
+		Look.SetNormal(LineBox(Style.ButtonNormal, Style.Line, Style.ButtonRadius));
+		Look.SetHovered(LineBox(Style.ButtonHovered, Style.Line, Style.ButtonRadius));
+		Look.SetPressed(LineBox(Style.ButtonPressed, Style.Line, Style.ButtonRadius));
+		Look.SetDisabled(LineBox(Style.ButtonDisabled, Style.Line, Style.ButtonRadius));
+		return ButtonLook(TEXT("Button"), Look, Style.Selected);
+	}
 	/** 위젯 블루프린트 하나를 만드는 동안의 상태. 디스크의 옛 파일을 지우고 새로 만든다. */
 	class FWidgetBlueprintBuilder
 	{
@@ -481,10 +538,10 @@ namespace
 		{
 			UMmoButtonWidget* Result = Add<UMmoButtonWidget>(ButtonClass, Name, true);
 			Result->Label = Label;
+			Result->SetLook(CommonButtonLook());
 			Result->bTouchOnly = bTouchOnly;
 			Result->MinHeightTouch = Style.ButtonHeightTouch;
 			Result->MinHeightPointer = Style.ButtonHeightPointer;
-			Result->SelectedTint = Style.Selected;
 			Result->IconLetterSize = Style.TitleSize;
 			return Result;
 		}
@@ -538,79 +595,11 @@ namespace
 			Blueprint->WidgetTree->RootWidget = Root;
 		}
 
-		/**
-		 * 이 화면의 뷰모델 자리를 만든다(MVVM 플러그인의 뷰). 자리의 이름은 UMmoViewModel::SlotName이 클래스(와 Index)로 정하고, 실행 중에
-		 * UMmoViewModel::SetOn이 같은 이름으로 뷰모델을 넣는다. 이 뒤의 Bind는 이 뷰모델의 필드에 묶는다(한 화면에 자리가 여럿이면 차례로 부름).
-		 */
-		void ViewModel(UClass* Class, int32 Index = INDEX_NONE)
-		{
-			UMVVMWidgetBlueprintExtension_View* Extension = UMVVMWidgetBlueprintExtension_View::RequestExtension<UMVVMWidgetBlueprintExtension_View>(Blueprint);
-			if (!Extension->GetBlueprintView())
-			{
-				Extension->CreateBlueprintViewInstance();
-			}
-			View = Extension->GetBlueprintView();
-			FMVVMBlueprintViewModelContext Context(Class, UMmoViewModel::SlotName(Class, Index));
-			Context.CreationType = EMVVMBlueprintViewModelContextCreationType::Manual;
-			Context.bCreateSetterFunction = true;
-			Context.bOptional = true;
-			View->AddViewModel(Context);
-			ViewModelClass = Class;
-			ViewModelId = Context.GetViewModelId();
-		}
-
-		/**
-		 * 뷰모델의 필드를 위젯의 속성에 한 방향으로 묶는다: 필드가 알릴 때마다 그 속성의 세터가 불린다(위젯은 틱에서 값을 읽지 않음).
-		 * 필드는 뷰모델의 FieldNotify 속성이고 형이 위젯의 속성과 같아야 한다. 없는 이름이면 여기서, 형이 어긋나면 컴파일에서 Save가 실패한다.
-		 */
-		void Bind(const TCHAR* Field, UWidget* Widget, const TCHAR* Property)
-		{
-			const FProperty* Source = ViewModelClass ? ViewModelClass->FindPropertyByName(Field) : nullptr;
-			const FProperty* Destination = Widget ? Widget->GetClass()->FindPropertyByName(Property) : nullptr;
-			// 속성이 아니면 인자 하나짜리 함수다(목록 위젯의 BP_SetListItems).
-			const UFunction* Setter = Widget && !Destination ? Widget->GetClass()->FindFunctionByName(Property) : nullptr;
-			if (!Source || (!Destination && !Setter))
-			{
-				UE_LOG(LogMmoCreateWidgets, Error, TEXT("%s: cannot bind %s to %s.%s."), *PackageName, Field, *GetNameSafe(Widget), Property);
-				bBindingsFound = false;
-				return;
-			}
-			// 바인딩은 위젯을 클래스의 변수로 찾는다.
-			Widget->bIsVariable = true;
-			FMVVMBlueprintViewBinding& Binding = View->AddDefaultBinding();
-			Binding.SourcePath.SetViewModelId(ViewModelId);
-			Binding.SourcePath.SetPropertyPath(Blueprint, UE::MVVM::FMVVMConstFieldVariant(Source));
-			Binding.DestinationPath.SetWidgetName(Widget->GetFName());
-			Binding.DestinationPath.SetPropertyPath(Blueprint, Destination ? UE::MVVM::FMVVMConstFieldVariant(Destination) : UE::MVVM::FMVVMConstFieldVariant(Setter));
-			Binding.BindingType = EMVVMBindingMode::OneWayToDestination;
-			// 필드가 알리는 그 자리에서 넣는다. 프레임 끝으로 미루면(기본) 뷰모델을 고치는 틱과 플러그인의 틱의 순서에 따라 한 프레임 늦는다.
-			Binding.bOverrideExecutionMode = true;
-			Binding.OverrideExecutionMode = EMVVMExecutionMode::Immediate;
-		}
-
-		/** 이미 트리에 넣은 위젯을 이름으로 찾아 묶는다(배치를 마친 뒤 바인딩을 한곳에 모아 적을 때). */
-		void Bind(const TCHAR* Field, const FString& WidgetName, const TCHAR* Property)
-		{
-			Bind(Field, Blueprint->WidgetTree->FindWidget(FName(*WidgetName)), Property);
-		}
-
-		/** 컴파일해 저장한다. BindWidget 이름이나 바인딩이 어긋나면 컴파일 오류로 실패한다. */
+		/** 컴파일해 저장한다. BindWidget 이름이 어긋나면 컴파일 오류로 실패한다. */
 		bool Save()
 		{
 			FKismetEditorUtilities::CompileBlueprint(Blueprint);
-			bool bBindingsCompiled = bBindingsFound;
-			if (View)
-			{
-				for (const FMVVMBlueprintViewBinding& Binding : View->GetBindings())
-				{
-					for (const FText& Message : View->GetBindingMessages(Binding.BindingId, UE::MVVM::EBindingMessageType::Error))
-					{
-						UE_LOG(LogMmoCreateWidgets, Error, TEXT("%s: %s"), *PackageName, *Message.ToString());
-						bBindingsCompiled = false;
-					}
-				}
-			}
-			if (Blueprint->Status == BS_Error || !bBindingsCompiled)
+			if (Blueprint->Status == BS_Error)
 			{
 				UE_LOG(LogMmoCreateWidgets, Error, TEXT("%s did not compile."), *PackageName);
 				return false;
@@ -641,10 +630,6 @@ namespace
 		UWidgetBlueprint* Blueprint = nullptr;
 
 		/** ViewModel이 만든 뷰와 마지막으로 만든 뷰모델 자리(Bind가 묶는 쪽). 바인딩이 없는 화면은 비어 있다. */
-		UMVVMBlueprintView* View = nullptr;
-		UClass* ViewModelClass = nullptr;
-		FGuid ViewModelId;
-		bool bBindingsFound = true;
 	};
 
 	enum class ECorner
@@ -708,14 +693,11 @@ namespace
 		{
 			UMmoButtonWidget* Close = Builder.Button(TEXT("CloseButton"), FText::AsCultureInvariant(TEXT("\u00D7")));
 			Close->MinHeightTouch = Style.ButtonHeightPointer;
-			Close->bOwnStyle = true;
 			FButtonStyle Plain;
 			Plain.SetNormal(FSlateNoResource());
 			Plain.SetHovered(LineBox(Style.ButtonHovered, Style.LineDim));
 			Plain.SetPressed(LineBox(Style.ButtonPressed, Style.LineDim));
-			Plain.SetNormalPadding(FMargin(0.0f));
-			Plain.SetPressedPadding(FMargin(0.0f));
-			Close->OwnStyle = Plain;
+			Close->SetLook(ButtonLook(TEXT("Close"), Plain, Style.Selected));
 			Bar->AddChildToHorizontalBox(Close)->SetVerticalAlignment(VAlign_Center);
 		}
 		Column.AddChildToVerticalBox(Bar);
@@ -738,38 +720,27 @@ namespace
 		Column.AddChildToVerticalBox(Buttons)->SetHorizontalAlignment(HAlign_Right);
 	}
 
-	FSlateBrush ButtonBrush(const FLinearColor& Color)
-	{
-		return LineBox(Color, Style.Line, Style.ButtonRadius);
-	}
-
 	/** 주 버튼(101): 호박색 바탕에 밝은 금빛 선. 창에서 그 창의 일(구매, 제작, 확인 등)을 하는 버튼이다. */
 	UMmoButtonWidget* Primary(UMmoButtonWidget* Button)
 	{
-		Button->bOwnStyle = true;
 		FButtonStyle Look;
 		Look.SetNormal(LineBox(Style.PrimaryNormal, Style.PrimaryLine, Style.ButtonRadius));
 		Look.SetHovered(LineBox(Style.PrimaryHovered, Style.PrimaryLine, Style.ButtonRadius));
 		Look.SetPressed(LineBox(Style.PrimaryPressed, Style.PrimaryLine, Style.ButtonRadius));
 		Look.SetDisabled(LineBox(Style.ButtonDisabled, Style.LineDim, Style.ButtonRadius));
-		Look.SetNormalPadding(FMargin(0.0f));
-		Look.SetPressedPadding(FMargin(0.0f));
-		Button->OwnStyle = Look;
+		Button->SetLook(ButtonLook(TEXT("Primary"), Look, Style.Selected));
 		return Button;
 	}
 
 	/** 위험 버튼(101): 공용 버튼의 바탕에 붉은 선. 되돌릴 수 없는 일(버리기, 나가기, 강퇴, 게임 종료)이다. */
 	UMmoButtonWidget* Danger(UMmoButtonWidget* Button)
 	{
-		Button->bOwnStyle = true;
 		FButtonStyle Look;
 		Look.SetNormal(LineBox(Style.ButtonNormal, Style.DangerLine, Style.ButtonRadius));
 		Look.SetHovered(LineBox(Style.ButtonHovered, Style.DangerLine, Style.ButtonRadius));
 		Look.SetPressed(LineBox(Style.ButtonPressed, Style.DangerLine, Style.ButtonRadius));
 		Look.SetDisabled(LineBox(Style.ButtonDisabled, Style.LineDim, Style.ButtonRadius));
-		Look.SetNormalPadding(FMargin(0.0f));
-		Look.SetPressedPadding(FMargin(0.0f));
-		Button->OwnStyle = Look;
+		Button->SetLook(ButtonLook(TEXT("Danger"), Look, Style.Selected));
 		return Button;
 	}
 
@@ -779,20 +750,10 @@ namespace
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Button, UMmoButtonWidget::StaticClass());
 		USizeBox* Size = Builder.Add<USizeBox>(TEXT("Size"), true);
 		Builder.SetRoot(Size);
-		UButton* Button = Builder.Add<UButton>(TEXT("Button"), true);
-		FButtonStyle ButtonStyle = Button->GetStyle();
-		ButtonStyle.SetNormal(ButtonBrush(Style.ButtonNormal));
-		ButtonStyle.SetHovered(ButtonBrush(Style.ButtonHovered));
-		ButtonStyle.SetPressed(ButtonBrush(Style.ButtonPressed));
-		ButtonStyle.SetDisabled(ButtonBrush(Style.ButtonDisabled));
-		ButtonStyle.SetNormalPadding(FMargin(0.0f));
-		ButtonStyle.SetPressedPadding(FMargin(0.0f));
-		Button->SetStyle(ButtonStyle);
-		Size->SetContent(Button);
-
+		// 누르기와 바탕은 기반 클래스(UCommonButtonBase)가 이 트리를 감싸는 버튼으로 준다. 바탕은 놓는 쪽이 넣는다(Button()).
 		// 아이콘의 그림은 칸을 채우고(SetIcon 전에는 감춤), 글은 가운데, 키 표시는 오른쪽 위 구석.
 		UOverlay* Stack = Builder.Add<UOverlay>(TEXT("Stack"));
-		UButtonSlot* StackSlot = Cast<UButtonSlot>(Button->AddChild(Stack));
+		USizeBoxSlot* StackSlot = CastChecked<USizeBoxSlot>(Size->SetContent(Stack));
 		StackSlot->SetPadding(Style.ButtonPadding);
 		StackSlot->SetHorizontalAlignment(HAlign_Fill);
 		StackSlot->SetVerticalAlignment(VAlign_Fill);
@@ -886,11 +847,7 @@ namespace
 		Button->MinHeightPointer = Height;
 		Button->MinHeightTouch = Height;
 		Button->CaptionSize = bPrimary ? 27 : 22;
-		Button->bOwnStyle = true;
-		Button->SelectedTint = FLinearColor(9.f, 2.8f, .8f, 1.f);
-		FButtonStyle& Look = Button->OwnStyle;
-		Look.SetNormalPadding(FMargin(0.f));
-		Look.SetPressedPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+		FButtonStyle Look;
 		if (bPrimary)
 		{
 			FSlateBrush Frame;
@@ -913,6 +870,8 @@ namespace
 			Look.SetPressed(LineBox(Style.FrontInk, Style.FrontGold, 2.f));
 			Look.SetDisabled(LineBox(Style.FrontInk, Style.LineDim, 2.f));
 		}
+		// 주 버튼은 그림의 크기가 높이를 따르므로 높이별로 에셋을 둔다.
+		Button->SetLook(ButtonLook(bPrimary ? FString::Printf(TEXT("FrontPrimary%d"), FMath::RoundToInt32(Height)) : FString(TEXT("Front")), Look, FLinearColor(9.f, 2.8f, .8f, 1.f)));
 		return Button;
 	}
 
@@ -942,10 +901,6 @@ namespace
 			->SetPadding(FMargin(46.f, 0.f, 46.f, 24.f));
 		FrontRule(Builder, *Column, TEXT("LoginRule"), 0.f);
 		FrontStatus(Builder, *Column);
-		Builder.ViewModel(UMmoLoginViewModel::StaticClass());
-		Builder.Bind(TEXT("LoginId"), TEXT("LoginIdBox"), TEXT("Text"));
-		Builder.Bind(TEXT("Status"), TEXT("StatusText"), TEXT("Text"));
-		Builder.Bind(TEXT("bLogInWaiting"), TEXT("LogInButton"), TEXT("bWaiting"));
 		return Builder.Save();
 	}
 
@@ -1075,11 +1030,6 @@ namespace
 		Send->MinHeightTouch = Style.ButtonHeightCompact;
 		Input->AddChildToHorizontalBox(Send);
 		Column->AddChildToVerticalBox(Input);
-		Builder.ViewModel(UMmoChatViewModel::StaticClass());
-		Builder.Bind(TEXT("ChannelLabel"), Channel, TEXT("Label"));
-		Builder.Bind(TEXT("ToVisibility"), To, TEXT("Visibility"));
-		Builder.Bind(TEXT("ToHint"), To, TEXT("HintText"));
-		Builder.Bind(TEXT("Hint"), Line, TEXT("HintText"));
 		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
 	}
 
@@ -1094,15 +1044,13 @@ namespace
 		}
 		Result->MinHeightTouch = Size;
 		Result->MinHeightPointer = Size;
-		Result->bOwnStyle = true;
 		FButtonStyle Round;
 		Round.SetNormal(CircleBrush(Style.RoundFill, Outline, 2.0f));
 		Round.SetHovered(CircleBrush(Style.ButtonHovered, Outline, 2.0f));
 		Round.SetPressed(CircleBrush(Style.ButtonPressed, Outline, 2.0f));
 		Round.SetDisabled(CircleBrush(Style.RoundFill, Style.LineDim, 2.0f));
-		Round.SetNormalPadding(FMargin(0.0f));
-		Round.SetPressedPadding(FMargin(0.0f));
-		Result->OwnStyle = Round;
+		// 테두리 색은 둘이다: 보통(금빛 선)과 공격(붉은 선).
+		Result->SetLook(ButtonLook(Outline == Style.Line ? TEXT("Round") : TEXT("RoundAttack"), Round, Style.Selected));
 		USizeBox* Box = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sSize"), Name));
 		Box->SetWidthOverride(Size);
 		Box->SetHeightOverride(Size);
@@ -1357,14 +1305,11 @@ namespace
 			Result->Icon = ImportIcon(Icon);
 			Result->MinHeightTouch = Style.MenuIcon;
 			Result->MinHeightPointer = Style.MenuIcon;
-			Result->bOwnStyle = true;
 			FButtonStyle Plain;
 			Plain.SetNormal(FSlateNoResource());
 			Plain.SetHovered(CircleBrush(FLinearColor(1.0f, 0.9f, 0.6f, 0.12f), FLinearColor::Transparent, 0.0f));
 			Plain.SetPressed(CircleBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.3f), FLinearColor::Transparent, 0.0f));
-			Plain.SetNormalPadding(FMargin(0.0f));
-			Plain.SetPressedPadding(FMargin(0.0f));
-			Result->OwnStyle = Plain;
+			Result->SetLook(ButtonLook(TEXT("MenuIcon"), Plain, Style.Selected));
 			return Result;
 		};
 		TopRight->AddChildToVerticalBox(Row(Builder, TEXT("MenuButtons"), {
@@ -1385,63 +1330,16 @@ namespace
 		TopRight->AddChildToVerticalBox(Stats)->SetHorizontalAlignment(HAlign_Right);
 
 		// 그리는 값은 모두 뷰모델의 필드에 묶는다(108). UMmoHudWidget은 뷰모델을 자리에 넣고 버튼을 잇기만 한다.
-		Builder.ViewModel(UMmoVitalsViewModel::StaticClass());
-		Builder.Bind(TEXT("HpPercent"), TEXT("HpBar"), TEXT("Percent"));
-		Builder.Bind(TEXT("HpText"), TEXT("HpText"), TEXT("Text"));
-		Builder.Bind(TEXT("MpPercent"), TEXT("MpBar"), TEXT("Percent"));
-		Builder.Bind(TEXT("MpText"), TEXT("MpText"), TEXT("Text"));
-		Builder.Bind(TEXT("ExpPercent"), TEXT("ExpBar"), TEXT("Percent"));
-		Builder.Bind(TEXT("ExpText"), TEXT("ExpText"), TEXT("Text"));
-		Builder.ViewModel(UMmoTargetViewModel::StaticClass());
-		Builder.Bind(TEXT("TargetVisibility"), TEXT("TargetPanel"), TEXT("Visibility"));
-		Builder.Bind(TEXT("TargetName"), TEXT("TargetNameText"), TEXT("Text"));
-		Builder.Bind(TEXT("TargetHpPercent"), TEXT("TargetHpBar"), TEXT("Percent"));
-		Builder.Bind(TEXT("TargetHpText"), TEXT("TargetHpText"), TEXT("Text"));
-		Builder.Bind(TEXT("WhisperVisibility"), TEXT("WhisperButton"), TEXT("Visibility"));
-		Builder.Bind(TEXT("InviteVisibility"), TEXT("PartyInviteButton"), TEXT("Visibility"));
-		Builder.Bind(TEXT("BossVisibility"), TEXT("BossPanel"), TEXT("Visibility"));
-		Builder.Bind(TEXT("BossName"), TEXT("BossNameText"), TEXT("Text"));
-		Builder.Bind(TEXT("BossHpPercent"), TEXT("BossHpBar"), TEXT("Percent"));
-		Builder.Bind(TEXT("BossHpText"), TEXT("BossHpText"), TEXT("Text"));
-		Builder.ViewModel(UMmoEffectsViewModel::StaticClass());
-		Builder.Bind(TEXT("Text"), TEXT("EffectsText"), TEXT("Text"));
 		for (int32 Index = 0; Index < UMmoEffectsViewModel::CellCount; ++Index)
 		{
-			Builder.ViewModel(UMmoEffectViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Visibility"), FString::Printf(TEXT("Effect%d"), Index), TEXT("Visibility"));
-			Builder.Bind(TEXT("Icon"), FString::Printf(TEXT("Effect%dIcon"), Index), TEXT("Brush"));
-			Builder.Bind(TEXT("Time"), FString::Printf(TEXT("Effect%dTime"), Index), TEXT("Text"));
 		}
-		Builder.ViewModel(UMmoProgressViewModel::StaticClass());
-		Builder.Bind(TEXT("Visibility"), TEXT("CastPanel"), TEXT("Visibility"));
-		Builder.Bind(TEXT("Percent"), TEXT("CastBar"), TEXT("Percent"));
-		Builder.Bind(TEXT("Label"), TEXT("CastText"), TEXT("Text"));
 		for (int32 Index = 0; Index < UMmoHudWidget::PartySlotCount(); ++Index)
 		{
-			Builder.ViewModel(UMmoPartyMemberViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Visibility"), FString::Printf(TEXT("PartyMember%dBox"), Index), TEXT("Visibility"));
-			Builder.Bind(TEXT("Name"), FString::Printf(TEXT("PartyMember%d"), Index), TEXT("Label"));
-			Builder.Bind(TEXT("HpPercent"), FString::Printf(TEXT("PartyMember%dHpBar"), Index), TEXT("Percent"));
 		}
 		for (int32 Index = 0; Index < UMmoHudWidget::QuickslotCount(); ++Index)
 		{
 			// 그림을 먼저 묶는다: 그림이 라벨의 자리와 크기를 정하고, 라벨의 글은 뷰모델이 따로 넣는다.
-			Builder.ViewModel(UMmoQuickslotViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Icon"), FString::Printf(TEXT("Slot%d"), Index), TEXT("ShownIcon"));
-			Builder.Bind(TEXT("Label"), FString::Printf(TEXT("Slot%d"), Index), TEXT("Label"));
-			Builder.Bind(TEXT("Cooldown"), FString::Printf(TEXT("Slot%dCooldown"), Index), TEXT("Percent"));
 		}
-		Builder.ViewModel(UMmoQuestViewModel::StaticClass());
-		Builder.Bind(TEXT("Line"), TEXT("QuestText"), TEXT("Text"));
-		Builder.Bind(TEXT("LineVisibility"), TEXT("QuestText"), TEXT("Visibility"));
-		Builder.ViewModel(UMmoHudViewModel::StaticClass());
-		Builder.Bind(TEXT("Zone"), TEXT("ZoneText"), TEXT("Text"));
-		Builder.Bind(TEXT("SafeZoneVisibility"), TEXT("SafeZoneText"), TEXT("Visibility"));
-		Builder.Bind(TEXT("bAutoHunt"), TEXT("AutoButton"), TEXT("bSelected"));
-		Builder.Bind(TEXT("bForceAttack"), TEXT("ForceButton"), TEXT("bSelected"));
-		Builder.Bind(TEXT("bCanInteract"), TEXT("InteractButton"), TEXT("bAllowed"));
-		Builder.Bind(TEXT("StatsVisibility"), TEXT("StatsText"), TEXT("Visibility"));
-		Builder.Bind(TEXT("Stats"), TEXT("StatsText"), TEXT("Text"));
 		return Builder.Save();
 	}
 
@@ -1515,9 +1413,6 @@ namespace
 		Penalty->SetAutoWrapText(true);
 		AddWithGap(*Column, Penalty, Style.Section);
 		Column->AddChildToVerticalBox(Primary(Builder.Button(TEXT("ReviveButton"), TEXT("death.revive"))));
-		Builder.ViewModel(UMmoDeathViewModel::StaticClass());
-		Builder.Bind(TEXT("Penalty"), TEXT("PenaltyText"), TEXT("Text"));
-		Builder.Bind(TEXT("bReviveWaiting"), TEXT("ReviveButton"), TEXT("bWaiting"));
 		return Builder.Save();
 	}
 
@@ -1546,10 +1441,8 @@ namespace
 		AddWithGap(*Column, Builder.Button(TEXT("LogOutButton"), TEXT("settings.logOut")));
 		AddWithGap(*Column, Builder.Button(TEXT("GuideButton"), TEXT("settings.guide")));
 		AddWithGap(*Column, Danger(Builder.Button(TEXT("QuitButton"), TEXT("settings.quit"))));
-		Builder.ViewModel(UMmoSettingsViewModel::StaticClass());
 		for (const TCHAR* Line : { TEXT("EffectVolume"), TEXT("MusicVolume"), TEXT("Quality"), TEXT("Frame"), TEXT("Language"), TEXT("Shake"), TEXT("Stats") })
 		{
-			Builder.Bind(*FString::Printf(TEXT("%sLabel"), Line), FString::Printf(TEXT("%sButton"), Line), TEXT("Label"));
 		}
 		return Builder.Save();
 	}
@@ -1561,7 +1454,6 @@ namespace
 	UClass* CreateItemSlot()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::ItemSlot, UMmoItemSlotWidget::StaticClass());
-		Builder.ViewModel(UMmoItemSlotViewModel::StaticClass());
 		USizeBox* Size = Builder.Add<USizeBox>(TEXT("Size"));
 		Size->SetWidthOverride(Style.ItemSlot);
 		Size->SetHeightOverride(Style.ItemSlot);
@@ -1569,7 +1461,6 @@ namespace
 		// 등급의 색(뷰모델의 Grade를 곱함)인 1.5 px 테두리 안에 어두운 바탕(101).
 		UBorder* Grade = Builder.Add<UBorder>(TEXT("GradeBorder"));
 		Grade->SetBrush(FSlateRoundedBoxBrush(FLinearColor::White, 3.0f));
-		Builder.Bind(TEXT("Grade"), Grade, TEXT("BrushColor"));
 		Grade->SetPadding(FMargin(1.5f));
 		Size->SetContent(Grade);
 		UBorder* Inner = Builder.Add<UBorder>(TEXT("Inner"));
@@ -1580,18 +1471,14 @@ namespace
 		Inner->SetContent(Stack);
 		UImage* Icon = Builder.Add<UImage>(TEXT("IconImage"));
 		Icon->SetVisibility(ESlateVisibility::Collapsed);
-		Builder.Bind(TEXT("Icon"), Icon, TEXT("Brush"));
-		Builder.Bind(TEXT("IconVisibility"), Icon, TEXT("Visibility"));
 		UOverlaySlot* IconSlot = Stack->AddChildToOverlay(Icon);
 		IconSlot->SetHorizontalAlignment(HAlign_Fill);
 		IconSlot->SetVerticalAlignment(VAlign_Fill);
 		UTextBlock* Letter = Builder.Text(TEXT("LetterText"), FText::GetEmpty(), Style.TitleSize);
-		Builder.Bind(TEXT("Letter"), Letter, TEXT("Text"));
 		UOverlaySlot* LetterSlot = Stack->AddChildToOverlay(Letter);
 		LetterSlot->SetHorizontalAlignment(HAlign_Center);
 		LetterSlot->SetVerticalAlignment(VAlign_Center);
 		UTextBlock* Count = Builder.Text(TEXT("CountText"), FText::GetEmpty(), Style.KeySize);
-		Builder.Bind(TEXT("CountText"), Count, TEXT("Text"));
 		UOverlaySlot* CountSlot = Stack->AddChildToOverlay(Count);
 		CountSlot->SetHorizontalAlignment(HAlign_Right);
 		CountSlot->SetVerticalAlignment(VAlign_Bottom);
@@ -1620,9 +1507,6 @@ namespace
 		// 자리마다 HUD와 같은 칸 뷰모델. 그림을 먼저 묶는다(그림이 글의 모양을 정함).
 		for (int32 Index = 0; Index < UMmoHudWidget::QuickslotCount(); ++Index)
 		{
-			Builder.ViewModel(UMmoQuickslotViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Icon"), UMmoQuickslotBarWidget::SlotName(Index), TEXT("ShownIcon"));
-			Builder.Bind(TEXT("Label"), UMmoQuickslotBarWidget::SlotName(Index), TEXT("Label"));
 		}
 		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
 	}
@@ -1641,15 +1525,8 @@ namespace
 		AddWithGap(*Column, Builder.Add<UMmoQuickslotBarWidget>(QuickslotBarClass, TEXT("SlotBar"), true), Style.Section);
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
 			Builder.Button(TEXT("ClearButton"), TEXT("skills.clear")) }));
-		Builder.ViewModel(UMmoSkillsViewModel::StaticClass());
-		Builder.Bind(TEXT("Detail"), TEXT("DetailText"), TEXT("Text"));
-		Builder.Bind(TEXT("Hint"), TEXT("HintText"), TEXT("Text"));
 		for (int32 Index = 0; Index < UMmoSkillsViewModel::CellCount; ++Index)
 		{
-			Builder.ViewModel(UMmoSkillCellViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Label"), UMmoSkillsWidget::SkillName(Index), TEXT("Label"));
-			Builder.Bind(TEXT("Visibility"), UMmoSkillsWidget::SkillName(Index), TEXT("Visibility"));
-			Builder.Bind(TEXT("bSelected"), UMmoSkillsWidget::SkillName(Index), TEXT("bSelected"));
 		}
 		return Builder.Save();
 	}
@@ -1671,11 +1548,6 @@ namespace
 		AddWithGap(*Column, Builder.Text(TEXT("InfoText"), FText::GetEmpty(), Style.BodySize, true));
 		AddWithGap(*Column, Builder.Text(TEXT("ResultText"), FText::GetEmpty(), Style.BodySize, true, Style.Positive), Style.Section);
 		AddWithGap(*Column, Primary(Builder.Button(TEXT("GoButton"), TEXT("enchant.go"))));
-		Builder.ViewModel(UMmoEnchantViewModel::StaticClass());
-		Builder.Bind(TEXT("Targets"), Targets, TEXT("BP_SetListItems"));
-		Builder.Bind(TEXT("Info"), TEXT("InfoText"), TEXT("Text"));
-		Builder.Bind(TEXT("Result"), TEXT("ResultText"), TEXT("Text"));
-		Builder.Bind(TEXT("bGoAllowed"), TEXT("GoButton"), TEXT("bAllowed"));
 		return Builder.Save();
 	}
 
@@ -1724,12 +1596,6 @@ namespace
 		AddWithGap(*Column, Builder.Text(TEXT("GoldText"), FText::GetEmpty(), Style.BodySize, true, Style.Label), Style.Section);
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
 			Primary(Builder.Button(TEXT("ActButton"), TEXT("shop.buy"))) }));
-		Builder.ViewModel(UMmoShopViewModel::StaticClass());
-		Builder.Bind(TEXT("Info"), TEXT("InfoText"), TEXT("Text"));
-		Builder.Bind(TEXT("Gold"), TEXT("GoldText"), TEXT("Text"));
-		Builder.Bind(TEXT("ActLabel"), TEXT("ActButton"), TEXT("Label"));
-		Builder.Bind(TEXT("bActAllowed"), TEXT("ActButton"), TEXT("bAllowed"));
-		Builder.Bind(TEXT("bActWaiting"), TEXT("ActButton"), TEXT("bWaiting"));
 		return Builder.Save();
 	}
 
@@ -1748,18 +1614,9 @@ namespace
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
 			Builder.Button(TEXT("GoalButton"), TEXT("quest.goal")), Primary(Builder.Button(TEXT("AcceptButton"), TEXT("quest.accept"))),
 			Primary(Builder.Button(TEXT("CompleteButton"), TEXT("quest.complete"))) }));
-		Builder.ViewModel(UMmoQuestViewModel::StaticClass());
-		Builder.Bind(TEXT("Name"), TEXT("NameText"), TEXT("Text"));
 		for (const TCHAR* Line : { TEXT("Description"), TEXT("Condition"), TEXT("Reward") })
 		{
-			Builder.Bind(Line, FString::Printf(TEXT("%sText"), Line), TEXT("Text"));
-			Builder.Bind(TEXT("DetailVisibility"), FString::Printf(TEXT("%sText"), Line), TEXT("Visibility"));
 		}
-		Builder.Bind(TEXT("bGoalAllowed"), TEXT("GoalButton"), TEXT("bAllowed"));
-		Builder.Bind(TEXT("bAcceptAllowed"), TEXT("AcceptButton"), TEXT("bAllowed"));
-		Builder.Bind(TEXT("bAcceptWaiting"), TEXT("AcceptButton"), TEXT("bWaiting"));
-		Builder.Bind(TEXT("bCompleteAllowed"), TEXT("CompleteButton"), TEXT("bAllowed"));
-		Builder.Bind(TEXT("bCompleteWaiting"), TEXT("CompleteButton"), TEXT("bWaiting"));
 		return Builder.Save();
 	}
 
@@ -1785,19 +1642,11 @@ namespace
 		AddWithGap(*Column, Builder.Text(TEXT("RoomText"), FText::GetEmpty(), Style.BodySize, true), Style.Section);
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
 			Primary(Builder.Button(TEXT("ActButton"), TEXT("craft.make"))) }));
-		Builder.ViewModel(UMmoCraftViewModel::StaticClass());
-		Builder.Bind(TEXT("Result"), TEXT("ResultText"), TEXT("Text"));
-		Builder.Bind(TEXT("bActAllowed"), TEXT("ActButton"), TEXT("bAllowed"));
-		Builder.Bind(TEXT("bActWaiting"), TEXT("ActButton"), TEXT("bWaiting"));
 		// 줄 하나에 뷰모델 하나(UMmoCraftViewModel::ELine의 차례).
 		const TCHAR* Lines[] = { TEXT("LevelText"), TEXT("Material0Text"), TEXT("Material1Text"), TEXT("Material2Text"), TEXT("GoldText"), TEXT("GradesText"), TEXT("RoomText") };
 		static_assert(UE_ARRAY_COUNT(Lines) == UMmoCraftViewModel::LineCount);
 		for (int32 Index = 0; Index < UE_ARRAY_COUNT(Lines); ++Index)
 		{
-			Builder.ViewModel(UMmoLineViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Text"), FString(Lines[Index]), TEXT("Text"));
-			Builder.Bind(TEXT("Color"), FString(Lines[Index]), TEXT("ColorAndOpacity"));
-			Builder.Bind(TEXT("Visibility"), FString(Lines[Index]), TEXT("Visibility"));
 		}
 		return Builder.Save();
 	}
@@ -1862,7 +1711,6 @@ namespace
 	bool CreateInventory(UClass* ItemSlotClass)
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Inventory, UMmoInventoryWidget::StaticClass());
-		Builder.ViewModel(UMmoInventoryViewModel::StaticClass());
 		UVerticalBox* Column = TradeWindow(Builder, true);
 		Header(Builder, *Column, TEXT("inventory.title"), true);
 		// 입은 장비 여섯 칸(34): 무기, 투구, 갑옷, 장갑, 신발, 장신구.
@@ -1888,7 +1736,6 @@ namespace
 		GridSize->SetContent(Grid);
 		AddWithGap(*Column, GridSize);
 		UTextBlock* Gold = Builder.Text(TEXT("GoldText"), FText::GetEmpty(), Style.BodySize, false, Style.Label);
-		Builder.Bind(TEXT("GoldText"), Gold, TEXT("Text"));
 		AddWithGap(*Column, Gold);
 		return Builder.Save();
 	}
@@ -1900,50 +1747,30 @@ namespace
 	bool CreateItemDetail(UClass* QuickslotBarClass)
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::ItemDetail, UMmoItemDetailWidget::StaticClass());
-		Builder.ViewModel(UMmoItemDetailViewModel::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.Dim);
 		UTextBlock* Name = Builder.Text(TEXT("NameText"), FText::GetEmpty(), Style.TitleSize);
-		Builder.Bind(TEXT("Name"), Name, TEXT("Text"));
-		Builder.Bind(TEXT("NameColor"), Name, TEXT("ColorAndOpacity"));
 		Header(Builder, *Column, Name, true);
 		UTextBlock* Info = Builder.Text(TEXT("InfoText"), FText::GetEmpty(), Style.SmallSize + 2, false, Style.TextDim);
-		Builder.Bind(TEXT("Info"), Info, TEXT("Text"));
 		AddWithGap(*Column, Info);
 		UTextBlock* Stats = Builder.Text(TEXT("StatsText"), FText::GetEmpty(), Style.BodySize);
-		Builder.Bind(TEXT("Stats"), Stats, TEXT("Text"));
-		Builder.Bind(TEXT("StatsVisibility"), Stats, TEXT("Visibility"));
 		AddWithGap(*Column, Stats);
 		UTextBlock* Warn = Builder.Text(TEXT("WarnText"), FText::GetEmpty(), Style.SmallSize + 2, false, Style.Negative);
-		Builder.Bind(TEXT("Warning"), Warn, TEXT("Text"));
-		Builder.Bind(TEXT("WarningVisibility"), Warn, TEXT("Visibility"));
 		AddWithGap(*Column, Warn);
 		UTextBlock* Desc = Builder.Text(TEXT("DescText"), FText::GetEmpty(), Style.BodySize);
 		Desc->SetAutoWrapText(true);
-		Builder.Bind(TEXT("Description"), Desc, TEXT("Text"));
 		AddWithGap(*Column, Desc, Style.Section);
 		// 입기·벗기의 라벨은 뷰모델이 정하므로 키를 두지 않는다(키가 있으면 언어가 바뀔 때 버튼이 그 문장으로 덮음).
 		UMmoButtonWidget* Equip = Primary(Builder.Button(TEXT("EquipButton"), FText::GetEmpty()));
-		Builder.Bind(TEXT("EquipVisibility"), Equip, TEXT("Visibility"));
-		Builder.Bind(TEXT("EquipLabel"), Equip, TEXT("Label"));
-		Builder.Bind(TEXT("bEquipAllowed"), Equip, TEXT("bAllowed"));
-		Builder.Bind(TEXT("bEquipWaiting"), Equip, TEXT("bWaiting"));
 		AddWithGap(*Column, Equip);
 		UMmoButtonWidget* Enchant = Builder.Button(TEXT("EnchantButton"), TEXT("detail.enchant"));
-		Builder.Bind(TEXT("EnchantVisibility"), Enchant, TEXT("Visibility"));
 		AddWithGap(*Column, Enchant);
 		UMmoButtonWidget* Use = Primary(Builder.Button(TEXT("UseButton"), TEXT("detail.use")));
-		Builder.Bind(TEXT("UseVisibility"), Use, TEXT("Visibility"));
-		Builder.Bind(TEXT("bUseWaiting"), Use, TEXT("bWaiting"));
 		AddWithGap(*Column, Use);
 		UMmoTextBlock* QuickslotTitle = Builder.KeyText(TEXT("QuickslotTitle"), TEXT("detail.quickslot"), Style.SmallSize + 2, false, Style.Label);
-		Builder.Bind(TEXT("QuickslotVisibility"), QuickslotTitle, TEXT("Visibility"));
 		AddWithGap(*Column, QuickslotTitle);
 		UMmoQuickslotBarWidget* SlotBar = Builder.Add<UMmoQuickslotBarWidget>(QuickslotBarClass, TEXT("SlotBar"), true);
-		Builder.Bind(TEXT("QuickslotVisibility"), SlotBar, TEXT("Visibility"));
 		AddWithGap(*Column, SlotBar);
 		UMmoButtonWidget* Drop = Danger(Builder.Button(TEXT("DropButton"), TEXT("detail.drop")));
-		Builder.Bind(TEXT("DropVisibility"), Drop, TEXT("Visibility"));
-		Builder.Bind(TEXT("bDropWaiting"), Drop, TEXT("bWaiting"));
 		AddWithGap(*Column, Drop);
 		return Builder.Save();
 	}
@@ -1960,13 +1787,6 @@ namespace
 		// 가진 펫과 부르기·넣기(96). 글은 뷰모델이 채운다.
 		AddWithGap(*Column, Builder.Text(TEXT("PetText"), FText::GetEmpty(), Style.BodySize, true));
 		AddWithGap(*Column, Builder.Button(TEXT("PetButton"), FText::GetEmpty()), Style.Section);
-		Builder.ViewModel(UMmoCharacterViewModel::StaticClass());
-		Builder.Bind(TEXT("Level"), TEXT("LevelText"), TEXT("Text"));
-		Builder.Bind(TEXT("Exp"), TEXT("ExpText"), TEXT("Text"));
-		Builder.Bind(TEXT("Stats"), TEXT("StatsText"), TEXT("Text"));
-		Builder.Bind(TEXT("Pet"), TEXT("PetText"), TEXT("Text"));
-		Builder.Bind(TEXT("PetVisibility"), TEXT("PetButton"), TEXT("Visibility"));
-		Builder.Bind(TEXT("PetLabel"), TEXT("PetButton"), TEXT("Label"));
 		return Builder.Save();
 	}
 
@@ -2009,18 +1829,9 @@ namespace
 		Actions->AddChildToHorizontalBox(FrontButton(Builder.Button(TEXT("StartButton"), TEXT("select.start")), true, 90.f))->SetSize(Wide);
 		Column->AddChildToVerticalBox(Actions)->SetPadding(FMargin(0.f, 26.f, 0.f, 0.f));
 		FrontStatus(Builder, *Column);
-		Builder.ViewModel(UMmoCharacterSelectViewModel::StaticClass());
-		Builder.Bind(TEXT("Status"), TEXT("StatusText"), TEXT("Text"));
-		Builder.Bind(TEXT("bEnterAllowed"), TEXT("StartButton"), TEXT("bAllowed"));
-		Builder.Bind(TEXT("bCreateAllowed"), TEXT("CreateButton"), TEXT("bAllowed"));
 		for (int32 Index = 0; Index < UMmoCharacterSelectViewModel::SlotCount; ++Index)
 		{
 			const FString Button = FString::Printf(TEXT("Slot%dButton"), Index);
-			Builder.ViewModel(UMmoCharacterSlotViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Title"), Button, TEXT("RowTitle"));
-			Builder.Bind(TEXT("Detail"), Button, TEXT("RowDetail"));
-			Builder.Bind(TEXT("bAllowed"), Button, TEXT("bAllowed"));
-			Builder.Bind(TEXT("bSelected"), Button, TEXT("bSelected"));
 		}
 		return Builder.Save();
 	}
@@ -2044,15 +1855,6 @@ namespace
 		UTextBlock* Status = Builder.Text(TEXT("StatusText"), FText::GetEmpty(), Style.SmallSize + 2, true);
 		Status->SetAutoWrapText(true);
 		Column->AddChildToVerticalBox(Status);
-		Builder.ViewModel(UMmoCharacterCreateViewModel::StaticClass());
-		Builder.Bind(TEXT("NameHint"), TEXT("NameBox"), TEXT("HintText"));
-		Builder.Bind(TEXT("Status"), TEXT("StatusText"), TEXT("Text"));
-		Builder.Bind(TEXT("bKnightSelected"), TEXT("KnightButton"), TEXT("bSelected"));
-		Builder.Bind(TEXT("bMageSelected"), TEXT("MageButton"), TEXT("bSelected"));
-		Builder.Bind(TEXT("bArcherSelected"), TEXT("ArcherButton"), TEXT("bSelected"));
-		Builder.Bind(TEXT("bDemoSelected"), TEXT("DemoButton"), TEXT("bSelected"));
-		Builder.Bind(TEXT("DemoVisibility"), TEXT("DemoButton"), TEXT("Visibility"));
-		Builder.Bind(TEXT("bCreateWaiting"), TEXT("CreateButton"), TEXT("bWaiting"));
 		return Builder.Save();
 	}
 
@@ -2066,11 +1868,6 @@ namespace
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
 			Primary(Builder.Button(TEXT("YesButton"), FText::GetEmpty())), Builder.Button(TEXT("NoButton"), FText::GetEmpty()) }));
 		// 두 버튼의 글은 물음마다 달라(예·아니요, 수락·거절, 닫기) 키 없이 만들고 뷰모델이 채운다.
-		Builder.ViewModel(UMmoConfirmViewModel::StaticClass());
-		Builder.Bind(TEXT("Message"), TEXT("MessageText"), TEXT("Text"));
-		Builder.Bind(TEXT("YesLabel"), TEXT("YesButton"), TEXT("Label"));
-		Builder.Bind(TEXT("NoLabel"), TEXT("NoButton"), TEXT("Label"));
-		Builder.Bind(TEXT("NoVisibility"), TEXT("NoButton"), TEXT("Visibility"));
 		return Builder.Save();
 	}
 
@@ -2095,15 +1892,8 @@ namespace
 		}
 		Column->AddChildToVerticalBox(Builder.Add<USizeBox>(TEXT("Spacer")))->SetPadding(FMargin(0.0f, Style.Section * 0.5f, 0.0f, 0.0f));
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), { Danger(Builder.Button(TEXT("LeaveButton"), TEXT("party.leave"))) }));
-		Builder.ViewModel(UMmoPartyViewModel::StaticClass());
-		Builder.Bind(TEXT("EmptyVisibility"), TEXT("EmptyText"), TEXT("Visibility"));
-		Builder.Bind(TEXT("bLeaveAllowed"), TEXT("LeaveButton"), TEXT("bAllowed"));
 		for (int32 Index = 0; Index < UMmoPartyWidget::MaxMembers(); ++Index)
 		{
-			Builder.ViewModel(UMmoPartyRowViewModel::StaticClass(), Index);
-			Builder.Bind(TEXT("Visibility"), FString::Printf(TEXT("Member%dRow"), Index), TEXT("Visibility"));
-			Builder.Bind(TEXT("Name"), FString::Printf(TEXT("Member%dText"), Index), TEXT("Text"));
-			Builder.Bind(TEXT("KickVisibility"), UMmoPartyWidget::KickName(Index), TEXT("Visibility"));
 		}
 		return Builder.Save();
 	}
@@ -2125,16 +1915,11 @@ namespace
 		Cast<UVerticalBoxSlot>(Steps->Slot)->SetHorizontalAlignment(HAlign_Center);
 		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
 			Builder.Button(TEXT("CancelButton"), TEXT("common.cancel")), Primary(Builder.Button(TEXT("OkButton"), TEXT("common.ok"))) }));
-		Builder.ViewModel(UMmoQuantityViewModel::StaticClass());
-		Builder.Bind(TEXT("Title"), TEXT("TitleText"), TEXT("Text"));
-		Builder.Bind(TEXT("Value"), TEXT("ValueText"), TEXT("Text"));
 		for (const TCHAR* Button : { TEXT("MinusTenButton"), TEXT("MinusOneButton") })
 		{
-			Builder.Bind(TEXT("bCanDecrease"), FString(Button), TEXT("bAllowed"));
 		}
 		for (const TCHAR* Button : { TEXT("PlusOneButton"), TEXT("PlusTenButton"), TEXT("MaxButton") })
 		{
-			Builder.Bind(TEXT("bCanIncrease"), FString(Button), TEXT("bAllowed"));
 		}
 		return Builder.Save();
 	}

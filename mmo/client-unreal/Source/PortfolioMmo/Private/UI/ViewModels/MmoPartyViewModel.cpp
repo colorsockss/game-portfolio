@@ -8,11 +8,11 @@
 void UMmoPartyMemberViewModel::Set(uint32 Id, const FText& InName, float Hp)
 {
 	EntityId = Id;
-	UE_MVVM_SET_PROPERTY_VALUE(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	MMO_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	if (Id != 0)
 	{
 		MMO_SET_TEXT(Name, InName);
-		UE_MVVM_SET_PROPERTY_VALUE(HpPercent, Hp);
+		MMO_SET(HpPercent, Hp);
 	}
 }
 
@@ -31,11 +31,11 @@ void UMmoPartyMemberViewModel::Target()
 void UMmoPartyRowViewModel::Set(uint32 Id, const FText& InName, bool bKick)
 {
 	EntityId = Id;
-	UE_MVVM_SET_PROPERTY_VALUE(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	MMO_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	if (Id != 0)
 	{
 		MMO_SET_TEXT(Name, InName);
-		UE_MVVM_SET_PROPERTY_VALUE(KickVisibility, bKick ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		MMO_SET(KickVisibility, bKick ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
 }
 
@@ -93,6 +93,6 @@ void UMmoPartyViewModel::Refresh(UMmoSession& InSession)
 		Rows[Index]->Set(Member ? Member->Id : 0, Member && Member->Id == Party.LeaderId() ? MmoText::Format(&InSession, TEXT("party.leader"), { Name }) : FText::FromString(Name),
 			Member && Party.LeaderId() == Self && Member->Id != Self);
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(EmptyVisibility, Party.Id() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	UE_MVVM_SET_PROPERTY_VALUE(bLeaveAllowed, Party.Id() != 0);
+	MMO_SET(EmptyVisibility, Party.Id() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	MMO_SET(bLeaveAllowed, Party.Id() != 0);
 }

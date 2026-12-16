@@ -19,15 +19,17 @@ public:
 	/** 이 파티원을 대상으로 삼는다. 시야 안일 때만 된다(회복과 강화를 쓰기 쉽게). */
 	void Target();
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility Visibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Name;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float HpPercent = 1.0f;
+
+private:
 
 	uint32 EntityId = 0;
 };
@@ -45,15 +47,17 @@ public:
 	/** 이 파티원을 내보낸다. */
 	void Kick();
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility Visibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Name;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility KickVisibility = ESlateVisibility::Collapsed;
+
+private:
 
 	uint32 EntityId = 0;
 };
@@ -75,13 +79,15 @@ public:
 
 	void Leave();
 
-private:
+public:
 	/** 파티가 없으면 "파티가 없습니다"를 보인다. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility EmptyVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bLeaveAllowed = false;
+
+private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoPartyMemberViewModel>> Cells;

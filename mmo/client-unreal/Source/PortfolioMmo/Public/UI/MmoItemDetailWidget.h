@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/MmoScreenWidget.h"
 
 #include "MmoItemDetailWidget.generated.h"
 
@@ -15,9 +15,13 @@ class UMmoQuickslotBarWidget;
  * 여기서는 버튼을 뷰모델의 명령(쓰기, 떨어뜨리기 33, 입기·벗기 34, 강화 35, 퀵슬롯 36)에 잇기만 한다.
  */
 UCLASS(Abstract)
-class UMmoItemDetailWidget : public UUserWidget
+class UMmoItemDetailWidget : public UMmoScreenWidget
 {
 	GENERATED_BODY()
+
+public:
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	void Bind(UMmoItemDetailViewModel& Model);
 
 protected:
 	virtual void NativeOnInitialized() override;

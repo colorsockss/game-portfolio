@@ -19,24 +19,26 @@ class PORTFOLIOMMO_API UMmoVitalsViewModel : public UMmoViewModel
 public:
 	virtual void Refresh(UMmoSession& InSession) override;
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float HpPercent = 1.0f;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText HpText;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float MpPercent = 1.0f;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText MpText;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float ExpPercent = 0.0f;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText ExpText;
+
+private:
 
 	/** 마지막으로 보인 (지금 값, 최대값)과 경험치의 천분율. 처음에는 어떤 값과도 다르게 둔다. */
 	uint64 ShownHp = MAX_uint64;
@@ -63,36 +65,38 @@ public:
 	/** 대상 칸의 개체의 이름(귓속말을 걸 이름. 41). 대상이 사라졌으면 빈 글. */
 	FString WhisperName() const;
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility TargetVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText TargetName;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float TargetHpPercent = 1.0f;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText TargetHpText;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility WhisperVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility InviteVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility BossVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText BossName;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float BossHpPercent = 1.0f;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText BossHpText;
+
+private:
 
 	uint32 ShownTarget = MAX_uint32;
 	uint64 ShownTargetHp = MAX_uint64;
@@ -111,14 +115,14 @@ public:
 	void Set(UTexture2D* InIcon, const FText& InLabel);
 	void SetCooldown(float Remaining);
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	TObjectPtr<UTexture2D> Icon;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Label;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float Cooldown = 0.0f;
 };
 
@@ -156,15 +160,17 @@ public:
 	/** 그림이 없으면 칸을 감춘다. */
 	void Set(UTexture2D* Texture, int32 Seconds);
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility Visibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FSlateBrush Icon;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Time;
+
+private:
 
 	UPROPERTY()
 	TObjectPtr<UTexture2D> ShownTexture;
@@ -189,9 +195,11 @@ public:
 
 	const TArray<TObjectPtr<UMmoEffectViewModel>>& GetCells() const { return Cells; }
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Text;
+
+private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoEffectViewModel>> Cells;
@@ -209,15 +217,17 @@ class PORTFOLIOMMO_API UMmoProgressViewModel : public UMmoViewModel
 public:
 	virtual void Refresh(UMmoSession& InSession) override;
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility Visibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float Percent = 0.0f;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Label;
+
+private:
 
 	/** 보인 진행의 천분율과 (종류, 번호). */
 	uint32 ShownPermille = MAX_uint32;
@@ -237,27 +247,29 @@ class PORTFOLIOMMO_API UMmoHudViewModel : public UMmoViewModel
 public:
 	virtual void Refresh(UMmoSession& InSession) override;
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Zone;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility SafeZoneVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bAutoHunt = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bForceAttack = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCanInteract = false;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility StatsVisibility = ESlateVisibility::Collapsed;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Stats;
+
+private:
 
 	uint32 ShownZone = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;

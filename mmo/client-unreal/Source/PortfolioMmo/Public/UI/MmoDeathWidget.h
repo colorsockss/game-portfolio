@@ -1,8 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/MmoScreenWidget.h"
 #include "MmoDeathWidget.generated.h"
+
+class UMmoDeathViewModel;
 
 class UMmoButtonWidget;
 class UTextBlock;
@@ -12,9 +14,13 @@ class UTextBlock;
  * 글과 버튼의 기다림은 UMmoDeathViewModel의 바인딩이 채운다.
  */
 UCLASS(Abstract)
-class UMmoDeathWidget : public UUserWidget
+class UMmoDeathWidget : public UMmoScreenWidget
 {
 	GENERATED_BODY()
+
+public:
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	void Bind(UMmoDeathViewModel& Model);
 
 protected:
 	virtual void NativeOnInitialized() override;

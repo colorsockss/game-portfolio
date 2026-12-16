@@ -1,5 +1,6 @@
 #include "UI/MmoSkillsWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Blueprint/WidgetTree.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
@@ -11,18 +12,18 @@ void UMmoSkillsWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	UMmoSkillsViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoSkillsViewModel>();
-	UMmoViewModel::SetOn(*this, *ViewModel);
+	Bind(*ViewModel);
 	for (int32 Index = 0; Index < ViewModel->GetCells().Num(); ++Index)
 	{
-		UMmoViewModel::SetOn(*this, *ViewModel->GetCells()[Index], Index);
+		Bind(*ViewModel->GetCells()[Index], Index);
 		if (UMmoButtonWidget* Button = WidgetTree->FindWidget<UMmoButtonWidget>(*SkillName(Index)))
 		{
-			Button->OnClickedNative.AddUObject(ViewModel, &UMmoSkillsViewModel::Pick, Index);
+			Button->OnClicked().AddUObject(ViewModel, &UMmoSkillsViewModel::Pick, Index);
 		}
 	}
 	SlotBar->OnPicked.AddUObject(ViewModel, &UMmoSkillsViewModel::PickSlot);
-	ClearButton->OnClickedNative.AddUObject(ViewModel, &UMmoSkillsViewModel::ToggleClear);
-	CloseButton->OnClicked.AddDynamic(this, &UMmoSkillsWidget::HandleCloseClicked);
+	ClearButton->OnClicked().AddUObject(ViewModel, &UMmoSkillsViewModel::ToggleClear);
+	CloseButton->OnClicked().AddUObject(this, &UMmoSkillsWidget::HandleCloseClicked);
 }
 
 void UMmoSkillsWidget::NativeConstruct()
@@ -34,4 +35,19 @@ void UMmoSkillsWidget::NativeConstruct()
 void UMmoSkillsWidget::HandleCloseClicked()
 {
 	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Skills);
+}
+
+void UMmoSkillsWidget::Bind(UMmoSkillsViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Detail, MmoBind::Find<UTextBlock>(*this, TEXT("DetailText")), SetText);
+	MMO_BIND(Model, Hint, MmoBind::Find<UTextBlock>(*this, TEXT("HintText")), SetText);
+}
+
+void UMmoSkillsWidget::Bind(UMmoSkillCellViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Label, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetLabel);
+	MMO_BIND(Model, Visibility, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetVisibility);
+	MMO_BIND(Model, bSelected, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSelected);
 }

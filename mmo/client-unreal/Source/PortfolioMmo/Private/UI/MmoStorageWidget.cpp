@@ -16,7 +16,7 @@ void UMmoStorageWidget::NativeOnInitialized()
 	BagGrid->SetListItems(Ui->ViewModel<UMmoInventoryViewModel>()->GetSlots());
 	StorageGrid->OnItemClicked().AddUObject(this, &UMmoStorageWidget::HandleClicked, true);
 	BagGrid->OnItemClicked().AddUObject(this, &UMmoStorageWidget::HandleClicked, false);
-	CloseButton->OnClicked.AddDynamic(this, &UMmoStorageWidget::HandleCloseClicked);
+	CloseButton->OnClicked().AddUObject(this, &UMmoStorageWidget::HandleCloseClicked);
 }
 
 void UMmoStorageWidget::NativeConstruct()

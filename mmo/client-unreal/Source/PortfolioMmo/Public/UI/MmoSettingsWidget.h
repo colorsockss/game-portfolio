@@ -1,8 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/MmoScreenWidget.h"
 #include "MmoSettingsWidget.generated.h"
+
+class UMmoSettingsViewModel;
 
 class UMmoButtonWidget;
 
@@ -11,9 +13,13 @@ class UMmoButtonWidget;
  * UMmoSettingsViewModel의 바인딩이 글(지금 값)을 채우고 누르면 그 뷰모델의 명령을 부른다. 나머지 버튼은 화면 관리자의 일(캐릭터 선택, 로그아웃, 조작 안내, 끝내기)이다.
  */
 UCLASS(Abstract)
-class UMmoSettingsWidget : public UUserWidget
+class UMmoSettingsWidget : public UMmoScreenWidget
 {
 	GENERATED_BODY()
+
+public:
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	void Bind(UMmoSettingsViewModel& Model);
 
 protected:
 	virtual void NativeOnInitialized() override;

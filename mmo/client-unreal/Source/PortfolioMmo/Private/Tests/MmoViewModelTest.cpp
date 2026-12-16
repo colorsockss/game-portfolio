@@ -1,19 +1,22 @@
-// 뷰모델과 위젯 블루프린트의 바인딩을 엔진 안에서 확인하는 자동 테스트. 엔진 없는 테스트(Tests/run.mjs)가 볼 수 없는 것만 둔다:
-// 뷰모델이 값이 달라진 필드만 알리는지, 생성기가 쓴 바인딩이 실제로 위젯에 값을 넣는지.
+// 뷰모델과 위젯의 바인딩(Bind)을 엔진 안에서 확인하는 자동 테스트. 엔진 없는 테스트(Tests/run.mjs)가 볼 수 없는 것만 둔다:
+// 뷰모델이 값이 달라진 필드만 알리는지, 위젯의 Bind가 실제로 위젯에 값을 넣는지(이름으로 찾는 위젯이 블루프린트에 있는지도 여기서 걸린다).
 // 에디터 타깃을 빌드하고 위젯을 생성한 뒤 `UnrealEditor-Cmd … -ExecCmds="Automation RunTests Mmo; Quit"`로 돌린다(mmo/MANUAL.md의 명령 표).
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Blueprint/UserWidget.h"
-#include "Blueprint/WidgetBlueprintGeneratedClass.h"
-#include "Extensions/WidgetBlueprintGeneratedClassExtension.h"
+#include "CommonInputSettings.h"
+#include "ICommonInputModule.h"
 #include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Net/MmoSession.h"
+#include "UI/MmoEnchantWidget.h"
+#include "UI/MmoItemDetailWidget.h"
+#include "UI/MmoItemSlotWidget.h"
 #include "UI/MmoUiPaths.h"
 #include "UI/ViewModels/MmoInventoryViewModel.h"
 #include "UI/ViewModels/MmoItemDetailViewModel.h"
@@ -35,29 +38,25 @@ namespace
 		Session.Inventory().Apply(Packet);
 	}
 
-	/**
-	 * 그 위젯 블루프린트를 만들어 뷰모델을 넣고 Slate 위젯까지 만든다(바인딩은 그때 걸린다).
-	 * 엔진은 로컬 플레이어가 있을 때만 위젯을 초기화하며 뷰를 붙인다(NativeOnInitialized). 플레이어 없는 테스트라 그 부분만 직접 한다.
-	 */
-	UUserWidget* CreateBound(FAutomationTestBase& Test, UGameInstance& Game, const TCHAR* Package, UMmoViewModel& ViewModel, TArray<TSharedRef<SWidget>>& Slate)
+	/** 그 위젯 블루프린트를 만들어 뷰모델을 묶고(Bind) Slate 위젯까지 만든다. */
+	template <typename TWidget, typename TViewModel>
+	TWidget* CreateBound(FAutomationTestBase& Test, UGameInstance& Game, const TCHAR* Package, TViewModel& ViewModel, TArray<TSharedRef<SWidget>>& Slate)
 	{
-		UClass* Class = MmoUiPaths::ClassOf(Package).TryLoadClass<UUserWidget>();
+		UClass* Class = MmoUiPaths::ClassOf(Package).TryLoadClass<TWidget>();
 		if (!Test.TestNotNull(FString::Printf(TEXT("%s exists (run MmoCreateWidgets)"), Package), Class))
 		{
 			return nullptr;
 		}
-		UUserWidget* Widget = CreateWidget<UUserWidget>(&Game, Class);
-		CastChecked<UWidgetBlueprintGeneratedClass>(Class)->ForEachExtension([Widget](UWidgetBlueprintGeneratedClassExtension* Extension)
-		{
-			Extension->Initialize(Widget);
-		});
-		UMmoViewModel::SetOn(*Widget, ViewModel);
+		// 화면 위젯은 CommonUI의 뒤로 가기 액션을 찾는다. 게임에서는 로컬 플레이어의 입력 서브시스템이 입력 데이터를 불러오지만 테스트에는 플레이어가 없다.
+		ICommonInputModule::GetSettings().LoadData();
+		TWidget* Widget = CreateWidget<TWidget>(&Game, Class);
+		Widget->Bind(ViewModel);
 		Slate.Add(Widget->TakeWidget());
 		return Widget;
 	}
 
 	/** 뷰모델의 모든 필드에 걸어 알린 횟수를 센다. */
-	void CountNotifications(UMVVMViewModelBase& ViewModel, int32& Count)
+	void CountNotifications(UMmoViewModel& ViewModel, int32& Count)
 	{
 		ViewModel.GetFieldNotificationDescriptor().ForEachField(ViewModel.GetClass(), [&ViewModel, &Count](UE::FieldNotification::FFieldId Field)
 		{
@@ -115,10 +114,10 @@ bool FMmoInventoryViewModelTest::RunTest(const FString& Parameters)
 		Inventory->Refresh(*Session);
 		TestEqual(TEXT("a new count notifies only the count"), FirstNotified, 1);
 
-		// 생성기가 쓴 바인딩: 칸 위젯에 뷰모델을 넣으면 수의 글이 채워지고, 뷰모델이 바뀌면 따라 바뀐다.
-		// Slate 위젯이 살아 있는 동안만 바인딩이 걸려 있어(놓으면 위젯이 해제되며 풀림) 끝까지 잡아 둔다.
+		// 바인딩: 칸 위젯에 뷰모델을 넣으면 수의 글이 채워지고, 뷰모델이 바뀌면 따라 바뀐다.
+		// Slate 위젯은 끝까지 잡아 둔다(놓으면 위젯의 Slate 쪽이 해제된다).
 		TArray<TSharedRef<SWidget>> Slate;
-		if (UUserWidget* Widget = CreateBound(*this, *Game, MmoUiPaths::ItemSlot, *First, Slate))
+		if (UUserWidget* Widget = CreateBound<UMmoItemSlotWidget>(*this, *Game, MmoUiPaths::ItemSlot, *First, Slate))
 		{
 			const UTextBlock* CountText = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("CountText")));
 			if (TestNotNull(TEXT("the slot widget has a count text"), CountText))
@@ -133,7 +132,7 @@ bool FMmoInventoryViewModelTest::RunTest(const FString& Parameters)
 		// 상세 창: 글과 함께 아이템에 맞지 않는 버튼의 감춤(자식 위젯의 Visibility)까지 바인딩이 넣는다.
 		UMmoItemDetailViewModel* Detail = NewObject<UMmoItemDetailViewModel>(Session);
 		TestTrue(TEXT("the detail shows a filled slot"), Detail->Show(*Session, 0, false));
-		if (UUserWidget* Widget = CreateBound(*this, *Game, MmoUiPaths::ItemDetail, *Detail, Slate))
+		if (UUserWidget* Widget = CreateBound<UMmoItemDetailWidget>(*this, *Game, MmoUiPaths::ItemDetail, *Detail, Slate))
 		{
 			const UTextBlock* NameText = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("NameText")));
 			const UWidget* EquipButton = Widget->GetWidgetFromName(TEXT("EquipButton"));
@@ -228,7 +227,7 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("an unchanged inventory does not notify"), Allowed, 1);
 	}
 
-	// 강화: 대상 목록(장비만)을 바인딩이 목록 위젯에 넣고(함수에 묶은 바인딩), 대상의 수가 그대로면 목록을 다시 넣지 않는다.
+	// 강화: 대상 목록(장비만)을 바인딩이 목록 위젯에 넣고, 대상의 수가 그대로면 목록을 다시 넣지 않는다.
 	const portfolio::mmo::data::ItemsRow* Gear = nullptr;
 	const portfolio::mmo::data::ItemsRow* Other = nullptr;
 	for (const portfolio::mmo::data::ItemsRow& Row : Session->Data().Items.rows())
@@ -243,7 +242,7 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 		PutItem(*Session, 1, Gear->id(), 1);
 		PutItem(*Session, 2, Gear->id(), 1);
 		Enchant->Refresh(*Session);
-		if (UUserWidget* Widget = CreateBound(*this, *Game, MmoUiPaths::Enchant, *Enchant, Slate))
+		if (UUserWidget* Widget = CreateBound<UMmoEnchantWidget>(*this, *Game, MmoUiPaths::Enchant, *Enchant, Slate))
 		{
 			const UTileView* Targets = Cast<UTileView>(Widget->GetWidgetFromName(TEXT("Targets")));
 			if (TestNotNull(TEXT("the enchant widget has a target list"), Targets))

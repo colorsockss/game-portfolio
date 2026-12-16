@@ -1,5 +1,6 @@
 #include "UI/MmoQuestWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoUiManager.h"
@@ -9,11 +10,11 @@ void UMmoQuestWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	UMmoQuestViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoQuestViewModel>();
-	UMmoViewModel::SetOn(*this, *ViewModel);
-	GoalButton->OnClickedNative.AddUObject(ViewModel, &UMmoQuestViewModel::WalkToGoal);
-	AcceptButton->OnClickedNative.AddUObject(ViewModel, &UMmoQuestViewModel::Accept);
-	CompleteButton->OnClickedNative.AddUObject(ViewModel, &UMmoQuestViewModel::Complete);
-	CloseButton->OnClicked.AddDynamic(this, &UMmoQuestWidget::HandleCloseClicked);
+	Bind(*ViewModel);
+	GoalButton->OnClicked().AddUObject(ViewModel, &UMmoQuestViewModel::WalkToGoal);
+	AcceptButton->OnClicked().AddUObject(ViewModel, &UMmoQuestViewModel::Accept);
+	CompleteButton->OnClicked().AddUObject(ViewModel, &UMmoQuestViewModel::Complete);
+	CloseButton->OnClicked().AddUObject(this, &UMmoQuestWidget::HandleCloseClicked);
 }
 
 void UMmoQuestWidget::NativeConstruct()
@@ -25,4 +26,21 @@ void UMmoQuestWidget::NativeConstruct()
 void UMmoQuestWidget::HandleCloseClicked()
 {
 	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Quest);
+}
+
+void UMmoQuestWidget::Bind(UMmoQuestViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
+	MMO_BIND(Model, Description, MmoBind::Find<UTextBlock>(*this, TEXT("DescriptionText")), SetText);
+	MMO_BIND(Model, DetailVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("DescriptionText")), SetVisibility);
+	MMO_BIND(Model, Condition, MmoBind::Find<UTextBlock>(*this, TEXT("ConditionText")), SetText);
+	MMO_BIND(Model, DetailVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("ConditionText")), SetVisibility);
+	MMO_BIND(Model, Reward, MmoBind::Find<UTextBlock>(*this, TEXT("RewardText")), SetText);
+	MMO_BIND(Model, DetailVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("RewardText")), SetVisibility);
+	MMO_BIND(Model, bGoalAllowed, GoalButton, SetAllowed);
+	MMO_BIND(Model, bAcceptAllowed, AcceptButton, SetAllowed);
+	MMO_BIND(Model, bAcceptWaiting, AcceptButton, SetWaiting);
+	MMO_BIND(Model, bCompleteAllowed, CompleteButton, SetAllowed);
+	MMO_BIND(Model, bCompleteWaiting, CompleteButton, SetWaiting);
 }

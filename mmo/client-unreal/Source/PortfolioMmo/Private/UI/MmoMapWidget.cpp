@@ -29,7 +29,7 @@ namespace
 void UMmoMapWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	CloseButton->OnClicked.AddDynamic(this, &UMmoMapWidget::HandleCloseClicked);
+	CloseButton->OnClicked().AddUObject(this, &UMmoMapWidget::HandleCloseClicked);
 	if (const MmoWorld::FFieldMap* Field = GetGameInstance()->GetSubsystem<UMmoSession>()->Field())
 	{
 		Texture = MmoMapDrawing::MakeTexture(this, *Field);

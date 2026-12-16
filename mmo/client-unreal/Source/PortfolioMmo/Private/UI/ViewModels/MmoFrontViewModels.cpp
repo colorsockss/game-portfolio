@@ -39,7 +39,7 @@ void UMmoLoginViewModel::LogIn(const FString& Id)
 	UMmoSession& Net = Session();
 	bExplained = false;
 	MMO_SET_TEXT(LoginId, FText::FromString(Id));
-	UE_MVVM_SET_PROPERTY_VALUE(bLogInWaiting, true);
+	MMO_SET(bLogInWaiting, true);
 	MMO_SET_TEXT(Status, MmoText::Get(&Net, TEXT("login.connecting")));
 	Ui().BeginLoading(MmoScreen::EScreen::CharacterSelect, TEXT("login.connecting"));
 	Net.LogIn(Id);
@@ -86,15 +86,15 @@ void UMmoLoginViewModel::HandleClosed(const FString& Reason)
 	{
 		MMO_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("common.disconnected")));
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(bLogInWaiting, false);
+	MMO_SET(bLogInWaiting, false);
 }
 
 void UMmoCharacterSlotViewModel::Set(const FText& InTitle, const FText& InDetail, bool bInAllowed, bool bInSelected)
 {
 	MMO_SET_TEXT(Title, InTitle);
 	MMO_SET_TEXT(Detail, InDetail);
-	UE_MVVM_SET_PROPERTY_VALUE(bAllowed, bInAllowed);
-	UE_MVVM_SET_PROPERTY_VALUE(bSelected, bInSelected);
+	MMO_SET(bAllowed, bInAllowed);
+	MMO_SET(bSelected, bInSelected);
 }
 
 void UMmoCharacterSelectViewModel::Start()
@@ -195,11 +195,11 @@ void UMmoCharacterSelectViewModel::Show()
 			Slots[Index]->Set(MmoText::Get(&Net, TEXT("select.emptySlot")), FText::GetEmpty(), false, Index == Selected);
 		}
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(bEnterAllowed, Selected != INDEX_NONE && !bEntering);
-	UE_MVVM_SET_PROPERTY_VALUE(bCreateAllowed, List.characters_size() < portfolio::mmo::CONSTANT_MAX_CHARACTERS && !bEntering);
+	MMO_SET(bEnterAllowed, Selected != INDEX_NONE && !bEntering);
+	MMO_SET(bCreateAllowed, List.characters_size() < portfolio::mmo::CONSTANT_MAX_CHARACTERS && !bEntering);
 	const bool bPicked = Selected != INDEX_NONE && Selected < List.characters_size();
-	UE_MVVM_SET_PROPERTY_VALUE(PreviewClass, bPicked ? static_cast<int32>(List.characters(Selected).character_class()) : 0);
-	UE_MVVM_SET_PROPERTY_VALUE(PreviewWeapon, bPicked ? static_cast<int32>(List.characters(Selected).weapon_item_id()) : 0);
+	MMO_SET(PreviewClass, bPicked ? static_cast<int32>(List.characters(Selected).character_class()) : 0);
+	MMO_SET(PreviewWeapon, bPicked ? static_cast<int32>(List.characters(Selected).weapon_item_id()) : 0);
 }
 
 void UMmoCharacterCreateViewModel::Start()
@@ -212,28 +212,28 @@ void UMmoCharacterCreateViewModel::Open()
 	UMmoSession& Net = Session();
 	MMO_SET_TEXT(NameHint, MmoText::Get(&Net, TEXT("create.nameHint")));
 	MMO_SET_TEXT(Status, FText::GetEmpty());
-	UE_MVVM_SET_PROPERTY_VALUE(bCreateWaiting, false);
+	MMO_SET(bCreateWaiting, false);
 	PickClass(portfolio::mmo::CHARACTER_CLASS_KNIGHT);
-	UE_MVVM_SET_PROPERTY_VALUE(bDemoSelected, false);
-	UE_MVVM_SET_PROPERTY_VALUE(DemoVisibility, Net.IsDemoAvailable() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	MMO_SET(bDemoSelected, false);
+	MMO_SET(DemoVisibility, Net.IsDemoAvailable() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 
 void UMmoCharacterCreateViewModel::PickClass(portfolio::mmo::CharacterClass Class)
 {
-	UE_MVVM_SET_PROPERTY_VALUE(bKnightSelected, Class == portfolio::mmo::CHARACTER_CLASS_KNIGHT);
-	UE_MVVM_SET_PROPERTY_VALUE(bMageSelected, Class == portfolio::mmo::CHARACTER_CLASS_MAGE);
-	UE_MVVM_SET_PROPERTY_VALUE(bArcherSelected, Class == portfolio::mmo::CHARACTER_CLASS_ARCHER);
+	MMO_SET(bKnightSelected, Class == portfolio::mmo::CHARACTER_CLASS_KNIGHT);
+	MMO_SET(bMageSelected, Class == portfolio::mmo::CHARACTER_CLASS_MAGE);
+	MMO_SET(bArcherSelected, Class == portfolio::mmo::CHARACTER_CLASS_ARCHER);
 }
 
 void UMmoCharacterCreateViewModel::ToggleDemo()
 {
-	UE_MVVM_SET_PROPERTY_VALUE(bDemoSelected, !bDemoSelected);
+	MMO_SET(bDemoSelected, !bDemoSelected);
 }
 
 void UMmoCharacterCreateViewModel::Create(const FString& Name)
 {
 	UMmoSession& Net = Session();
-	UE_MVVM_SET_PROPERTY_VALUE(bCreateWaiting, true);
+	MMO_SET(bCreateWaiting, true);
 	MMO_SET_TEXT(Status, MmoText::Get(&Net, TEXT("create.creating")));
 	const auto Class = bArcherSelected ? portfolio::mmo::CHARACTER_CLASS_ARCHER
 		: bMageSelected ? portfolio::mmo::CHARACTER_CLASS_MAGE : portfolio::mmo::CHARACTER_CLASS_KNIGHT;
@@ -246,7 +246,7 @@ void UMmoCharacterCreateViewModel::HandlePacket(const portfolio::mmo::Packet& Pa
 	{
 		return;
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(bCreateWaiting, false);
+	MMO_SET(bCreateWaiting, false);
 	const portfolio::mmo::CreateCharacterResultCode Result = Packet.create_character_result().result();
 	if (Result == portfolio::mmo::CREATE_CHARACTER_RESULT_CODE_OK)
 	{

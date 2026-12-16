@@ -1,5 +1,6 @@
 #include "UI/MmoShopWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
@@ -20,13 +21,13 @@ void UMmoShopWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
-	UMmoViewModel::SetOn(*this, Shop(*this));
+	Bind(Shop(*this));
 	BuyGrid->SetListItems(Shop(*this).GetBuyEntries());
 	SellGrid->SetListItems(Ui->ViewModel<UMmoInventoryViewModel>()->GetSlots());
 	BuyGrid->OnItemClicked().AddUObject(this, &UMmoShopWidget::HandleBuyClicked);
 	SellGrid->OnItemClicked().AddUObject(this, &UMmoShopWidget::HandleSellClicked);
-	ActButton->OnClicked.AddDynamic(this, &UMmoShopWidget::HandleActClicked);
-	CloseButton->OnClicked.AddDynamic(this, &UMmoShopWidget::HandleCloseClicked);
+	ActButton->OnClicked().AddUObject(this, &UMmoShopWidget::HandleActClicked);
+	CloseButton->OnClicked().AddUObject(this, &UMmoShopWidget::HandleCloseClicked);
 }
 
 void UMmoShopWidget::NativeConstruct()
@@ -62,4 +63,14 @@ void UMmoShopWidget::HandleActClicked()
 void UMmoShopWidget::HandleCloseClicked()
 {
 	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Shop);
+}
+
+void UMmoShopWidget::Bind(UMmoShopViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Info, MmoBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
+	MMO_BIND(Model, Gold, MmoBind::Find<UTextBlock>(*this, TEXT("GoldText")), SetText);
+	MMO_BIND(Model, ActLabel, ActButton, SetLabel);
+	MMO_BIND(Model, bActAllowed, ActButton, SetAllowed);
+	MMO_BIND(Model, bActWaiting, ActButton, SetWaiting);
 }

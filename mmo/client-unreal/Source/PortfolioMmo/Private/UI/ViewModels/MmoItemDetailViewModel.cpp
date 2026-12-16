@@ -79,7 +79,7 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 	const auto Format = [&InSession](const TCHAR* Key, std::initializer_list<FString> Args) { return MmoText::Format(&InSession, Key, Args).ToString(); };
 
 	MMO_SET_TEXT(Name, Text(UTF8_TO_TCHAR(Item.name_key().c_str())));
-	UE_MVVM_SET_PROPERTY_VALUE(NameColor, FSlateColor(UMmoItemSlotViewModel::GradeColor(Item.grade())));
+	MMO_SET(NameColor, FSlateColor(UMmoItemSlotViewModel::GradeColor(Item.grade())));
 	FString Lines = Text(GradeKey(Item.grade())).ToString();
 	if (View->Level)
 	{
@@ -93,11 +93,11 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 	MMO_SET_TEXT(Info, FText::FromString(Lines));
 	MMO_SET_TEXT(Description, Text(FString::Printf(TEXT("item.desc.%u"), Item.id())));
 
-	UE_MVVM_SET_PROPERTY_VALUE(UseVisibility, Shown(View->bUsable));
-	UE_MVVM_SET_PROPERTY_VALUE(QuickslotVisibility, Shown(View->bQuickslot));
-	UE_MVVM_SET_PROPERTY_VALUE(DropVisibility, Shown(View->bDroppable));
-	UE_MVVM_SET_PROPERTY_VALUE(EnchantVisibility, Shown(View->bEnchant));
-	UE_MVVM_SET_PROPERTY_VALUE(EquipVisibility, Shown(View->bGear));
+	MMO_SET(UseVisibility, Shown(View->bUsable));
+	MMO_SET(QuickslotVisibility, Shown(View->bQuickslot));
+	MMO_SET(DropVisibility, Shown(View->bDroppable));
+	MMO_SET(EnchantVisibility, Shown(View->bEnchant));
+	MMO_SET(EquipVisibility, Shown(View->bGear));
 
 	FString StatLines;
 	for (const MmoScreen::FItemStatLine& Line : View->Stats)
@@ -106,13 +106,13 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 		StatLines += (StatLines.IsEmpty() ? TEXT("") : TEXT("\n")) + (View->bWorn ? Base : Format(TEXT("detail.compare"), { Base, FString::Printf(TEXT("%+d"), Line.Change) }));
 	}
 	MMO_SET_TEXT(Stats, FText::FromString(StatLines));
-	UE_MVVM_SET_PROPERTY_VALUE(StatsVisibility, Shown(View->bGear, ESlateVisibility::HitTestInvisible));
+	MMO_SET(StatsVisibility, Shown(View->bGear, ESlateVisibility::HitTestInvisible));
 	MMO_SET_TEXT(EquipLabel, Text(View->bWorn ? TEXT("detail.unequip") : TEXT("detail.equip")));
 	const bool bCannotEquip = View->EquipFail != portfolio::mmo::FAIL_REASON_NONE;
-	UE_MVVM_SET_PROPERTY_VALUE(bEquipAllowed, !bCannotEquip);
+	MMO_SET(bEquipAllowed, !bCannotEquip);
 	MMO_SET_TEXT(Warning, bCannotEquip
 		? MmoText::Format(&InSession, TEXT("detail.cannotEquip"), { Text(UTF8_TO_TCHAR(MmoWorld::FailKey(View->EquipFail))).ToString() }) : FText::GetEmpty());
-	UE_MVVM_SET_PROPERTY_VALUE(WarningVisibility, Shown(bCannotEquip, ESlateVisibility::HitTestInvisible));
+	MMO_SET(WarningVisibility, Shown(bCannotEquip, ESlateVisibility::HitTestInvisible));
 }
 
 void UMmoItemDetailViewModel::Use()
@@ -212,7 +212,7 @@ void UMmoItemDetailViewModel::Wait(EPending Kind)
 	{
 		PendingRequest = Session().Inventory().RequestId();
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(bUseWaiting, Kind == EPending::Use);
-	UE_MVVM_SET_PROPERTY_VALUE(bDropWaiting, Kind == EPending::Drop);
-	UE_MVVM_SET_PROPERTY_VALUE(bEquipWaiting, Kind == EPending::Equip);
+	MMO_SET(bUseWaiting, Kind == EPending::Use);
+	MMO_SET(bDropWaiting, Kind == EPending::Drop);
+	MMO_SET(bEquipWaiting, Kind == EPending::Equip);
 }

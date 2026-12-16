@@ -24,7 +24,7 @@ void UMmoCharacterViewModel::Refresh(UMmoSession& InSession)
 	// 펫(96): 가진 펫의 이름과 부르기·넣기 버튼(펫이 없으면 감춤).
 	const portfolio::mmo::data::PetsRow* Owned = InSession.Data().Pet(Self.PetId);
 	MMO_SET_TEXT(Pet, Owned ? MmoText::Format(&InSession, TEXT("character.pet"), { Named(InSession, Owned->name_key()).ToString() }) : MmoText::Get(&InSession, TEXT("character.noPet")));
-	UE_MVVM_SET_PROPERTY_VALUE(PetVisibility, Owned ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	MMO_SET(PetVisibility, Owned ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	MMO_SET_TEXT(PetLabel, MmoText::Get(&InSession, Self.bPetOut ? TEXT("character.petIn") : TEXT("character.petOut")));
 	// 능력치 아래에 성향(44)을 둔다.
 	MMO_SET_TEXT(Stats, FText::FromString(MmoText::Format(&InSession, TEXT("character.stats"),
@@ -43,13 +43,13 @@ void UMmoCharacterViewModel::TogglePet()
 void UMmoSkillCellViewModel::Show(const FText& InLabel, bool bInSelected)
 {
 	MMO_SET_TEXT(Label, InLabel);
-	UE_MVVM_SET_PROPERTY_VALUE(bSelected, bInSelected);
-	UE_MVVM_SET_PROPERTY_VALUE(Visibility, ESlateVisibility::Visible);
+	MMO_SET(bSelected, bInSelected);
+	MMO_SET(Visibility, ESlateVisibility::Visible);
 }
 
 void UMmoSkillCellViewModel::Hide()
 {
-	UE_MVVM_SET_PROPERTY_VALUE(Visibility, ESlateVisibility::Collapsed);
+	MMO_SET(Visibility, ESlateVisibility::Collapsed);
 }
 
 void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)

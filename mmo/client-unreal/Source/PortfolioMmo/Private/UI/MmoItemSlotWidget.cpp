@@ -1,14 +1,34 @@
 #include "UI/MmoItemSlotWidget.h"
 
+#include "Components/Border.h"
+#include "Components/Image.h"
+#include "Components/TextBlock.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 
 void UMmoItemSlotWidget::NativeOnListItemObjectSet(UObject* ListItemObject)
 {
-	UMmoViewModel::SetOn(*this, *CastChecked<UMmoItemSlotViewModel>(ListItemObject));
+	// 목록이 이 칸 위젯을 다른 항목에 다시 쓴다: 옛 항목의 구독을 떼고 새 항목에 묶는다.
+	NativeOnEntryReleased();
+	Shown = CastChecked<UMmoItemSlotViewModel>(ListItemObject);
+	Bind(*Shown);
 }
 
 void UMmoItemSlotWidget::NativeOnEntryReleased()
 {
 	// 풀로 돌아간 칸 위젯이 옛 항목의 알림을 받지 않게 한다.
-	UMmoViewModel::ClearOn(*this, UMmoItemSlotViewModel::StaticClass());
+	if (UMmoItemSlotViewModel* Old = Shown.Get())
+	{
+		Old->RemoveAllFieldValueChangedDelegates(this);
+	}
+	Shown = nullptr;
+}
+
+void UMmoItemSlotWidget::Bind(UMmoItemSlotViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Grade, MmoBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetBrushColor);
+	MMO_BIND(Model, Icon, MmoBind::Find<UImage>(*this, TEXT("IconImage")), SetBrush);
+	MMO_BIND(Model, IconVisibility, MmoBind::Find<UImage>(*this, TEXT("IconImage")), SetVisibility);
+	MMO_BIND(Model, Letter, MmoBind::Find<UTextBlock>(*this, TEXT("LetterText")), SetText);
+	MMO_BIND(Model, CountText, MmoBind::Find<UTextBlock>(*this, TEXT("CountText")), SetText);
 }

@@ -25,9 +25,11 @@ public:
 	/** 입은 장비의 칸(장비 칸 번호의 차례). */
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetWorn() const { return Worn; }
 
-private:
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+public:
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText GoldText;
+
+private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoItemSlotViewModel>> Slots;

@@ -13,12 +13,19 @@ void UMmoQuickslotBarWidget::NativeOnInitialized()
 	const TArray<TObjectPtr<UMmoQuickslotViewModel>>& Cells = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoQuickslotsViewModel>()->GetCells();
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
-		UMmoViewModel::SetOn(*this, *Cells[Index], Index);
+		Bind(*Cells[Index], Index);
 		if (UMmoButtonWidget* Slot = WidgetTree->FindWidget<UMmoButtonWidget>(*SlotName(Index)))
 		{
-			Slot->OnClickedNative.AddWeakLambda(this, [this, Index] { OnPicked.Broadcast(Index); });
+			Slot->OnClicked().AddWeakLambda(this, [this, Index] { OnPicked.Broadcast(Index); });
 			// 자리의 번호는 HUD의 키와 같다(PC만 보임).
 			Slot->SetKeyHint(MmoKeys::Hint(MmoKeys::Slot(Index)));
 		}
 	}
+}
+
+void UMmoQuickslotBarWidget::Bind(UMmoQuickslotViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Icon, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetShownIcon);
+	MMO_BIND(Model, Label, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetLabel);
 }

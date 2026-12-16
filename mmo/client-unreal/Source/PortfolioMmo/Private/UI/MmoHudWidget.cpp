@@ -1,5 +1,15 @@
 #include "UI/MmoHudWidget.h"
 
+#include "Components/ProgressBar.h"
+#include "Components/ProgressBar.h"
+#include "Components/ProgressBar.h"
+#include "Components/ProgressBar.h"
+#include "Components/ProgressBar.h"
+#include "Components/SizeBox.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBox.h"
+#include "UI/MmoTextBlock.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
@@ -52,56 +62,56 @@ void UMmoHudWidget::NativeOnInitialized()
 	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
 	UMmoTargetViewModel* Target = Ui->ViewModel<UMmoTargetViewModel>();
 	UMmoEffectsViewModel* Effects = Ui->ViewModel<UMmoEffectsViewModel>();
-	UMmoViewModel::SetOn(*this, *Ui->ViewModel<UMmoVitalsViewModel>());
-	UMmoViewModel::SetOn(*this, *Target);
-	UMmoViewModel::SetOn(*this, *Effects);
-	UMmoViewModel::SetOn(*this, *Ui->ViewModel<UMmoProgressViewModel>());
-	UMmoViewModel::SetOn(*this, *Ui->ViewModel<UMmoQuestViewModel>());
-	UMmoViewModel::SetOn(*this, *Ui->ViewModel<UMmoHudViewModel>());
+	Bind(*Ui->ViewModel<UMmoVitalsViewModel>());
+	Bind(*Target);
+	Bind(*Effects);
+	Bind(*Ui->ViewModel<UMmoProgressViewModel>());
+	Bind(*Ui->ViewModel<UMmoQuestViewModel>());
+	Bind(*Ui->ViewModel<UMmoHudViewModel>());
 	for (int32 Index = 0; Index < Effects->GetCells().Num(); ++Index)
 	{
-		UMmoViewModel::SetOn(*this, *Effects->GetCells()[Index], Index);
+		Bind(*Effects->GetCells()[Index], Index);
 	}
 
-	AttackButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleAttackClicked);
+	AttackButton->OnClicked().AddUObject(this, &UMmoHudWidget::HandleAttackClicked);
 	MinimapButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleMinimapClicked);
 	AutoButton->SetKeyHint(MmoKeys::Hint(EMmoAction::AutoHunt));
-	AutoButton->OnClickedNative.AddWeakLambda(this, [this]
+	AutoButton->OnClicked().AddWeakLambda(this, [this]
 	{
 		if (AMmoPlayerController* Controller = GetOwningPlayer<AMmoPlayerController>())
 		{
 			Controller->ToggleAutoHunt();
 		}
 	});
-	TargetButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleTargetClicked);
-	ForceButton->OnClickedNative.AddWeakLambda(this, [this]
+	TargetButton->OnClicked().AddUObject(this, &UMmoHudWidget::HandleTargetClicked);
+	ForceButton->OnClicked().AddWeakLambda(this, [this]
 	{
 		MmoWorld::FCombatState& Combat = GetGameInstance()->GetSubsystem<UMmoSession>()->Combat();
 		Combat.SetForceAttack(!Combat.IsForceAttack());
 	});
-	PartyInviteButton->OnClickedNative.AddWeakLambda(Target, [Target] { Target->Invite(); });
-	WhisperButton->OnClickedNative.AddWeakLambda(this, [this, Target]
+	PartyInviteButton->OnClicked().AddWeakLambda(Target, [Target] { Target->Invite(); });
+	WhisperButton->OnClicked().AddWeakLambda(this, [this, Target]
 	{
 		if (const FString Name = Target->WhisperName(); !Name.IsEmpty())
 		{
 			ChatBox->StartWhisper(Name);
 		}
 	});
-	PartyButton->OnClickedNative.AddWeakLambda(Ui, [Ui] { Ui->TogglePartyWindow(); });
+	PartyButton->OnClicked().AddWeakLambda(Ui, [Ui] { Ui->TogglePartyWindow(); });
 	// 파티원 칸(이름 버튼 PartyMember<n>): 누르면 그 파티원이 시야 안일 때만 대상이 된다(42).
 	const TArray<TObjectPtr<UMmoPartyMemberViewModel>>& Members = Ui->ViewModel<UMmoPartyViewModel>()->GetCells();
 	for (int32 Index = 0; Index < Members.Num(); ++Index)
 	{
 		UMmoPartyMemberViewModel* Member = Members[Index];
-		UMmoViewModel::SetOn(*this, *Member, Index);
-		WidgetTree->FindWidget<UMmoButtonWidget>(*FString::Printf(TEXT("PartyMember%d"), Index))->OnClickedNative.AddWeakLambda(Member, [Member] { Member->Target(); });
+		Bind(*Member, Index);
+		WidgetTree->FindWidget<UMmoButtonWidget>(*FString::Printf(TEXT("PartyMember%d"), Index))->OnClicked().AddWeakLambda(Member, [Member] { Member->Target(); });
 	}
-	InteractButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleInteractClicked);
-	SettingsButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleSettingsClicked);
-	CharacterButton->OnClickedNative.AddWeakLambda(Ui, [Ui] { Ui->ToggleCharacter(); });
-	BagButton->OnClickedNative.AddWeakLambda(Ui, [Ui] { Ui->ToggleInventory(); });
-	SkillsButton->OnClickedNative.AddWeakLambda(Ui, [Ui] { Ui->ToggleSkills(); });
-	QuestButton->OnClickedNative.AddWeakLambda(Ui, [Ui] { Ui->ToggleQuest(); });
+	InteractButton->OnClicked().AddUObject(this, &UMmoHudWidget::HandleInteractClicked);
+	SettingsButton->OnClicked().AddUObject(this, &UMmoHudWidget::HandleSettingsClicked);
+	CharacterButton->OnClicked().AddWeakLambda(Ui, [Ui] { Ui->ToggleCharacter(); });
+	BagButton->OnClicked().AddWeakLambda(Ui, [Ui] { Ui->ToggleInventory(); });
+	SkillsButton->OnClicked().AddWeakLambda(Ui, [Ui] { Ui->ToggleSkills(); });
+	QuestButton->OnClicked().AddWeakLambda(Ui, [Ui] { Ui->ToggleQuest(); });
 	// 메뉴의 키 표시는 키 표의 키다(설정 창은 뒤로 가기의 키가 연다).
 	const TPair<UMmoButtonWidget*, EMmoAction> Menus[] = {
 		{ BagButton, EMmoAction::Bag }, { CharacterButton, EMmoAction::Character }, { SkillsButton, EMmoAction::Skills },
@@ -115,10 +125,10 @@ void UMmoHudWidget::NativeOnInitialized()
 	const TArray<TObjectPtr<UMmoQuickslotViewModel>>& Cells = Ui->ViewModel<UMmoQuickslotsViewModel>()->GetCells();
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
-		UMmoViewModel::SetOn(*this, *Cells[Index], Index);
+		Bind(*Cells[Index], Index);
 		UMmoButtonWidget* Slot = WidgetTree->FindWidget<UMmoButtonWidget>(*FString::Printf(TEXT("Slot%d"), Index));
 		Slot->SetKeyHint(MmoKeys::Hint(MmoKeys::Slot(Index)));
-		Slot->OnClickedNative.AddWeakLambda(this, [this, Index]
+		Slot->OnClicked().AddWeakLambda(this, [this, Index]
 		{
 			if (AMmoPlayerController* Controller = GetOwningPlayer<AMmoPlayerController>())
 			{
@@ -247,4 +257,87 @@ void UMmoHudWidget::HandleGrowthEvent(const MmoWorld::FGrowthEvent& Event)
 	{
 		Ui->ShowNotice(MmoText::Format(this, TEXT("notice.levelUp"), { FString::FromInt(Event.Value) }));
 	}
+}
+
+void UMmoHudWidget::Bind(UMmoVitalsViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, HpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("HpBar")), SetPercent);
+	MMO_BIND(Model, HpText, MmoBind::Find<UTextBlock>(*this, TEXT("HpText")), SetText);
+	MMO_BIND(Model, MpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("MpBar")), SetPercent);
+	MMO_BIND(Model, MpText, MmoBind::Find<UTextBlock>(*this, TEXT("MpText")), SetText);
+	MMO_BIND(Model, ExpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("ExpBar")), SetPercent);
+	MMO_BIND(Model, ExpText, MmoBind::Find<UTextBlock>(*this, TEXT("ExpText")), SetText);
+}
+
+void UMmoHudWidget::Bind(UMmoTargetViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, TargetVisibility, MmoBind::Find<UVerticalBox>(*this, TEXT("TargetPanel")), SetVisibility);
+	MMO_BIND(Model, TargetName, MmoBind::Find<UTextBlock>(*this, TEXT("TargetNameText")), SetText);
+	MMO_BIND(Model, TargetHpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("TargetHpBar")), SetPercent);
+	MMO_BIND(Model, TargetHpText, MmoBind::Find<UTextBlock>(*this, TEXT("TargetHpText")), SetText);
+	MMO_BIND(Model, WhisperVisibility, WhisperButton, SetVisibility);
+	MMO_BIND(Model, InviteVisibility, PartyInviteButton, SetVisibility);
+	MMO_BIND(Model, BossVisibility, MmoBind::Find<UVerticalBox>(*this, TEXT("BossPanel")), SetVisibility);
+	MMO_BIND(Model, BossName, MmoBind::Find<UTextBlock>(*this, TEXT("BossNameText")), SetText);
+	MMO_BIND(Model, BossHpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("BossHpBar")), SetPercent);
+	MMO_BIND(Model, BossHpText, MmoBind::Find<UTextBlock>(*this, TEXT("BossHpText")), SetText);
+}
+
+void UMmoHudWidget::Bind(UMmoEffectsViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Text, MmoBind::Find<UTextBlock>(*this, TEXT("EffectsText")), SetText);
+}
+
+void UMmoHudWidget::Bind(UMmoEffectViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Visibility, MmoBind::Find<USizeBox>(*this, *FString::Printf(TEXT("Effect%d"), Index)), SetVisibility);
+	MMO_BIND(Model, Icon, MmoBind::Find<UImage>(*this, *FString::Printf(TEXT("Effect%dIcon"), Index)), SetBrush);
+	MMO_BIND(Model, Time, MmoBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("Effect%dTime"), Index)), SetText);
+}
+
+void UMmoHudWidget::Bind(UMmoProgressViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Visibility, MmoBind::Find<UVerticalBox>(*this, TEXT("CastPanel")), SetVisibility);
+	MMO_BIND(Model, Percent, MmoBind::Find<UProgressBar>(*this, TEXT("CastBar")), SetPercent);
+	MMO_BIND(Model, Label, MmoBind::Find<UTextBlock>(*this, TEXT("CastText")), SetText);
+}
+
+void UMmoHudWidget::Bind(UMmoPartyMemberViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Visibility, MmoBind::Find<UVerticalBox>(*this, *FString::Printf(TEXT("PartyMember%dBox"), Index)), SetVisibility);
+	MMO_BIND(Model, Name, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("PartyMember%d"), Index)), SetLabel);
+	MMO_BIND(Model, HpPercent, MmoBind::Find<UProgressBar>(*this, *FString::Printf(TEXT("PartyMember%dHpBar"), Index)), SetPercent);
+}
+
+void UMmoHudWidget::Bind(UMmoQuickslotViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Icon, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetShownIcon);
+	MMO_BIND(Model, Label, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetLabel);
+	MMO_BIND(Model, Cooldown, MmoBind::Find<UProgressBar>(*this, *FString::Printf(TEXT("Slot%dCooldown"), Index)), SetPercent);
+}
+
+void UMmoHudWidget::Bind(UMmoQuestViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Line, MmoBind::Find<UTextBlock>(*this, TEXT("QuestText")), SetText);
+	MMO_BIND(Model, LineVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("QuestText")), SetVisibility);
+}
+
+void UMmoHudWidget::Bind(UMmoHudViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Zone, MmoBind::Find<UTextBlock>(*this, TEXT("ZoneText")), SetText);
+	MMO_BIND(Model, SafeZoneVisibility, MmoBind::Find<UMmoTextBlock>(*this, TEXT("SafeZoneText")), SetVisibility);
+	MMO_BIND(Model, bAutoHunt, AutoButton, SetSelected);
+	MMO_BIND(Model, bForceAttack, ForceButton, SetSelected);
+	MMO_BIND(Model, bCanInteract, InteractButton, SetAllowed);
+	MMO_BIND(Model, StatsVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetVisibility);
+	MMO_BIND(Model, Stats, MmoBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetText);
 }

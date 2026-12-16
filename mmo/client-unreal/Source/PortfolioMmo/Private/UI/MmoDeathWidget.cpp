@@ -1,5 +1,6 @@
 #include "UI/MmoDeathWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Game/MmoDev.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -12,8 +13,8 @@ void UMmoDeathWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	UMmoDeathViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoDeathViewModel>();
-	UMmoViewModel::SetOn(*this, *ViewModel);
-	ReviveButton->OnClickedNative.AddUObject(ViewModel, &UMmoDeathViewModel::Revive);
+	Bind(*ViewModel);
+	ReviveButton->OnClicked().AddUObject(ViewModel, &UMmoDeathViewModel::Revive);
 }
 
 void UMmoDeathWidget::NativeConstruct()
@@ -27,4 +28,11 @@ void UMmoDeathWidget::NativeConstruct()
 		FTimerHandle Timer;
 		GetWorld()->GetTimerManager().SetTimer(Timer, FTimerDelegate::CreateUObject(ViewModel, &UMmoDeathViewModel::Revive), 3.0f, false);
 	}
+}
+
+void UMmoDeathWidget::Bind(UMmoDeathViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Penalty, PenaltyText, SetText);
+	MMO_BIND(Model, bReviveWaiting, ReviveButton, SetWaiting);
 }

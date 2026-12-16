@@ -55,13 +55,13 @@ void UMmoItemSlotViewModel::Refresh(UMmoSession& Session)
 	ShownCount = View.Count;
 	ShownLanguage = Session.Strings().Version();
 
-	UE_MVVM_SET_PROPERTY_VALUE(Grade, View.Item ? GradeColor(View.Item->grade()) : FLinearColor(0.115f, 0.078f, 0.045f));
+	MMO_SET(Grade, View.Item ? GradeColor(View.Item->grade()) : FLinearColor(0.115f, 0.078f, 0.045f));
 	const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
 	UTexture2D* Texture = View.Item && Icons ? Icons->Load(EMmoIconKind::Item, static_cast<int32>(Shown)) : nullptr;
 	FSlateBrush Brush;
 	Brush.SetResourceObject(Texture);
-	UE_MVVM_SET_PROPERTY_VALUE(Icon, Brush);
-	UE_MVVM_SET_PROPERTY_VALUE(IconVisibility, Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	MMO_SET(Icon, Brush);
+	MMO_SET(IconVisibility, Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	MMO_SET_TEXT(Letter, View.Item && !Texture
 		? FText::FromString(MmoText::Get(&Session, UTF8_TO_TCHAR(View.Item->name_key().c_str())).ToString().Left(1)) : FText::GetEmpty());
 	MMO_SET_TEXT(CountText, View.Count > 0 ? FText::AsNumber(View.Count) : FText::GetEmpty());

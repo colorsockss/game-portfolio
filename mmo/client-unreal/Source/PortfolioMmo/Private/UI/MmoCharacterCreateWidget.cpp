@@ -1,5 +1,6 @@
 #include "UI/MmoCharacterCreateWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Components/EditableTextBox.h"
 #include "Engine/LocalPlayer.h"
 #include "Game/MmoEntityVisuals.h"
@@ -13,13 +14,13 @@ void UMmoCharacterCreateWidget::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
 	ViewModel = Ui->ViewModel<UMmoCharacterCreateViewModel>();
-	UMmoViewModel::SetOn(*this, *ViewModel);
-	KnightButton->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_KNIGHT);
-	MageButton->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_MAGE);
-	ArcherButton->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_ARCHER);
-	DemoButton->OnClickedNative.AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::ToggleDemo);
-	CreateButton->OnClickedNative.AddWeakLambda(this, [this] { ViewModel->Create(NameBox->GetText().ToString().TrimStartAndEnd()); });
-	CancelButton->OnClickedNative.AddUObject(Ui, &UMmoUiManager::Close, MmoScreen::EScreen::CharacterCreate);
+	Bind(*ViewModel);
+	KnightButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_KNIGHT);
+	MageButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_MAGE);
+	ArcherButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_ARCHER);
+	DemoButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::ToggleDemo);
+	CreateButton->OnClicked().AddWeakLambda(this, [this] { ViewModel->Create(NameBox->GetText().ToString().TrimStartAndEnd()); });
+	CancelButton->OnClicked().AddUObject(Ui, &UMmoUiManager::Close, MmoScreen::EScreen::CharacterCreate);
 }
 
 void UMmoCharacterCreateWidget::NativeConstruct()
@@ -32,4 +33,17 @@ void UMmoCharacterCreateWidget::NativeConstruct()
 	ArcherButton->SetIsEnabled(Archer && !Archer->Mesh.IsNull() && !Archer->SelectionIdle.IsNull());
 	NameBox->SetText(FText::GetEmpty());
 	NameBox->SetKeyboardFocus();
+}
+
+void UMmoCharacterCreateWidget::Bind(UMmoCharacterCreateViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, NameHint, NameBox, SetHintText);
+	MMO_BIND(Model, Status, StatusText, SetText);
+	MMO_BIND(Model, bKnightSelected, KnightButton, SetSelected);
+	MMO_BIND(Model, bMageSelected, MageButton, SetSelected);
+	MMO_BIND(Model, bArcherSelected, ArcherButton, SetSelected);
+	MMO_BIND(Model, bDemoSelected, DemoButton, SetSelected);
+	MMO_BIND(Model, DemoVisibility, DemoButton, SetVisibility);
+	MMO_BIND(Model, bCreateWaiting, CreateButton, SetWaiting);
 }

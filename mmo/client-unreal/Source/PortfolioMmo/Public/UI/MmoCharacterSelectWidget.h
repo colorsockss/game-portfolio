@@ -1,10 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/MmoScreenWidget.h"
 #include "FieldNotificationId.h"
 
 #include "MmoCharacterSelectWidget.generated.h"
+
+class UMmoCharacterSlotViewModel;
 
 class ACameraActor;
 class UImage;
@@ -21,11 +23,15 @@ class UTextBlock;
  * 칸과 버튼, 상태 줄은 UMmoCharacterSelectViewModel의 바인딩이 채우고, 이 위젯은 고른 캐릭터의 미리 보기(월드의 액터와 카메라)만 세운다.
  */
 UCLASS(Abstract)
-class UMmoCharacterSelectWidget : public UUserWidget
+class UMmoCharacterSelectWidget : public UMmoScreenWidget
 {
 	GENERATED_BODY()
 
 public:
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	void Bind(UMmoCharacterSelectViewModel& Model);
+	void Bind(UMmoCharacterSlotViewModel& Model, int32 Index);
+
 	/** 월드에서 돌아올 때 폰 해제로 풀린 미리 보기 시점을 복구한다. 빈 목록에는 미리 보기가 없다. */
 	bool EnsurePreviewCamera() const;
 

@@ -1,5 +1,8 @@
 #include "UI/MmoPartyWidget.h"
 
+#include "Components/HorizontalBox.h"
+#include "Components/TextBlock.h"
+#include "UI/MmoTextBlock.h"
 #include "Blueprint/WidgetTree.h"
 #include "Engine/LocalPlayer.h"
 #include "Protocol/MmoPackets.h"
@@ -16,15 +19,30 @@ void UMmoPartyWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	UMmoPartyViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoPartyViewModel>();
-	UMmoViewModel::SetOn(*this, *ViewModel);
+	Bind(*ViewModel);
 	for (int32 Index = 0; Index < ViewModel->GetRows().Num(); ++Index)
 	{
-		UMmoViewModel::SetOn(*this, *ViewModel->GetRows()[Index], Index);
+		Bind(*ViewModel->GetRows()[Index], Index);
 		if (UMmoButtonWidget* Kick = WidgetTree->FindWidget<UMmoButtonWidget>(*KickName(Index)))
 		{
-			Kick->OnClickedNative.AddUObject(ViewModel->GetRows()[Index].Get(), &UMmoPartyRowViewModel::Kick);
+			Kick->OnClicked().AddUObject(ViewModel->GetRows()[Index].Get(), &UMmoPartyRowViewModel::Kick);
 		}
 	}
-	LeaveButton->OnClickedNative.AddUObject(ViewModel, &UMmoPartyViewModel::Leave);
-	CloseButton->OnClickedNative.AddWeakLambda(this, [this] { GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Party); });
+	LeaveButton->OnClicked().AddUObject(ViewModel, &UMmoPartyViewModel::Leave);
+	CloseButton->OnClicked().AddWeakLambda(this, [this] { GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Party); });
+}
+
+void UMmoPartyWidget::Bind(UMmoPartyViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, EmptyVisibility, MmoBind::Find<UMmoTextBlock>(*this, TEXT("EmptyText")), SetVisibility);
+	MMO_BIND(Model, bLeaveAllowed, LeaveButton, SetAllowed);
+}
+
+void UMmoPartyWidget::Bind(UMmoPartyRowViewModel& Model, int32 Index)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Visibility, MmoBind::Find<UHorizontalBox>(*this, *FString::Printf(TEXT("Member%dRow"), Index)), SetVisibility);
+	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("Member%dText"), Index)), SetText);
+	MMO_BIND(Model, KickVisibility, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Member%dKick"), Index)), SetVisibility);
 }

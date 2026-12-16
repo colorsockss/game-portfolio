@@ -18,6 +18,8 @@
 #include "UI/MmoText.h"
 #include "Blueprint/UserWidget.h"
 #include "Engine/AssetManager.h"
+#include "InputKeyEventArgs.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -29,6 +31,7 @@
 #include "Game/MmoEntitySubsystem.h"
 #include "Game/MmoPlayerController.h"
 #include "GameFramework/PlayerController.h"
+#include "Input/CommonUIActionRouterBase.h"
 #include "Input/MmoKeys.h"
 #include "Net/MmoConnection.h"
 #include "Net/MmoSession.h"
@@ -587,31 +590,36 @@ void UMmoUiManager::Show(EScreen Screen, UUserWidget& Widget, const FOnShown& On
 	}
 }
 
+FUIInputConfig UMmoUiManager::InputConfig() const
+{
+	if ((Transition.Active() ? MmoScreen::EInputMode::Ui : Stack.InputMode()) == MmoScreen::EInputMode::Ui)
+	{
+		// 게임은 키와 터치를 받지 않는다.
+		return FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture, EMouseLockMode::DoNotLock, false);
+	}
+	// 커서는 보이고, 마우스 버튼을 누른 동안만 뷰포트가 마우스를 잡는다(오른쪽 끌기로 카메라를 돌린다).
+	// 잡는 동안 커서를 감추면 포인터가 제자리에 묶여 터치의 끄는 자리가 갱신되지 않으므로 감추지 않는다.
+	return FUIInputConfig(ECommonInputMode::All, EMouseCaptureMode::CaptureDuringMouseDown, EMouseLockMode::DoNotLock, false);
+}
+
 void UMmoUiManager::ApplyInputMode()
 {
-	APlayerController* Controller = PlayerController();
-	if (!Controller)
+	// 표가 정한 설정을 CommonUI에 넣는다. 맨 위 화면이 바뀔 때는 CommonUI가 그 화면에 물어 같은 답(InputConfig)을 다시 넣는다.
+	const FUIInputConfig Config = InputConfig();
+	if (UCommonUIActionRouterBase* Router = GetLocalPlayer()->GetSubsystem<UCommonUIActionRouterBase>())
 	{
-		return;
+		Router->SetActiveUIInputConfig(Config);
 	}
-	const MmoScreen::EInputMode Mode = Transition.Active() ? MmoScreen::EInputMode::Ui : Stack.InputMode();
-	if (Mode == MmoScreen::EInputMode::Ui)
+	if (Config.GetInputMode() != ECommonInputMode::Menu)
 	{
-		Controller->SetInputMode(FInputModeUIOnly());
-	}
-	else
-	{
-		// 커서는 보이고, 마우스 버튼을 누른 동안만 뷰포트가 마우스를 잡는다(오른쪽 끌기로 카메라를 돌린다).
-		// 잡는 동안 커서를 감추면 포인터가 제자리에 묶여 터치의 끄는 자리가 갱신되지 않으므로 감추지 않는다.
-		Controller->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
-		// 입력 모드는 따로 정한 위젯이 없으면 초점을 옮기지 않는다. 로그인 화면의 글 상자에 남은 초점을 게임으로 돌려야 키가 컨트롤러에 간다.
+		// 로그인 화면의 글 상자에 남은 초점을 게임으로 돌려야 키가 뷰포트(CommonUI와 컨트롤러)에 간다.
 		FSlateApplication::Get().SetAllUserFocusToGameViewport();
 	}
 
 	// 창이 열린 동안은 손 조작(WASD, 조이스틱, 땅 누르기)으로 걷지 않는다(카메라는 돌고, 따라가던 경로는 이어 걷는다).
-	if (AMmoPlayerController* Mmo = Cast<AMmoPlayerController>(Controller))
+	if (AMmoPlayerController* Mmo = Cast<AMmoPlayerController>(PlayerController()))
 	{
-		Mmo->SetManualMoveBlocked(Mode != MmoScreen::EInputMode::Game);
+		Mmo->SetManualMoveBlocked(Transition.Active() || Stack.InputMode() != MmoScreen::EInputMode::Game);
 	}
 }
 
@@ -846,6 +854,21 @@ void UMmoUiManager::OpenFromCommandLine()
 		bShot = true;
 		FTimerHandle Handle;
 		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, [File] { FScreenshotRequest::RequestScreenshot(File, true, false); }, 5.0f, false);
+	}
+	// 개발용: -MmoKey=<키 이름>이면 처음 월드에 들어가고 4초 뒤에 그 키를 뷰포트에 한 번 누른다(입력 장치 없이 키가 가는 길을 확인. Escape는 CommonUI의 뒤로 가기).
+	static bool bKeyed = false;
+	if (FString KeyName; !bKeyed && MmoDev::Value(TEXT("MmoKey="), KeyName))
+	{
+		bKeyed = true;
+		FTimerHandle Handle;
+		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, KeyName]
+		{
+			UGameViewportClient* Client = GetLocalPlayer()->ViewportClient;
+			for (const EInputEvent Event : { IE_Pressed, IE_Released })
+			{
+				Client->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(*KeyName), Event, 1.0f, 1, FInputDeviceId::CreateFromInternalId(0), false, Client->Viewport));
+			}
+		}), 4.0f, false);
 	}
 #endif
 	// 개발용: -MmoOpen=Settings|Character|Skills|Inventory|Confirm|Quantity|Notice면 처음 월드에 들어간 뒤 한 번 그 화면을 연다(화면 크기마다의 배치를 클릭 없이 봄).

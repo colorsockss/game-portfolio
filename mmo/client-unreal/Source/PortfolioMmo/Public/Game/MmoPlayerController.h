@@ -90,7 +90,6 @@ private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleLook(const FInputActionValue& Value);
 	void HandleZoom(const FInputActionValue& Value);
-	void HandleBack();
 	/** 왼쪽 클릭: 커서 아래를 누른다(터치 기기와 -faketouches에서는 탭이 같은 일을 함). */
 	void HandleClick();
 

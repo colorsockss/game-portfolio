@@ -33,8 +33,8 @@ public class PortfolioMmoEditor : ModuleRules
             "MeshDescription",
             "StaticMeshDescription",
             "FieldNotification",
-            "ModelViewViewModel",
-            "ModelViewViewModelBlueprint",
+            "CommonUI",
+            "CommonInput",
         });
     }
 }

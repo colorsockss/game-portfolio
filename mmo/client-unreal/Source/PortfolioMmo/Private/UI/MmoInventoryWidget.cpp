@@ -1,5 +1,6 @@
 #include "UI/MmoInventoryWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
@@ -10,11 +11,11 @@
 void UMmoInventoryWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	CloseButton->OnClicked.AddDynamic(this, &UMmoInventoryWidget::HandleCloseClicked);
+	CloseButton->OnClicked().AddUObject(this, &UMmoInventoryWidget::HandleCloseClicked);
 	Grid->OnItemClicked().AddUObject(this, &UMmoInventoryWidget::HandleItemClicked);
 	EquipGrid->OnItemClicked().AddUObject(this, &UMmoInventoryWidget::HandleItemClicked);
 	UMmoInventoryViewModel* Inventory = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoInventoryViewModel>();
-	UMmoViewModel::SetOn(*this, *Inventory);
+	Bind(*Inventory);
 	// 칸의 수는 바뀌지 않으므로 항목을 한 번만 넣는다. 칸의 내용은 칸 뷰모델이 알린다.
 	Grid->SetListItems(Inventory->GetSlots());
 	EquipGrid->SetListItems(Inventory->GetWorn());
@@ -32,4 +33,10 @@ void UMmoInventoryWidget::HandleItemClicked(UObject* Item)
 void UMmoInventoryWidget::HandleCloseClicked()
 {
 	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Inventory);
+}
+
+void UMmoInventoryWidget::Bind(UMmoInventoryViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, GoldText, MmoBind::Find<UTextBlock>(*this, TEXT("GoldText")), SetText);
 }

@@ -1,5 +1,6 @@
 #include "UI/MmoLoginWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Components/EditableTextBox.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
@@ -10,9 +11,9 @@ void UMmoLoginWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoLoginViewModel>();
-	UMmoViewModel::SetOn(*this, *ViewModel);
+	Bind(*ViewModel);
 	LoginIdBox->OnTextCommitted.AddDynamic(this, &UMmoLoginWidget::HandleLoginIdCommitted);
-	LogInButton->OnClickedNative.AddUObject(this, &UMmoLoginWidget::LogIn);
+	LogInButton->OnClicked().AddUObject(this, &UMmoLoginWidget::LogIn);
 }
 
 void UMmoLoginWidget::NativeConstruct()
@@ -34,4 +35,12 @@ void UMmoLoginWidget::HandleLoginIdCommitted(const FText& Text, ETextCommit::Typ
 void UMmoLoginWidget::LogIn()
 {
 	ViewModel->LogIn(LoginIdBox->GetText().ToString().TrimStartAndEnd());
+}
+
+void UMmoLoginWidget::Bind(UMmoLoginViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, LoginId, LoginIdBox, SetText);
+	MMO_BIND(Model, Status, StatusText, SetText);
+	MMO_BIND(Model, bLogInWaiting, LogInButton, SetWaiting);
 }

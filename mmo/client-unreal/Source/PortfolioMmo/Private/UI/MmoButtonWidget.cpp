@@ -1,17 +1,28 @@
 #include "UI/MmoButtonWidget.h"
 
-#include "Components/ButtonSlot.h"
 
 #include "UI/MmoText.h"
 
 #include "Components/Image.h"
 #include "Components/OverlaySlot.h"
 #include "Components/SizeBox.h"
+#include "Components/SizeBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/MmoCueSubsystem.h"
 #include "UI/MmoUiManager.h"
+
+UMmoButtonWidget::UMmoButtonWidget(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	// 게임패드로 옮겨 다니지 않으므로 초점을 받지 않는다(누른 뒤에도 키는 뷰포트로 간다).
+	SetIsFocusable(false);
+	// 누를 수 없는 버튼은 스타일의 바탕으로만 보인다(기다림의 흐림은 SetWaiting이 따로 준다).
+	bApplyAlphaOnDisable = false;
+	// 고른 버튼도 계속 눌린다(켜진 자동 사냥을 다시 눌러 끈다).
+	bToggleable = true;
+}
 
 bool UMmoButtonWidget::IsTouchDevice()
 {
@@ -72,8 +83,7 @@ void UMmoButtonWidget::SetAllowed(bool bInAllowed)
 
 void UMmoButtonWidget::SetSelected(bool bInSelected)
 {
-	bSelected = bInSelected;
-	Button->SetBackgroundColor(bSelected ? SelectedTint : FLinearColor::White);
+	SetSelectedInternal(bInSelected, false, false);
 }
 
 void UMmoButtonWidget::SetIcon(UTexture2D* Texture, const FText& Name)
@@ -119,16 +129,12 @@ void UMmoButtonWidget::NativePreConstruct()
 	}
 	const float Height = IsTouchDevice() ? MinHeightTouch : MinHeightPointer;
 	Size->SetMinDesiredHeight(Height);
-	if (bOwnStyle)
-	{
-		Button->SetStyle(OwnStyle);
-	}
 	if (Icon)
 	{
 		// 그림만 있는 버튼은 정사각형이고, 그림이 작아지지 않게 라벨의 안쪽 여백을 줄인다.
 		SetIcon(Icon, FText::GetEmpty());
 		Size->SetMinDesiredWidth(Height);
-		if (UButtonSlot* Content = Cast<UButtonSlot>(Button->GetContentSlot()))
+		if (USizeBoxSlot* Content = Cast<USizeBoxSlot>(Size->GetContentSlot()))
 		{
 			Content->SetPadding(FMargin(FMath::RoundToFloat(Height * 0.14f)));
 		}
@@ -139,15 +145,9 @@ void UMmoButtonWidget::NativePreConstruct()
 	}
 }
 
-void UMmoButtonWidget::NativeOnInitialized()
-{
-	Super::NativeOnInitialized();
-	Button->OnClicked.AddDynamic(this, &UMmoButtonWidget::HandleClicked);
-}
-
 FReply UMmoButtonWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
-	// 버튼이 누른 순간 그 손가락의 주인이 된다(카메라로 가지 않음). 누르기 자체는 안의 UButton이 받는다.
+	// 버튼이 누른 순간 그 손가락의 주인이 된다(카메라로 가지 않음). 누르기 자체는 기반 클래스 안의 버튼이 받는다.
 	if (Event.IsTouchEvent())
 	{
 		if (UMmoUiManager* Manager = GetOwningLocalPlayer() ? GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>() : nullptr)
@@ -158,12 +158,11 @@ FReply UMmoButtonWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometr
 	return Super::NativeOnPreviewMouseButtonDown(Geometry, Event);
 }
 
-void UMmoButtonWidget::HandleClicked()
+void UMmoButtonWidget::NativeOnClicked()
 {
 	if (UMmoCueSubsystem* Cues = GetWorld() ? GetWorld()->GetSubsystem<UMmoCueSubsystem>() : nullptr)
 	{
 		Cues->PlayUi(EMmoCue::UiClick);
 	}
-	OnClicked.Broadcast();
-	OnClickedNative.Broadcast();
+	Super::NativeOnClicked();
 }

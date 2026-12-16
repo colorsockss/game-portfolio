@@ -14,12 +14,12 @@ void UMmoChatWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	Chat = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoChatViewModel>();
-	UMmoViewModel::SetOn(*this, *Chat);
+	Bind(*Chat);
 	Chat->AddFieldValueChangedDelegate(UMmoChatViewModel::FFieldNotificationClassDescriptor::Lines,
 		INotifyFieldValueChanged::FFieldValueChangedDelegate::CreateUObject(this, &UMmoChatWidget::ShowLines));
 	ShowLines(Chat, UMmoChatViewModel::FFieldNotificationClassDescriptor::Lines);
-	ChannelButton->OnClickedNative.AddUObject(Chat.Get(), &UMmoChatViewModel::CycleChannel);
-	SendButton->OnClickedNative.AddWeakLambda(this, [this] { Send(); });
+	ChannelButton->OnClicked().AddUObject(Chat.Get(), &UMmoChatViewModel::CycleChannel);
+	SendButton->OnClicked().AddWeakLambda(this, [this] { Send(); });
 	InputBox->OnTextCommitted.AddDynamic(this, &UMmoChatWidget::HandleCommitted);
 	InputBox->OnTextChanged.AddDynamic(this, &UMmoChatWidget::HandleChanged);
 }
@@ -98,4 +98,13 @@ void UMmoChatWidget::HandleChanged(const FText& Text)
 	{
 		InputBox->SetText(FText::FromString(Trimmed));
 	}
+}
+
+void UMmoChatWidget::Bind(UMmoChatViewModel& Model)
+{
+	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, ChannelLabel, ChannelButton, SetLabel);
+	MMO_BIND(Model, ToVisibility, ToBox, SetVisibility);
+	MMO_BIND(Model, ToHint, ToBox, SetHintText);
+	MMO_BIND(Model, Hint, InputBox, SetHintText);
 }

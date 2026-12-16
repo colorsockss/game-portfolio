@@ -1,9 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/MmoScreenWidget.h"
 
 #include "MmoQuestWidget.generated.h"
+
+class UMmoQuestViewModel;
 
 class UMmoButtonWidget;
 
@@ -12,9 +14,13 @@ class UMmoButtonWidget;
  * 목표로·받기·끝내기 버튼은 뷰모델의 명령을 부른다.
  */
 UCLASS(Abstract)
-class UMmoQuestWidget : public UUserWidget
+class UMmoQuestWidget : public UMmoScreenWidget
 {
 	GENERATED_BODY()
+
+public:
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	void Bind(UMmoQuestViewModel& Model);
 
 protected:
 	virtual void NativeOnInitialized() override;

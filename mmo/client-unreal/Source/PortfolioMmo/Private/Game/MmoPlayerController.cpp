@@ -1,5 +1,7 @@
 #include "Game/MmoPlayerController.h"
 
+#include "CommonInputSettings.h"
+#include "ICommonInputModule.h"
 #include "Game/MmoDev.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -53,8 +55,9 @@ void AMmoPlayerController::SetupInputComponent()
 	LookAction->ValueType = EInputActionValueType::Axis2D;
 	ZoomAction = NewObject<UInputAction>(this, TEXT("Zoom"));
 	ZoomAction->ValueType = EInputActionValueType::Axis1D;
-	BackAction = NewObject<UInputAction>(this, TEXT("Back"));
-	BackAction->ValueType = EInputActionValueType::Boolean;
+	// 뒤로 가기는 CommonUI의 액션이다(UMmoUiInputData). 여기서는 키만 묶고, 눌리면 CommonUI가 맨 위 화면에 준다.
+	BackAction = ICommonInputModule::GetSettings().GetEnhancedInputBackAction();
+	checkf(BackAction, TEXT("CommonInputSettings.InputData is not set (DefaultGame.ini)."));
 	ClickAction = NewObject<UInputAction>(this, TEXT("Click"));
 	ClickAction->ValueType = EInputActionValueType::Boolean;
 	AttackAction = NewObject<UInputAction>(this, TEXT("Attack"));
@@ -147,7 +150,6 @@ void AMmoPlayerController::SetupInputComponent()
 	Enhanced->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleMove);
 	Enhanced->BindAction(LookAction, ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleLook);
 	Enhanced->BindAction(ZoomAction, ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleZoom);
-	Enhanced->BindAction(BackAction, ETriggerEvent::Started, this, &AMmoPlayerController::HandleBack);
 	Enhanced->BindAction(ClickAction, ETriggerEvent::Started, this, &AMmoPlayerController::HandleClick);
 	Enhanced->BindAction(AttackAction, ETriggerEvent::Started, this, &AMmoPlayerController::AttackOrTargetNearest);
 	for (int32 Index = 0; Index < SlotActions.Num(); ++Index)
@@ -904,11 +906,6 @@ void AMmoPlayerController::Act(const MmoWorld::FInteractTarget& Target)
 			Session().Send(Open);
 		}
 	}
-}
-
-void AMmoPlayerController::HandleBack()
-{
-	GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->Back();
 }
 
 void AMmoPlayerController::HandleMove(const FInputActionValue& Value)

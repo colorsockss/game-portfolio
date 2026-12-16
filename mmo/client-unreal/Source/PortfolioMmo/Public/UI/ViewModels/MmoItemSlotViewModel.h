@@ -42,25 +42,27 @@ public:
 	/** 등급의 이름 색(일반 어두운 청동, 고급 초록, 희귀 파랑, 영웅 보라). */
 	static FLinearColor GradeColor(int32 Grade);
 
-private:
+public:
 	/** 칸의 테두리 색: 등급의 색, 빈 칸은 낮은 채도의 청동색. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FLinearColor Grade = FLinearColor(0.115f, 0.078f, 0.045f);
 
 	/** 아이콘 표의 그림. 없으면 IconVisibility가 감춘다. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FSlateBrush Icon;
 
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility IconVisibility = ESlateVisibility::Collapsed;
 
 	/** 그림이 없을 때 쓰는 이름의 첫 글자(73의 글자 아이콘). */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Letter;
 
 	/** 겹친 수. 겹치지 않는 아이템과 수 없이 그리는 칸은 빈 글이다. */
-	UPROPERTY(BlueprintReadOnly, FieldNotify, meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText CountText;
+
+private:
 
 	/** 마지막으로 옮긴 입력. 같으면 다시 만들지 않는다(아이콘을 다시 찾지 않음). */
 	uint32 ShownItemId = MAX_uint32;
