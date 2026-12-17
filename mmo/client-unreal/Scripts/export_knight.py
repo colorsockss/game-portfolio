@@ -1,5 +1,5 @@
-# 타이틀 기사의 1.8 m 리그에 Quaternius의 Universal Animation Library 1·2 동작을 옮긴다.
-# mmo/art/models/knight_tripo/game/ → mmo/art/characters/knight.fbx와 텍스처. 그 뒤 Unreal에서 import_characters.py를 돌린다.
+# 기본 실행은 9개 동작과 장비가 들어 있는 최종 원본에서 내보낸다.
+# --retarget은 동작 편집용 초기 리그를 MMO_ART_SOURCE 아래에 별도로 만든다.
 # UAL은 저장소에 두지 않고 MMO_ART_SOURCE(기본 ~/.cache/mmo-art-sources)에 푼다.
 #   ual1/Universal Animation Library[Standard]/      Universal Animation Library[Standard].zip(itch.io)
 #   ual2/Universal Animation Library 2[Standard]/    Universal Animation Library 2[Standard].zip(itch.io)
@@ -22,7 +22,6 @@ SOURCE = os.environ.get("MMO_ART_SOURCE", os.path.expanduser("~/.cache/mmo-art-s
 UAL1 = os.path.join(SOURCE, "ual1/Universal Animation Library[Standard]/Unity/UAL1_Standard.fbx")
 UAL2 = os.path.join(SOURCE, "ual2/Universal Animation Library 2[Standard]/Unity/UAL2_Standard.fbx")
 ART = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art"))
-OUT = os.path.join(ART, "characters")
 KNIGHT = os.path.join(ART, "models", "knight_tripo", "game")
 FPS = 30
 
@@ -496,17 +495,10 @@ def add_weapon_bone(target, grip_action):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-os.makedirs(os.path.join(OUT, "textures"), exist_ok=True)
-for class_name, roles in CLASSES.items():
+def retarget():
+    roles = CLASSES["knight"]
     target, mesh = load_knight()
     bpy.context.scene.render.fps = FPS
-    images = {}
-    for kind, name in (("basecolor", "BaseColor.png"), ("normal", "Normal.png"), ("orm", "ORM.png")):
-        image = bpy.data.images[name]
-        if not image.packed_file or tuple(image.size) != (2048, 2048):
-            fail(f"Missing packed 2K texture {name}")
-        images[kind] = image.packed_file.data
-
     retarget_of, actions = {}, {}
     for pack, path in (("ual1", UAL1), ("ual2", UAL2)):
         source, source_meshes, source_actions = import_fbx(path)
@@ -516,10 +508,9 @@ for class_name, roles in CLASSES.items():
         retarget_of[pack] = Retarget(target, source)
         actions[pack] = {a.name.rsplit("|", 1)[-1]: a for a in source_actions}
 
-    frames = {}
     baked = {}
     for role, segments in roles.items():
-        baked[role], frames[role] = bake(retarget_of, actions, role, segments)
+        baked[role], _ = bake(retarget_of, actions, role, segments)
     add_weapon_bone(target, baked[GRIP_ROLE])
     # 장비 뼈는 필드 동작을 구운 뒤 추가된다. 키가 없으면 FBX 내보내기 중 선택 자세가 남을 수 있다.
     weapon = target.pose.bones["Weapon_R"]
@@ -528,12 +519,12 @@ for class_name, roles in CLASSES.items():
         weapon.matrix_basis = Matrix.Identity(4)
         weapon.keyframe_insert("rotation_quaternion", frame=1)
         weapon.keyframe_insert("location", frame=1)
-    baked["SelectionIdle"], frames["SelectionIdle"] = selection_idle(target, baked[GRIP_ROLE])
+    baked["SelectionIdle"], _ = selection_idle(target, baked[GRIP_ROLE])
     sword = attach_equipment(target, "Weapon_Sword")
 
-    for retarget in retarget_of.values():
-        turn = retarget.source.parent
-        bpy.data.objects.remove(retarget.source)
+    for mapping in retarget_of.values():
+        turn = mapping.source.parent
+        bpy.data.objects.remove(mapping.source)
         bpy.data.objects.remove(turn)
     for action in list(bpy.data.actions):
         if action not in baked.values():
@@ -543,34 +534,13 @@ for class_name, roles in CLASSES.items():
     # Unreal은 FBX에서 이름이 Armature인 아마추어 노드를 뼈로 두지 않는다. 동작의 이름은 Armature|<역할>이 된다(export_characters.py와 같음).
     target.name = "Armature"
 
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in (target, mesh, sword):
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = target
-    path = os.path.join(OUT, f"{class_name}.fbx")
-    staging = Path(path).with_suffix(".tmp.fbx")
-    bpy.ops.export_scene.fbx(
-        filepath=str(staging),
-        use_selection=True,
-        object_types={"ARMATURE", "MESH"},
-        apply_scale_options="FBX_SCALE_ALL",
-        mesh_smooth_type="FACE",
-        add_leaf_bones=False,
-        bake_anim=True,
-        bake_anim_use_all_actions=True,
-        bake_anim_use_nla_strips=False,
-        bake_anim_force_startend_keying=True,
-        bake_anim_simplify_factor=0.0,
-        path_mode="STRIP",
-    )
-    tris = sum(len(m.data.loop_triangles) for m in (mesh, sword))
-    if tris != 7006 or len(target.data.bones) != 57:
-        fail(f"Unexpected knight export: {tris} triangles, {len(target.data.bones)} bones")
-    for kind, data in images.items():
-        dest = Path(OUT, "textures", f"{class_name}_{kind}.png")
-        temporary = dest.with_suffix(".tmp")
-        temporary.write_bytes(data)
-        temporary.replace(dest)
-    staging.replace(path)
-    print(f"[export] {path}: {tris} triangles, {len(target.data.bones)} bones, "
-          f"actions {sorted((role, n) for role, n in frames.items())}")
+    path = Path(SOURCE) / "SolarKnight_Retarget.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True)
+
+
+if __name__ == "__main__":
+    if "--retarget" in sys.argv:
+        retarget()
+    else:
+        from export_characters import export
+        export("Knight")
