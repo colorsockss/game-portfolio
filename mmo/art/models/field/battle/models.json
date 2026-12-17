@@ -1,0 +1,552 @@
+{
+  "Windmill": {
+    "bounds": [
+      8,
+      6,
+      10,
+      180
+    ],
+    "subject": "European windmill with four long crossed wooden sails stretched with ivory canvas, centered axle high on front, tapered limestone round tower, brown shingled cone roof, small arched oak door and a blue pennant, climbing ivy around the door",
+    "task": "01a28464-e238-7c67-be9f-fc2f5bfdcf38",
+    "model": "01a28465-e37a-78b3-b8b9-376a517b5aed"
+  },
+  "HayWain": {
+    "bounds": [
+      4,
+      3,
+      3,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Detailed old four-wheel timber hay cart full of three neatly tied cylindrical rolled bales of golden wheat hay. Clearly modeled spiral straw end grain with parallel brown rope ties around each distinct bale. Open side slats on a horizontal dark oak chassis. Four matching large spoked wooden wheels with iron rims, open negative spaces between spokes and deep joinery shadows. No horse, no steering arms, no loose hay blobs. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a28525-6a4d-7184-bdf8-e9a2d8ac53bf",
+    "model": "01a28528-6b66-7eed-9eca-ea7fd9997242",
+    "lod0Triangles": 42000,
+    "exportTask": "01a28528-6fe4-7a04-8a8c-7a9fc344e73c",
+    "export": "01a28528-a1ab-79be-903d-06d83b70dae1",
+    "sha256": "f6f3011e4a0b23d1e6264fe51797d393bb3bbbd1457f591e0c65d4924b00014d",
+    "original": {
+      "vertices": 150963,
+      "triangles": 213170
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "ElderOak": {
+    "bounds": [
+      10,
+      9,
+      10,
+      0
+    ],
+    "subject": "ancient sacred tree, dramatic twisted dark ribbed trunk with hollow teal rune portal in its base, grand sideways branching antler-like silhouette, extensive jagged crown of bare twigs, hanging strands of moss and golden lanterns, lush emerald fern roots, no canopy, no leaf clumps",
+    "task": "01a28483-9373-7b51-9afe-b816cf9b66c3",
+    "model": "01a28485-9913-7e1d-8731-7f0e27be95cf"
+  },
+  "Hart": {
+    "bounds": [
+      3,
+      3,
+      3,
+      180
+    ],
+    "subject": "majestic ivory stag spirit standing alert on four legs, large ornate branching golden antlers and a mossy leaf and vine mantle, anatomically realistic full body white deer guardian",
+    "task": "01a28468-26b5-7a8a-961c-870da5e2a25f",
+    "model": "01a28469-0f27-7c09-9e3b-14fb82b57860"
+  },
+  "Hoist": {
+    "bounds": [
+      8,
+      5,
+      8,
+      180
+    ],
+    "subject": "giant orc mine winch with one huge upright round spoke wheel inside a thick timber frame, thick winding ropes to a hanging iron hook on one side, tattered red clan banners at both ends, heavy machinery, dark steel rims, front facing wheel",
+    "task": "01a28469-a9b5-7926-ace8-361fd148f8ea",
+    "model": "01a2846b-2377-7e32-90fa-5ce1089ca0c3"
+  },
+  "OreCart": {
+    "bounds": [
+      3,
+      2,
+      2,
+      -90
+    ],
+    "subject": "medieval iron minecart full of copper ore, black iron rivets, four flanged wheels, dark wooden sides and bright orange rough rocks, no rails",
+    "task": "01a28469-6dcb-746c-8597-5a7847beb634",
+    "model": "01a2846a-a33e-78bb-b461-99cd78360542"
+  },
+  "Wreck": {
+    "bounds": [
+      13,
+      6,
+      9,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Long substantial dark wooden galleon shipwreck, upright stranded flat keel, complete raised stern with tiered captain cabin and golden carved transom, snapped mainmast, ragged open damaged bow with broken wood ribs, exposed hull interior. Individual long hull planks, open gunports, metal dowels. Keep strong silhouette and deep inset windows. No masts taller than hull height, sails, rope web, water, rock, sand or ground. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a28531-0a80-718d-9c60-2edcfd98f9a0",
+    "model": "01a28533-507b-7e63-b3ce-281e39871811",
+    "lod0Triangles": 57000,
+    "exportTask": "01a28533-5e4b-7e9b-b073-a821e68115e8",
+    "export": "01a28533-b73a-7352-9b33-205d8e38dbcf",
+    "sha256": "643f7d03154fa444519458b72a67e4e5c5400ae7e8624458ba2f2be67d6efb30",
+    "original": {
+      "vertices": 139504,
+      "triangles": 218470
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "Reef": {
+    "bounds": [
+      4,
+      3,
+      2,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. A narrow cluster of three sharp natural gray stratified shoreline rocks with crisp horizontal cracks and glittering quartz edges. Two very large distinct branching vermilion staghorn corals spreading out from the rock, three indigo fan sponges standing upright and orange starfish. Broad gaps between branches and clearly separated color groups. No water, sand or ground plane. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a2852a-bc3d-7521-9624-7e8b6cf4c2b0",
+    "model": "01a2852d-43e1-7276-9752-8e754330c32c",
+    "lod0Triangles": 42000,
+    "exportTask": "01a2852d-4ada-79d2-ae5f-d11a3c394fc1",
+    "export": "01a2852d-adbd-73a2-9efe-427733c25218",
+    "sha256": "193597cb143d1ee447fad53a3ba4422ad26ef3368f68a44733762779b2030197",
+    "original": {
+      "vertices": 121221,
+      "triangles": 219636
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "RoseWall": {
+    "bounds": [
+      10,
+      3,
+      10,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Freestanding gothic abbey facade wall only. Large central circular rose window in jewel crimson and magenta stained glass, crisp symmetrical radial limestone tracery and deeply inset glass. Three smaller pointed lancet windows below, solid pale warm stone mullions. Thick carved flanking buttresses with pyramid finials. Clean rear also finished in coursed masonry, repeating gothic ribs and stained glass. No plain sealed rear, no roof or stairway. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a28532-2cb7-726e-97df-798c59227f31",
+    "model": "01a28534-a934-78be-ab82-5a5c2f9261c3",
+    "lod0Triangles": 52000,
+    "exportTask": "01a28534-bde4-7528-a1ed-753ac952a2bd",
+    "export": "01a28535-01d4-75ee-9cab-74a9f96ccb9d",
+    "sha256": "0370d879c5ef6c3033d0172374ca47544d6ddd9c696013f14beed978133239cc",
+    "original": {
+      "vertices": 118239,
+      "triangles": 211224
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "Cherry": {
+    "bounds": [
+      7,
+      7,
+      7,
+      0
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Botanically intricate deciduous flowering cherry TREE IN EARLY BLOOM. Single broad old dark brown horizontally ridged bark trunk with flared roots. Trunk forks into three strong sweeping ascending scaffold limbs splitting into dozens of clearly separated tapered woody branches and delicate brown twig tips. Many small separate flat sprays of fresh white and pink five petal flowers with crimson centers, a few young burgundy leaves on the twigs. Exposed feathered edges on sprays, elegant asymmetry. Visible dark branches and plenty of daylight gaps THROUGH entire crown. Trunk is one third total height. Avoid solid canopy, no round cloud lobes, no blobs of petals.. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a2851c-3619-7957-a5d7-46d45ae7626c",
+    "model": "01a2851e-70f7-7947-b888-9c55e94a1b05",
+    "lod0Triangles": 66000,
+    "exportTask": "01a2851e-89db-79f2-a884-ac5fc84da884",
+    "export": "01a2851f-06ce-7a76-b9f7-331e5b4229df",
+    "sha256": "03b5404d8575a8c37b5047a7c9bff6cf2211b1dfd58ddabb913ee92edd3d2889",
+    "original": {
+      "vertices": 171168,
+      "triangles": 214788
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "Willow": {
+    "bounds": [
+      8,
+      7,
+      7,
+      0
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. One ancient haunted swamp willow, old deeply furrowed split trunk in a compelling sweeping S shape. Dark, rough striated bark, gnarled sculptural roots. Long tapered curved branches, clusters of thin hanging olive willow fronds overhanging with abundant gaps. Two distinct brass lanterns with luminous lime glass suspended directly from boughs. Open, graceful branch structure. No floor, no globular crown. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a28534-4d9e-7d8f-b7ea-d8e5d1564e3f",
+    "model": "01a28536-d3a7-7081-b306-9de6efe119ee",
+    "lod0Triangles": 54000,
+    "exportTask": "01a28536-dc0d-7ae5-80fb-94e0c35e78b2",
+    "export": "01a28537-1256-7952-a7f7-357a0c5235dc",
+    "sha256": "4aeb3308fcb0fd395cd797407e7f9073d74f180eba3a8a51ecbe6cb97f5b8d8e",
+    "original": {
+      "vertices": 176674,
+      "triangles": 215598
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "Hut": {
+    "bounds": [
+      6,
+      5,
+      6,
+      -90
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Old marsh witch's timber cottage on six short stilts, compact dark purple stained shingle gable roof, staggered overlapping individually cut boards in tidy courses, arched warm amber windows with wooden trim, a squared oak door, front landing attached snugly and four even broad wooden plank steps. Dark navy painted walls, contrasting heavy beams and black iron hinges. Crisp corners and clean silhouette. No vines, debris or trees. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a28528-c084-76cf-8718-d5f0bcd07f43",
+    "model": "01a2852b-aa42-7790-be27-fc56f0a9514e",
+    "lod0Triangles": 48000,
+    "exportTask": "01a2852b-c631-7f37-8f5c-44b79748b7ed",
+    "export": "01a2852c-1eb0-7015-99a2-a0b9dde471bd",
+    "sha256": "60c331741c70832ef439477712d8a3dbb0f4a082b508a237eb734f743d39b5bd",
+    "original": {
+      "vertices": 119794,
+      "triangles": 209448
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "WolfGate": {
+    "bounds": [
+      12,
+      5,
+      9,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. A formidable snow fortress gatehouse facade, recessed tall arched dark oak gate with black metal braces and a silver wolf medallion centered between square crenellated towers, distinct cool slate-blue basalt blocks. Precisely fitted voussoirs. A light dusting of frost on upper surfaces only, a few clearly separated long sharp icicles hanging under the ledges, distinct battlements. No heaps of snow. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a2852c-2d95-7a6e-a37e-dfbfb6488132",
+    "model": "01a2852e-cdc1-7a06-b84d-706a38b5adc2",
+    "lod0Triangles": 54000,
+    "exportTask": "01a2852e-f7dd-71e0-b1d6-eafc437963fa",
+    "export": "01a2852f-2b7a-78da-8662-0d7154a8edf6",
+    "sha256": "f7392290c9352c9abb74d647eb324afb645cbc2840cda8dd1280bd95b8e86d69",
+    "original": {
+      "vertices": 121541,
+      "triangles": 215808
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "Fir": {
+    "bounds": [
+      5,
+      5,
+      9,
+      0
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Single majestic tall alpine Norway spruce, slim tapering irregular conical silhouette. Exposed warm brown trunk and branches. Tiered radial sprays of deep blue-green needles with fine pointed edges, crooked tips and light white powder snow clinging to upper branch surfaces only. Air gaps between many separate branch layers, lower branches drooping, upper branches shorter. Needle clusters recognizable. No clumps of solid snow. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a2852d-cbd2-7678-b488-dc45702ce5f0",
+    "model": "01a2852f-f857-7c77-aa09-b602aa50d9d1",
+    "lod0Triangles": 51000,
+    "exportTask": "01a28530-1ee4-78a7-b22a-d85afd03877e",
+    "export": "01a28530-5fc9-7598-97e9-9240f6b0f53f",
+    "sha256": "b9ed8f8f8ec2008ee5bb57fe59f557dc4bd71b16621daec413835bd1e5e09171",
+    "original": {
+      "vertices": 186327,
+      "triangles": 209968
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "King": {
+    "bounds": [
+      8,
+      7,
+      7,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Monumental broken head of a dignified ancient Egyptian pharaoh, on its back with the carved face gazing up, flat rear for stability. Perfectly defined serene eyes lined with black kohl, angular nose, full lips, sharply incised sandstone eyebrows and jaw. Symmetrical alternating dark lapis blue and bright gold ribbed nemes headdress, central raised cobra. Refined cracked limestone and dark blue inlay, only the single reclining sculpted head, no pedestal. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a2852d-c3dc-7ecf-a7b6-999e95f1cb97",
+    "model": "01a28530-a0de-79b0-8afe-2c04e6c98791",
+    "lod0Triangles": 41000,
+    "exportTask": "01a28530-c967-72d5-b9b6-1bd57cea63c5",
+    "export": "01a28530-fd9c-7679-a095-190e5db70f31",
+    "sha256": "5b42a67777d0ed1080420ff0e6b9ca3fd0b0f0d0c18e249f0bdee6b887f00941",
+    "original": {
+      "vertices": 115430,
+      "triangles": 215354
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "SunGate": {
+    "bounds": [
+      12,
+      5,
+      9,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Monumental sandstone temple gateway, a deep open rectangular doorway between two symmetric Egyptian pylons with sloping side walls. Prominent sharp projecting cavetto cornice on both towers, precise stone panel seams. Central large gilded winged sun disc on lintel, contrasting lapis blue enamel bands, symmetrical standing falcon relief carvings. Minimal wear, clean hard-surface contours and precise corners. No steps or terrain. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a2852f-4ee5-7cf7-b191-397bfce94b30",
+    "model": "01a28531-cf9a-7bcf-888d-1773df42150d",
+    "lod0Triangles": 52000,
+    "exportTask": "01a28531-ddd3-7165-94f7-3ffe599f5981",
+    "export": "01a28532-1744-721c-a476-826715db8b6b",
+    "sha256": "839f5d8fac9d0d42150fc51321fc0f1c7eaf0b94226ffca165f85043d3ea8180",
+    "original": {
+      "vertices": 118708,
+      "triangles": 219254
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "Crucible": {
+    "bounds": [
+      7,
+      5,
+      7,
+      180
+    ],
+    "subject": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Compact medieval smelting blast furnace, sturdy tapered cylinder of stacked dark basalt firebrick, top opening ringed by a heavy dark iron lip around a flat recessed surface of molten yellow iron. Three thick riveted metal hoops, a clearly defined arched stoke opening with amber glowing coals, one elbowed curved copper air pipe bolted to each side, distinct flanges. Separate stone courses, crisp band edges. No smoke or flames. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "task": "01a28530-6d5c-77b6-b2ce-e5aa7208bb9b",
+    "model": "01a28533-e241-7d29-abd5-9ffd9948c800",
+    "lod0Triangles": 46500,
+    "exportTask": "01a28533-e8de-7e2f-a3c4-e7510b49e0ed",
+    "export": "01a28534-3987-7b01-8216-066cbcd4f252",
+    "sha256": "ff6e73895f02b93a28d8c6672182d6abae45b6297b645e621a373f033e6df40d",
+    "original": {
+      "vertices": 116795,
+      "triangles": 214144
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    }
+  },
+  "Anvil": {
+    "bounds": [
+      4,
+      3,
+      3,
+      0
+    ],
+    "subject": "enormous medieval black iron blacksmith anvil on a squat forge plinth with ornate gold dragon engravings, large steel hammer lying across top",
+    "task": "01a28473-7358-76f4-a451-f64ac1d4fb62",
+    "model": "01a28474-8ae4-75d4-888d-443262cfe8c6"
+  },
+  "Orrery": {
+    "bounds": [
+      8,
+      7,
+      9,
+      180
+    ],
+    "subject": "monumental celestial gilded astronomical armillary sphere on a low royal blue marble pedestal. Several open concentric tilted polished gold rings and a single white star shaped faceted luminous crystal in the center. Intricate medieval filigree ornament, beautiful open negative spaces, full object",
+    "task": "01a28475-2415-7447-b4d0-d4fc0ec82669",
+    "model": "01a28476-67b3-72ad-94a1-d930d46d5c61"
+  },
+  "Seraph": {
+    "bounds": [
+      7,
+      4,
+      8,
+      180
+    ],
+    "subject": "large monumental statue of a solemn celestial angel in beautiful ivory and gold plated armour, huge pair of spread feathered white wings, holding one golden spear. standing on low circular blue marble plinth, helmet, angelic gold halo",
+    "task": "01a28474-d6cb-7b0d-acc1-f14a3c6270b3",
+    "model": "01a28476-1856-7518-abc5-772a6f56dbd2"
+  },
+  "Rails": {
+    "bounds": [
+      2,
+      4,
+      0.26,
+      0
+    ],
+    "subject": "straight section of old minecart track, exactly two parallel equal-length dark steel rails on eight evenly spaced wooden sleepers running between rails, flat on the ground, 4 meters long by 1.5 meters wide. No train, no wheels, no gravel, no base, no ground",
+    "task": "01a28469-cf62-717b-a9c1-6f6db983fffa",
+    "model": "01a2846a-b105-7302-815b-ca77a2c3313c"
+  },
+  "SunPillar": {
+    "bounds": [
+      2,
+      2,
+      6,
+      0
+    ],
+    "subject": "ancient Egyptian freestanding cylindrical sandstone column, carved hieroglyphics, lapis lazuli stripes with gold trim and a stylized palm capital",
+    "task": "01a2846b-26b6-76ef-9317-08e14f11970c",
+    "model": "01a2846c-25bf-76e5-9c7a-981ecd259e11"
+  },
+  "FireBowl": {
+    "bounds": [
+      1,
+      1,
+      1.6,
+      0
+    ],
+    "subject": "single standing medieval forged black wrought iron brazier bowl filled with bright molten orange coals, on three thick angular legs, golden rivets",
+    "task": "01a2846c-bf70-713c-933d-83da5a76afd9",
+    "model": "01a2846e-1eeb-70c3-9b4b-41e3ccfc2bd1"
+  },
+  "WispCage": {
+    "bounds": [
+      1,
+      1,
+      2.3,
+      0
+    ],
+    "subject": "single medieval iron lantern hanging from a gnarled shepherd hook wooden post planted in the ground. Bright luminous lime green stained glass lantern, black gothic iron cage metalwork and chain. Self supporting vertical prop",
+    "task": "01a2846e-492c-7a07-a3ab-c39db884bda9",
+    "model": "01a2846f-1827-7393-995f-cf8393486507"
+  },
+  "StarColumn": {
+    "bounds": [
+      2,
+      2,
+      7,
+      0
+    ],
+    "subject": "tall narrow ornate cylindrical baroque cathedral pillar, fluted ivory marble with bright gold vine bands, gold acanthus leaf capital and sapphire gems, filigree pierced crown holding a glowing faceted sky blue crystal on top, square marble base, vertical",
+    "task": "01a28488-e5ed-7af0-b46d-ba42bd5b9122",
+    "model": "01a2848a-386c-7816-a3b5-291809545dce"
+  },
+  "Outcrop": {
+    "bounds": [
+      7,
+      5,
+      6,
+      0
+    ],
+    "subject": "broad terraced crumbling iron oxide red sandstone mine cliff fragmented into jagged stratified tilted ledges with loose angular talus, prominent brilliant metallic copper ore veins, broken dark wooden supports and mining lanterns, wide horizontal silhouette",
+    "task": "01a28488-e6e5-73aa-8587-d8e79aca1c56",
+    "model": "01a2848b-1e26-7eef-99cd-35d6726460eb"
+  }
+}

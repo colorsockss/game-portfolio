@@ -1,4 +1,5 @@
 #include "MmoMapDecoration.h"
+#include "MmoBattleLighting.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Async/ParallelFor.h"
@@ -635,6 +636,10 @@ namespace MmoMapDecoration
 				Fog->FogStartDistance = 2400.f;
 				Fog->FogAlbedo = Zone.Kind == Boss ? FLinearColor(.84f, .57f, .46f)
 					: Zone.Kind == Gathering ? FLinearColor(.61f, .80f, .71f) : FLinearColor(.65f, .76f, .89f);
+				if (Zone.Battle)
+				{
+					MmoBattleLighting::ApplyMist(*Fog, Zone.Battle);
+				}
 				Fog->MarkRenderStateDirty();
 			}
 		}
@@ -751,7 +756,7 @@ namespace MmoMapDecoration
 			{
 				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; ++X)
 				{
-					if (!Layout.IsOpen(X, Z))
+					if (!Layout.IsOpen(X, Z) || Layout.BattleAt(X, Z) > 2)
 					{
 						continue;
 					}
@@ -1073,9 +1078,19 @@ namespace MmoMapDecoration
 				const double X = ExtMin + J * Spacing;
 				const double Dx = FMath::Max(FMath::Max(TownRect.Min.X - X, X - TownRect.Max.X), 0.0);
 				const double Dz = FMath::Max(FMath::Max(TownRect.Min.Y - Z, Z - TownRect.Max.Y), 0.0);
-				const double Flat = SmoothStep(0.0, 15.0, FMath::Sqrt(Dx * Dx + Dz * Dz));
+				double Flat = SmoothStep(0.0, 15.0, FMath::Sqrt(Dx * Dx + Dz * Dz));
+				// 전투 서브레벨 경계 바깥 한 격자까지 평지로 만들고 외곽을 기존 지형으로 잇는다.
+				for (const FMmoFieldLayout::FZone& Zone : Layout.Zones)
+				{
+					if (Zone.Battle)
+					{
+						const double Edge = FMath::Max(FMath::Max(Zone.Rect.Min.X - X, X - Zone.Rect.Max.X),
+							FMath::Max(Zone.Rect.Min.Y - Z, Z - Zone.Rect.Max.Y));
+						Flat = FMath::Min(Flat, SmoothStep(3., 17., Edge));
+					}
+				}
 				const double Rolling = Bilinear(Amplitude, N, X - ExtMin, Z - ExtMin) * Flat * Fbm(X, Z, 36.0, 81);
-				Heights[I * Count + J] = static_cast<float>((Rolling + Bilinear(Raise, N, X - ExtMin, Z - ExtMin)) * 100.0);
+				Heights[I * Count + J] = static_cast<float>((Rolling + Bilinear(Raise, N, X - ExtMin, Z - ExtMin) * Flat) * 100.0);
 			}
 		});
 

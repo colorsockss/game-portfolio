@@ -15,6 +15,7 @@ manifest = json.loads((art / "models/cast/triangles.json").read_text())
 # 예전 마법사 기록은 보관하되 직업별 골격을 덮어쓰지 않는다.
 manifest.pop("Mage", None)
 trails = json.loads((art / "models/cast/tripo/trails.json").read_text())
+weapons = json.loads((art / "models/field/reserve/rig/weapons.json").read_text())
 
 
 def save(asset):
@@ -22,7 +23,7 @@ def save(asset):
         raise RuntimeError(f"Save failed: {asset.get_path_name()}")
 
 
-def bring(path, folder, options=None):
+def bring(path, folder, options=None, asset_type=None):
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", str(path))
     task.set_editor_property("destination_path", folder)
@@ -32,6 +33,8 @@ def bring(path, folder, options=None):
         task.set_editor_property("options", options)
     tools.import_asset_tasks([task])
     paths = task.get_editor_property("imported_object_paths")
+    if asset_type:
+        paths = [p for p in paths if isinstance(unreal.load_asset(p), asset_type)]
     if len(paths) != 1:
         raise RuntimeError(f"Unexpected output for {path}: {paths}")
     return unreal.load_asset(paths[0])
@@ -114,8 +117,8 @@ def effect_mesh(name, file, material, apply):
 def weapon_trail(name, clip, character_mesh, apply):
     # 원본 FBX를 다시 가져와도 다른 노티파이 트랙과 기존 동작은 유지한다.
     library = unreal.AnimationLibrary
-    config = trails[name]
-    track = manifest[name]["accessory"] + "Trail"
+    config = weapons[name] if name in weapons else trails[name]
+    track = (config["name"] if name in weapons else manifest[name]["accessory"]) + "Trail"
     folder = f"{root}/{name}"
     material = unreal.load_asset("/Game/Effects/Fx/MI_Fx_smoke_01_Trail")
     mesh = effect_mesh(name, track, material, apply)
@@ -269,7 +272,7 @@ STANDARD_MONSTERS = {"Slime", "Mushroom", "Boar", "Goblin", "Wolf", "GoblinArche
 
 def check_vertices(name, mesh, extra=0):
     # 본체와 장비가 한 메시다. UV와 법선 경계에서 분리된 렌더 정점까지 합산한다.
-    if name not in STANDARD_MONSTERS and name not in GIANTS:
+    if name not in STANDARD_MONSTERS and name not in GIANTS and name not in REGIONAL:
         return
     editor = unreal.get_default_object(unreal.SkeletalMeshEditorSubsystem)
     total = editor.get_num_verts(mesh, 0) + extra
@@ -362,12 +365,90 @@ def verify(name):
     unreal.log(f"[cast] {name} height {height:.2f}, skeleton {mesh.get_editor_property('skeleton').get_name()}, PBR verified")
 
 
+REGIONAL = json.loads((art / "models/field/reserve/rig/cast.json").read_text())
+
+
+def regional(name, apply):
+    # 이 모델은 기존 몬스터 골격을 공유하지 않는다. 본체와 같은 위치에 전용 골격을 둔다.
+    folder = f"{root}/{name}"
+    source = art / "characters/cast" / name
+    if apply:
+        options = unreal.FbxImportUI()
+        options.set_editor_property("automated_import_should_detect_type", False)
+        options.set_editor_property("import_as_skeletal", True)
+        options.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_SKELETAL_MESH)
+        for attr in ("import_animations", "import_materials", "import_textures", "create_physics_asset"):
+            options.set_editor_property(attr, False)
+        if assets.does_asset_exist(f"{folder}/{name}_Skeleton"):
+            options.set_editor_property("skeleton", unreal.load_asset(f"{folder}/{name}_Skeleton"))
+        data = options.get_editor_property("skeletal_mesh_import_data")
+        data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+        mesh = bring(source / (name + ".fbx"), folder, options, unreal.SkeletalMesh)
+    else:
+        mesh = unreal.load_asset(f"{folder}/{name}")
+    check_vertices(name, mesh)
+    skeleton = mesh.get_editor_property("skeleton")
+    if not skeleton or skeleton.get_name() != name + "_Skeleton":
+        raise RuntimeError(f"Unexpected skeleton for {name}")
+    bones = list(skeleton.get_reference_pose().get_bone_names())
+    if len(bones) < 16:
+        raise RuntimeError(f"Incomplete rig: {name}")
+    accessory = weapons[name]["name"] if name in weapons else None
+    slots = list(mesh.get_editor_property("materials"))
+    # 기존 본체를 재임포트할 때 재질 슬롯의 순서가 달라질 수 있다.
+    seen = set()
+    for slot in slots:
+        gear = accessory and str(slot.get_editor_property("material_slot_name")) == accessory
+        part = accessory if gear else name
+        prefix = accessory + "_" if gear else ""
+        if apply:
+            slot.set_editor_property("material_interface", outfit(part, folder, source, prefix))
+        instance = slot.get_editor_property("material_interface")
+        if (part in seen or not instance or instance.get_name() != "MI_" + part or
+                instance.get_editor_property("parent") != parent):
+            raise RuntimeError(f"Unexpected material: {name} {part}")
+        check_maps(part, folder, instance, prefix)
+        seen.add(part)
+    if name not in seen or (accessory and accessory not in seen):
+        raise RuntimeError(f"Incomplete equipment: {name} {seen}")
+    if apply:
+        save(skeleton)
+        mesh.set_editor_property("materials", slots)
+        save(mesh)
+    for clip in ("Idle", "Walk", "Attack", "Hit", "Death"):
+        file = source / f"{name}_Anim_Armature_{clip}.fbx"
+        motion = motion_clip(file, folder, skeleton, apply)
+        if accessory and clip == "Attack":
+            weapon_trail(name, motion, mesh, apply)
+        if motion.get_play_length() < .3:
+            raise RuntimeError(f"Short clip: {file.name}")
+        if not apply:
+            opts = unreal.AnimPoseEvaluationOptions()
+            opts.optional_skeletal_mesh = mesh
+            opts.should_retarget = True
+            frames = round(motion.get_play_length()*30)
+            samples = []
+            for frame in sorted({0, frames//4, 9, frames//2, frames}):
+                pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(motion, motion.get_play_length()*frame/frames, opts)
+                samples.append([pose.get_bone_pose(b, unreal.AnimPoseSpaces.WORLD).translation for b in bones])
+            travel = [max((v-p).length() for v,p in zip(row,samples[0])) for row in samples]
+            if max(travel) < .2 or (clip != "Death" and travel[-1] > 1.0):
+                raise RuntimeError(f"Invalid motion: {file.name} {travel}")
+            unreal.log(f"[regional] {name} {clip} frames={frames} travel={max(travel):.2f} end={travel[-1]:.2f}")
+    unreal.log(f"[regional] Verified {name} skeleton={len(bones)} clips=5 PBR")
+
+
 requested = os.environ.get("MMO_CHARACTER")
 roles = list(dict.fromkeys(name.strip() for name in requested.split(","))) if requested is not None else list(manifest)
-if not set(roles).issubset(manifest):
-    raise RuntimeError(f"Unknown cast: {set(roles).difference(manifest)}")
+if requested is None:
+    roles.extend(REGIONAL)
+unknown = set(roles) - manifest.keys() - REGIONAL.keys()
+if unknown:
+    raise RuntimeError(f"Unknown cast: {unknown}")
 for role in roles:
-    if os.environ.get("MMO_CAST_VERIFY") == "1":
+    if role in REGIONAL:
+        regional(role, os.environ.get("MMO_CAST_VERIFY") != "1")
+    elif os.environ.get("MMO_CAST_VERIFY") == "1":
         verify(role)
     elif os.environ.get("MMO_CAST_MOTION_ONLY") == "1":
         mesh = unreal.load_asset(f"{root}/{role}/{role}")

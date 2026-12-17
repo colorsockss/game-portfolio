@@ -1,0 +1,881 @@
+{
+  "regions": [
+    "바람결 구릉",
+    "흰사슴의 고목림",
+    "붉은이빨 채석장",
+    "난파선의 여울",
+    "꽃비의 수도원",
+    "도깨비불 늪지",
+    "서리늑대 관문",
+    "모래에 묻힌 왕릉",
+    "검은쇠 용광로",
+    "별이 잠든 성좌궁"
+  ],
+  "request": {
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": true,
+    "delight": true,
+    "face_limit": 48000
+  },
+  "exportSettings": {
+    "format": "glb",
+    "texture_size": 2048
+  },
+  "models": [
+    {
+      "zone": 1,
+      "key": "SheafRavager",
+      "name": "황금갈기 들소",
+      "kind": "네발",
+      "role": "구릉의 군집 돌진수",
+      "task": "01a2851c-35c3-78cf-a141-ce08975382df",
+      "model": "01a2851e-174b-726e-b7d9-03a756506fa4",
+      "exportTask": "01a2851e-4da4-7929-a2ef-58fecc26970a",
+      "export": "01a2851e-83eb-756d-8e53-2715246555d8",
+      "sha256": "66749d8d3d2712a6dcb61b592ff5ee2aff3e1655abeab27a12c91f7c87cff112",
+      "original": {
+        "vertices": 106420,
+        "triangles": 160492
+      },
+      "budget": 9420,
+      "optimized": {
+        "vertices": 9231,
+        "triangles": 7030
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Anatomically accurate powerful adult male European BISON facing forward, on all four feet, great shoulder hump, low proud head, symmetrical pair of thick hooked ivory horns curling upwards with sharp black tips, round nostrils and wet broad black nose, amber eyes. Golden ochre shaggy guard hairs carved in overlapping pointed clumps across the forehead, beard and mane over the hump contrasting with dark chestnut short fur across the muscular hindquarters, four sturdy dark brown legs with well defined joints and split hooves. Short tail close to rump. No ornaments. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 1,
+      "key": "MillBandit",
+      "name": "풍차길 도적",
+      "kind": "인간형",
+      "role": "구릉 길목 인간형 경계병",
+      "task": "01a284a1-e21a-7229-9986-b696f77f7216",
+      "model": "01a284a3-103a-77db-b5e3-068ef46e5233",
+      "exportTask": "01a284a3-490c-703e-995e-f7f9c7a5a4d8",
+      "export": "01a284a3-889d-77f4-b8b7-33f38747d695",
+      "sha256": "73564a2c7bc61dbed132c069b0214dca29b5d5849df44a956dc9829a57137cbf",
+      "original": {
+        "vertices": 27258,
+        "triangles": 46884
+      },
+      "budget": 7200,
+      "optimized": {
+        "vertices": 7157,
+        "triangles": 10162
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Adult male human brigand scout, lean athletic realistic build, stubbled weathered face, deep oxblood red cowl and leather half mask, quilted ochre gambeson, worn dark brown leather lamellar vest and bronze buckles, asymmetrical shoulder plate, fitted trousers, leather boots and fingerless gloves. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 1,
+      "key": "HayBarn",
+      "name": "풍차 농가 헛간",
+      "kind": "배경",
+      "role": "풍차 외곽의 농가와 도로 연결",
+      "task": "01a28527-fa64-7ec7-8c3d-54c2d1c2f842",
+      "model": "01a2852b-5a7b-7bbb-994b-e83b8765d054",
+      "exportTask": "01a2852b-7833-70c8-81ce-bcb037e22603",
+      "export": "01a2852b-d2a0-71af-b850-8705e4b824b4",
+      "sha256": "a71d3d31fed28e7f81f10fdcf2debea0a3a51129eceec2e7314f78368fa353fc",
+      "original": {
+        "vertices": 138818,
+        "triangles": 211232
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12407,
+        "triangles": 8450
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Compact European fantasy medieval wooden threshing barn. Tall steep gable roof of tightly combed golden straw thatch in tidy horizontal tiers, dark timber ridge cap. Strong visible exposed oak beams, pale lime plaster infill, two tall closed double barn doors crossed with strong diagonal timber braces, black metal strap hinges, small upper hay loft opening above. Precise joinery and crisp roof edges, no props around building. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 220000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 2,
+      "key": "BriarStag",
+      "name": "가시뿔 사슴",
+      "kind": "네발",
+      "role": "고목림 돌진형 수호수",
+      "task": "01a2851f-dd62-71f7-9579-348b56405d5c",
+      "model": "01a28522-1477-77d6-973a-6acfdd05fa31",
+      "exportTask": "01a28522-3066-7c1e-a7a0-cc3b1ab36ba6",
+      "export": "01a28522-5711-7b74-a7d7-105584e6b500",
+      "sha256": "90f632cdbda2019ab8f097a1dca82c64c7b28b97983c68fbdc059aaf6cdb26dc",
+      "original": {
+        "vertices": 92177,
+        "triangles": 159542
+      },
+      "budget": 9380,
+      "optimized": {
+        "vertices": 9135,
+        "triangles": 8496
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Majestic tall adult stag, realistic red deer anatomy and balanced natural neutral standing pose. Two sweeping branching pale gold antlers with separated elegant solid tips, long ears, keen emerald eyes. Dark juniper green short fur with three large overlapping sculpted bronze leaf scales on each shoulder and haunch, layered cream pointed neck ruff. Four lean legs, dark hooves. Clean defined separations, no vines or vegetation. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 2,
+      "key": "MossRanger",
+      "name": "이끼숲 척후병",
+      "kind": "인간형",
+      "role": "고목 사이에서 견제하는 사수",
+      "task": "01a284a0-55a6-7e67-9529-290f8271698f",
+      "model": "01a284a1-8c65-787b-8a40-441c7e716d9c",
+      "exportTask": "01a284a1-bc44-73ba-ba0a-e42392e3f1a0",
+      "export": "01a284a1-daac-7df6-bc80-3011c29451fe",
+      "sha256": "5114aa89fbbc4a7f0a2b1840e903c3f6f97918932671c05476f328690da48e0a",
+      "original": {
+        "vertices": 30610,
+        "triangles": 46930
+      },
+      "budget": 7300,
+      "optimized": {
+        "vertices": 7256,
+        "triangles": 7424
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Lean tall forest humanoid, smooth carved pale birch owl mask with two luminous amber eye sockets, hood of dark moss, wiry knotted wooden limbs, fitted emerald layered leaf leather chest armor, woven root bracers, leather belt, leafy hip guards, talon boots. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 2,
+      "key": "GroveShrine",
+      "name": "사슴뿔 제단",
+      "kind": "배경",
+      "role": "흰사슴이 머무는 숲의 의식 장소",
+      "task": "01a2851c-3621-7b61-8991-033a93099c93",
+      "model": "01a2851e-6868-7ab1-a8a5-68086918c992",
+      "exportTask": "01a2851e-8a27-78a7-a01e-648ebd667940",
+      "export": "01a2851e-f717-7054-a42b-908facda2c63",
+      "sha256": "943131e01c2dbc65f9b21750ea41275cf11053b82e6cc7f8cfc3368e5fc1ad5e",
+      "original": {
+        "vertices": 118816,
+        "triangles": 219042
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12490,
+        "triangles": 18822
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Ancient freestanding wood elf wayside shrine. Tall slate masonry stele with bevelled corners on three layered square stone steps, crowned by a pair of large symmetrical branching ivory deer antlers, air between distinct tines. Front relief gilded bronze eight-rayed star framing one luminous large clear faceted emerald jewel. Two slender side pilasters incised with Celtic knotwork, horizontal stone lintel, handcut joints. Sparse moss only in recesses. Precise sharp stonework visible. No roots, undergrowth, plinth landscape or ivy.. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 220000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 3,
+      "key": "VeinBreaker",
+      "name": "구리광맥 파쇄자",
+      "kind": "인간형",
+      "role": "채석장 작업반의 근접 파쇄꾼",
+      "task": "01a2851f-ddac-7e51-8d9c-825896f853d9",
+      "model": "01a28522-72eb-7c1d-abde-8fdf13fbb865",
+      "exportTask": "01a28522-a7f3-731b-a414-ec5c3be1a5fa",
+      "export": "01a28523-0ec4-7bfb-b868-2555e1a9510b",
+      "sha256": "1eb80b81e1841b1c61841df16d35ae63f32d46de94d9f9b51156db471f4039ba",
+      "original": {
+        "vertices": 86901,
+        "triangles": 156080
+      },
+      "budget": 7920,
+      "optimized": {
+        "vertices": 7644,
+        "triangles": 7524
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Massively strong stocky male grey skinned deep mining ogre foreman, broad muscular arms, square jaw, thick black braided beard under a riveted copper miner helmet with yellow lens headlamp, focused eyes. Russet leather mining apron ending high above knees over iron blue trousers, belt with one brass buckle. Heavy layered metal gauntlets and sturdy riveted toe boots. Segmented armor with crisp dark gaps, no tools. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 3,
+      "key": "CopperCrawler",
+      "name": "동광석 굴착충",
+      "kind": "곤충",
+      "role": "갱도 매복형 짐승",
+      "task": "01a284a1-a3df-7469-a16d-29e2c3eaf777",
+      "model": "01a284a2-f203-7e31-9861-1b46483b9170",
+      "exportTask": "01a284a3-0a9f-7021-83a6-c87125d5687f",
+      "export": "01a284a3-27d7-7b27-aab3-4e4c3b06945f",
+      "sha256": "6e71d8bbd72e0c5276ffa8f5e1fc02f558b0518884a65e4a20d77df9d792719f",
+      "original": {
+        "vertices": 28506,
+        "triangles": 46742
+      },
+      "budget": 7750,
+      "optimized": {
+        "vertices": 7718,
+        "triangles": 9768
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Stocky giant burrowing stag beetle with black chitin, polished copper elytra with orange mineral veins, pair of thick upward forked mandibles, exactly six separate segmented legs in spread neutral stance, strong shovel forelegs, short antennae, closed wing case, no spikes merging with legs. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 3,
+      "key": "MinePortal",
+      "name": "폐광 입구",
+      "kind": "배경",
+      "role": "레일 끝의 갱도 진입부",
+      "task": "01a28527-63cb-793d-bdc5-a62f4607091f",
+      "model": "01a2852a-455a-70d0-bae7-6890c9c6ba02",
+      "exportTask": "01a2852a-6a4b-7009-9657-da0d9eb2fe91",
+      "export": "01a2852a-9e42-7507-a6d6-028b91f2ef0e",
+      "sha256": "5ac9a2c4ad00728d065467fdddcfa7c09d5df69e0e103b245bd820460c6f02c8",
+      "original": {
+        "vertices": 120898,
+        "triangles": 218310
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12417,
+        "triangles": 17268
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Historic abandoned copper mine tunnel entrance portal surrounded by a minimal frame of tiered fractured rust-red sandstone blocks. Deep black rectangular tunnel opening. Structural dark squared timber posts supporting a precisely cut horizontal timber lintel with diagonal braces and visible metal strap bolts. Large planar fractured rock faces, strata and angular broken facets. Keep the wooden construction sharply separate. No loose rubble or rails. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 220000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 4,
+      "key": "ReefCrusher",
+      "name": "산호 집게왕",
+      "kind": "갑각류",
+      "role": "큼직한 집게의 해안 근접 전사",
+      "task": "01a28523-25fc-7357-b4ea-59c04339915d",
+      "model": "01a28525-4989-7678-96d2-b3c60d9af7f3",
+      "exportTask": "01a28525-7da0-7773-90d8-4393b9bf1c89",
+      "export": "01a28525-ba42-7948-a765-d38cc96ff356",
+      "sha256": "13d5aac1eb818bd0843311d4355346888036124202d614b9efb76b29787a9f41",
+      "original": {
+        "vertices": 90934,
+        "triangles": 163288
+      },
+      "budget": 9320,
+      "optimized": {
+        "vertices": 8912,
+        "triangles": 8414
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Large aggressive giant crab, wide low shield-like carapace of ivory bone with precise repeated layered shell plates, cerulean spots and contrasting orange edges. Two black beady eye stalks. One pair of symmetrical massive scarlet crab claws in front raised wide with OPEN pincers. Three articulated separate pointed walking legs on each side spread laterally. Small coral crown at back, crisp chitin highlights and deep narrow shadow at each joint. No debris, no rock. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 4,
+      "key": "DrownedCorsair",
+      "name": "침몰선 약탈자",
+      "kind": "인간형",
+      "role": "선체 주변의 해적 검객",
+      "task": "01a28525-cb5b-7703-96ef-fabc44ff6026",
+      "model": "01a28527-7a06-70ce-be9a-7e17a26ad7c9",
+      "exportTask": "01a28527-aa01-7504-8048-87d801693a90",
+      "export": "01a28527-df21-79c4-9c93-89ccbd0cfdca",
+      "sha256": "7fbcb70f51b01d8fe3f05c6e5594335c1ef074e48bdb7910c12af17548a3cb3a",
+      "original": {
+        "vertices": 91523,
+        "triangles": 163492
+      },
+      "budget": 7980,
+      "optimized": {
+        "vertices": 7693,
+        "triangles": 7386
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Athletic adult male undead buccaneer, angular weathered sea-green skin, glowing cold eyes, skeletal cheekbones, navy tricorn hat with sharp brass trim. Tattered navy short officer vest with red sash over leather harness and one bronze shoulder pad. Clearly separated dark breeches, long brown cuffed boots and leather fingerless gloves. Four large barnacles on one shoulder only. No net, no seaweed, no dangling parts, no weapon. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 4,
+      "key": "TideBeacon",
+      "name": "조수 등대",
+      "kind": "배경",
+      "role": "난파선 반대쪽의 항로 표식",
+      "task": "01a2852b-dfb3-718a-b8a6-e65d86341a7f",
+      "model": "01a2852d-199a-70e4-b968-1b1a4243bd3b",
+      "exportTask": "01a2852d-4658-7403-aa6b-d732cf50c8d7",
+      "export": "01a2852d-ab3e-78bc-a73d-a6f096aaaeee",
+      "sha256": "4a01216e712a353a63ceab0815f7bef47ca8121353f6b9ba45fa66b6b0acac13",
+      "original": {
+        "vertices": 120454,
+        "triangles": 218152
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12392,
+        "triangles": 17042
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Old stone harbor lighthouse, tall whitewashed tapered cylindrical tower with exposed rectangular ashlar stonework at base, arched teal door. At the top a protruding round balcony on carved stone brackets, isolated thin dark iron railing with open gaps, bright amber Fresnel lantern room with bronze mullions and a conical aged vermilion copper roof. Defined straight masonry courses and elegant craftsmanship. No ground, no plants. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 220000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 5,
+      "key": "ThornPrior",
+      "name": "가시 수도원장",
+      "kind": "인간형",
+      "role": "수도원 정예 저주 기사",
+      "task": "01a2849a-0098-71e8-a19e-ba5d6584a13f",
+      "model": "01a2849b-7e92-7a7c-a4ba-66214309af24",
+      "exportTask": "01a2849b-a22b-70a1-a72c-e623476292dd",
+      "export": "01a2849b-de2d-7e2d-8467-c983bc1107bb",
+      "sha256": "c3a92c2cee8ce56f27e9267a4be3d76b33d759dba1a30192e5149985c87b833c",
+      "original": {
+        "vertices": 30136,
+        "triangles": 45278
+      },
+      "budget": 7200,
+      "optimized": {
+        "vertices": 7169,
+        "triangles": 6938
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Towering fallen cathedral knight with carved aged ivory full plate, pointed closed great helm with glowing crimson eye slit and crown of small iron thorns, clusters of vivid crimson roses on one gold trimmed pauldron, burgundy cloth panels down outer thighs, gothic tracery breastplate, rust red patina. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 5,
+      "key": "PetalWidow",
+      "name": "꽃비의 망령",
+      "kind": "인간형",
+      "role": "수도원 원거리 마술사",
+      "task": "01a28524-d18e-75c4-a829-5acb3edb0b8f",
+      "model": "01a28526-a298-74bc-8526-7f11614bcbd7",
+      "exportTask": "01a28526-ae0b-7320-b47c-509d07378ed9",
+      "export": "01a28527-4308-703c-adb8-abeec6c764d7",
+      "sha256": "8dd27d70a0e6aec4d70a5352046386ac6031b27870b5b912cb1a8d568f381727",
+      "original": {
+        "vertices": 93123,
+        "triangles": 162960
+      },
+      "budget": 7820,
+      "optimized": {
+        "vertices": 7640,
+        "triangles": 7056
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. An adult slender gothic female revenant, smooth porcelain skull mask with distinct hollow black eye sockets and fine red teardrops, three sculpted dark roses on white hair tied in bun, crimson fitted velvet tunic, rib-shaped ivory filigree breastplate with dark recessed gaps, high waist. Split burgundy coat tails only along outer thighs, trousers and knee-high gothic pointed boots. Both legs visible, slender fingers in dark gloves. No robe joining legs, no billowing cloth. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 5,
+      "key": "RoseCloister",
+      "name": "장미 회랑",
+      "kind": "배경",
+      "role": "수도원 옆 벽과 후면의 반복 완화",
+      "task": "01a284a6-778d-7d10-82ba-9046576921db",
+      "model": "01a284a8-13c3-7781-9a3b-2bee8b4e9f82",
+      "exportTask": "01a284a8-1eae-780c-a956-51a5ee669aaf",
+      "export": "01a284a8-40c9-7e53-a4ed-f50f8b74d14f",
+      "sha256": "83f98db4921e4ab0042f45e422210b011044c062e899f5ecf52d715cee1d0c37",
+      "original": {
+        "vertices": 33910,
+        "triangles": 45762
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12469,
+        "triangles": 11572
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Free standing gothic monastery arcade, long straight modular cloister of three open pointed arches. Pale carved limestone pillars, slender ornate rose tracery, climbing crimson roses, broken cornice and gilded accents, open through to back, no doors or floor. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 6,
+      "key": "MireOracle",
+      "name": "수렁의 예언자",
+      "kind": "인간형",
+      "role": "독안개를 쓰는 늪지 술사",
+      "task": "01a28522-6958-7bf1-99c4-00193bc5ac76",
+      "model": "01a28524-69fc-7dfc-af75-6c977e2b38e9",
+      "exportTask": "01a28524-8134-757f-85f8-55a5e80e9e5d",
+      "export": "01a28524-b9b9-741b-8869-6f054872f053",
+      "sha256": "ceaae44291756e210dbc68f7422b2d0d6a8d491ca29135a8d6c46d1f11708196",
+      "original": {
+        "vertices": 89242,
+        "triangles": 159220
+      },
+      "budget": 7580,
+      "optimized": {
+        "vertices": 7282,
+        "triangles": 7532
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Lean hunched male amphibian shaman, a menacing broad violet toad head, two separate striking round lime eyes, wide mouth and bony brow ridges, indigo mottled skin, powerful long arms ending in clearly separated empty fingers; a pair of ivory rib shoulder guards, thick jade medallion, tattered brown short kilt, distinct webbed feet. Open gaps below the arms, wrist and shoulder plates separate. No back ornament, no weapon. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 6,
+      "key": "BogDrake",
+      "name": "늪비늘 도마뱀",
+      "kind": "네발",
+      "role": "늪지 물가 기습 포식자",
+      "task": "01a284a1-f038-7f35-9112-b49be12ecd54",
+      "model": "01a284a3-085b-72c2-97c7-984cea3fad48",
+      "exportTask": "01a284a3-1c7a-777f-b5b2-fa4d6ce12d65",
+      "export": "01a284a3-467d-70b0-b9b7-7ed896c91f76",
+      "sha256": "e1dcfb26915e4415e7e3accbde6c34b9d7669dcfb2e8dc3bf36a8006b4b92c75",
+      "original": {
+        "vertices": 28406,
+        "triangles": 47586
+      },
+      "budget": 8100,
+      "optimized": {
+        "vertices": 8068,
+        "triangles": 10874
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Low slung predatory monitor lizard quadruped, plated petrol purple pebbled scales, acid chartreuse throat sac, tall swept fins along spine and shoulder ridge, broad toothy snout, powerful separate splayed legs, long tapering tail curved outward clear of feet, closed jaws. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 6,
+      "key": "FenJetty",
+      "name": "늪지 나루",
+      "kind": "배경",
+      "role": "오두막 주변의 물가 전환부",
+      "task": "01a284a8-368f-7a5e-a30c-8b02612d5555",
+      "model": "01a284a9-8e46-73a4-be39-be4c529535fd",
+      "exportTask": "01a284a9-9d30-7f26-8bf4-3643a0a20755",
+      "export": "01a284a9-b13f-751a-95de-ed12a25203e0",
+      "sha256": "bad73a96da0d4607ad9b9860e1006aaa392e35d0a0a1fedf7eea0c6977239e64",
+      "original": {
+        "vertices": 35948,
+        "triangles": 47380
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12459,
+        "triangles": 10826
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Rough fantasy swamp fishing jetty, low narrow warped grey timber plank pier with a widening T end, thick mossy pilings, coiled frayed ropes, a glowing green caged bottle lantern on a crooked post, worn boards, no water, no boat. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 7,
+      "key": "Rimefang",
+      "name": "빙관 송곳니",
+      "kind": "네발",
+      "role": "서리늑대 무리의 우두머리",
+      "task": "01a28497-a7ca-7bab-94a1-06a48833f87c",
+      "model": "01a28499-5094-77c7-ae5c-2b2bfcb052ec",
+      "exportTask": "01a28499-85f6-76ce-af00-1db9d258cff4",
+      "export": "01a28499-e1e2-7beb-ba8d-49aa5f689d5b",
+      "sha256": "41f24b4b290e00bfa2c358bb3c0fda1ab1dc3f87761a497527a25f8a0a2c34b4",
+      "original": {
+        "vertices": 33964,
+        "triangles": 47214
+      },
+      "budget": 8300,
+      "optimized": {
+        "vertices": 8296,
+        "triangles": 6822
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Powerful dire wolf with swept back obsidian ears and fierce cyan eyes, dense layered silver white fur, charcoal paws, mantle of long translucent pale blue ice spines sprouting from shoulder blades, chipped cobalt barding with Nordic brass clasps over chest, long thick wolf tail, four separated running legs in neutral standing pose. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 7,
+      "key": "GlacierYeti",
+      "name": "빙벽 설인",
+      "kind": "인간형",
+      "role": "관문을 막는 강타형 설인",
+      "task": "01a2851f-de06-7d19-85b2-58a23fe678cf",
+      "model": "01a28522-7ba9-73ec-ab4f-6b56a22905d8",
+      "exportTask": "01a28522-a84a-701f-8cdf-3c278b2b8c13",
+      "export": "01a28523-19da-77c8-b20e-66afac328d7b",
+      "sha256": "3eb834aaa9f4605c89da35b4f151c157c255002e519a675241a389ab5e6156a2",
+      "original": {
+        "vertices": 93854,
+        "triangles": 163416
+      },
+      "budget": 8030,
+      "optimized": {
+        "vertices": 7721,
+        "triangles": 7100
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Massive hulking horned male ice yeti warrior with an icy blue powerful humanlike muscular body, broad shoulders and long arms, expressive alert deep cobalt face with dark nose, luminous eyes, pair of curved dark ram horns. Layers of snowy pointed white fur framing face and forearms, visible separate ice-blue skin at elbows and wrists. Hammered dark iron shoulder guards with gold trim, thick hide waist wrap, legs apart, large detailed hands and bare clawed feet. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 7,
+      "key": "FrostRampart",
+      "name": "서리 성벽",
+      "kind": "배경",
+      "role": "관문 옆 빈 공간을 잇는 벽체",
+      "task": "01a284a6-77a1-7596-85f6-cc4bfcfc1e27",
+      "model": "01a284a8-a27a-7ef9-899d-55cb51525222",
+      "exportTask": "01a284a8-cc07-7def-99d2-81525a6a48f0",
+      "export": "01a284a9-110c-776c-b469-ce0bb0903959",
+      "sha256": "e0bc7b08299f8094d46957f62e6fce130c05ff5bc101bd56f140a0062eddb67e",
+      "original": {
+        "vertices": 30669,
+        "triangles": 47472
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12467,
+        "triangles": 15762
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Modular straight ruined ice fortress rampart wall section, twice as wide as high, squared ends for snapping. Dark silver ashlar, heavy blue wolf banner, crenellations, two buttresses, frozen blue icicles, accumulated snow on all upper surfaces. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 8,
+      "key": "JackalGuard",
+      "name": "황금 자칼 근위병",
+      "kind": "인간형",
+      "role": "왕릉 석문을 지키는 중장 근위",
+      "task": "01a2849a-0026-7707-9688-8215d5773b09",
+      "model": "01a2849b-10b1-751b-b56c-15edbbfe1fff",
+      "exportTask": "01a2849b-2b88-7258-960a-a80f3003b60d",
+      "export": "01a2849b-99a8-7a99-9d01-fdc85313442a",
+      "sha256": "a111b4bb43329ce12f18bca51a3a845c81671b3fcdbecc8729bfa0596f38d615",
+      "original": {
+        "vertices": 27665,
+        "triangles": 46884
+      },
+      "budget": 7200,
+      "optimized": {
+        "vertices": 7158,
+        "triangles": 9798
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Regal tall jackal-headed tomb guard with long upright pointed ears, black basalt fur, inlaid lapis and gold striped headdress, golden pectoral sun disk, turquoise engraved vambraces, plated waist armor, linen kilt above knees, fitted gold greaves, dark wolf paws. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 8,
+      "key": "ScarabDrone",
+      "name": "청금석 쇠똥구리",
+      "kind": "곤충",
+      "role": "왕릉 내실의 소형 수호충",
+      "task": "01a284a3-9617-77a2-8f06-d18fbb200053",
+      "model": "01a284a5-ff40-791a-95da-f6ca152a4a8e",
+      "exportTask": "01a284a6-281f-7739-8eb3-e8a5f37bfb2f",
+      "export": "01a284a6-5223-7770-9e1c-be78cfffcab7",
+      "sha256": "b44918a98a51e4fb40ba0d5482c3b4a67824e32ec0af9d4992e713bc7f6e1bbb",
+      "original": {
+        "vertices": 28517,
+        "triangles": 46816
+      },
+      "budget": 7600,
+      "optimized": {
+        "vertices": 7552,
+        "triangles": 9416
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Sacred scarab sentinel, large oval deep cobalt lapis lazuli wing cases with fine ancient solar gold inlay, sculpted gold thorax, small turquoise gemstone eyes, exactly six separated articulated bronze legs, pair of short pincers, closed armored shell, spread stance. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 8,
+      "key": "SunObelisk",
+      "name": "태양 봉인비",
+      "kind": "배경",
+      "role": "원형 석주를 대체할 높이 변화",
+      "task": "01a284ab-2ff3-7755-a2fd-29b07a3ebcc3",
+      "model": "01a284ac-67d2-7de4-9d6e-4721671b9a55",
+      "exportTask": "01a284ac-965f-7bfa-9666-160043b54e9b",
+      "export": "01a284ac-ad44-7193-a7b0-e1d4e21448e9",
+      "sha256": "e2e4d6f4882ae3ad28f6cf7d3dd47f1db46ae08d229a8e5db927b0967e6a38b9",
+      "original": {
+        "vertices": 28836,
+        "triangles": 47358
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12463,
+        "triangles": 17758
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Tall tapered Egyptian fantasy obelisk, four-sided golden sandstone monolith with reflective hammered gold pyramidion, carved sun disk and falcon relief, bands of deep lapis blue inlay, eroded chipped corners and stepped stone plinth integrated in the base. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 9,
+      "key": "CinderGolem",
+      "name": "용철 골렘",
+      "kind": "인간형",
+      "role": "제련로를 지키는 중장 정예",
+      "task": "01a2849b-b2d9-76ef-a575-3cb7db78c8c4",
+      "model": "01a2849d-bd56-7201-b056-f2933253c53e",
+      "exportTask": "01a2849d-cbcd-7f11-9660-9bcf9db3dbcb",
+      "export": "01a2849e-1119-7ca8-ad46-a7e4b8d313d4",
+      "sha256": "5ae9d16c9cac5f16fdf967dbf66d528a98ab51d82316a361652c07d2b5c570d4",
+      "original": {
+        "vertices": 30490,
+        "triangles": 46502
+      },
+      "budget": 7450,
+      "optimized": {
+        "vertices": 7420,
+        "triangles": 7628
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Colossal biped foundry automaton built of black iron castings, broad riveted shoulder armor, round open chest grille exposing bright molten orange furnace, bellows at waist, copper pistons, two heavy symmetric articulated fists, squat helmet with orange slit, huge boots, clear flexible joint gaps. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 9,
+      "key": "SlagMastiff",
+      "name": "잿불 사냥개",
+      "kind": "네발",
+      "role": "용광로 추격형 사냥개",
+      "task": "01a28523-27c5-7972-9555-1a0ff757164d",
+      "model": "01a28524-e1a1-7c07-be3f-102ba581c367",
+      "exportTask": "01a28525-04e4-714f-984e-0092523a643f",
+      "export": "01a28525-61d8-7c06-950f-34bd0fd1e414",
+      "sha256": "4ac53d665245f5197029deb9d77a32b6fcb72fe442916e10eb20070f1e933e71",
+      "original": {
+        "vertices": 94029,
+        "triangles": 163510
+      },
+      "budget": 9350,
+      "optimized": {
+        "vertices": 9040,
+        "triangles": 7808
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Ferocious large muscular mastiff attack hound, stocky dog anatomy, square black short muzzle with fang tips, alert heavy brow. Four powerful legs, wide paws and arched tapered tail, staring ahead. Distinct separate blackened iron lamellar plates cover basalt ribs, visible studs, chain collar, deep slender glowing lava cracks on charcoal short fur and ember eyes. Clear neck and limb joints. No flames. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+      "rebake": true,
+      "request": {
+        "family": "hd",
+        "model_version": "v3.5-20261108",
+        "geometry_quality": "detailed",
+        "texture": true,
+        "texture_quality": "detailed",
+        "pbr": true,
+        "delight": true,
+        "face_limit": 164000
+      },
+      "exportSettings": {
+        "format": "glb",
+        "texture_size": 4096
+      }
+    },
+    {
+      "zone": 9,
+      "key": "SmelterWheel",
+      "name": "주조소 톱니 장치",
+      "kind": "배경",
+      "role": "제련로 사이의 벽면과 설비",
+      "task": "01a284a8-5364-72e9-a312-945cf45492db",
+      "model": "01a284aa-ae13-719d-8c7f-d43eeb27e755",
+      "exportTask": "01a284aa-e2f5-7522-be74-9a2a8eae7321",
+      "export": "01a284ab-18ec-7077-ba8d-40d465bcdc26",
+      "sha256": "8a65c2d8def7095eeabff95e873a8f468a60bcfb266352742988ffe19da4dcf6",
+      "original": {
+        "vertices": 30720,
+        "triangles": 47390
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12466,
+        "triangles": 15726
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Heavy foundry gear assembly, oversized vertical black iron cog with bronze spokes and smaller interlocking gears, fixed in dark riveted iron A-frame, industrial copper steam pipes, valve wheels and orange heat staining, closed intact thick construction. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 10,
+      "key": "ZenithWarden",
+      "name": "천구의 파수자",
+      "kind": "인간형",
+      "role": "성좌궁 보스 후보",
+      "task": "01a28497-a66c-76b4-b481-c8d121cfb1dd",
+      "model": "01a28499-296b-797a-b5ca-5b658125fa55",
+      "exportTask": "01a28499-47f7-734b-b77f-b498564e544b",
+      "export": "01a28499-7236-75c4-b377-d7b2ffe4c403",
+      "sha256": "e359530787f2888826cb3802585d9cffa30062c9b35fc5affe87317cdde95124",
+      "original": {
+        "vertices": 28441,
+        "triangles": 47312
+      },
+      "budget": 7200,
+      "optimized": {
+        "vertices": 7166,
+        "triangles": 9332
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Colossal celestial sentinel in pearl porcelain segmented plate with deep ultramarine enamel, intricate gilded astrolabe tracery, a single faceted star sapphire core, gold crescent helmet framing featureless midnight face, imposing broad layered pauldrons like folded sun rays. Two arms, two legs, open gauntlets. One full body adult biped, standing upright symmetrical relaxed bind A-pose for skeletal rigging, arms extended 40 degrees away from torso, palms down and empty hands, uncrossed feet shoulder-width, distinct elbows and knees, no cloak bridging limbs, no carried weapons. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 10,
+      "key": "OrbitHound",
+      "name": "유성 추적견",
+      "kind": "네발",
+      "role": "성좌궁 보조 소환수 후보",
+      "task": "01a284a0-2885-7531-8aba-0eab3282a3de",
+      "model": "01a284a1-4c37-70d4-9a60-de94b36089db",
+      "exportTask": "01a284a1-53eb-702f-8b95-dc64136d1433",
+      "export": "01a284a1-8863-7c80-b18a-dc44c551ca98",
+      "sha256": "85a22c52c4e34bf7db7a889c1b8e387f6ba817232f7305d0fe991b3514f35e21",
+      "original": {
+        "vertices": 27516,
+        "triangles": 47360
+      },
+      "budget": 8050,
+      "optimized": {
+        "vertices": 8021,
+        "triangles": 11654
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Agile celestial sighthound quadruped, midnight blue enamel segmented body, faceted luminous sapphire eyes, star chart gold filigree along flanks, radiating pale brass mane plates, sleek aerodynamic dog head with two pointed ears, whip-like curved gold tipped tail extending away, four clear long legs. One complete creature, balanced stationary neutral bind pose ready for skeletal rig, limbs separated from body, all feet visible, unobstructed moving joints. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    },
+    {
+      "zone": 10,
+      "key": "AstralArch",
+      "name": "별문",
+      "kind": "배경",
+      "role": "성좌궁 외곽 입구의 대형 실루엣",
+      "task": "01a284ac-18f6-72fe-b8c7-6a227cadc992",
+      "model": "01a284ad-c4b0-7c29-a713-6d344f570405",
+      "exportTask": "01a284ad-f668-7326-b018-628e2d3e11d0",
+      "export": "01a284ae-24e6-7c73-9455-20ec2d33103d",
+      "sha256": "7852dd52f225480b671a2e3a2332b17ea34d3a971189a53fea90da396706eb48",
+      "original": {
+        "vertices": 32187,
+        "triangles": 47150
+      },
+      "budget": 12500,
+      "optimized": {
+        "vertices": 12459,
+        "triangles": 13444
+      },
+      "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. Grand freestanding celestial gateway in a wide horseshoe arch shape with clear open central passage, midnight blue marble pylons and antique gilt filigree, gold zodiac constellations, large eight pointed gold and sapphire star at top center, pale marble buttresses, no portal surface. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions."
+    }
+  ]
+}

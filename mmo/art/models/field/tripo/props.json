@@ -1,0 +1,83 @@
+{
+  "log": {
+    "task": "01a28535-0b9d-7379-8ee0-51a071f5a79a",
+    "model": "01a28536-89d2-714b-ad60-f50a37d6fd84",
+    "exportTask": "01a28536-ad40-7b20-976c-7ef2100f8c96",
+    "export": "01a28537-23ad-7228-ba8b-a700bf2eeaa0",
+    "sha256": "fe85187056db9155c75724e04a1c5e879787146a405028b14c662aea4ad9159e",
+    "original": {
+      "vertices": 120987,
+      "triangles": 213938
+    },
+    "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. One long thick fallen oak trunk lying horizontally, rough layered brown bark ridges separating to reveal pale inner wood, two distinctly broken branch stubs. One clear sawn cross-section with concentric annual rings. Opposite end has sharp splintered irregular break, only sparse patches of yellow-green lichen. Stable long axis, no leaves, no ground. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "sourceSha256": "4516e764cea8b89a3bab2fb2bf987806f6f326ee2973978867f300525aaca2e4"
+  },
+  "well": {
+    "task": "01a28533-c912-75e4-a312-e15b6a14c944",
+    "model": "01a28537-361b-77bb-80ae-573e51881c14",
+    "exportTask": "01a28537-47f0-7b16-a89f-0d858912f884",
+    "export": "01a28537-aebf-70ff-bd40-52aeec028fd8",
+    "sha256": "674cc8357ba567138e26c92634bedfca18d10d8ad5e1b31258dbc95bc64ca0c8",
+    "original": {
+      "vertices": 117072,
+      "triangles": 210200
+    },
+    "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. A medieval circular water well of neatly hand cut limestone blocks, clear mortar seams and thick chamfered copings, two strong warm oak pillars, stout axle with hand crank, one coiled rope with iron bucket above the opening. Compact gable roof of neatly overlapping rectangular teal glazed slate tiles in straight repeated rows with an aged brass ridge cap. Precise timber joints, no moss, no surrounding objects. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "sourceSha256": "2ef28b6da859601af6bb709e23f0458b7229d38fe9e02c90ded37f6dd592ade5"
+  },
+  "rock": {
+    "task": "01a28537-32fd-77ae-818f-0285f4102118",
+    "model": "01a28539-c538-7731-aead-4c16e07cb78f",
+    "exportTask": "01a28539-c75e-7142-aded-2c03779a0d8a",
+    "export": "01a2853a-6b02-7295-9503-18091497e45b",
+    "sha256": "604a2f54771e45471c1693e5c0cee211dc37e39dc2dc388c58977261d323c043",
+    "original": {
+      "vertices": 118981,
+      "triangles": 218772
+    },
+    "prompt": "Original realistic dark high fantasy MMORPG production model, finely sculpted realistic proportions. One striking large asymmetrical grouping of interlocking angular granite boulders. Long diagonal fracture planes, strong geometric cliff facets, naturally eroded slate and cool grey stone striations, white quartz vein, dark weathering near base and a little moss in cracks. No piles of pebbles or ground, no rounded smooth lump. Single freestanding architectural prop, structurally believable, stable flat underside, no landscape or ground plane, no humans, no animals, no signs. Strong recognizable silhouette from elevated three quarter view, detailed on every side, contrasting handcrafted physically based materials, localized wear and patina, crisp edges. Isolated model alone. No pedestal, ground, background, particles, smoke, lettering or labels. No cartoon proportions.",
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "face_limit": 220000
+    },
+    "exportSettings": {
+      "format": "glb",
+      "texture_size": 4096
+    },
+    "sourceSha256": "cf8bb85a9bbbe7405827eb22667e54539146d651b9a532e1759fc1b01a2ffca6"
+  }
+}

@@ -5,6 +5,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Game/MmoCharacterLook.h"
 #include "Game/MmoMapObject.h"
+#include "Game/MmoDev.h"
+#include "Game/MmoFieldLayout.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
@@ -105,6 +107,31 @@ void AMmoCharacter::Zoom(float Amount)
 void AMmoCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+#if WITH_EDITOR
+	// 검수 시 실제 캐릭터와 서버 좌표는 건드리지 않고 시점만 옮긴다.
+	static const bool bSurvey = MmoDev::Has(TEXT("MmoFieldReview"));
+	if (bSurvey && IsLocallyControlled())
+	{
+		static const TOptional<FMmoFieldLayout> Layout = FMmoFieldLayout::Load();
+		if (Layout && GFrameCounter >= 60)
+		{
+			const int32 Index = 1 + ((GFrameCounter - 60) / 20) % 10;
+			for (const auto& Zone : Layout->Zones)
+			{
+				if (Zone.Battle == Index)
+				{
+					const FIntPoint P = Zone.Rect.Min + Zone.Rect.Max;
+					CameraArm->TargetOffset = FVector(P.Y * 50., P.X * 50., 100.) - GetActorLocation();
+					CameraArm->TargetArmLength = 4750.f;
+					break;
+				}
+			}
+		}
+		return;
+	}
+#endif
+
 
 	// 흔들림: 남은 시간만큼 줄어드는 무작위 자리로 카메라 팔의 끝을 옮긴다.
 	const double ShakeLeft = ShakeUntil - FPlatformTime::Seconds();

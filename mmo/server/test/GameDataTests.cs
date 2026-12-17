@@ -27,7 +27,7 @@ namespace PortfolioMmo.Server.Tests
 
             // 클라이언트의 엔진 없는 테스트(GameDataTest)가 같은 생성물에서 같은 값을 읽는다.
             Assert.Equal(600u, data.Constants.FieldSize);
-            Assert.Equal(new uint[] { 1, 2, 3, 4, 5, 6 }, data.Zones.Rows.Select(zone => zone.Id));
+            Assert.Equal(Enumerable.Range(1, 15).Select(id => (uint)id), data.Zones.Rows.Select(zone => zone.Id));
             ZonesRow town = data.Zones.Rows[0];
             Assert.Equal(("zone.town", ZoneKind.Town, true, -40, 40), (town.NameKey, town.Kind, town.Safe, town.MinX, town.MaxX));
             Assert.Equal((0, -10), (town.RespawnX, town.RespawnZ));
@@ -135,11 +135,10 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 몬스터는 일반 9종이고 사냥터 1은 비선공 3, 사냥터 2는 비선공 2와 선공 1(원거리), 사냥터 3은 비선공 1과 선공 2다.
-        /// 무리는 사냥터마다 12무리 60마리(종마다 4무리)이고 채집지에 사냥터 1의 비선공 한 종이 4무리다.
+        /// 성좌궁 입구에 경비가 있어도 중앙의 보스와 그 전용 보상은 한 종류다.
         /// </summary>
         [Fact]
-        public void TheBossStandsAloneInItsLair()
+        public void ThePalaceKeepsOneBossAndItsSkillBooks()
         {
             GameData data = GameData.Load(GameData.DefaultFolder);
             var field = new FieldMap(data.Constants.FieldSize, data.Zones.Rows, data.Grid);
@@ -192,18 +191,44 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 놓인 일반 몬스터의 양(72): 사냥터마다 12무리 60마리, 채집지는 한 종류.
+        /// 놓인 일반 몬스터의 양(72): 기존 사냥터마다 12무리 60마리, 새 일반 전투 지역마다 5무리 14마리, 채집지는 한 종류.
         /// </summary>
         [Fact]
         public void MonstersAndSpawnsFollowTheContentPlan()
         {
             GameData data = GameData.Load(GameData.DefaultFolder);
             var field = new FieldMap(data.Constants.FieldSize, data.Zones.Rows, data.Grid);
-            // 보스(43)의 줄은 TheBossStandsAloneInItsLair가 본다.
+            // 보스의 전용 전투·보상은 별도로 검사한다.
             SpawnsRow[] spawns = data.Spawns.Rows.Where(spawn => spawn.HasMonsterId && (data.Monster(spawn.MonsterId).Kind == MonsterKind.Normal)).ToArray();
-            Assert.Equal(40, spawns.Length);
+            Assert.Equal(87, spawns.Length);
             var byZone = spawns.GroupBy(spawn => field.ZoneAt(spawn.X * Units.PerMeter, spawn.Z * Units.PerMeter)).ToDictionary(group => group.Key, group => group.ToList());
-            Assert.Equal(new uint[] { 2, 3, 4, 5 }, byZone.Keys.OrderBy(zone => zone));
+            Assert.Equal(Enumerable.Range(2, 14).Select(id => (uint)id), byZone.Keys.OrderBy(zone => zone));
+            ZonesRow[] battles = data.Zones.Rows.Where(row => row.NameKey.StartsWith("zone.battle", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(Enumerable.Range(1, 10).Select(id => $"zone.battle{id:00}"), battles.Select(row => row.NameKey).Order());
+            // 지역별 새 몬스터는 한 마리씩 떨어뜨려 놓으며 다른 지역과 종을 공유하지 않는다.
+            var regional = new HashSet<uint>();
+            foreach (ZonesRow zone in battles)
+            {
+                SpawnsRow[] residents = byZone[zone.Id].Where(row => row.MonsterId >= 13).ToArray();
+                Assert.Equal(2, residents.Length);
+                Assert.All(residents, spawn =>
+                {
+                    Assert.True(regional.Add(spawn.MonsterId));
+                    Assert.Equal(1u, spawn.Count);
+                    Assert.InRange(data.Monster(spawn.MonsterId).Level, zone.MinLevel, zone.MaxLevel);
+                });
+                if (zone.Kind == ZoneKind.BossArea)
+                {
+                    Assert.All(byZone[zone.Id], spawn => Assert.False(data.Monster(spawn.MonsterId).Aggressive));
+                }
+            }
+            Assert.Equal(20, regional.Count);
+            foreach (ZonesRow battle in battles.Where(row => row.Kind == ZoneKind.HuntingGround))
+            {
+                List<SpawnsRow> groups = byZone[battle.Id];
+                Assert.Equal((5, 14L), (groups.Count, groups.Sum(group => (long)group.Count)));
+                Assert.All(groups, row => Assert.InRange(data.Monster(row.MonsterId).Level, battle.MinLevel, battle.MaxLevel));
+            }
             foreach (uint hunting in new uint[] { 2, 3, 4 })
             {
                 List<SpawnsRow> groups = byZone[hunting];

@@ -231,8 +231,15 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		const double Speed = DeltaTime > 0 ? FVector::Dist2D(Location, Other->GetActorLocation()) / DeltaTime : 0;
 		MmoCharacterLook::SetSpeed(Other->Mesh(), Speed);
 		Other->SetActorLocationAndRotation(Location, MmoCoordinates::ToRotator(Pose.Yaw));
-		if (const portfolio::mmo::EntityEnter& Info = World.Entities().at(Pair.Key).Info; !Info.dead()
-			&& (Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER || Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER))
+		const portfolio::mmo::EntityEnter& Info = World.Entities().at(Pair.Key).Info;
+		if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER)
+		{
+			// 원거리 포즈 보간 중에도 잔상은 매 프레임 진행해 무기보다 앞선다.
+			// 몽타주 동안만 본을 매번 갱신하고 이동과 대기에서는 다시 최적화한다.
+			const UAnimInstance* Animation = Other->Mesh().GetAnimInstance();
+			Other->Mesh().bEnableUpdateRateOptimizations = Info.dead() || !Animation || !Animation->IsAnyMontagePlaying();
+		}
+		if (!Info.dead() && (Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER || Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER))
 		{
 			Cues().Walk(Pair.Key, Info.kind(), KeyOf(Info), Location, Speed * DeltaTime);
 		}
@@ -852,8 +859,9 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 	if (Row && Actor)
 	{
 		USkeletalMeshComponent& Mesh = *ComponentsOf(*Actor).Key;
-		// 연속 피격이 공격의 타격 프레임이나 시전을 지우지 않게 한다. 이때도 피격 섬광은 따로 표시한다.
-		if (Action == &FMmoEntityVisual::Hit && Row->Kind == UMmoEntityVisuals::PlayerKind())
+		// 몬스터도 타격 전에 피격 몽타주로 바꾸면 공격과 무기 잔상이 함께 끊긴다.
+		// 재생 중인 동작을 마칠 때까지 피격 섬광만 표시한다. 사망은 별도로 즉시 처리한다.
+		if (Action == &FMmoEntityVisual::Hit)
 		{
 			const UAnimInstance* Animation = Mesh.GetAnimInstance();
 			if (Animation && Animation->IsAnyMontagePlaying())

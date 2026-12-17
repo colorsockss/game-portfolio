@@ -12,7 +12,7 @@ namespace PortfolioMmo.Balance
     /// </summary>
     public readonly record struct Row(
         CharacterClass Class, uint Level, string Monster, uint MonsterLevel,
-        double Hits, double Seconds, double DamagePercent, double WorstDamagePercent, int Deaths, int Chain);
+        double Hits, double Seconds, double DamagePercent, double WorstDamagePercent, int Deaths, int Chain, uint ZoneId = 0);
 
     /// <summary>
     /// 수치의 기준(72)과 그 표. 기준은 MANUAL의 "수치 표"에 같은 말로 있다.
@@ -64,18 +64,19 @@ namespace PortfolioMmo.Balance
         public static List<Row> ZoneEntry(GameData data, int runs, int seed)
         {
             var rows = new List<Row>();
+            // 사냥터 안에 성좌궁처럼 우선하는 구역이 있어 서버의 실제 출현 구역으로 묶는다.
+            var field = new FieldMap(data.Constants.FieldSize, data.Zones.Rows, data.Grid);
+            var residents = data.Spawns.Rows
+                .Where(spawn => spawn.HasMonsterId)
+                .ToLookup(spawn => field.ZoneAt(spawn.X * Units.PerMeter, spawn.Z * Units.PerMeter), spawn => spawn.MonsterId);
             foreach (ZonesRow zone in data.Zones.Rows.Where(zone => zone.Kind == ZoneKind.HuntingGround))
             {
-                uint[] ids = data.Spawns.Rows
-                    .Where(spawn => spawn.HasMonsterId && spawn.X >= zone.MinX && spawn.X < zone.MaxX && spawn.Z >= zone.MinZ && spawn.Z < zone.MaxZ)
-                    .Select(spawn => spawn.MonsterId)
-                    .Distinct()
-                    .ToArray();
+                var ids = residents[zone.Id].ToHashSet();
                 foreach (CharacterClass characterClass in Classes(data))
                 {
                     foreach (MonstersRow monster in Monsters(data).Where(monster => ids.Contains(monster.Id)))
                     {
-                        rows.Add(Measure(data, characterClass, zone.MinLevel, monster, runs, seed));
+                        rows.Add(Measure(data, characterClass, zone.MinLevel, monster, runs, seed) with { ZoneId = zone.Id });
                     }
                 }
             }
@@ -102,9 +103,9 @@ namespace PortfolioMmo.Balance
                 }
             }
 
-            // 사냥터마다 권장 레벨의 아래가 달라 (직업, 레벨)이 사냥터 하나다. 그 사냥터에서 가장 약한 몬스터만 본다.
+            // 권장 레벨이 같은 사냥터도 따로 검사한다. 각 사냥터에서 가장 약한 몬스터만 본다.
             IEnumerable<Row> weakest = zoneEntry
-                .GroupBy(row => (row.Class, row.Level))
+                .GroupBy(row => (row.Class, row.ZoneId, row.Level))
                 .Select(zone => zone.MinBy(row => row.MonsterLevel));
             foreach (Row row in sameLevel.Concat(weakest).Where(row => row.Chain < MinChain))
             {

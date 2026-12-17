@@ -8,11 +8,13 @@
 
 namespace
 {
-	/** 클라이언트의 표현 표: 구역 번호 → 색(0 구역 없음, 1 마을, 2–4 사냥터, 5 채집지, 6 보스 자리). 막힌 칸은 어둡다. */
+	/** 클라이언트의 표현 표: 구역 번호 → 색(0 구역 없음, 1 마을, 2–4 사냥터, 5 채집지, 6 성좌궁, 7–15 전투 지역). 막힌 칸은 어둡다. */
 	FColor ColorOf(uint8 Pixel)
 	{
 		static const FColor Zones[] = {
-			FColor(60, 64, 54), FColor(77, 65, 54), FColor(70, 85, 62), FColor(53, 79, 76), FColor(66, 72, 55), FColor(102, 98, 57), FColor(115, 58, 49),
+			FColor(60, 64, 54), FColor(77, 65, 54), FColor(70, 85, 62), FColor(53, 79, 76), FColor(66, 72, 55), FColor(102, 98, 57), FColor(45, 67, 140),
+			FColor(117, 158, 65), FColor(23, 89, 72), FColor(179, 91, 42), FColor(27, 142, 159), FColor(169, 95, 125),
+			FColor(99, 58, 132), FColor(146, 184, 213), FColor(187, 146, 51), FColor(104, 55, 39),
 		};
 		if (Pixel == MmoWorld::FMapView::Blocked)
 		{

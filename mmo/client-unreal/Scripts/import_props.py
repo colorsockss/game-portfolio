@@ -113,6 +113,9 @@ def texture(path, folder, kind):
     if kind in ("ORME", "ORM"):
         tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
     tex.set_editor_property("srgb", kind == "BaseColor")
+    if kind == "BaseColor":
+        # 비스듬히 보는 지면과 나뭇잎의 무늬를 보존한다. 법선과 마스크에는 적용하지 않는다.
+        tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SHARPEN2)
     save(tex)
     return tex
 
@@ -306,8 +309,13 @@ def bring(path, root, name, fit, meters, footprint, material):
     radians = math.radians(yaw)
     rx, ry = cx * math.cos(radians) - cy * math.sin(radians), cx * math.sin(radians) + cy * math.cos(radians)
     unreal.EditorAssetLibrary.delete_asset(first.get_path_name())
-    if assets.does_asset_exist(target) and not assets.delete_asset(target):
-        raise RuntimeError(f"Could not replace {target}")
+    # 기존 레벨의 참조를 유지하면서 새 높이와 피벗을 재임포트 설정에도 반영한다.
+    if assets.does_asset_exist(target):
+        stored = unreal.load_asset(target).get_editor_property("asset_import_data")
+        stored.set_editor_property("import_uniform_scale", scale)
+        stored.set_editor_property("import_rotation", unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+        stored.set_editor_property("import_translation", unreal.Vector(-rx, -ry, -bottom))
+        stored.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
     mesh = import_mesh(path, root, scale, yaw, (-rx, -ry, -bottom))
     if len(mesh.get_editor_property("static_materials")) != 1:
         raise RuntimeError(f"Unexpected material slots on {target}")
@@ -346,6 +354,24 @@ def field_props(master, keys, *, fade=False):
                 node.set_editor_property("parameter_name", kind)
                 node.set_editor_property("texture", maps[kind])
                 node.set_editor_property("sampler_type", sampler)
+                if master == "M_BattleProp" and kind == "BaseColor":
+                    # 어두운 목재와 암석에도 하늘에서 반사된 색을 남긴다. 불꽃과 쇳물은 밝은 부분만 발광한다.
+                    fill = materials.create_material_expression(mat, unreal.MaterialExpressionCustom, -230, -610)
+                    fill.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+                    fill.set_editor_property("code", """
+float fire = smoothstep(.41,.86,Paint.r)*smoothstep(.12,.37,Paint.g)*saturate(1.-Paint.b*4.);
+return .092*sqrt(max(.0,Paint))*float3(.85,.96,1.12) + Heat*fire*Paint*2.7;
+""")
+                    pins = [unreal.CustomInput(), unreal.CustomInput()]
+                    for pin, title in zip(pins, ("Paint", "Heat")):
+                        pin.set_editor_property("input_name", title)
+                    fill.set_editor_property("inputs", pins)
+                    strength = materials.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -550, -700)
+                    strength.set_editor_property("parameter_name", "Fire")
+                    if not (materials.connect_material_expressions(node, "RGB", fill, "Paint")
+                            and materials.connect_material_expressions(strength, "", fill, "Heat")
+                            and materials.connect_material_property(fill, "", prop.MP_EMISSIVE_COLOR)):
+                        raise RuntimeError("Invalid battle fill")
                 if fade and kind == "BaseColor":
                     connect_fade(mat, node)
                 for channel, output in outputs:
@@ -362,9 +388,27 @@ def field_props(master, keys, *, fade=False):
         materials.set_material_instance_parent(instance, mat)
         for kind, value in maps.items():
             materials.set_material_instance_texture_parameter_value(instance, kind, value)
+        if master == "M_BattleProp":
+            fire = key in ("SM_BattleFireBowl", "SM_BattleCrucible")
+            materials.set_material_instance_scalar_parameter_value(instance, "Fire", float(fire))
         save(instance)
         mesh = import_mesh(source / f"{key}.fbx", root, tangents=True)
         mesh.set_material(0, instance)
+        if key.startswith("SM_Battle"):
+            options = unreal.StaticMeshReductionOptions()
+            options.set_editor_property("auto_compute_lod_screen_size", False)
+            levels = []
+            # 작은 소품이 기본 카메라 거리에서 14% 메시로 떨어지는 것을 피한다.
+            for fraction, screen in ((1., 1.), (.62, .32), (.26, .125), (.06, .045)):
+                lod = unreal.StaticMeshReductionSettings()
+                lod.set_editor_property("percent_triangles", fraction)
+                lod.set_editor_property("screen_size", screen)
+                levels.append(lod)
+            options.set_editor_property("reduction_settings", levels)
+            editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+            (editor or unreal.get_default_object(unreal.StaticMeshEditorSubsystem)).set_lods(mesh, options)
+            if mesh.get_num_lods() != 4:
+                raise RuntimeError(f"Missing battle LODs: {key}")
         save(mesh)
         unreal.log(f"[review] {key}: {mesh.get_num_triangles(0)} triangles, {mesh.get_bounding_box()}")
 
@@ -386,13 +430,254 @@ def frontier():
         bring(directory / f"{name}.fbx", root, name, fit, meters, footprint, instances.get(sway, solid))
     unreal.log(f"[frontier] Imported {len(sources)} low-poly meshes")
 
+def battle_ground(directory):
+    """전투 지표면의 위치 기반 좌표와 PBR, 발광, 가장자리 혼합을 만든다."""
+    # 바탕 지형도 같은 색상 필터를 사용해 구역 경계에서 선명도가 달라지지 않게 한다.
+    for tile in ("grass", "cobble", "forest", "dirt", "scorched"):
+        terrain = unreal.load_asset("/Game/Environment/Ground/" + tile)
+        terrain.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SHARPEN2)
+        save(terrain)
+    root = "/Game/Environment/Battles"
+    name = "M_BattleGround"
+    mat = unreal.load_asset(f"{root}/{name}") if assets.does_asset_exist(f"{root}/{name}") else tools.create_asset(
+        name, root, unreal.Material, unreal.MaterialFactoryNew())
+    materials.delete_all_material_expressions(mat)
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    prop = unreal.MaterialProperty
+    sampler = unreal.MaterialSamplerType
+
+    def node(cls, x, y):
+        return materials.create_material_expression(mat, cls, x, y)
+
+    def connect(start, pin, end, target):
+        if not materials.connect_material_expressions(start, pin, end, target):
+            raise RuntimeError(f"Cannot connect {pin} to {target}")
+
+    def output(start, pin, target):
+        if not materials.connect_material_property(start, pin, target):
+            raise RuntimeError(f"Cannot connect {target}")
+
+    def code(x, y, result, shader, **links):
+        expr = node(unreal.MaterialExpressionCustom, x, y)
+        expr.set_editor_property("output_type", result)
+        expr.set_editor_property("code", shader)
+        pins = []
+        for key in links:
+            item = unreal.CustomInput()
+            item.set_editor_property("input_name", key)
+            pins.append(item)
+        expr.set_editor_property("inputs", pins)
+        for key, (source, channel) in links.items():
+            connect(source, channel, expr, key)
+        return expr
+
+    types = unreal.CustomMaterialOutputType
+    uv = code(-1100, 0, types.CMOT_FLOAT2, "return (Pos.yx-OriginWS.yx)*float2(1,-1)/6000.0+.5;",
+              Pos=(node(unreal.MaterialExpressionWorldPosition, -1550, 0), ""),
+              OriginWS=(node(unreal.MaterialExpressionObjectPositionWS, -1550, 240), ""))
+    mask = code(-580, 820, types.CMOT_FLOAT1, """
+float2 D = abs(TexCoord - .5);
+float Grain = frac(52.982 * frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715))));
+return step(smoothstep(.409,.499,max(D.x,D.y)), Grain);
+""", TexCoord=(uv, ""))
+    output(mask, "", prop.MP_OPACITY_MASK)
+    channels = {
+        "BaseColor": (sampler.SAMPLERTYPE_COLOR, {"RGB": prop.MP_BASE_COLOR}),
+        "Normal": (sampler.SAMPLERTYPE_NORMAL, {}),
+        "ORM": (sampler.SAMPLERTYPE_MASKS, {"R": prop.MP_AMBIENT_OCCLUSION, "G": prop.MP_ROUGHNESS}),
+    }
+    for i in range(1, 11):
+        zone = f"Battle{i:02}"
+        maps = {k: texture(directory / f"{i:02}" / (k + ".png"), f"{root}/{zone}", k) for k in channels}
+        if i == 1:
+            nodes = {}
+            for j, (key, (mode, outputs)) in enumerate(channels.items()):
+                sample = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, j*345-300)
+                sample.set_editor_property("parameter_name", key)
+                sample.set_editor_property("texture", maps[key])
+                sample.set_editor_property("sampler_type", mode)
+                connect(uv, "", sample, "UVs")
+                nodes[key] = sample
+                for pin, target in outputs.items():
+                    output(sample, pin, target)
+            # 여울과 늪의 얕은 수면에서만 잔물결이 반사광을 흔들도록 한다.
+            flow = node(unreal.MaterialExpressionScalarParameter, -660, 1290)
+            flow.set_editor_property("parameter_name", "Flow")
+            normal = code(-305, 180, types.CMOT_FLOAT3, """
+float2 P = TexCoord * 60.;
+float Wet = FlowAmount * (1. - smoothstep(.32, .57, GlossInverse));
+float2 Wave = float2(sin(P.x*7. + P.y*2.3 + Seconds*2.4 + sin(P.y*3.)),
+                     cos(P.y*8. - P.x*3.2 - Seconds*1.5 + sin(P.x*4.)));
+// 얕은 물의 반사각은 유지하고 마른 지면에서만 돌 모서리와 흙의 요철을 강조한다.
+return normalize(float3(Bump.xy * lerp(1.24,1.,Wet) + Wave*Wet*.12, Bump.z));
+""", Bump=(nodes["Normal"], "RGB"), TexCoord=(uv, ""), GlossInverse=(nodes["ORM"], "G"),
+                          FlowAmount=(flow, ""), Seconds=(node(unreal.MaterialExpressionTime, -630, 1050), ""))
+            output(normal, "", prop.MP_NORMAL)
+            # 물은 ORM의 B에 해안으로부터의 부호 있는 거리를 저장한다. 같은 높이에서 파도와 거품을 함께 갱신한다.
+            mode = node(unreal.MaterialExpressionScalarParameter, -650, 1480)
+            mode.set_editor_property("parameter_name", "Biome")
+            metallic = code(-350, 920, types.CMOT_FLOAT1, "return PackedMetal*(1.-WetArea);",
+                            PackedMetal=(nodes["ORM"], "B"), WetArea=(flow, ""))
+            output(metallic, "", prop.MP_METALLIC)
+            emission = code(-300, 620, types.CMOT_FLOAT3, """
+float2 p = (TexCoord-.5)*float2(60.,-60.);
+float u = (p.x-p.y)*.7071;
+float v = (p.x+p.y)*.7071;
+float t = Seconds;
+float3 radiance = Tint * LightMask * 2.2;
+if (Biome == 4. || Biome == 6.) {
+    float shore = (DepthMask-.5)*13.333;
+    float sea = step(Biome, 4.5);
+    float speed = lerp(.31,1.,sea);
+    t *= speed;
+    float2 warp = float2(sin(v*.92+t*.51)+.36*cos(4.3*v+u-t),cos(1.7*u+.8*t)+.54*sin(2.7*v-t*.73));
+    float2 q = float2(u+.43*t,v-.21*t) + warp*.48;
+    float eddy = sin(3.7*q.x+1.9*q.y+sin(q.y*3.1+t)) + cos(q.y*4.7-1.2*q.x+t*.7);
+    float facets = sin(q.x*7.1-q.y*1.8+t) + cos(q.y*6.4+sin(q.x*5.-t));
+    float caustic = pow(saturate(1.-abs(eddy+facets*.29)),7.);
+    float distanceToWave = shore + .43*sin(1.72*t+.72*v) + .13*warp.x + .068*facets;
+    float wet = smoothstep(-.21,.04,distanceToWave);
+    float froth = 1.-smoothstep(.015,.265,abs(distanceToWave));
+    float breaker = 1.-smoothstep(.05,.35,abs(shore-1.8+.59*sin(t*1.89+v*.64)+.31*warp.x+.18*eddy));
+    froth += sea*breaker*saturate(facets*.53+.58);
+    float foam = saturate(.74+.42*facets+.19*eddy) * exp(-max(0.,distanceToWave)*1.5);
+    float crest = 1.-smoothstep(.04,.26,abs(sin(shore*1.52+t*1.7+warp.x*.46)));
+    float glint = pow(saturate(.27*eddy+.28*facets+.08),6.);
+    float3 sky = lerp(float3(.18,.038,.39),float3(.09,.92,1.),sea);
+    float3 edge = lerp(float3(.29,.07,.64),float3(1.2,1.62,1.8),sea);
+    radiance += edge*(froth*1.55 + wet*(foam*.95+crest*.35*exp(-max(0.,shore)*.39)));
+    radiance += wet*sky*(.055+.075*sea+.52*caustic+1.95*glint+.065*eddy);
+} else if (Biome == 9.) {
+    float heat = .5+.25*sin(8.*v-2.2*t+sin(11.*u))+.25*sin(4.7*u+3.1*v-1.7*t);
+    float core = smoothstep(.18,.84,LightMask);
+    radiance = core*(float3(2.3,.12,.004)+Tint*heat*4.2) + Tint*LightMask*.19;
+    radiance += float3(.58,.09,.005)*exp(-abs(abs(u)-6.)*1.25)*(.67+.33*heat);
+} else if (Biome == 10.) {
+    radiance *= 1.46 + .68*cos(length(p)*2.1-t*1.7);
+    float arc = dot(normalize(p+.0001), float2(sin(t*.38),cos(t*.38)));
+    radiance += pow(saturate(arc),42.)*LightMask*float3(1.5,1.05,.45);
+}
+if (Biome == 2. || Biome == 5.) {
+    float light = sin(u*.83+v*.28+t*.19+.32*sin(v+t*.21));
+    float slit = pow(saturate(.5+.5*light),8.) * (.74+.26*sin(v*1.52+u+t*.32));
+    radiance += slit*sqrt(max(Tint,0.))*float3(.26,.33,.15);
+}
+return max(radiance,0.);
+""", Tint=(nodes["BaseColor"], "RGB"), LightMask=(nodes["ORM"], "A"), DepthMask=(nodes["ORM"], "B"),
+                            TexCoord=(uv, ""), Biome=(mode, ""), Seconds=(node(unreal.MaterialExpressionTime, -670, 1760), ""))
+            output(emission, "", prop.MP_EMISSIVE_COLOR)
+            materials.recompile_material(mat)
+            save(mat)
+        path = f"{root}/MI_{zone}"
+        instance = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
+            "MI_" + zone, root, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        materials.set_material_instance_parent(instance, mat)
+        for key, value in maps.items():
+            materials.set_material_instance_texture_parameter_value(instance, key, value)
+            if materials.get_material_instance_texture_parameter_value(instance, key) != value:
+                raise RuntimeError(f"Missing {key} for {zone}")
+        materials.set_material_instance_scalar_parameter_value(instance, "Biome", float(i))
+        materials.set_material_instance_scalar_parameter_value(instance, "Flow", 1. if i in (4, 6) else 0.)
+        save(instance)
+        unreal.log(f"[battle] Imported {zone}")
+
+
+def battle_details(directory):
+    """지면 장식의 정점색, 흔들리는 부위, 낙하·상승하는 입자 종류를 한 머티리얼로 처리한다."""
+    root = "/Game/Environment/Battles"
+    path = root + "/M_FieldDetails"
+    mat = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
+        "M_FieldDetails", root, unreal.Material, unreal.MaterialFactoryNew())
+    materials.delete_all_material_expressions(mat)
+    mat.set_editor_property("two_sided", True)
+
+    def node(cls, x, y):
+        return materials.create_material_expression(mat, cls, x, y)
+
+    pigment = node(unreal.MaterialExpressionVertexColor, -900, -300)
+    uv = node(unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    time = node(unreal.MaterialExpressionTime, -900, 200)
+    pos = node(unreal.MaterialExpressionWorldPosition, -900, 400)
+    prop = unreal.MaterialProperty
+
+    def expression(output, y, src, links):
+        part = node(unreal.MaterialExpressionCustom, -400, y)
+        part.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+        part.set_editor_property("code", src)
+        pins = []
+        for label in links:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", label)
+            pins.append(pin)
+        part.set_editor_property("inputs", pins)
+        for label, value in links.items():
+            if not materials.connect_material_expressions(value, "", part, label):
+                raise RuntimeError(f"Missing input {label}")
+        if not materials.connect_material_property(part, "", output):
+            raise RuntimeError(f"Missing output {output}")
+
+    if not materials.connect_material_property(pigment, "", prop.MP_BASE_COLOR):
+        raise RuntimeError("Missing foliage pigment")
+    expression(prop.MP_WORLD_POSITION_OFFSET, 200, """
+float k = Tags.x;
+float phase = Tags.y;
+float t = Seconds;
+float cycle = frac(t*.21+phase);
+float3 delta = 0.;
+if (k > .1 && k < 1.5) {
+    float sway = sin(dot(P.xy,float2(.006,.012)) + t*2.2)+.46*cos(P.x*.023+t*3.);
+    delta = float3(3.6, 2.3, -.7) * sway;
+} else if (k >= 1.5 && k < 4.5) {
+    float wind = t*.89 + phase;
+    delta = float3(34.*sin(wind), 27.*cos(wind*1.7), 15.*sin(wind*1.4));
+    if (k > 2.5) {
+        delta.z = (cycle-.5) * (k>3.5 ? 260. : -235.);
+        delta.y += 54.*(cycle-.5);
+    }
+} else if (k > 4.5 && k < 5.5) {
+    delta.z = sin(t*8.+phase)*12.+9.;
+    delta.y = 5.*cos(t*7. + phase);
+}
+return delta;
+""", {"Tags": uv, "P": pos, "Seconds": time})
+    expression(prop.MP_EMISSIVE_COLOR, -150, """
+float k = Tags.x;
+float t = Seconds;
+float gain = .10;
+if (k > 1.5) {
+    gain = (k<2.5 ? 6. : k<3.5 ? .84 : k<4.5 ? 3. : k<5.5 ? 7. : 2.5);
+    gain *= .75+.24*sin(Tags.y*9.+t*(k>4.5 ? 4. : 1.7));
+}
+return Dye.rgb * gain;
+""", {"Dye": pigment, "Tags": uv, "Seconds": time})
+    materials.recompile_material(mat)
+    save(mat)
+    for i in range(1, 11):
+        name = f"SM_Detail{i:02}"
+        mesh = import_mesh(directory / (name + ".fbx"), root)
+        mesh.set_material(0, mat)
+        save(mesh)
+        unreal.log(f"[details] {name} {mesh.get_num_triangles(0)} triangles")
+
+
 group = os.environ.get("MMO_TRIPO_PROPS_ONLY", "")
-if group not in ("", "1", "town"):
+if group not in ("", "frontier", "1", "town", "battle", "ground", "details"):
     raise ValueError("Invalid MMO_TRIPO_PROPS_ONLY value")
-if not group:
+if group in ("", "frontier"):
     frontier()
-if group != "town":
+if group in ("", "1"):
     field_props("M_FieldProp", ("SM_FieldWell", "SM_FieldLog", "SM_FieldCrag"))
-if group != "1":
+if group in ("", "town"):
     buildings = json.loads((ART / "models/field/tripo/buildings.json").read_text())
     field_props("M_TownBuilding", [b["mesh"] for b in buildings.values()], fade=True)
+if group == "battle":
+    fields = json.loads((ART / "models/field/battle/models.json").read_text())
+    fields.update(json.loads((ART / "models/field/reserve/landmarks.json").read_text()))
+    selected = os.environ.get("MMO_BATTLE_MODELS", "").split() or list(fields)
+    if set(selected) - fields.keys():
+        raise ValueError("Unknown battle model")
+    field_props("M_BattleProp", ["SM_Battle" + key for key in selected], fade=True)
+if group == "details":
+    battle_details(Path(os.environ["MMO_BATTLE_DETAILS"]))
+if group == "ground":
+    battle_ground(Path(os.environ["MMO_BATTLE_GROUND"]))
