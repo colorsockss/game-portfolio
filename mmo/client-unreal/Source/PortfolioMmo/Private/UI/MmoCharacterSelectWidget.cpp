@@ -24,6 +24,7 @@
 #include "Game/MmoEntityVisuals.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 
 
 void UMmoCharacterSelectWidget::NativeOnInitialized()
@@ -230,6 +231,16 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	}
 	// 목록의 입은 무기(38)를 든다.
 	MmoCharacterLook::ShowWeapon(*Mesh, PreviewWeapon, GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Item(WeaponItemId), Visuals, HiddenWeapon);
+#if WITH_EDITOR
+	// 새로 가져온 장비가 첫 선택 때 회색 기본 재질로 보이지 않도록 단상의 재질만 준비한다.
+	for (UMaterialInterface* Material : Mesh->GetMaterials())
+	{
+		if (Material && !Material->IsComplete())
+		{
+			Material->EnsureIsComplete();
+		}
+	}
+#endif
 }
 
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSelectViewModel& Model)

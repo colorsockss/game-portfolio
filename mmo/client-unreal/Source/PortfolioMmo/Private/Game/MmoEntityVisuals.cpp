@@ -6,6 +6,10 @@ TArray<FSoftObjectPath> FMmoEntityVisual::Paths() const
 {
 	TArray<FSoftObjectPath> All{ Mesh.ToSoftObjectPath(), Animation.ToSoftObjectPath(), SelectionIdle.ToSoftObjectPath(), Attack.ToSoftObjectPath(), Hit.ToSoftObjectPath(), Death.ToSoftObjectPath(),
 		Skill.ToSoftObjectPath(), Cast.ToSoftObjectPath(), Gather.ToSoftObjectPath(), Prop.ToSoftObjectPath() };
+	for (const auto& Motion : SkillMotions)
+	{
+		All.Add(Motion.Value.ToSoftObjectPath());
+	}
 	All.RemoveAll([](const FSoftObjectPath& Path) { return Path.IsNull(); });
 	return All;
 }

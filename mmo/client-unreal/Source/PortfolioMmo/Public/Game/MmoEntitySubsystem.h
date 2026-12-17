@@ -170,7 +170,10 @@ private:
 	 */
 	void ShowSkill(const MmoWorld::FCombatEvent& Event, const MmoData::FGameData& Data);
 
-	/** 시전의 시작: 시전 동작을 되풀이하고 끝나는 틱을 둔다(그 틱이나 Interrupt에서 끊음). */
+	/** 전용 동작은 시전 시작부터 한 번만 재생하고, 없으면 공통 시전 또는 발동 동작을 쓴다. */
+	bool TrySkillMotion(uint32 Id, int32 SkillId, bool bAlreadyCast = false);
+
+	/** 시전의 시작. 반복 동작만 종료 틱에 중단한다. */
 	void StartCast(const MmoWorld::FCombatEvent& Event, const MmoWorld::FWorldState& World, const MmoData::FGameData& Data);
 
 	/** 동작을 끊는다(시전의 끝, 취소, 내 스킬의 실패). */

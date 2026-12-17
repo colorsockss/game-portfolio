@@ -540,12 +540,34 @@ void UMmoEntitySubsystem::DrawWarnings(MmoWorld::FBossWatch& Watch, const MmoWor
 	}
 }
 
+bool UMmoEntitySubsystem::TrySkillMotion(uint32 Id, int32 SkillId, bool bAlreadyCast)
+{
+	const FMmoEntityVisual* Row = LookOf(Id);
+	UAnimSequence* Motion = Row ? Row->SkillMotions.FindRef(SkillId).Get() : nullptr;
+	AActor* Actor = FindActor(Id);
+	if (!Motion || !Actor)
+	{
+		return false;
+	}
+	// 시전 완료 통지는 이미 진행 중인 동작의 발동 지점이다. 회수 동작을 덮어쓰지 않는다.
+	if (!bAlreadyCast)
+	{
+		MmoCharacterLook::PlayAction(*ComponentsOf(*Actor).Key, Motion);
+		UE_LOG(LogTemp, Verbose, TEXT("Skill motion %d %s %.3fs"), SkillId, *Motion->GetName(), Motion->GetPlayLength());
+	}
+	return true;
+}
+
 void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const MmoData::FGameData& Data)
 {
 	CastEnds.Remove(Event.Attacker);
 	FaceTarget(Event.Attacker, Event.Target, FPlatformTime::Seconds());
-	const FMmoEntityVisual* Row = LookOf(Event.Attacker);
-	PlayAction(Event.Attacker, Row && !Row->Skill.IsNull() ? &FMmoEntityVisual::Skill : &FMmoEntityVisual::Attack);
+	const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Event.Skill);
+	if (!TrySkillMotion(Event.Attacker, Event.Skill, Skill && Skill->cast_ms() > 0))
+	{
+		const FMmoEntityVisual* Row = LookOf(Event.Attacker);
+		PlayAction(Event.Attacker, Row && !Row->Skill.IsNull() ? &FMmoEntityVisual::Skill : &FMmoEntityVisual::Attack);
+	}
 
 	EndCharge(Event.Attacker);
 	if (const AActor* Caster = FindActor(Event.Attacker))
@@ -553,7 +575,6 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 		Cues().Play(EMmoCue::SkillCast, 0, static_cast<int32>(Event.Skill), ChestOf(*Caster), FacingOf(Event.Attacker, Event.Target));
 	}
 
-	const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Event.Skill);
 	if (!Skill)
 	{
 		return;
@@ -711,15 +732,22 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 	{
 		return;
 	}
-	// 내 예측은 아직 Progress가 없어 시전 시간으로 어림한다.
-	const portfolio::mmo::EntityEnter& Info = Found->second.Info;
-	CastEnds.Add(Event.Target, Info.has_progress() ? Info.progress().end_tick()
-		: static_cast<uint32>(World.Clock().Now(FPlatformTime::Seconds())) + MmoWorld::Units::TicksFromMilliseconds(Skill->cast_ms()));
-	const FMmoEntityVisual* Row = LookOf(Event.Target);
 	AActor* Actor = FindActor(Event.Target);
-	if (Row && Actor && !Row->Cast.IsNull())
+	if (TrySkillMotion(Event.Target, Event.Skill))
 	{
-		MmoCharacterLook::PlayAction(*ComponentsOf(*Actor).Key, Row->Cast.Get(), true);
+		CastEnds.Remove(Event.Target);
+	}
+	else
+	{
+		// 내 예측은 아직 Progress가 없어 시전 시간으로 어림한다.
+		const portfolio::mmo::EntityEnter& Info = Found->second.Info;
+		CastEnds.Add(Event.Target, Info.has_progress() ? Info.progress().end_tick()
+			: static_cast<uint32>(World.Clock().Now(FPlatformTime::Seconds())) + MmoWorld::Units::TicksFromMilliseconds(Skill->cast_ms()));
+		const FMmoEntityVisual* Row = LookOf(Event.Target);
+		if (Actor && Row && !Row->Cast.IsNull())
+		{
+			MmoCharacterLook::PlayAction(*ComponentsOf(*Actor).Key, Row->Cast.Get(), true);
+		}
 	}
 	if (Actor)
 	{
@@ -779,6 +807,7 @@ void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, con
 	{
 		ChargeEffects.Add(World.SelfId(), Charge);
 	}
+	TrySkillMotion(World.SelfId(), PreviewSkill);
 	UE_LOG(LogTemp, Display, TEXT("FxPreview: skill %d"), PreviewSkill);
 	PreviewCastAt = Now + Cast;
 	PreviewHitAt = PreviewCastAt + (Skill ? Skill->hit_delay_ms() / 1000.0 : 0.0);

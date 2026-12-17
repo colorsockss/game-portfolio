@@ -59,6 +59,10 @@ struct FMmoEntityVisual
 	UPROPERTY(EditAnywhere)
 	TSoftObjectPtr<UAnimSequence> Skill;
 
+	/** 준비부터 발동과 회수까지 한 번에 재생하는 스킬별 동작. */
+	UPROPERTY(EditAnywhere)
+	TMap<int32, TSoftObjectPtr<UAnimSequence>> SkillMotions;
+
 	/** 시전(Progress) 동안 되풀이하는 동작. 비면 시전 동작이 없다. */
 	UPROPERTY(EditAnywhere)
 	TSoftObjectPtr<UAnimSequence> Cast;

@@ -177,7 +177,7 @@ namespace
 		Speed.GridNum = 4;
 
 		BlendSpace->AddSample(Idle, FVector(0.0, 0.0, 0.0));
-		if (Creature.Kind == UMmoEntityVisuals::PlayerKind() && !Creature.Keys.Contains(UMmoEntityVisuals::KnightKey()))
+		if (Creature.Kind == UMmoEntityVisuals::PlayerKind())
 		{
 			UAnimSequence* Walk = FindClip(Creature, TEXT("Walk"));
 			if (!Walk)
@@ -429,6 +429,22 @@ namespace
 				Row.Hit = Soft(FindClip(Creature, Creature.Hit));
 				Row.Death = Soft(Death);
 				Row.Skill = Soft(FindClip(Creature, Creature.Skill));
+				if (Row.Kind == UMmoEntityVisuals::PlayerKind() && Key == UMmoEntityVisuals::MageKey())
+				{
+					const TPair<int32, const TCHAR*> Motions[] = {
+						{ 201, TEXT("Bolt") }, { 202, TEXT("Meteor") }, { 203, TEXT("Heal") },
+						{ 204, TEXT("Frost") }, { 205, TEXT("Pyro") }, { 206, TEXT("Spirit") }
+					};
+					for (const auto& Motion : Motions)
+					{
+						UAnimSequence* Clip = FindClip(Creature, Motion.Value);
+						if (!Clip)
+						{
+							return false;
+						}
+						Row.SkillMotions.Add(Motion.Key, Soft(Clip));
+					}
+				}
 				Row.Cast = Soft(FindClip(Creature, Creature.Cast));
 				Row.Gather = Soft(FindClip(Creature, Creature.Gather));
 				Row.Scale = Scale;

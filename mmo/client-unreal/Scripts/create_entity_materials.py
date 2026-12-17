@@ -95,7 +95,7 @@ materials.connect_material_property(constant(character, 0.8, -300, 250), "", unr
 fade(character, CHARACTER_FADE_INDEX)
 save(character)
 
-# PBR 텍스처 셋(색, 노멀, ORM: R 가림, G 거칠기, B 금속)을 받는 캐릭터 머티리얼. 기사가 쓴다(import_characters.py).
+# PBR 텍스처 셋(색, 노멀, ORM: R 가림, G 거칠기, B 금속)을 받는 캐릭터 머티리얼. 세 직업이 쓴다(import_characters.py).
 # 기본 텍스처는 샘플러 종류에 맞는 엔진의 것(노멀 맵, 선형)이라야 컴파일된다.
 character_pbr = fresh(CHARACTER_PBR)
 character_pbr.set_editor_property("used_with_skeletal_mesh", True)
@@ -181,11 +181,17 @@ if (Band == 5) C = float3(0.19, 0.009, 0.031);
 if (Band >= 6) C = float3(0.008, 0.48, 0.8);
 return C * (0.70 + 0.45 * Coord.y);
 """, -400)
-palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_METALLIC, "return Band < 5 ? 0.79 : 0.08;", -200, True)
-palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_ROUGHNESS, "return Band == 5 ? 0.72 : 0.21 + 0.11 * Coord.y;", 0, True)
+palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_METALLIC, "return Band < 1 ? 0.64 : (Band < 3 ? 0.86 : (Band < 5 ? 0.91 : 0.0));", -200, True)
+# 청색 바탕, 은색, 금색, 가죽, 수정의 반사 폭을 나누고 음영이 깊은 부분을 거칠게 한다.
+palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_ROUGHNESS, """
+float R = Band < 1 ? 0.39 : (Band < 3 ? 0.23 : (Band < 5 ? 0.29 : (Band < 6 ? 0.68 : 0.16)));
+return R + 0.09 * (1.0 - saturate(Coord.y));
+""", 0, True)
+palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_AMBIENT_OCCLUSION,
+               "return lerp(0.78, 1.0, saturate(Coord.y));", 400, True)
 palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_EMISSIVE_COLOR, """
-float3 Glow = Band > 6 ? float3(0.22, 3.42, 5.1) : float3(0.012, 0.55, 1.2);
-return Glow * step(5.5, Band) * (0.5 + Coord.y);
+float3 Glow = Band > 6 ? float3(0.16, 2.65, 4.2) : float3(0.012, 0.55, 1.2);
+return Glow * step(5.5, Band) * (0.5 + saturate(Coord.y));
 """, 200)
 fade(equipment, CHARACTER_FADE_INDEX)
 save(equipment)

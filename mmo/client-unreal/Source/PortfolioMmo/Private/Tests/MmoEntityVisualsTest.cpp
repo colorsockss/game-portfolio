@@ -37,6 +37,26 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 		{
 			TestFalse(TEXT("Playable characters use their class meshes"), Body->GetPathName().Contains(TEXT("/Cast/")));
 			TestEqual(TEXT("Player mesh has near, mid and far LODs"), Body->GetLODNum(), 3);
+			if (Key == UMmoEntityVisuals::MageKey())
+			{
+				const TPair<int32, float> Durations[] = {
+					{ 201, 1.2f }, { 202, 2.3f }, { 203, 1.76f }, { 204, 1.4f }, { 205, 2.9f }, { 206, 2.9f }
+				};
+				for (const auto& Entry : Durations)
+				{
+					auto Clip = Player->SkillMotions.FindRef(Entry.Key);
+					TestTrue(TEXT("Mage skill is preloaded with the class"), Player->Paths().Contains(Clip.ToSoftObjectPath()));
+					if (UAnimSequence* Motion = Clip.LoadSynchronous())
+					{
+						TestTrue(TEXT("Mage skill matches its skeleton"), Motion->GetSkeleton() == Body->GetSkeleton());
+						TestTrue(TEXT("Mage skill keeps its original timing"), FMath::IsNearlyEqual(Motion->GetPlayLength(), Entry.Value, 0.001f));
+					}
+					else
+					{
+						AddError(FString::Printf(TEXT("Missing mage motion for skill %d"), Entry.Key));
+					}
+				}
+			}
 			for (auto Clip : { Player->SelectionIdle, Player->Attack, Player->Hit, Player->Skill, Player->Death, Player->Gather })
 			{
 				if (UAnimSequence* Action = Clip.LoadSynchronous())
