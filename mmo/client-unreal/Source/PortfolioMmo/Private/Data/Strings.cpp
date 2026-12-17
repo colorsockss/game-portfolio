@@ -26,12 +26,12 @@ namespace MmoData
 
 	bool FStrings::Has(std::string_view Key) const
 	{
-		return Lines.contains(std::string(Key));
+		return Lines.contains(Key);
 	}
 
 	std::string FStrings::Get(std::string_view Key) const
 	{
-		const auto Found = Lines.find(std::string(Key));
+		const auto Found = Lines.find(Key);
 		if (Found == Lines.end())
 		{
 			return std::string(Key);

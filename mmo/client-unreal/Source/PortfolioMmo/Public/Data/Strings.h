@@ -47,7 +47,13 @@ namespace MmoData
 			std::string Korean;
 			std::string English;
 		};
-		std::unordered_map<std::string, FLine> Lines;
+		/** 키를 std::string으로 만들지 않고 string_view 그대로 찾는다(조회마다의 할당을 없앰. 115). */
+		struct FKeyHash
+		{
+			using is_transparent = void;
+			size_t operator()(std::string_view Key) const { return std::hash<std::string_view>{}(Key); }
+		};
+		std::unordered_map<std::string, FLine, FKeyHash, std::equal_to<>> Lines;
 		ELanguage Current = ELanguage::Korean;
 		uint32_t Changes = 0;
 	};

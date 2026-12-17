@@ -1,7 +1,6 @@
 #include "UI/MmoNameTagLayer.h"
 
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
-#include "Screen/CombatLabels.h"
 #include "World/Interaction.h"
 
 #include "UI/MmoText.h"
@@ -18,6 +17,9 @@
 #include "Net/MmoSession.h"
 #include "UI/MmoNameTagWidget.h"
 #include "UI/MmoUiPaths.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+
+CSV_DEFINE_CATEGORY(MmoUi, true);
 
 namespace
 {
@@ -159,6 +161,8 @@ void UMmoNameTagLayer::NativeOnInitialized()
 void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 {
 	Super::NativeTick(Geometry, DeltaTime);
+	// CSV 프로파일러의 MmoUi/NameTags: 이 층의 프레임 일(자리 구하기, 글, 겹침 피하기)만의 시간.
+	CSV_SCOPED_TIMING_STAT(MmoUi, NameTags);
 	APlayerController* Controller = GetOwningPlayer();
 	const UMmoEntitySubsystem* Actors = GetWorld()->GetSubsystem<UMmoEntitySubsystem>();
 	if (!TagClass || !Controller || !Actors)
@@ -339,14 +343,14 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 	{
 		return L.Priority == R.Priority ? L.Id < R.Id : L.Priority < R.Priority;
 	});
-	MmoScreen::FCombatLabels Layout;
+	Labels.Clear();
 	for (const FPendingTag& Entry : Pending)
 	{
 		const FVector2D Size = Entry.Tag->GetDesiredSize();
-		const auto Box = Layout.Place({ Entry.Position.X, Entry.Position.Y, FMath::Max(Size.X, 88.), FMath::Max(Size.Y, 30.) }, false, Entry.Priority == 3);
+		const auto Box = Labels.Place({ Entry.Position.X, Entry.Position.Y, FMath::Max(Size.X, 88.), FMath::Max(Size.Y, 30.) }, false, Entry.Priority == 3);
 		CastChecked<UCanvasPanelSlot>(Entry.Tag->Slot)->SetPosition(FVector2D(Box.X, Box.Y));
 	}
-	UpdateNumbers(DeltaTime, Layout);
+	UpdateNumbers(DeltaTime, Labels);
 }
 
 UMmoNameTagWidget& UMmoNameTagLayer::Acquire(uint32 Id)

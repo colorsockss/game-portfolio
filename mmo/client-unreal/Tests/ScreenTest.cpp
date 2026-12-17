@@ -24,6 +24,81 @@ namespace
 	using UiCore::EInputMode;
 	using MmoScreen::EScreen;
 
+	/** 격자를 쓰기 전의 자리 잡기(놓은 표 전부와 견줌). 격자가 같은 답을 내는지 견주는 기준이다(115). */
+	class FBruteLabels
+	{
+	public:
+		MmoScreen::FLabelRect Place(MmoScreen::FLabelRect Anchor, bool bDamage, bool bLoot)
+		{
+			MmoScreen::FLabelRect Best = Anchor;
+			size_t Fewest = Used.size() + 1;
+			for (int Row = 0; Row < (bDamage || bLoot ? 5 : 3); ++Row)
+			{
+				for (const int Side : { 0, -1, 1, -2, 2 })
+				{
+					MmoScreen::FLabelRect Box = Anchor;
+					if (std::abs(Side) == 2 && Row == 0)
+					{
+						continue;
+					}
+					Box.X += Side * (bLoot ? Anchor.Width + 6. : bDamage ? 72. : 58.);
+					Box.Y -= Row * (Anchor.Height + 5.);
+					if (Box.Y < Box.Height)
+					{
+						continue;
+					}
+					size_t Count = 0;
+					for (const MmoScreen::FLabelRect& Taken : Used)
+					{
+						Count += Taken.Overlaps(Box);
+					}
+					if (Count < Fewest)
+					{
+						Best = Box;
+						Fewest = Count;
+					}
+					if (Count == 0)
+					{
+						Used.push_back(Box);
+						return Box;
+					}
+				}
+			}
+			Used.push_back(Best);
+			return Best;
+		}
+
+	private:
+		std::vector<MmoScreen::FLabelRect> Used;
+	};
+
+	void CombatLabelsMatchTheBruteForceLayout()
+	{
+		// 붐비는 화면(표 300개)을 두 프레임 놓아 본다. 화면 밖과 격자 밖(가장자리 칸에 듦)의 표, 넓은 표도 섞는다.
+		MmoScreen::FCombatLabels Grid;
+		uint32_t Seed = 12345;
+		const auto Next = [&Seed](uint32_t Range) { Seed = Seed * 1664525u + 1013904223u; return static_cast<double>((Seed >> 8) % Range); };
+		bool bSame = true;
+		for (int Frame = 0; Frame < 2; ++Frame)
+		{
+			Grid.Clear();
+			FBruteLabels Brute;
+			for (int Index = 0; Index < 300; ++Index)
+			{
+				const bool bWide = Index % 37 == 0;
+				const bool bFar = Index % 53 == 0;
+				const MmoScreen::FLabelRect Anchor{ bFar ? 5000. + Next(400) : Next(700) - 150. + Frame * 300., bFar ? 2500. + Next(200) : Next(500) - 100.,
+					bWide ? 420. : 88. + Next(60), 30. + Next(20) };
+				const bool bDamage = Index % 5 == 0;
+				const bool bLoot = Index % 7 == 0 && !bDamage;
+				const MmoScreen::FLabelRect A = Grid.Place(Anchor, bDamage, bLoot);
+				const MmoScreen::FLabelRect B = Brute.Place(Anchor, bDamage, bLoot);
+				bSame = bSame && A.X == B.X && A.Y == B.Y && A.Width == B.Width && A.Height == B.Height;
+			}
+		}
+		Expect(bSame, "the grid places every label where the brute-force layout does, also after a clear");
+	}
+
 	void CombatLabelsKeepTheTargetReadable()
 	{
 		MmoScreen::FCombatLabels Layout;
@@ -275,6 +350,7 @@ namespace
 int main()
 {
 	CombatLabelsKeepTheTargetReadable();
+	CombatLabelsMatchTheBruteForceLayout();
 	LoadingWaitsForTheDestination();
 	LoginThenGame();
 	BackClosesTheTopFirst();

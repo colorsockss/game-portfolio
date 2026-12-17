@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Screen/CombatLabels.h"
 #include "World/CombatState.h"
 
 #include "MmoNameTagLayer.generated.h"
@@ -9,7 +10,6 @@
 class UCanvasPanel;
 class UMmoNameTagWidget;
 class UTextBlock;
-namespace MmoScreen { class FCombatLabels; }
 
 /**
  * 이름표 층. 화면 하나의 캔버스에서 프레임마다 시야 안 개체(내 캐릭터 포함)의 머리 위를 화면 좌표로 바꿔 이름표를 놓는다.
@@ -47,6 +47,9 @@ private:
 		float Age = 0.0f;
 	};
 	TArray<FNumber> Numbers;
+
+	/** 이름표와 피해 숫자의 자리(프레임마다 비우고 다시 씀. 버퍼를 남기려고 멤버로 둠). */
+	MmoScreen::FCombatLabels Labels;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTextBlock>> NumberPool;
