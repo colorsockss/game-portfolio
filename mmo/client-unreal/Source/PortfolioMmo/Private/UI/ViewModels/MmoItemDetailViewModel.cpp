@@ -41,23 +41,22 @@ bool UMmoItemDetailViewModel::Show(UMmoSession& InSession, uint32 InSlotIndex, b
 	SlotIndex = InSlotIndex;
 	bEquipment = bInEquipment;
 	ItemId = View->Item->id();
-	PendingRequest = 0;
-	Wait(EPending::None);
+	ForgetRequest();
 	ShownVersion = MAX_uint32;
 	Refresh(InSession);
 	return true;
 }
 
-void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
+void UMmoItemDetailViewModel::OnSettled()
+{
+	ShowWaiting(EPending::None);
+}
+
+void UMmoItemDetailViewModel::RefreshView(UMmoSession& InSession)
 {
 	if (!bShown)
 	{
 		return;
-	}
-	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
-	{
-		PendingRequest = 0;
-		Wait(EPending::None);
 	}
 	const MmoWorld::FEntity* Me = InSession.World().SelfEntity();
 	const uint32 Level = Me ? Me->Info.level() : 0;
@@ -141,8 +140,10 @@ void UMmoItemDetailViewModel::Use()
 			});
 		return;
 	}
-	Net.Send(Net.Inventory().UseItem(SlotIndex));
-	Wait(EPending::Use);
+	if (Request([this](MmoWorld::FInventory& Bag) { return Bag.UseItem(SlotIndex); }))
+	{
+		ShowWaiting(EPending::Use);
+	}
 }
 
 void UMmoItemDetailViewModel::Drop()
@@ -163,33 +164,23 @@ void UMmoItemDetailViewModel::Drop()
 		{
 			return;
 		}
-		if (Count <= 1)
+		// 겹친 아이템이면 수량을 묻는다.
+		Self->AskCount(MmoText::Get(&Self->Session(), TEXT("detail.dropCount")), Count, [Self](uint32 Chosen)
 		{
-			Self->SendDrop(1);
-			return;
-		}
-		Self->Flow().Quantity(MmoText::Get(&Self->Session(), TEXT("detail.dropCount")), static_cast<int32>(Count), [Self](int32 Chosen)
-		{
-			if (Self.IsValid() && Chosen > 0)
+			if (Self->Request([&](MmoWorld::FInventory& Bag) { return Bag.DropItem(Self->SlotIndex, Chosen); }))
 			{
-				Self->SendDrop(static_cast<uint32>(Chosen));
+				Self->ShowWaiting(EPending::Drop);
 			}
 		});
 	});
 }
 
-void UMmoItemDetailViewModel::SendDrop(uint32 Count)
-{
-	UMmoSession& Net = Session();
-	Net.Send(Net.Inventory().DropItem(SlotIndex, Count));
-	Wait(EPending::Drop);
-}
-
 void UMmoItemDetailViewModel::Equip()
 {
-	UMmoSession& Net = Session();
-	Net.Send(bEquipment ? Net.Inventory().Unequip(SlotIndex + 1) : Net.Inventory().Equip(SlotIndex));
-	Wait(EPending::Equip);
+	if (Request([this](MmoWorld::FInventory& Bag) { return bEquipment ? Bag.Unequip(SlotIndex + 1) : Bag.Equip(SlotIndex); }))
+	{
+		ShowWaiting(EPending::Equip);
+	}
 }
 
 void UMmoItemDetailViewModel::OpenEnchant()
@@ -208,12 +199,8 @@ void UMmoItemDetailViewModel::Close()
 	Ui().Close(MmoScreen::EScreen::ItemDetail);
 }
 
-void UMmoItemDetailViewModel::Wait(EPending Kind)
+void UMmoItemDetailViewModel::ShowWaiting(EPending Kind)
 {
-	if (Kind != EPending::None)
-	{
-		PendingRequest = Session().Inventory().RequestId();
-	}
 	UI_SET(bUseWaiting, Kind == EPending::Use);
 	UI_SET(bDropWaiting, Kind == EPending::Drop);
 	UI_SET(bEquipWaiting, Kind == EPending::Equip);

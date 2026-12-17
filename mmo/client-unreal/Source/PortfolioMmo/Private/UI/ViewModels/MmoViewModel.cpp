@@ -45,3 +45,48 @@ void UMmoViewModel::PlayUi(EMmoCue Cue) const
 	}
 }
 
+void UMmoRequestViewModel::Refresh(UMmoSession& InSession)
+{
+	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
+	{
+		ForgetRequest();
+	}
+	RefreshView(InSession);
+}
+
+bool UMmoRequestViewModel::Request(TFunctionRef<portfolio::mmo::Packet(MmoWorld::FInventory&)> Build)
+{
+	if (IsWaiting())
+	{
+		return false;
+	}
+	UMmoSession& Net = Session();
+	Net.Send(Build(Net.Inventory()));
+	PendingRequest = Net.Inventory().RequestId();
+	return true;
+}
+
+void UMmoRequestViewModel::ForgetRequest()
+{
+	PendingRequest = 0;
+	OnSettled();
+}
+
+void UMmoRequestViewModel::AskCount(const FText& Title, uint32 Max, TFunction<void(uint32)> Send)
+{
+	if (Max <= 1)
+	{
+		if (Max == 1)
+		{
+			Send(1);
+		}
+		return;
+	}
+	Flow().Quantity(Title, static_cast<int32>(FMath::Min<uint32>(Max, MAX_int32)), [Self = TWeakObjectPtr<UMmoRequestViewModel>(this), Send = MoveTemp(Send)](int32 Chosen)
+	{
+		if (Self.IsValid() && Chosen > 0)
+		{
+			Send(static_cast<uint32>(Chosen));
+		}
+	});
+}

@@ -51,29 +51,24 @@ void AMmoPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 
-	MoveAction = NewObject<UInputAction>(this, TEXT("Move"));
-	MoveAction->ValueType = EInputActionValueType::Axis2D;
-	LookAction = NewObject<UInputAction>(this, TEXT("Look"));
-	LookAction->ValueType = EInputActionValueType::Axis2D;
-	ZoomAction = NewObject<UInputAction>(this, TEXT("Zoom"));
-	ZoomAction->ValueType = EInputActionValueType::Axis1D;
-	// 뒤로 가기는 CommonUI의 액션이다(UUiInputData). 여기서는 키만 묶고, 눌리면 CommonUI가 맨 위 화면에 준다.
-	BackAction = ICommonInputModule::GetSettings().GetEnhancedInputBackAction();
-	checkf(BackAction, TEXT("CommonInputSettings.InputData is not set (DefaultGame.ini)."));
-	ClickAction = NewObject<UInputAction>(this, TEXT("Click"));
-	ClickAction->ValueType = EInputActionValueType::Boolean;
-	AttackAction = NewObject<UInputAction>(this, TEXT("Attack"));
-	AttackAction->ValueType = EInputActionValueType::Boolean;
-	TargetAction = NewObject<UInputAction>(this, TEXT("Target"));
-	TargetAction->ValueType = EInputActionValueType::Boolean;
-	InteractAction = NewObject<UInputAction>(this, TEXT("Interact"));
-	InteractAction->ValueType = EInputActionValueType::Boolean;
-
-	// 이동은 (x: 오른쪽, y: 앞). 키 하나의 값은 x로 들어오므로 앞뒤 키는 y로 옮기고(Swizzle) 반대쪽 키는 뒤집는다(Negate).
+	UEnhancedInputComponent* Enhanced = CastChecked<UEnhancedInputComponent>(InputComponent);
 	Mapping = NewObject<UInputMappingContext>(this, TEXT("Mapping"));
-	auto MapMoveKey = [this](const FKey& Key, bool bForward, bool bNegate)
+	// 액션을 만들어 키에 묶는다. 키는 키 표(MmoKeys)에서 읽는다. 액션은 매핑이 쥔다.
+	auto Make = [this](const TCHAR* Name, EInputActionValueType Type, const FKey& Key)
 	{
-		FEnhancedActionKeyMapping& KeyMapping = Mapping->MapKey(MoveAction, Key);
+		UInputAction* Action = NewObject<UInputAction>(this, Name);
+		Action->ValueType = Type;
+		Mapping->MapKey(Action, Key);
+		return Action;
+	};
+
+	// 값이 있는 입력: 이동, 카메라.
+	// 이동은 (x: 오른쪽, y: 앞). 키 하나의 값은 x로 들어오므로 앞뒤 키는 y로 옮기고(Swizzle) 반대쪽 키는 뒤집는다(Negate).
+	// 게임패드의 왼쪽 스틱은 이미 (오른쪽, 앞)이다. 화면의 가상 조이스틱은 InjectMove로 같은 액션에 넣는다.
+	MoveAction = Make(TEXT("Move"), EInputActionValueType::Axis2D, EKeys::Gamepad_Left2D);
+	auto MapMoveKey = [this](EMmoAction Key, bool bForward, bool bNegate)
+	{
+		FEnhancedActionKeyMapping& KeyMapping = Mapping->MapKey(MoveAction, MmoKeys::KeyOf(Key));
 		if (bForward)
 		{
 			KeyMapping.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(this));
@@ -83,107 +78,86 @@ void AMmoPlayerController::SetupInputComponent()
 			KeyMapping.Modifiers.Add(NewObject<UInputModifierNegate>(this));
 		}
 	};
-	// 키는 키 표(MmoKeys)에서 읽는다. 아직 기능이 없는 줄(자동 사냥, 강제 공격, 창들, 채팅)은 그 항목이 묶는다.
-	MapMoveKey(MmoKeys::KeyOf(EMmoAction::MoveForward), true, false);
-	MapMoveKey(MmoKeys::KeyOf(EMmoAction::MoveBack), true, true);
-	MapMoveKey(MmoKeys::KeyOf(EMmoAction::MoveRight), false, false);
-	MapMoveKey(MmoKeys::KeyOf(EMmoAction::MoveLeft), false, true);
-	// 게임패드의 왼쪽 스틱은 이미 (오른쪽, 앞)이다. 화면의 가상 조이스틱은 InjectMove로 같은 액션에 넣는다.
-	Mapping->MapKey(MoveAction, EKeys::Gamepad_Left2D);
-	Mapping->MapKey(LookAction, EKeys::Mouse2D);
-	Mapping->MapKey(ZoomAction, MmoKeys::KeyOf(EMmoAction::CameraZoom));
+	MapMoveKey(EMmoAction::MoveForward, true, false);
+	MapMoveKey(EMmoAction::MoveBack, true, true);
+	MapMoveKey(EMmoAction::MoveRight, false, false);
+	MapMoveKey(EMmoAction::MoveLeft, false, true);
+	Enhanced->BindAction(MoveAction.Get(), ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleMove);
+	Enhanced->BindAction(Make(TEXT("Look"), EInputActionValueType::Axis2D, EKeys::Mouse2D), ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleLook);
+	Enhanced->BindAction(Make(TEXT("Zoom"), EInputActionValueType::Axis1D, MmoKeys::KeyOf(EMmoAction::CameraZoom)), ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleZoom);
+
+	// 뒤로 가기는 CommonUI의 액션이다(UUiInputData). 여기서는 키만 묶고, 눌리면 CommonUI가 맨 위 화면에 준다.
+	const UInputAction* BackAction = ICommonInputModule::GetSettings().GetEnhancedInputBackAction();
+	checkf(BackAction, TEXT("CommonInputSettings.InputData is not set (DefaultGame.ini)."));
 	Mapping->MapKey(BackAction, MmoKeys::KeyOf(EMmoAction::Back));
 	// Android의 뒤로 버튼은 PC의 키가 아니라 표에 두지 않는다.
 	Mapping->MapKey(BackAction, EKeys::Android_Back);
-	Mapping->MapKey(ClickAction, MmoKeys::KeyOf(EMmoAction::Click));
-	Mapping->MapKey(AttackAction, MmoKeys::KeyOf(EMmoAction::Attack));
-	Mapping->MapKey(TargetAction, MmoKeys::KeyOf(EMmoAction::TargetNearest));
-	Mapping->MapKey(InteractAction, MmoKeys::KeyOf(EMmoAction::Interact));
-	BagAction = NewObject<UInputAction>(this, TEXT("Bag"));
-	BagAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(BagAction, MmoKeys::KeyOf(EMmoAction::Bag));
-	CharacterAction = NewObject<UInputAction>(this, TEXT("Character"));
-	CharacterAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(CharacterAction, MmoKeys::KeyOf(EMmoAction::Character));
-	MapAction = NewObject<UInputAction>(this, TEXT("Map"));
-	MapAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(MapAction, MmoKeys::KeyOf(EMmoAction::Map));
-	QuestAction = NewObject<UInputAction>(this, TEXT("Quest"));
-	QuestAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(QuestAction, MmoKeys::KeyOf(EMmoAction::Quest));
-	AutoHuntAction = NewObject<UInputAction>(this, TEXT("AutoHunt"));
-	AutoHuntAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(AutoHuntAction, MmoKeys::KeyOf(EMmoAction::AutoHunt));
-	ChatAction = NewObject<UInputAction>(this, TEXT("Chat"));
-	ChatAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(ChatAction, MmoKeys::KeyOf(EMmoAction::Chat));
-	ForceAttackAction = NewObject<UInputAction>(this, TEXT("ForceAttack"));
-	ForceAttackAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(ForceAttackAction, MmoKeys::KeyOf(EMmoAction::ForceAttack));
-	SkillsAction = NewObject<UInputAction>(this, TEXT("Skills"));
-	SkillsAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(SkillsAction, MmoKeys::KeyOf(EMmoAction::Skills));
+
+	// 누르면 함수 하나를 부르는 키(118). 키를 더하려면 줄 하나를 더한다.
+	struct FPress
+	{
+		const TCHAR* Name;
+		EMmoAction Key;
+		void (AMmoPlayerController::*Handler)();
+	};
+	static const FPress Presses[] =
+	{
+		{ TEXT("Click"), EMmoAction::Click, &AMmoPlayerController::HandleClick },
+		{ TEXT("Attack"), EMmoAction::Attack, &AMmoPlayerController::AttackOrTargetNearest },
+		{ TEXT("Target"), EMmoAction::TargetNearest, &AMmoPlayerController::TargetNearest },
+		{ TEXT("Interact"), EMmoAction::Interact, &AMmoPlayerController::Interact },
+		{ TEXT("AutoHunt"), EMmoAction::AutoHunt, &AMmoPlayerController::ToggleAutoHunt },
 #if !UE_BUILD_SHIPPING
-	// 시연 영상의 UI 숨기기와 자유 카메라는 개발 빌드만 듣는다.
-	HideUiAction = NewObject<UInputAction>(this, TEXT("HideUi"));
-	HideUiAction->ValueType = EInputActionValueType::Boolean;
-	FreeCameraAction = NewObject<UInputAction>(this, TEXT("FreeCamera"));
-	FreeCameraAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(HideUiAction, MmoKeys::KeyOf(EMmoAction::HideUi));
-	Mapping->MapKey(FreeCameraAction, MmoKeys::KeyOf(EMmoAction::FreeCamera));
-	DevOverlayAction = NewObject<UInputAction>(this, TEXT("DevOverlay"));
-	DevOverlayAction->ValueType = EInputActionValueType::Boolean;
-	Mapping->MapKey(DevOverlayAction, MmoKeys::KeyOf(EMmoAction::DevOverlay));
+		// 시연 영상의 UI 숨기기와 자유 카메라는 개발 빌드만 듣는다.
+		{ TEXT("HideUi"), EMmoAction::HideUi, &AMmoPlayerController::ToggleHideUi },
+		{ TEXT("FreeCamera"), EMmoAction::FreeCamera, &AMmoPlayerController::ToggleFreeCamera },
 #endif
+	};
+	for (const FPress& Row : Presses)
+	{
+		Enhanced->BindAction(Make(Row.Name, EInputActionValueType::Boolean, MmoKeys::KeyOf(Row.Key)), ETriggerEvent::Started, this, Row.Handler);
+	}
+
+	// 창을 여닫는 키(118).
+	struct FWindowKey
+	{
+		const TCHAR* Name;
+		EMmoAction Key;
+		MmoScreen::EScreen Screen;
+	};
+	static const FWindowKey Windows[] =
+	{
+		{ TEXT("Bag"), EMmoAction::Bag, MmoScreen::EScreen::Inventory },
+		{ TEXT("Character"), EMmoAction::Character, MmoScreen::EScreen::Character },
+		{ TEXT("Skills"), EMmoAction::Skills, MmoScreen::EScreen::Skills },
+		{ TEXT("Quest"), EMmoAction::Quest, MmoScreen::EScreen::Quest },
+		{ TEXT("Map"), EMmoAction::Map, MmoScreen::EScreen::Map },
+	};
+	for (const FWindowKey& Row : Windows)
+	{
+		Enhanced->BindActionValueLambda(Make(Row.Name, EInputActionValueType::Boolean, MmoKeys::KeyOf(Row.Key)), ETriggerEvent::Started,
+			[this, Screen = Row.Screen](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(Screen); });
+	}
 	for (int32 Index = 0; Index < 8; ++Index)
 	{
-		UInputAction* Action = NewObject<UInputAction>(this, *FString::Printf(TEXT("Slot%d"), Index));
-		Action->ValueType = EInputActionValueType::Boolean;
-		Mapping->MapKey(Action, MmoKeys::KeyOf(MmoKeys::Slot(Index)));
-		SlotActions.Add(Action);
+		Enhanced->BindActionValueLambda(Make(*FString::Printf(TEXT("Slot%d"), Index), EInputActionValueType::Boolean, MmoKeys::KeyOf(MmoKeys::Slot(Index))), ETriggerEvent::Started,
+			[this, Index](const FInputActionValue&) { UseQuickslot(Index); });
 	}
+	Enhanced->BindActionValueLambda(Make(TEXT("Chat"), EInputActionValueType::Boolean, MmoKeys::KeyOf(EMmoAction::Chat)), ETriggerEvent::Started,
+		[this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->FocusChat(); });
+	// 강제 공격은 Ctrl을 누르고 있는 동안 켜진다(모바일은 HUD의 켜고 끄는 버튼).
+	const UInputAction* ForceAttack = Make(TEXT("ForceAttack"), EInputActionValueType::Boolean, MmoKeys::KeyOf(EMmoAction::ForceAttack));
+	Enhanced->BindActionValueLambda(ForceAttack, ETriggerEvent::Started, [this](const FInputActionValue&) { Session().Combat().SetForceAttack(true); });
+	Enhanced->BindActionValueLambda(ForceAttack, ETriggerEvent::Completed, [this](const FInputActionValue&) { Session().Combat().SetForceAttack(false); });
+#if !UE_BUILD_SHIPPING
+	Enhanced->BindActionValueLambda(Make(TEXT("DevOverlay"), EInputActionValueType::Boolean, MmoKeys::KeyOf(EMmoAction::DevOverlay)), ETriggerEvent::Started,
+		[this](const FInputActionValue&) { bDevOverlay = !bDevOverlay; });
+#endif
 
 	if (UEnhancedInputLocalPlayerSubsystem* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
 		Input->AddMappingContext(Mapping, 0);
 	}
-
-	UEnhancedInputComponent* Enhanced = CastChecked<UEnhancedInputComponent>(InputComponent);
-	Enhanced->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleMove);
-	Enhanced->BindAction(LookAction, ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleLook);
-	Enhanced->BindAction(ZoomAction, ETriggerEvent::Triggered, this, &AMmoPlayerController::HandleZoom);
-	Enhanced->BindAction(ClickAction, ETriggerEvent::Started, this, &AMmoPlayerController::HandleClick);
-	Enhanced->BindAction(AttackAction, ETriggerEvent::Started, this, &AMmoPlayerController::AttackOrTargetNearest);
-	for (int32 Index = 0; Index < SlotActions.Num(); ++Index)
-	{
-		Enhanced->BindActionValueLambda(SlotActions[Index], ETriggerEvent::Started, [this, Index](const FInputActionValue&) { UseQuickslot(Index); });
-	}
-	Enhanced->BindAction(TargetAction, ETriggerEvent::Started, this, &AMmoPlayerController::TargetNearest);
-	Enhanced->BindAction(InteractAction, ETriggerEvent::Started, this, &AMmoPlayerController::Interact);
-	Enhanced->BindActionValueLambda(BagAction, ETriggerEvent::Started, [this](const FInputActionValue&)
-	{
-		GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Inventory);
-	});
-	Enhanced->BindActionValueLambda(CharacterAction, ETriggerEvent::Started, [this](const FInputActionValue&)
-	{
-		GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Character);
-	});
-	Enhanced->BindActionValueLambda(AutoHuntAction, ETriggerEvent::Started, [this](const FInputActionValue&) { ToggleAutoHunt(); });
-	Enhanced->BindActionValueLambda(MapAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Map); });
-	Enhanced->BindActionValueLambda(QuestAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Quest); });
-	Enhanced->BindActionValueLambda(ChatAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->FocusChat(); });
-	// 강제 공격은 Ctrl을 누르고 있는 동안 켜진다(모바일은 HUD의 켜고 끄는 버튼).
-	Enhanced->BindActionValueLambda(ForceAttackAction, ETriggerEvent::Started, [this](const FInputActionValue&) { Session().Combat().SetForceAttack(true); });
-	Enhanced->BindActionValueLambda(ForceAttackAction, ETriggerEvent::Completed, [this](const FInputActionValue&) { Session().Combat().SetForceAttack(false); });
-	Enhanced->BindActionValueLambda(SkillsAction, ETriggerEvent::Started, [this](const FInputActionValue&)
-	{
-		GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Skills);
-	});
-#if !UE_BUILD_SHIPPING
-	Enhanced->BindAction(HideUiAction, ETriggerEvent::Started, this, &AMmoPlayerController::ToggleHideUi);
-	Enhanced->BindAction(FreeCameraAction, ETriggerEvent::Started, this, &AMmoPlayerController::ToggleFreeCamera);
-	Enhanced->BindActionValueLambda(DevOverlayAction, ETriggerEvent::Started, [this](const FInputActionValue&) { bDevOverlay = !bDevOverlay; });
-#endif
 }
 
 void AMmoPlayerController::DrawDevOverlay()

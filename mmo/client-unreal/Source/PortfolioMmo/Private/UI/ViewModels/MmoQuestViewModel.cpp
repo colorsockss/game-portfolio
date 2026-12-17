@@ -43,14 +43,10 @@ namespace
 	}
 }
 
-void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
+void UMmoQuestViewModel::RefreshView(UMmoSession& InSession)
 {
-	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
-	{
-		PendingRequest = 0;
-	}
 	const uint32 Level = MyLevel(InSession);
-	const TArray<uint32> Now = { InSession.Quests().Version(), InSession.Inventory().Version(), Level, InSession.Strings().Version(), PendingRequest };
+	const TArray<uint32> Now = { InSession.Quests().Version(), InSession.Inventory().Version(), Level, InSession.Strings().Version(), IsWaiting() ? 1u : 0u };
 	if (Now == Shown)
 	{
 		return;
@@ -67,8 +63,8 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 	UI_SET(LineVisibility, Current ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 
 	// 창: 지금 퀘스트(받지 않았으면 다음 차례).
-	UI_SET(bAcceptWaiting, PendingRequest != 0 && bPendingAccept);
-	UI_SET(bCompleteWaiting, PendingRequest != 0 && !bPendingAccept);
+	UI_SET(bAcceptWaiting, IsWaiting() && bPendingAccept);
+	UI_SET(bCompleteWaiting, IsWaiting() && !bPendingAccept);
 	const portfolio::mmo::data::QuestsRow* Quest = State.Next(Data);
 	UI_SET(DetailVisibility, Quest ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (!Quest)
@@ -100,13 +96,13 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 	const MmoWorld::EQuestMark Mark = State.Mark(Data, InSession.Inventory(), Level);
 	// 목표가 있는지는 자리와 상관없다(자리는 가장 가까운 것을 고를 뿐).
 	UI_SET(bGoalAllowed, InSession.QuestGoal(0, 0).has_value());
-	UI_SET(bAcceptAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanAccept);
-	UI_SET(bCompleteAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanComplete);
+	UI_SET(bAcceptAllowed, !IsWaiting() && Mark == MmoWorld::EQuestMark::CanAccept);
+	UI_SET(bCompleteAllowed, !IsWaiting() && Mark == MmoWorld::EQuestMark::CanComplete);
 }
 
 void UMmoQuestViewModel::Open()
 {
-	PendingRequest = 0;
+	ForgetRequest();
 	Shown.Reset();
 }
 
@@ -131,12 +127,8 @@ void UMmoQuestViewModel::Complete()
 
 void UMmoQuestViewModel::Send(bool bAccept)
 {
-	UMmoSession& Net = Session();
-	if (PendingRequest != 0)
+	if (Request([bAccept](MmoWorld::FInventory& Bag) { return bAccept ? Bag.QuestAccept() : Bag.QuestComplete(); }))
 	{
-		return;
+		bPendingAccept = bAccept;
 	}
-	Net.Send(bAccept ? Net.Inventory().QuestAccept() : Net.Inventory().QuestComplete());
-	PendingRequest = Net.Inventory().RequestId();
-	bPendingAccept = bAccept;
 }

@@ -7,6 +7,15 @@
 
 #include "MmoViewModel.generated.h"
 
+namespace MmoWorld
+{
+	class FInventory;
+}
+namespace portfolio::mmo
+{
+	class Packet;
+}
+
 class AMmoPlayerController;
 enum class EMmoCue : uint8;
 class UMmoSession;
@@ -42,4 +51,34 @@ protected:
 
 	/** UI의 소리를 튼다(성공·실패의 소리 등). */
 	void PlayUi(EMmoCue Cue) const;
+};
+
+/**
+ * 서버에 요청을 보내고 답을 기다리는 화면의 뷰모델(창고, 상점, 제작, 강화, 퀘스트, 아이템 상세. 118).
+ * 요청은 한 번에 하나다. 기다리는 동안은 다시 보내지 않고, 답이 오면 Refresh가 기다림을 푼 뒤 화면의 값을 채운다(RefreshView).
+ */
+UCLASS(Abstract)
+class PORTFOLIOMMO_API UMmoRequestViewModel : public UMmoViewModel
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Refresh(UMmoSession& InSession) override final;
+
+protected:
+	/** 화면에 보일 값을 채운다. Refresh가 기다림을 푼 뒤에 부른다. */
+	virtual void RefreshView(UMmoSession& InSession) PURE_VIRTUAL(UMmoRequestViewModel::RefreshView, );
+	/** 기다림이 풀렸다(답이 왔거나 화면을 다시 열었다). 대기 표시를 지우거나 다시 그리게 할 곳. */
+	virtual void OnSettled() {}
+
+	bool IsWaiting() const { return PendingRequest != 0; }
+	/** 요청을 만들어 보내고 답을 기다린다. 이미 기다리는 중이면 만들지도 않고 false다(만들면 가방 모델에 풀리지 않는 기다림이 남는다). */
+	bool Request(TFunctionRef<portfolio::mmo::Packet(MmoWorld::FInventory&)> Build);
+	/** 기다림을 버린다(화면을 다시 열 때). */
+	void ForgetRequest();
+	/** 수량을 정해 Send를 부른다. 고를 수 있는 것이 하나면 묻지 않고, 없으면 부르지 않는다. */
+	void AskCount(const FText& Title, uint32 Max, TFunction<void(uint32)> Send);
+
+private:
+	uint32 PendingRequest = 0;
 };

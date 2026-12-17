@@ -36,13 +36,14 @@ public:
  * 칸을 누르면 찾거나 맡긴다. 겹친 것은 수량 입력을 거치고, 답을 기다리는 동안에는 보내지 않는다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoStorageViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoStorageViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
-public:
-	virtual void Refresh(UMmoSession& InSession) override;
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
 
+public:
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetSlots() const { return Slots; }
 
 	/** 창을 열 때: 기다리던 요청을 잊는다. */
@@ -55,7 +56,6 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoItemSlotViewModel>> Slots;
 
-	uint32 PendingRequest = 0;
 	uint32 ShownVersion = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 };
@@ -65,13 +65,14 @@ private:
  * 고른 것으로 무엇을 할 수 있는지는 MmoScreen::ShopBuy·ShopSell이 정한다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoShopViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoShopViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
-public:
-	virtual void Refresh(UMmoSession& InSession) override;
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
 
+public:
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetBuyEntries() const { return BuyEntries; }
 
 	/** 창을 열 때: 이전에 고른 팔 칸을 잊고 첫 상품을 고른다. */
@@ -82,9 +83,6 @@ public:
 
 	/** 고른 것을 사거나 판다. 여럿을 고를 수 있으면 수량 입력을 거친다. */
 	void Act();
-
-private:
-	void Send(uint32 Count);
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -110,7 +108,6 @@ private:
 	/** 고른 것: 사기 목록의 아이템 번호(bBuying), 또는 팔 인벤토리 칸. 고르지 않았으면 Selected가 음수다. */
 	bool bBuying = true;
 	int64 Selected = -1;
-	uint32 PendingRequest = 0;
 	uint32 ShownVersion = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 };
@@ -120,15 +117,13 @@ private:
  * 만들 수 없으면 버튼을 끄고 모자란 줄을 붉게 보인다(서버와 같은 판단 MmoWorld::CheckCraft). 답과 내 제작을 기다리는 동안 누를 수 없다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoCraftViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoCraftViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
 public:
 	/** 줄의 차례(생성기가 이 차례로 글 위젯에 묶는다). */
 	enum ELine { Level, Material0, Material1, Material2, GoldLine, Grades, Room, LineCount };
-
-	virtual void Refresh(UMmoSession& InSession) override;
 
 	/** 칸 항목의 SlotIndex가 제작법의 차례다. */
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetEntries() const { return Entries; }
@@ -138,6 +133,9 @@ public:
 	void Open();
 	void Pick(int32 Index);
 	void Act();
+
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -159,7 +157,6 @@ private:
 
 	/** 고른 제작법의 차례. 고르지 않았으면 음수다. */
 	int32 Selected = -1;
-	uint32 PendingRequest = 0;
 
 	/** 마지막으로 채운 것(인벤토리의 판, 언어, 내 레벨, 제작 중인지). 고른 것이 바뀌면 비운다. */
 	TArray<uint32> Shown;
@@ -170,13 +167,15 @@ private:
  * 고른 대상으로 무엇을 할 수 있는지는 MmoScreen::EnchantChoice가 정한다. 결과(EnchantResult)는 창이 닫혀 있어도 받는 대로 꺼내 소리를 튼다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoEnchantViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoEnchantViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
-public:
-	virtual void Refresh(UMmoSession& InSession) override;
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
+	virtual void OnSettled() override;
 
+public:
 	/** 주문서의 아이템 번호로 창을 연다: 고른 대상과 옛 결과를 잊는다. */
 	void Open(uint32 InScrollItemId);
 	void Pick(const UMmoItemSlotViewModel& Entry);
@@ -210,7 +209,6 @@ private:
 	/** 고른 대상(없으면 SelectedIndex < 0). */
 	int32 SelectedIndex = -1;
 	bool bSelectedWorn = false;
-	uint32 PendingRequest = 0;
 	uint32 ShownVersion = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 };

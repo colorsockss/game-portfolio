@@ -12,13 +12,14 @@
  * 답을 기다리는 동안 누를 수 없다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoQuestViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoQuestViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
-public:
-	virtual void Refresh(UMmoSession& InSession) override;
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
 
+public:
 	/** 창을 열 때: 기다리던 요청을 잊는다. */
 	void Open();
 
@@ -69,8 +70,7 @@ public:
 	bool bCompleteWaiting = false;
 
 private:
-
-	uint32 PendingRequest = 0;
+	/** 기다리는 요청이 받기인지(아니면 끝내기). */
 	bool bPendingAccept = false;
 
 	/** 글에 드는 것: 퀘스트, 가진 아이템(모으기), 내 레벨, 언어, 기다리는 요청. */

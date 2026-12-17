@@ -19,10 +19,6 @@ namespace
 		return FText::AsNumber(Value).ToString();
 	}
 
-	int32 QuantityMax(uint32 Count)
-	{
-		return static_cast<int32>(FMath::Min<uint32>(Count, MAX_int32));
-	}
 }
 
 void UMmoLineViewModel::Show(const FText& InText, bool bGood)
@@ -37,7 +33,7 @@ void UMmoLineViewModel::Hide()
 	UI_SET(Visibility, ESlateVisibility::Collapsed);
 }
 
-void UMmoStorageViewModel::Refresh(UMmoSession& InSession)
+void UMmoStorageViewModel::RefreshView(UMmoSession& InSession)
 {
 	if (Slots.IsEmpty())
 	{
@@ -49,10 +45,6 @@ void UMmoStorageViewModel::Refresh(UMmoSession& InSession)
 			Slots.Add(Entry);
 		}
 	}
-	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
-	{
-		PendingRequest = 0;
-	}
 	if (InSession.Storage().Version() != ShownVersion || InSession.Strings().Version() != ShownLanguage)
 	{
 		ShownVersion = InSession.Storage().Version();
@@ -63,7 +55,7 @@ void UMmoStorageViewModel::Refresh(UMmoSession& InSession)
 
 void UMmoStorageViewModel::Open()
 {
-	PendingRequest = 0;
+	ForgetRequest();
 }
 
 void UMmoStorageViewModel::Move(bool bWithdraw, uint32 Slot)
@@ -71,30 +63,18 @@ void UMmoStorageViewModel::Move(bool bWithdraw, uint32 Slot)
 	UMmoSession& Net = Session();
 	const auto& Place = bWithdraw ? Net.Storage().Slots() : Net.Inventory().Slots();
 	const auto Found = Place.find(Slot);
-	if (Found == Place.end() || PendingRequest != 0)
+	if (Found == Place.end() || IsWaiting())
 	{
 		return;
 	}
-	TWeakObjectPtr<UMmoStorageViewModel> Self(this);
-	const auto Send = [Self, bWithdraw, Slot](int32 Chosen)
-	{
-		if (Self.IsValid() && Chosen > 0)
-		{
-			UMmoSession& Session = Self->Session();
-			Session.Send(bWithdraw ? Session.Inventory().Withdraw(Slot, static_cast<uint32>(Chosen)) : Session.Inventory().Deposit(Slot, static_cast<uint32>(Chosen)));
-			Self->PendingRequest = Session.Inventory().RequestId();
-		}
-	};
 	// 둘 이상 겹친 칸은 수량을 묻는다.
-	if (Found->second.count() <= 1)
+	AskCount(MmoText::Get(&Net, bWithdraw ? TEXT("storage.withdrawCount") : TEXT("storage.depositCount")), Found->second.count(), [this, bWithdraw, Slot](uint32 Count)
 	{
-		Send(1);
-		return;
-	}
-	Flow().Quantity(MmoText::Get(&Net, bWithdraw ? TEXT("storage.withdrawCount") : TEXT("storage.depositCount")), QuantityMax(Found->second.count()), Send);
+		Request([&](MmoWorld::FInventory& Bag) { return bWithdraw ? Bag.Withdraw(Slot, Count) : Bag.Deposit(Slot, Count); });
+	});
 }
 
-void UMmoShopViewModel::Refresh(UMmoSession& InSession)
+void UMmoShopViewModel::RefreshView(UMmoSession& InSession)
 {
 	if (BuyEntries.IsEmpty())
 	{
@@ -105,11 +85,7 @@ void UMmoShopViewModel::Refresh(UMmoSession& InSession)
 			BuyEntries.Add(Entry);
 		}
 	}
-	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
-	{
-		PendingRequest = 0;
-	}
-	UI_SET(bActWaiting, PendingRequest != 0);
+	UI_SET(bActWaiting, IsWaiting());
 	if (InSession.Inventory().Version() == ShownVersion && InSession.Strings().Version() == ShownLanguage)
 	{
 		return;
@@ -133,7 +109,7 @@ void UMmoShopViewModel::Open()
 {
 	bBuying = true;
 	Selected = BuyEntries.IsEmpty() ? -1 : static_cast<int64>(BuyEntries[0]->ItemId);
-	PendingRequest = 0;
+	ForgetRequest();
 	ShownVersion = MAX_uint32;
 }
 
@@ -154,40 +130,20 @@ void UMmoShopViewModel::PickSell(uint32 Slot)
 void UMmoShopViewModel::Act()
 {
 	UMmoSession& Net = Session();
-	if (Selected < 0 || PendingRequest != 0)
+	if (Selected < 0 || IsWaiting())
 	{
 		return;
 	}
 	const uint32 Max = (bBuying ? MmoScreen::ShopBuy(Net.Data(), Net.Inventory(), static_cast<uint32>(Selected))
 		: MmoScreen::ShopSell(Net.Data(), Net.Inventory(), static_cast<uint32>(Selected))).Max;
-	if (Max <= 1)
-	{
-		Send(Max);
-		return;
-	}
 	// 여럿을 고를 수 있으면(겹치는 아이템을 둘 이상 살 골드가 있거나, 둘 이상 겹친 칸) 수량 입력을 거친다.
-	TWeakObjectPtr<UMmoShopViewModel> Self(this);
-	Flow().Quantity(MmoText::Get(&Net, bBuying ? TEXT("shop.buyCount") : TEXT("shop.sellCount")), QuantityMax(Max), [Self](int32 Chosen)
+	AskCount(MmoText::Get(&Net, bBuying ? TEXT("shop.buyCount") : TEXT("shop.sellCount")), Max, [this](uint32 Count)
 	{
-		if (Self.IsValid() && Chosen > 0)
-		{
-			Self->Send(static_cast<uint32>(Chosen));
-		}
+		Request([&](MmoWorld::FInventory& Bag) { return bBuying ? Bag.Buy(static_cast<uint32>(Selected), Count) : Bag.Sell(static_cast<uint32>(Selected), Count); });
 	});
 }
 
-void UMmoShopViewModel::Send(uint32 Count)
-{
-	if (Count == 0)
-	{
-		return;
-	}
-	UMmoSession& Net = Session();
-	Net.Send(bBuying ? Net.Inventory().Buy(static_cast<uint32>(Selected), Count) : Net.Inventory().Sell(static_cast<uint32>(Selected), Count));
-	PendingRequest = Net.Inventory().RequestId();
-}
-
-void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
+void UMmoCraftViewModel::RefreshView(UMmoSession& InSession)
 {
 	const MmoData::FGameData& Data = InSession.Data();
 	if (Lines.IsEmpty())
@@ -205,16 +161,12 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 			Lines.Add(NewObject<UMmoLineViewModel>(this));
 		}
 	}
-	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
-	{
-		PendingRequest = 0;
-	}
-	UI_SET(bActWaiting, PendingRequest != 0);
+	UI_SET(bActWaiting, IsWaiting());
 
 	const MmoWorld::FEntity* Me = InSession.World().SelfEntity();
 	const bool bBusy = Me && Me->Info.progress().kind() == portfolio::mmo::PROGRESS_KIND_CRAFT;
 	const uint32 MyLevel = Me ? Me->Info.level() : 0;
-	const TArray<uint32> Now = { InSession.Inventory().Version(), InSession.Strings().Version(), MyLevel, bBusy ? 1u : 0u, PendingRequest };
+	const TArray<uint32> Now = { InSession.Inventory().Version(), InSession.Strings().Version(), MyLevel, bBusy ? 1u : 0u, IsWaiting() ? 1u : 0u };
 	if (Now == Shown)
 	{
 		return;
@@ -262,13 +214,13 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	{
 		Lines[Room]->Show(MmoText::Get(&InSession, TEXT("craft.noRoom")), false);
 	}
-	UI_SET(bActAllowed, Check.CanCraft() && PendingRequest == 0 && !bBusy);
+	UI_SET(bActAllowed, Check.CanCraft() && !IsWaiting() && !bBusy);
 }
 
 void UMmoCraftViewModel::Open()
 {
 	Selected = -1;
-	PendingRequest = 0;
+	ForgetRequest();
 	Shown.Reset();
 }
 
@@ -281,15 +233,14 @@ void UMmoCraftViewModel::Pick(int32 Index)
 void UMmoCraftViewModel::Act()
 {
 	UMmoSession& Net = Session();
-	if (Selected < 0 || Selected >= Net.Data().Recipes.rows_size() || PendingRequest != 0)
+	if (Selected < 0 || Selected >= Net.Data().Recipes.rows_size())
 	{
 		return;
 	}
-	Net.Send(Net.Inventory().Craft(Net.Data().Recipes.rows(Selected).id()));
-	PendingRequest = Net.Inventory().RequestId();
+	Request([&](MmoWorld::FInventory& Bag) { return Bag.Craft(Net.Data().Recipes.rows(Selected).id()); });
 }
 
-void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
+void UMmoEnchantViewModel::RefreshView(UMmoSession& InSession)
 {
 	const MmoWorld::FInventory& Inventory = InSession.Inventory();
 	for (const portfolio::mmo::EnchantResult& Outcome : InSession.Inventory().TakeEnchantResults())
@@ -301,11 +252,6 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 		{
 			SelectedIndex = -1;
 		}
-		ShownVersion = MAX_uint32;
-	}
-	if (PendingRequest != 0 && !Inventory.IsWaiting(PendingRequest))
-	{
-		PendingRequest = 0;
 		ShownVersion = MAX_uint32;
 	}
 	if (Inventory.Version() == ShownVersion && InSession.Strings().Version() == ShownLanguage)
@@ -356,15 +302,19 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 		}
 	}
 	UI_SET_TEXT(Info, FText::FromString(Text));
-	UI_SET(bGoAllowed, Choice.bCanGo && PendingRequest == 0);
+	UI_SET(bGoAllowed, Choice.bCanGo && !IsWaiting());
 }
 
 void UMmoEnchantViewModel::Open(uint32 InScrollItemId)
 {
 	ScrollItemId = InScrollItemId;
 	SelectedIndex = -1;
-	PendingRequest = 0;
+	ForgetRequest();
 	UI_SET_TEXT(Result, FText::GetEmpty());
+}
+
+void UMmoEnchantViewModel::OnSettled()
+{
 	ShownVersion = MAX_uint32;
 }
 
@@ -381,7 +331,7 @@ void UMmoEnchantViewModel::Go()
 	UMmoSession& Net = Session();
 	const MmoScreen::FEnchantChoice Choice = MmoScreen::EnchantChoice(Net.Data(), Net.Inventory(), ScrollItemId,
 		SelectedIndex >= 0 ? std::optional<MmoScreen::FEnchantTarget>({ static_cast<uint32_t>(SelectedIndex), bSelectedWorn }) : std::nullopt);
-	if (!Choice.bFound || PendingRequest != 0)
+	if (!Choice.bFound || IsWaiting())
 	{
 		return;
 	}
@@ -409,7 +359,11 @@ void UMmoEnchantViewModel::Send()
 	{
 		return;
 	}
-	Net.Send(Net.Inventory().Enchant(bSelectedWorn ? portfolio::mmo::ITEM_PLACE_EQUIPMENT : portfolio::mmo::ITEM_PLACE_INVENTORY, static_cast<uint32>(SelectedIndex), *Scroll));
-	PendingRequest = Net.Inventory().RequestId();
-	ShownVersion = MAX_uint32;
+	if (Request([&](MmoWorld::FInventory& Bag)
+		{
+			return Bag.Enchant(bSelectedWorn ? portfolio::mmo::ITEM_PLACE_EQUIPMENT : portfolio::mmo::ITEM_PLACE_INVENTORY, static_cast<uint32>(SelectedIndex), *Scroll);
+		}))
+	{
+		ShownVersion = MAX_uint32;
+	}
 }
