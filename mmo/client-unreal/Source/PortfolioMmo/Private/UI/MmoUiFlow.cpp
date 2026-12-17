@@ -444,7 +444,7 @@ void UMmoUiFlow::QuitGame()
 	Confirm(MmoText::Get(GetLocalPlayer(), TEXT("settings.quitQuestion")), [this]
 	{
 		// 월드 안이면 로그아웃과 같은 길(Logout을 보내고 서버가 닫기를 기다림)로 나간 뒤 끝낸다(77).
-		if (Session().World().InWorld())
+		if (Session().Phase() == MmoWorld::ESessionPhase::InWorld)
 		{
 			bQuitting = true;
 			Session().LogOut();

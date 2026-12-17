@@ -114,7 +114,7 @@ void UMmoSession::Deinitialize()
 void UMmoSession::LogIn(const FString& InLoginId)
 {
 	CurrentLoginId = InLoginId;
-	Reconnect.SetCharacter(0);
+	Flow.LogIn();
 	State.Reset(true);
 	CharacterList.Clear();
 	Connection().Connect(Host, Port);
@@ -123,9 +123,8 @@ void UMmoSession::LogIn(const FString& InLoginId)
 void UMmoSession::LogOut()
 {
 	// 월드 안이면 Logout을 보내고 서버가 저장하고 닫기를 기다린다(77). 닫히면 끊김 알림이 아니라 로그아웃으로 알린다.
-	if (State.World.InWorld() && Connection().IsConnected())
+	if (Flow.LogOut(Connection().IsConnected()))
 	{
-		bLoggingOut = true;
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_logout();
 		Connection().Send(Packet);
@@ -138,6 +137,10 @@ void UMmoSession::LogOut()
 
 void UMmoSession::CreateCharacter(const FString& Name, portfolio::mmo::CharacterClass Class, bool bDemo)
 {
+	if (Flow.Phase() != MmoWorld::ESessionPhase::Characters)
+	{
+		return;
+	}
 	portfolio::mmo::Packet Packet;
 	const FTCHARToUTF8 Utf8(*Name);
 	Packet.mutable_create_character()->set_name(Utf8.Get(), Utf8.Length());
@@ -148,8 +151,16 @@ void UMmoSession::CreateCharacter(const FString& Name, portfolio::mmo::Character
 
 void UMmoSession::EnterWorld(uint64 CharacterId)
 {
-	LastCharacterId = CharacterId;
-	Reconnect.SetCharacter(CharacterId);
+	// 캐릭터 선택에서만 보낸다(들어가는 중의 두 번째 누름, 다시 붙는 중의 누름은 버림).
+	if (Flow.EnterWorld(CharacterId))
+	{
+		LastCharacterId = CharacterId;
+		SendEnterWorld(CharacterId);
+	}
+}
+
+void UMmoSession::SendEnterWorld(uint64 CharacterId)
+{
 	portfolio::mmo::Packet Packet;
 	Packet.mutable_enter_world()->set_character_id(CharacterId);
 	Connection().Send(Packet);
@@ -195,10 +206,13 @@ namespace
 
 void UMmoSession::LeaveWorld()
 {
-	portfolio::mmo::Packet Packet;
-	Packet.mutable_leave_world();
-	Connection().Send(Packet);
-	Reconnect.SetCharacter(0);
+	// 다시 붙는 중이면 보내지 않는다(다시 붙은 뒤 캐릭터 선택에 섬).
+	if (Flow.LeaveWorld())
+	{
+		portfolio::mmo::Packet Packet;
+		Packet.mutable_leave_world();
+		Connection().Send(Packet);
+	}
 	// 캐릭터 선택으로 가면 서버가 파티에서 뺀다(42). 채팅 기록은 남긴다.
 	State.Reset(false);
 }
@@ -211,7 +225,7 @@ std::optional<MmoWorld::FPoint> UMmoSession::QuestGoal(int32 X, int32 Z) const
 
 void UMmoSession::Send(const portfolio::mmo::Packet& Packet)
 {
-	if (Connection().IsConnected())
+	if (Flow.Phase() == MmoWorld::ESessionPhase::InWorld && Connection().IsConnected())
 	{
 		Connection().Send(Packet);
 	}
@@ -226,6 +240,7 @@ void UMmoSession::HandleConnected()
 	Login->set_login_id(Utf8.Get(), Utf8.Length());
 	Login->set_data_hash(GameData.Hash);
 	Connection().Send(Packet);
+	Flow.Connected();
 	OnConnected.Broadcast();
 }
 
@@ -241,39 +256,33 @@ void UMmoSession::HandlePacket(const portfolio::mmo::Packet& Packet)
 	}
 	const double Now = FPlatformTime::Seconds();
 	LastReceived = Now;
-	const bool bWasReconnecting = Reconnect.Reconnecting();
-	Reconnect.Note(Packet);
-	if (bWasReconnecting && Packet.body_case() == portfolio::mmo::Packet::kEnterWorldResult)
+	// 단계가 이 패킷으로 세션이 할 일을 정한다(117).
+	const MmoWorld::FSessionFlow::FReceived Step = Flow.Received(Packet);
+	if (Step.ResetChat)
 	{
 		// 다시 들어갔으면 끊기기 전의 월드를 비우고 새로 받은 것으로 바꾼다(액터는 나간 큐로 지워지고 새 EntitiesEnter로 다시 생김). 시계는 EnterWorldResult가 다시 맞춘다.
-		// 거절됐으면 캐릭터 선택에 있으므로 다시 붙는 것을 그만두고 끊김으로 알린다.
-		const bool bEntered = Packet.enter_world_result().result() == portfolio::mmo::ENTER_WORLD_RESULT_CODE_OK;
-		State.Reset(!bEntered);
-		Reconnect.Finish();
-		if (!bEntered)
-		{
-			Connection().Close();
-			OnClosed.Broadcast(TEXT("Could not re-enter the world"));
-			return;
-		}
-		UE_LOG(LogMmoNet, Display, TEXT("Reconnected and re-entered the world as entity %u"), Packet.enter_world_result().self_id());
-		OnReconnecting.Broadcast(false);
+		State.Reset(*Step.ResetChat);
+	}
+	if (Step.bGaveUp)
+	{
+		// 다시 들어가기가 거절됐으면 캐릭터 선택에 있으므로 다시 붙는 것을 그만두고 끊김으로 알린다.
+		Connection().Close();
+		OnClosed.Broadcast(TEXT("Could not re-enter the world"));
+		return;
 	}
 	if (const std::optional<portfolio::mmo::Packet> Stop = State.Apply(Packet, Now, Field(), GameData, StringTable))
 	{
 		Send(*Stop);
 	}
-
-	// 다시 붙어 로그인이 되면 월드에 있던 캐릭터로 다시 들어가고(답을 기다리던 요청은 다시 보내지 않음), 캐릭터 선택에 있었으면 거기서 그친다.
-	if (bWasReconnecting && Packet.body_case() == portfolio::mmo::Packet::kLoginResult && Packet.login_result().result() == portfolio::mmo::LOGIN_RESULT_CODE_OK)
+	if (Step.Reenter != 0)
 	{
-		if (const uint64 Character = Reconnect.LoggedIn())
-		{
-			EnterWorld(Character);
-			return;
-		}
-		UE_LOG(LogMmoNet, Display, TEXT("Reconnected at the character list"));
-		Reconnect.Finish();
+		// 다시 붙어 로그인이 되면 월드에 있던 캐릭터로 다시 들어간다. 이 LoginResult는 화면에 알리지 않는다(캐릭터 선택을 열지 않게).
+		SendEnterWorld(Step.Reenter);
+		return;
+	}
+	if (Step.bReconnected)
+	{
+		UE_LOG(LogMmoNet, Display, TEXT("Reconnected (%s)"), Flow.Phase() == MmoWorld::ESessionPhase::InWorld ? TEXT("re-entered the world") : TEXT("at the character list"));
 		OnReconnecting.Broadcast(false);
 	}
 	OnPacket.Broadcast(Packet);
@@ -303,8 +312,9 @@ void UMmoSession::HandleForeground()
 void UMmoSession::HandleClosed(const FString& InReason)
 {
 	// 내가 로그아웃해 서버가 닫은 것은 끊김이 아니다.
-	const FString Reason = std::exchange(bLoggingOut, false) ? LoggedOutReason : InReason;
-	if (const std::optional<double> Delay = Reconnect.Closed(Reason == LoggedOutReason, FPlatformTime::Seconds(), FMath::FRand()))
+	const MmoWorld::FSessionFlow::FClosed Step = Flow.Closed(InReason == LoggedOutReason, FPlatformTime::Seconds(), FMath::FRand());
+	const FString Reason = Step.bLoggedOut ? LoggedOutReason : InReason;
+	if (const std::optional<double>& Delay = Step.RetrySeconds)
 	{
 		// 다시 붙는 동안 월드(액터와 HUD)는 그대로 둔다.
 		UE_LOG(LogMmoNet, Display, TEXT("Connection lost (%s); reconnecting in %.0f s"), *Reason, *Delay);

@@ -321,10 +321,16 @@ void AMmoPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AMmoPlayerController::HandleReconnecting(bool bReconnecting)
 {
-	if (bReconnecting && AutoHunt.IsOn())
+	if (!bReconnecting)
+	{
+		return;
+	}
+	if (AutoHunt.IsOn())
 	{
 		SetAutoHunt(false);
 	}
+	// 하던 일(경로, 공격하러 가기)도 그만둔다: 그대로 걸으면 서버가 모르는 걸음이 된다.
+	Intent.Stop(Session().Combat());
 }
 
 void AMmoPlayerController::OnPossess(APawn* InPawn)
@@ -357,8 +363,6 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	bMoveInput = false;
 
 	const APawn* Self = GetPawn();
-	UMmoConnection* Connection = GetGameInstance()->GetSubsystem<UMmoConnection>();
-
 	// 개발용: -MmoWalkTo=x,z(m)면 들어온 뒤 한 번 땅을 누른 것처럼 그곳까지 걷는다(눌러서 이동을 키 입력 없이 확인).
 	static bool bWalkedFromCommandLine = false;
 	FString WalkTo;
@@ -371,8 +375,8 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 			this->WalkTo(MmoCoordinates::ToWorld(FCString::Atod(*X) * MmoWorld::Units::PerMeter, FCString::Atod(*Z) * MmoWorld::Units::PerMeter));
 		}
 	}
-	// LeaveWorld를 보낸 뒤(월드 밖)에는 월드의 요청을 만들지 않는다(서버는 월드 밖의 Move를 잘못된 패킷으로 끊음).
-	if (!Self || !Connection->IsConnected() || !Session().World().InWorld())
+	// 월드 밖(LeaveWorld를 보낸 뒤, 다시 붙어 들어가기 전)에는 월드의 요청을 만들지 않는다(서버는 월드 밖의 Move를 잘못된 패킷으로 끊음).
+	if (!Self || Session().Phase() != MmoWorld::ESessionPhase::InWorld)
 	{
 		return;
 	}
@@ -419,7 +423,7 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	const uint32 Ack = GetGameInstance()->GetSubsystem<UMmoSession>()->World().Ack();
 	if (MoveSender.Update(DeltaTime, MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location), MmoCoordinates::ToYaw(Self->GetActorRotation()), IsWalking(), Ack, *Packet.mutable_move()))
 	{
-		Connection->Send(Packet);
+		Session().Send(Packet);
 	}
 }
 
@@ -434,8 +438,8 @@ void AMmoPlayerController::InjectMove(const FVector2D& Axis)
 bool AMmoPlayerController::WalkToQuestGoal()
 {
 	const APawn* Self = GetPawn();
-	// 퀘스트 창과 지도에서 누르므로 창이 막는 손 조작(bManualMoveBlocked)은 보지 않는다(경로는 창이 열려도 이어 걷는다).
-	if (!Self || Session().World().SelfState().bDead || IsStunned())
+	// 퀘스트 창과 지도에서 누르므로 창이 막지 않는다(경로는 창이 열려도 이어 걷는다).
+	if (!May(MmoWorld::EControl::Path))
 	{
 		return false;
 	}
@@ -509,6 +513,12 @@ bool AMmoPlayerController::IsStunned() const
 	return Session().World().SelfEffect(Session().Data(), portfolio::mmo::data::EFFECT_KIND_STUN, FPlatformTime::Seconds()).has_value();
 }
 
+bool AMmoPlayerController::May(MmoWorld::EControl Control) const
+{
+	const UMmoSession& Net = Session();
+	return MmoWorld::MayControl(Control, { GetPawn() && Net.Phase() == MmoWorld::ESessionPhase::InWorld, Net.World().SelfState().bDead, IsStunned(), bManualMoveBlocked });
+}
+
 bool AMmoPlayerController::IsWalking() const
 {
 	// 출발과 멈춤이 한 프레임이라(AMmoCharacter) 속도는 0이거나 최대 속도에 감속을 곱한 값이다. 벽에 정면으로 막히면 0이 된다.
@@ -520,7 +530,7 @@ void AMmoPlayerController::UseQuickslot(int32 Index)
 {
 	NoteManual();
 	const std::vector<portfolio::mmo::Quickslot>& Slots = Session().Skills().Slots();
-	if (bManualMoveBlocked || !Session().World().SelfEntity() || Index < 0 || Index >= static_cast<int32>(Slots.size()))
+	if (!May(MmoWorld::EControl::Quickslot) || Index < 0 || Index >= static_cast<int32>(Slots.size()))
 	{
 		return;
 	}
@@ -563,7 +573,7 @@ void AMmoPlayerController::Engage()
 void AMmoPlayerController::AttackOrTargetNearest()
 {
 	NoteManual();
-	if (bManualMoveBlocked || Session().World().SelfState().bDead)
+	if (!May(MmoWorld::EControl::Attack))
 	{
 		return;
 	}
@@ -578,7 +588,7 @@ void AMmoPlayerController::TargetNearest()
 {
 	NoteManual();
 	const APawn* Self = GetPawn();
-	if (!Self || bManualMoveBlocked || Session().World().SelfState().bDead)
+	if (!May(MmoWorld::EControl::Target))
 	{
 		return;
 	}
@@ -600,7 +610,7 @@ void AMmoPlayerController::HandleClick()
 void AMmoPlayerController::PressAt(const FVector2D& ScreenPosition, bool bWalk)
 {
 	// 창이 열린 동안은 손 조작을 막는다.
-	if (bManualMoveBlocked || Session().World().SelfState().bDead)
+	if (!May(MmoWorld::EControl::Target))
 	{
 		return;
 	}
@@ -642,7 +652,8 @@ void AMmoPlayerController::PressAt(const FVector2D& ScreenPosition, bool bWalk)
 
 	// 화면의 광선이 땅에 닿는 곳이다(높이 0의 평면과 만나는 곳에서 시작해 그 자리의 땅 높이의 평면으로 몇 번 고쳐 감. 땅의 비탈은 완만해
 	// 몇 번이면 맞음. 106). 맵의 것(건물 등)을 눌러도 그 뒤의 땅이다. 대상은 그대로다.
-	if (IsStunned())
+	// 여기까지 왔으면 남은 까닭은 기절뿐이다: 걷던 것도 세운다.
+	if (!May(MmoWorld::EControl::WalkTo))
 	{
 		Intent.Stop(Session().Combat());
 		return;
@@ -682,8 +693,7 @@ std::optional<MmoWorld::FInteractTarget> AMmoPlayerController::InteractCandidate
 void AMmoPlayerController::Interact()
 {
 	NoteManual();
-	// 다시 붙는 동안(64)에도 막는다: 서버가 모르는 걸음이 되므로.
-	if (bManualMoveBlocked || Session().World().SelfState().bDead || IsStunned() || Session().IsReconnecting())
+	if (!May(MmoWorld::EControl::Interact))
 	{
 		return;
 	}
@@ -773,7 +783,7 @@ void AMmoPlayerController::HandleMove(const FInputActionValue& Value)
 	}
 	bMoveInput |= !Axis.IsNearlyZero();
 	// 시전 시간이 있는 스킬을 보낼 때 쥐고 있던 입력은 한 번 놓을 때까지 쓰지 않는다(그대로 걸으면 시전이 바로 취소됨).
-	if (!Self || bManualMoveBlocked || Session().World().SelfState().bDead || IsStunned() || Session().IsReconnecting() || !Session().Combat().AllowMove(!Axis.IsNearlyZero()))
+	if (!May(MmoWorld::EControl::Move) || !Session().Combat().AllowMove(!Axis.IsNearlyZero()))
 	{
 		return;
 	}
@@ -921,7 +931,7 @@ void AMmoPlayerController::HandlePacket(const portfolio::mmo::Packet& Packet)
 
 void AMmoPlayerController::ToggleAutoHunt()
 {
-	if (!GetPawn() || Session().World().SelfState().bDead || Session().IsReconnecting())
+	if (!May(MmoWorld::EControl::AutoHunt))
 	{
 		return;
 	}

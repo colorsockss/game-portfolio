@@ -7,6 +7,7 @@
 #include "UiCore/TouchGestures.h"
 #include "UiCore/TouchOwners.h"
 #include "World/AutoHunt.h"
+#include "World/Control.h"
 #include "World/Interaction.h"
 #include "World/PlayerIntent.h"
 
@@ -125,6 +126,9 @@ private:
 
 	/** 내가 기절해 있다(이동과 행동의 입력을 막음). */
 	bool IsStunned() const;
+
+	/** 그 손 조작을 지금 받는가(117. 조작마다 무엇이 막는지는 엔진 없는 MmoWorld::MayControl의 표 하나가 정함). */
+	bool May(MmoWorld::EControl Control) const;
 
 	/** 내 캐릭터가 걷고 있다(속도가 있음). Move의 움직이는 중 표시다(54). */
 	bool IsWalking() const;
