@@ -162,7 +162,7 @@ void UMmoDeathViewModel::ShowPenalty()
 	for (const portfolio::mmo::ItemSlot& Item : Lost->items())
 	{
 		const portfolio::mmo::data::ItemsRow* Row = Net.Data().Item(Item.item_id());
-		FString Name = Row ? Named(Net, Row->name_key()).ToString() : FString();
+		FString Name = Row ? MmoText::Get(&Net, Row->name_key()).ToString() : FString();
 		if (Item.enchant() > 0)
 		{
 			Name += FString::Printf(TEXT(" +%u"), Item.enchant());

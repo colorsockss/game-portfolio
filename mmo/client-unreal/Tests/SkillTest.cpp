@@ -153,7 +153,7 @@ namespace
 			Vitals.mutable_self_vitals()->set_hp(100);
 			Vitals.mutable_self_vitals()->set_mp(100);
 			Apply(Vitals);
-			Combat.SetTarget(Monster);
+			Combat.SetTarget(Monster, World);
 		}
 
 		std::optional<Packet> Apply(const Packet& Packet, double Now = 0)
@@ -295,6 +295,12 @@ namespace
 		Expect(Target.Info.effects_size() == 1 && Target.Info.effects(0).end_tick() == Start + 12, "the same effect only renews its end");
 		const std::optional<double> Half = Scene.World.ProgressRatio(Target, Scene.GameData, 15.0 / 20);
 		Expect(Half && *Half > 0.49 && *Half < 0.51, "half of a 30 tick cast has passed after 15 ticks");
+		const MmoWorld::FProgressSource Source = MmoWorld::ProgressSource(Target.Info.progress(), Scene.GameData);
+		Expect(Source.Milliseconds == Scene.GameData.Skill(202)->cast_ms() && Source.NameKey == Scene.GameData.Skill(202)->name_key(), "a cast's length and name come from its skill");
+		portfolio::mmo::ProgressState Unknown;
+		Unknown.set_kind(portfolio::mmo::PROGRESS_KIND_CAST);
+		Unknown.set_id(999999);
+		Expect(MmoWorld::ProgressSource(Unknown, Scene.GameData).Milliseconds == 0 && MmoWorld::ProgressSource(Unknown, Scene.GameData).NameKey.empty(), "an unknown row has no length and no name");
 		{
 			// 귀환(32)의 길이는 쓴 아이템의 쓰는 시간이다(3초 = 60틱).
 			FScene Recall;
@@ -306,6 +312,7 @@ namespace
 			Recall.Apply(Started);
 			const std::optional<double> Quarter = Recall.World.ProgressRatio(Recall.World.Entities().at(Monster), Recall.GameData, 15.0 / 20);
 			Expect(Quarter && *Quarter > 0.24 && *Quarter < 0.26, "a recall's length is its item's use time");
+			Expect(MmoWorld::ProgressSource(Started.progress().state(), Recall.GameData).NameKey == "progress.recall", "a recall is named by its own line");
 		}
 		Scene.World.Expire(11.0 / 20);
 		Expect(Target.Info.effects_size() == 1, "the effect stays before its end tick");
@@ -331,11 +338,11 @@ namespace
 		Expect(Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_SLOW, 0).value_or(0) == 50, "my slow is 50%");
 		Expect(!Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_SLOW, 3), "the slow ends at its end tick");
 
-		Scene.Combat.StartAttack(Me);
+		Scene.Combat.StartAttack(Scene.World);
 		Scene.Apply(Effect(Me, 1, Start + 40));
 		Expect(Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_STUN, 0).has_value(), "I am stunned");
 		Expect(Scene.Combat.PressSkill(104, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_STUNNED, "a stunned player cannot press skills");
-		const std::optional<Packet> Stop = Scene.Combat.SetTarget(0);
+		const std::optional<Packet> Stop = Scene.Combat.SetTarget(0, Scene.World);
 		Expect(Stop && Stop->has_attack_stop(), "releasing the target while stunned still stops the attack");
 	}
 
@@ -366,7 +373,7 @@ namespace
 		Expect(Buff.Packets.size() == 1 && Buff.Packets[0].use_skill().target_id() == Monster, "a buff fires in place with the target held");
 
 		FScene None;
-		None.Combat.SetTarget(0);
+		None.Combat.SetTarget(0, None.World);
 		Expect(None.Combat.PressSkill(101, None.World, None.GameData, 0) == portfolio::mmo::FAIL_REASON_NO_TARGET, "a target skill needs a target");
 	}
 
@@ -380,7 +387,7 @@ namespace
 		const MmoWorld::FFieldMap Map = Field(32);
 		FScene Scene;
 		Scene.Apply(Enter(Other, portfolio::mmo::ENTITY_KIND_PLAYER, M, 0));
-		Scene.Combat.SetTarget(Other);
+		Scene.Combat.SetTarget(Other, Scene.World);
 		Expect(!Scene.Combat.MayAttack(Scene.World, Other) && Scene.Combat.TakeForceNotice() && !Scene.Combat.TakeForceNotice(), "a player is not attacked without force");
 		Expect(Scene.Combat.MayAttack(Scene.World, Monster), "a monster needs no force");
 		Expect(Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_INVALID_TARGET && Scene.Combat.PendingSkill() == 0
@@ -433,8 +440,8 @@ namespace
 		Expect(Scene.Combat.MayAttack(Scene.World, 8) && !Scene.Combat.MayAttack(Scene.World, 8, &Party), "a party member's summon is never attacked");
 		Expect(Scene.World.MySummon() && Scene.World.MySummon()->Id == 7, "the model knows my summon");
 
-		Scene.Combat.SetTarget(Monster);
-		const std::optional<Packet> Stop = Scene.Combat.SetTarget(0);
+		Scene.Combat.SetTarget(Monster, Scene.World);
+		const std::optional<Packet> Stop = Scene.Combat.SetTarget(0, Scene.World);
 		Expect(Stop && Stop->has_attack_stop() && !Scene.Combat.IsAttacking(), "with a summon out releasing the target sends AttackStop");
 		Packet Hit;
 		Hit.mutable_damaged()->set_attacker_id(7);
@@ -444,7 +451,7 @@ namespace
 		const std::vector<MmoWorld::FCombatEvent> Events = Scene.Combat.TakeEvents();
 		Expect(!Events.empty() && Events.back().bMine, "my summon's damage is mine");
 
-		Scene.Combat.SetTarget(Monster);
+		Scene.Combat.SetTarget(Monster, Scene.World);
 		Packet Died;
 		Died.mutable_died()->set_id(Me);
 		const std::optional<Packet> AfterDeath = Scene.Apply(Died);
@@ -459,7 +466,7 @@ namespace
 		Dead.mutable_entities_enter()->mutable_entities(0)->set_dead(true);
 		Scene.Apply(Dead);
 		Expect(Scene.World.SelfState().bDead && Scene.World.TakeDiedOnEnter() && !Scene.World.TakeDiedOnEnter(), "a dead self entity starts the death screen once");
-		Expect(!Scene.Combat.StartAttack(Me) && Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_DEAD, "a dead takeover sends no requests");
+		Expect(!Scene.Combat.StartAttack(Scene.World) && Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_DEAD, "a dead takeover sends no requests");
 	}
 
 	/** 이동 입력을 쥔 채 시전 시간이 있는 스킬을 보내면 세우고 밀린 위치를 먼저 보내며, 쥐고 있던 입력은 한 번 놓을 때까지 막는다. */
@@ -547,13 +554,13 @@ namespace
 		State.mutable_party_state()->add_members()->set_id(Me);
 		State.mutable_party_state()->add_members()->set_id(3);
 		Party.Apply(State);
-		Scene.Combat.SetTarget(3);
+		Scene.Combat.SetTarget(3, Scene.World);
 		Scene.Combat.PressSkill(203, Scene.World, Scene.GameData, 0);
 		const FSkillStep Far = Scene.Combat.UpdateSkill(Scene.World, Open, Scene.GameData, 0, 0, &Party);
 		Expect(Far.Kind == FSkillStep::EKind::Approach && Far.Goal.X == 20 * M, "a far party member is approached before the heal");
 		Expect(Scene.Combat.UpdateSkill(Scene.World, Open, Scene.GameData, 10 * M, 0, &Party).Kind == FSkillStep::EKind::Fire, "a member in range gets the heal");
 
-		Scene.Combat.SetTarget(Monster);
+		Scene.Combat.SetTarget(Monster, Scene.World);
 		Expect(Scene.Combat.UpdateSkill(Scene.World, Open, Scene.GameData, 0, 0, &Party).Kind == FSkillStep::EKind::Fire, "a non-member target heals in place");
 	}
 
@@ -565,7 +572,7 @@ namespace
 	{
 		const MmoWorld::FFieldMap Open = Field(64);
 		FScene None;
-		None.Combat.SetTarget(0);
+		None.Combat.SetTarget(0, None.World);
 		Expect(None.Combat.PressSkill(201, None.World, None.GameData, 0) == portfolio::mmo::FAIL_REASON_NONE, "a line skill needs no target");
 		Expect(None.Combat.UpdateSkill(None.World, Open, None.GameData, 0, 0).Kind == FSkillStep::EKind::Fire, "without a target it fires at once");
 		MmoWorld::FMoveSender Sender;
@@ -592,7 +599,7 @@ namespace
 		Packet Died;
 		Died.mutable_died()->set_id(Monster);
 		Dead.Apply(Died);
-		Dead.Combat.SetTarget(Monster);
+		Dead.Combat.SetTarget(Monster, Dead.World);
 		const MmoWorld::FSkillFire Facing = Dead.Fire(201, Open);
 		Expect(!Facing.Packets.empty() && Facing.Packets.back().use_skill().target_id() == 0, "a dead target is not sent");
 	}

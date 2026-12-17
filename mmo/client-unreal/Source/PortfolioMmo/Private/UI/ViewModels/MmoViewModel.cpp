@@ -45,7 +45,3 @@ void UMmoViewModel::PlayUi(EMmoCue Cue) const
 	}
 }
 
-FText UMmoViewModel::Named(const UMmoSession& InSession, const std::string& Key)
-{
-	return MmoText::Get(&InSession, UTF8_TO_TCHAR(Key.c_str()));
-}

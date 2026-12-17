@@ -56,10 +56,6 @@ namespace
 		}
 	}
 
-	FText NameOf(UMmoSession& Session, const std::string& Key)
-	{
-		return MmoText::Get(&Session, UTF8_TO_TCHAR(Key.c_str()));
-	}
 }
 
 void UMmoVitalsViewModel::Refresh(UMmoSession& InSession)
@@ -109,7 +105,7 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 		ShownBossHp = MAX_uint64;
 		UI_SET(BossVisibility, Shown(Now.Boss != 0, ESlateVisibility::HitTestInvisible));
 		const portfolio::mmo::data::MonstersRow* Row = Now.Boss != 0 ? InSession.Data().Monster(Entities.at(Now.Boss).Info.template_id()) : nullptr;
-		UI_SET_TEXT(BossName, Row ? NameOf(InSession, Row->name_key()) : FText::GetEmpty());
+		UI_SET_TEXT(BossName, Row ? MmoText::Get(&InSession, Row->name_key()) : FText::GetEmpty());
 	}
 	if (Now.Boss != 0)
 	{
@@ -137,11 +133,11 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 			if (Info.kind() == portfolio::mmo::ENTITY_KIND_SUMMON)
 			{
 				// 소환수(95)는 이름만(레벨이 없음).
-				Name = Row ? NameOf(InSession, Row->name_key()).ToString() : FString();
+				Name = Row ? MmoText::Get(&InSession, Row->name_key()).ToString() : FString();
 			}
 			else if (Row)
 			{
-				Name = MmoText::Format(&InSession, TEXT("hud.level"), { NameOf(InSession, Row->name_key()).ToString(), FString::FromInt(Row->level()) }).ToString();
+				Name = MmoText::Format(&InSession, TEXT("hud.level"), { MmoText::Get(&InSession, Row->name_key()).ToString(), FString::FromInt(Row->level()) }).ToString();
 			}
 			else if (Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER)
 			{
@@ -223,7 +219,7 @@ void UMmoQuickslotsViewModel::Refresh(UMmoSession& InSession)
 		if (const uint64 Now = static_cast<uint64>(Slot.kind()) << 56 | static_cast<uint64>(Slot.id()) << 24 | Count; Now != Shown[Index])
 		{
 			Shown[Index] = Now;
-			const FString Name = Skill ? NameOf(InSession, Skill->name_key()).ToString() : Potion ? NameOf(InSession, Potion->name_key()).ToString() : FString();
+			const FString Name = Skill ? MmoText::Get(&InSession, Skill->name_key()).ToString() : Potion ? MmoText::Get(&InSession, Potion->name_key()).ToString() : FString();
 			UTexture2D* Icon = !Icons ? nullptr : Skill ? Icons->Load(EMmoIconKind::Skill, Skill->id()) : Potion ? Icons->Load(EMmoIconKind::Item, Potion->id()) : nullptr;
 			// 그림이 있으면 물약의 개수만, 없으면 이름의 첫 글자(물약은 개수도)를 쓴다(91).
 			Cells[Index]->Set(Icon, Potion ? (Icon ? FText::AsNumber(Count) : FText::FromString(FString::Printf(TEXT("%s %u"), *Name.Left(1), Count)))
@@ -281,7 +277,7 @@ void UMmoEffectsViewModel::Refresh(UMmoSession& InSession)
 	if (const MmoWorld::FEntity* Summon = World.MySummon(); Summon && !Summon->Info.dead())
 	{
 		const portfolio::mmo::data::MonstersRow* Row = InSession.Data().Monster(Summon->Info.template_id());
-		Line += TEXT("[") + MmoText::Format(&InSession, TEXT("hud.summon"), { Row ? NameOf(InSession, Row->name_key()).ToString() : FString(),
+		Line += TEXT("[") + MmoText::Format(&InSession, TEXT("hud.summon"), { Row ? MmoText::Get(&InSession, Row->name_key()).ToString() : FString(),
 			FString::FromInt(Summon->Info.hp()), FString::FromInt(Summon->Info.max_hp()),
 			FString::Printf(TEXT("%.0f"), SecondsLeft(Summon->Info.summon_end_tick(), ServerTick)) }).ToString() + TEXT("] ");
 	}
@@ -343,15 +339,9 @@ void UMmoProgressViewModel::Refresh(UMmoSession& InSession)
 	}
 	ShownWork = Key;
 	ShownLanguage = InSession.Strings().Version();
-	const portfolio::mmo::data::SkillsRow* Skill = Work.kind() == portfolio::mmo::PROGRESS_KIND_CAST ? InSession.Data().Skill(Work.id()) : nullptr;
-	// 채집(47)은 채집물의 이름을, 제작(48)은 만드는 것의 이름(장비는 그 종의 일반 등급의 이름)을 보인다.
-	const portfolio::mmo::data::GatherNodesRow* Node = Work.kind() == portfolio::mmo::PROGRESS_KIND_GATHER ? InSession.Data().GatherNode(Work.id()) : nullptr;
-	const portfolio::mmo::data::RecipesRow* Recipe = Work.kind() == portfolio::mmo::PROGRESS_KIND_CRAFT ? InSession.Data().Recipe(Work.id()) : nullptr;
-	const portfolio::mmo::data::ItemsRow* Crafted = Recipe ? InSession.Data().RecipeItem(*Recipe) : nullptr;
-	UI_SET_TEXT(Label, Skill ? NameOf(InSession, Skill->name_key())
-		: Work.kind() == portfolio::mmo::PROGRESS_KIND_RECALL ? MmoText::Get(&InSession, TEXT("progress.recall"))
-		: Node ? NameOf(InSession, Node->name_key())
-		: Crafted ? NameOf(InSession, Crafted->name_key()) : FText::GetEmpty());
+	// 종류마다의 이름은 엔진 없는 ProgressSource 한 곳이 고른다(길이도 같은 곳에서 나옴).
+	const std::string_view NameKey = MmoWorld::ProgressSource(Work, InSession.Data()).NameKey;
+	UI_SET_TEXT(Label, NameKey.empty() ? FText::GetEmpty() : MmoText::Get(&InSession, NameKey));
 }
 
 void UMmoHudViewModel::Refresh(UMmoSession& InSession)
@@ -374,7 +364,7 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 		{
 			Row = Candidate.id() == Now ? &Candidate : Row;
 		}
-		const FText Name = Row ? NameOf(InSession, Row->name_key()) : FText::GetEmpty();
+		const FText Name = Row ? MmoText::Get(&InSession, Row->name_key()) : FText::GetEmpty();
 		UI_SET_TEXT(Zone, Row && Row->has_min_level() && Row->has_max_level()
 			? MmoText::Format(&InSession, TEXT("hud.zone"), { Name.ToString(), FString::FromInt(Row->min_level()), FString::FromInt(Row->max_level()) })
 			: Name);

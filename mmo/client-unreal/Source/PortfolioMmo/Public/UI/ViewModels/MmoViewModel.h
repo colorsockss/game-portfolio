@@ -42,7 +42,4 @@ protected:
 
 	/** UI의 소리를 튼다(성공·실패의 소리 등). */
 	void PlayUi(EMmoCue Cue) const;
-
-	/** 테이블의 이름 키(Strings)를 지금 언어의 글로. */
-	static FText Named(const UMmoSession& InSession, const std::string& Key);
 };

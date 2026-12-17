@@ -63,6 +63,6 @@ void UMmoItemSlotViewModel::Refresh(UMmoSession& Session)
 	UI_SET(Icon, Brush);
 	UI_SET(IconVisibility, Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	UI_SET_TEXT(Letter, View.Item && !Texture
-		? FText::FromString(MmoText::Get(&Session, UTF8_TO_TCHAR(View.Item->name_key().c_str())).ToString().Left(1)) : FText::GetEmpty());
+		? FText::FromString(MmoText::Get(&Session, View.Item->name_key()).ToString().Left(1)) : FText::GetEmpty());
 	UI_SET_TEXT(CountText, View.Count > 0 ? FText::AsNumber(View.Count) : FText::GetEmpty());
 }

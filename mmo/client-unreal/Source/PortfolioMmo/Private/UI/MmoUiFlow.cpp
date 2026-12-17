@@ -175,7 +175,7 @@ bool UMmoUiFlow::HandleBack(std::optional<UiCore::FScreenId> Target)
 	switch (MmoScreen::BackOf(Ui->Screens(), Net.Combat().Target() != 0))
 	{
 	case MmoScreen::EBack::ReleaseTarget:
-		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(0))
+		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(0, Net.World()))
 		{
 			Net.Send(*Stop);
 		}
@@ -229,7 +229,6 @@ void UMmoUiFlow::PreloadWorldAssets()
 void UMmoUiFlow::ShowEvents()
 {
 	UMmoSession& Net = Session();
-	const auto Name = [&Net](const std::string& Key) { return MmoText::Get(&Net, UTF8_TO_TCHAR(Key.c_str())).ToString(); };
 	UMmoCueSubsystem* Cues = GetLocalPlayer()->GetWorld() ? GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoCueSubsystem>() : nullptr;
 	// 실패한 요청의 이유를 알림 층에 띄운다(93의 알림 틀). 요청 번호가 있는 요청의 실패와 얻은 것(32)도 같다.
 	for (const portfolio::mmo::FailReason Reason : Net.Combat().TakeNotices())
@@ -252,7 +251,7 @@ void UMmoUiFlow::ShowEvents()
 	for (const uint32_t Boss : Net.Bosses().TakeAppeared())
 	{
 		const portfolio::mmo::data::MonstersRow* Row = Net.Data().Monster(Boss);
-		ShowNotice(MmoText::Format(&Net, TEXT("notice.bossAppeared"), { Row ? Name(Row->name_key()) : FString() }));
+		ShowNotice(MmoText::Format(&Net, TEXT("notice.bossAppeared"), { Row ? MmoText::Get(&Net, Row->name_key()).ToString() : FString() }));
 		if (Cues)
 		{
 			Cues->PlayUi(EMmoCue::UiBossAppeared);
@@ -261,7 +260,7 @@ void UMmoUiFlow::ShowEvents()
 	for (const uint32_t Skill : Net.Skills().TakeLearned())
 	{
 		const portfolio::mmo::data::SkillsRow* Row = Net.Data().Skill(Skill);
-		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? Name(Row->name_key()) : FString() }));
+		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? MmoText::Get(&Net, Row->name_key()).ToString() : FString() }));
 	}
 	for (const MmoWorld::FItemGain& Gain : Net.Inventory().TakeGains())
 	{
@@ -271,7 +270,7 @@ void UMmoUiFlow::ShowEvents()
 		}
 		const portfolio::mmo::data::ItemsRow* Item = Net.Data().Item(Gain.ItemId);
 		ShowNotice(Item
-			? MmoText::Format(&Net, TEXT("notice.gainItem"), { Name(Item->name_key()), FString::FromInt(Gain.Count) })
+			? MmoText::Format(&Net, TEXT("notice.gainItem"), { MmoText::Get(&Net, Item->name_key()).ToString(), FString::FromInt(Gain.Count) })
 			: MmoText::Format(&Net, TEXT("notice.gainGold"), { FText::AsNumber(static_cast<uint64>(Gain.Gold)).ToString() }));
 	}
 }

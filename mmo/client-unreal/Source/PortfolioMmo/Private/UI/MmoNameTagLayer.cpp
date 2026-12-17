@@ -221,7 +221,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER)
 		{
 			const portfolio::mmo::data::MonstersRow* Row = Session->Data().Monster(Info.template_id());
-			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString(), FString::FromInt(Row->level()) }).ToString() : FString(),
+			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, Row->name_key()).ToString(), FString::FromInt(Row->level()) }).ToString() : FString(),
 				Row && Row->aggressive() ? AggressiveColor : FLinearColor::White);
 			Hp = Info.max_hp() > 0 ? static_cast<float>(Info.hp()) / Info.max_hp() : -1.0f;
 		}
@@ -229,7 +229,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		{
 			// 소환수(95): 주인의 이름과 소환수의 이름, 체력 바.
 			const portfolio::mmo::data::MonstersRow* Row = Session->Data().Monster(Info.template_id());
-			const FString Name = Row ? MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString() : FString();
+			const FString Name = Row ? MmoText::Get(this, Row->name_key()).ToString() : FString();
 			const auto Owner = World.Entities().find(Info.summon_owner_id());
 			Tag.SetName(Owner == World.Entities().end() ? Name
 				: MmoText::Format(this, TEXT("summon.owner"), { UTF8_TO_TCHAR(Owner->second.Info.name().c_str()), Name }).ToString(), FLinearColor::White);
@@ -239,7 +239,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		{
 			// 이름과 역할(37). 경비병(44)은 말하는 NPC가 아니라 이름만 둔다.
 			const portfolio::mmo::data::NpcsRow* Row = Session->Data().Npc(Info.template_id());
-			const FString Name = Row ? MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString() : FString();
+			const FString Name = Row ? MmoText::Get(this, Row->name_key()).ToString() : FString();
 			FString Label = !Row || Row->role() == portfolio::mmo::data::NPC_ROLE_GUARD ? Name : FString::Printf(TEXT("%s [%s]"), *Name, *MmoText::Get(this, RoleKey(Row->role())).ToString());
 			FLinearColor Color = NpcColor;
 			if (Row && Row->role() == portfolio::mmo::data::NPC_ROLE_QUEST)
@@ -262,7 +262,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 			const MmoWorld::FEntity* Me = World.SelfEntity();
 			FLinearColor Color = GatherColor;
 			Color.A = Me && MmoWorld::FInteraction::CanGather(Info, Session->Data(), Me->Info.level()) ? 1.0f : 0.45f;
-			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString(), FString::FromInt(Row->level()) }).ToString()
+			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, Row->name_key()).ToString(), FString::FromInt(Row->level()) }).ToString()
 				: FString(), Color);
 		}
 		else if (Info.kind() == portfolio::mmo::ENTITY_KIND_GROUND_ITEM)
@@ -271,7 +271,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 			const portfolio::mmo::data::ItemsRow* Item = Session->Data().Item(Info.item_id());
 			const bool bGold = Item && Item->kind() == portfolio::mmo::data::ITEM_KIND_GOLD;
 			FString Name = !Item ? FString() : bGold ? MmoText::Format(this, TEXT("inventory.gold"), { FText::AsNumber(Info.count()).ToString() }).ToString()
-				: MmoText::Get(this, UTF8_TO_TCHAR(Item->name_key().c_str())).ToString();
+				: MmoText::Get(this, Item->name_key()).ToString();
 			if (Item && !bGold && Info.count() > 1)
 			{
 				Name += TEXT(" ") + MmoText::Format(this, TEXT("detail.count"), { FString::FromInt(Info.count()) }).ToString();

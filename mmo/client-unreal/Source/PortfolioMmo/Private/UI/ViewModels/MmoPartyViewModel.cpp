@@ -21,7 +21,7 @@ void UMmoPartyMemberViewModel::Target()
 	UMmoSession& Net = Session();
 	if (EntityId != 0 && Net.Party().IsTargetable(Net.World(), EntityId))
 	{
-		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(EntityId))
+		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(EntityId, Net.World()))
 		{
 			Net.Send(*Stop);
 		}

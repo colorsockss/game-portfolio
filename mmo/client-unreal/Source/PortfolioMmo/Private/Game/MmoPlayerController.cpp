@@ -548,7 +548,7 @@ void AMmoPlayerController::UseQuickslot(int32 Index)
 
 void AMmoPlayerController::SelectTarget(uint32 Id)
 {
-	if (const std::optional<portfolio::mmo::Packet> Stop = Intent.SelectTarget(Id, Session().Combat()))
+	if (const std::optional<portfolio::mmo::Packet> Stop = Intent.SelectTarget(Id, Session().Combat(), Session().World()))
 	{
 		Session().Send(*Stop);
 	}

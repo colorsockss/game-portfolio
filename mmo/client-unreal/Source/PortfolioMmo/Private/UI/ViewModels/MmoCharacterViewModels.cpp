@@ -23,7 +23,7 @@ void UMmoCharacterViewModel::Refresh(UMmoSession& InSession)
 		: MmoText::Format(&InSession, TEXT("character.exp"), { FString::FromInt(Self.Exp), FString::FromInt(Row->exp()) }));
 	// 펫(96): 가진 펫의 이름과 부르기·넣기 버튼(펫이 없으면 감춤).
 	const portfolio::mmo::data::PetsRow* Owned = InSession.Data().Pet(Self.PetId);
-	UI_SET_TEXT(Pet, Owned ? MmoText::Format(&InSession, TEXT("character.pet"), { Named(InSession, Owned->name_key()).ToString() }) : MmoText::Get(&InSession, TEXT("character.noPet")));
+	UI_SET_TEXT(Pet, Owned ? MmoText::Format(&InSession, TEXT("character.pet"), { MmoText::Get(&InSession, Owned->name_key()).ToString() }) : MmoText::Get(&InSession, TEXT("character.noPet")));
 	UI_SET(PetVisibility, Owned ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	UI_SET_TEXT(PetLabel, MmoText::Get(&InSession, Self.bPetOut ? TEXT("character.petIn") : TEXT("character.petOut")));
 	// 능력치 아래에 성향(44)을 둔다.
@@ -79,7 +79,7 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	{
 		if (const portfolio::mmo::data::SkillsRow* Row = Index < SkillIds.Num() ? InSession.Data().Skill(SkillIds[Index]) : nullptr)
 		{
-			Cells[Index]->Show(Named(InSession, Row->name_key()), Index == Selected);
+			Cells[Index]->Show(MmoText::Get(&InSession, Row->name_key()), Index == Selected);
 		}
 		else
 		{
@@ -95,7 +95,7 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	}
 	const bool bLearned = InSession.Skills().IsLearned(Skill->id());
 	const FString Lines[] = {
-		Named(InSession, Skill->name_key()).ToString(),
+		MmoText::Get(&InSession, Skill->name_key()).ToString(),
 		MmoText::Get(&InSession, *FString::Printf(TEXT("skill.desc.%u"), Skill->id())).ToString(),
 		MmoText::Format(&InSession, TEXT("skills.level"), { FString::FromInt(Skill->level()) }).ToString(),
 		MmoText::Format(&InSession, TEXT("skills.cost"), { FString::FromInt(Skill->mp()), FString::SanitizeFloat(Skill->cooldown_ms() / 1000.0, 0) }).ToString(),

@@ -71,7 +71,7 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		{
 			const auto [U, V] = MmoWorld::FMapView::ToMap(*Field, (Zone.min_x() + Zone.max_x()) * 0.5 * MmoWorld::Units::PerMeter, (Zone.min_z() + Zone.max_z()) * 0.5 * MmoWorld::Units::PerMeter);
 			UTextBlock* Name = NewObject<UTextBlock>(MapDots);
-			Name->SetText(MmoText::Get(this, UTF8_TO_TCHAR(Zone.name_key().c_str())));
+			Name->SetText(MmoText::Get(this, Zone.name_key()));
 			Name->SetShadowOffset(FVector2D(1.0, 1.0));
 			Name->SetVisibility(ESlateVisibility::HitTestInvisible);
 			UCanvasPanelSlot* Slot = MapDots->AddChildToCanvas(Name);

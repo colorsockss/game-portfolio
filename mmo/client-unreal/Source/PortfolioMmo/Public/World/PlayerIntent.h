@@ -93,7 +93,7 @@ namespace MmoWorld
 		 * 대상을 고른다(0이면 푼다). 공격하러 가던 것, 상호작용하러 가던 것, 누른 스킬을 그만두고 선다. 땅으로 걷던 것은 이어 걷는다.
 		 * 공격 중이었으면 보낼 AttackStop을 낸다.
 		 */
-		std::optional<portfolio::mmo::Packet> SelectTarget(uint32_t Id, FCombatState& Combat);
+		std::optional<portfolio::mmo::Packet> SelectTarget(uint32_t Id, FCombatState& Combat, const FWorldState& World);
 
 		/**
 		 * 대상에게 공격하러 간다(길은 다음 Update가 찾음). 칠 수 없는 대상이면(플레이어인데 강제 공격이 꺼짐. 44) 하던 일만 그만둔다.

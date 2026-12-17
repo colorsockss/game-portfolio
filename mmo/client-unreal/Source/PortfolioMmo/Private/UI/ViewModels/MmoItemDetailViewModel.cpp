@@ -80,7 +80,7 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 	const auto Text = [&InSession](const FString& Key) { return MmoText::Get(&InSession, Key); };
 	const auto Format = [&InSession](const TCHAR* Key, std::initializer_list<FString> Args) { return MmoText::Format(&InSession, Key, Args).ToString(); };
 
-	UI_SET_TEXT(Name, Text(UTF8_TO_TCHAR(Item.name_key().c_str())));
+	UI_SET_TEXT(Name, MmoText::Get(&InSession, Item.name_key()));
 	UI_SET(NameColor, FSlateColor(UMmoItemSlotViewModel::GradeColor(Item.grade())));
 	FString Lines = Text(GradeKey(Item.grade())).ToString();
 	if (View->Level)
@@ -128,8 +128,8 @@ void UMmoItemDetailViewModel::Use()
 		const portfolio::mmo::data::PetsRow* Owned = Net.Data().Pet(Self.PetId);
 		const portfolio::mmo::data::PetsRow* Next = Net.Data().Pet(Item->use_value());
 		Flow().Confirm(MmoText::Format(&Net, TEXT("pet.replace"), {
-			Owned ? MmoText::Get(&Net, UTF8_TO_TCHAR(Owned->name_key().c_str())).ToString() : FString(),
-			Next ? MmoText::Get(&Net, UTF8_TO_TCHAR(Next->name_key().c_str())).ToString() : FString() }),
+			Owned ? MmoText::Get(&Net, Owned->name_key()).ToString() : FString(),
+			Next ? MmoText::Get(&Net, Next->name_key()).ToString() : FString() }),
 			[Self = TWeakObjectPtr<UMmoItemDetailViewModel>(this)]
 			{
 				if (Self.IsValid())
@@ -155,7 +155,7 @@ void UMmoItemDetailViewModel::Drop()
 		return;
 	}
 	const uint32 Count = Found->second.count();
-	const FText Question = MmoText::Format(&Net, TEXT("detail.dropQuestion"), { MmoText::Get(&Net, UTF8_TO_TCHAR(Item->name_key().c_str())).ToString() });
+	const FText Question = MmoText::Format(&Net, TEXT("detail.dropQuestion"), { MmoText::Get(&Net, Item->name_key()).ToString() });
 	TWeakObjectPtr<UMmoItemDetailViewModel> Self(this);
 	Flow().Confirm(Question, [Self, Count]
 	{

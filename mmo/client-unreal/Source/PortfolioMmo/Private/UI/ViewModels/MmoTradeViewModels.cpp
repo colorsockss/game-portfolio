@@ -123,7 +123,7 @@ void UMmoShopViewModel::Refresh(UMmoSession& InSession)
 		: bBuying ? MmoScreen::ShopBuy(InSession.Data(), InSession.Inventory(), static_cast<uint32>(Selected))
 		: MmoScreen::ShopSell(InSession.Data(), InSession.Inventory(), static_cast<uint32>(Selected));
 	UI_SET_TEXT(Info, Choice.Item
-		? MmoText::Format(&InSession, bBuying ? TEXT("shop.price") : TEXT("shop.sellPrice"), { Named(InSession, Choice.Item->name_key()).ToString(), Number(Choice.Price) })
+		? MmoText::Format(&InSession, bBuying ? TEXT("shop.price") : TEXT("shop.sellPrice"), { MmoText::Get(&InSession, Choice.Item->name_key()).ToString(), Number(Choice.Price) })
 		: MmoText::Get(&InSession, bBuying ? TEXT("shop.pickBuy") : TEXT("shop.pickSell")));
 	UI_SET_TEXT(ActLabel, MmoText::Get(&InSession, bBuying ? TEXT("shop.buy") : TEXT("shop.sell")));
 	UI_SET(bActAllowed, Choice.Max > 0);
@@ -237,7 +237,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	const auto NameOf = [&](uint32 ItemId)
 	{
 		const portfolio::mmo::data::ItemsRow* Item = Data.Item(ItemId);
-		return Item ? Named(InSession, Item->name_key()).ToString() : FString();
+		return Item ? MmoText::Get(&InSession, Item->name_key()).ToString() : FString();
 	};
 	const portfolio::mmo::data::ItemsRow* Made = Data.RecipeItem(Recipe);
 	UI_SET_TEXT(Result, MmoText::Format(&InSession, TEXT("craft.result"), { Made ? NameOf(Made->id()) : FString(),
@@ -346,7 +346,7 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 	}
 	else
 	{
-		Text += TEXT("\n") + (Choice.Item ? Named(InSession, Choice.Item->name_key()).ToString() : FString()) + FString::Printf(TEXT(" +%u"), Choice.Enchant);
+		Text += TEXT("\n") + (Choice.Item ? MmoText::Get(&InSession, Choice.Item->name_key()).ToString() : FString()) + FString::Printf(TEXT(" +%u"), Choice.Enchant);
 		Text += TEXT("\n") + (Choice.Chance
 			? MmoText::Format(&InSession, TEXT("enchant.next"), { FString::FromInt(Choice.Enchant), FString::FromInt(Choice.Enchant + 1), FString::FromInt(FMath::RoundToInt(*Choice.Chance * 100.0)) })
 			: MmoText::Get(&InSession, TEXT("enchant.max"))).ToString();
@@ -392,7 +392,7 @@ void UMmoEnchantViewModel::Go()
 	}
 	// 깨질 수 있는 단계는 확인 팝업을 거친다.
 	TWeakObjectPtr<UMmoEnchantViewModel> Self(this);
-	Flow().Confirm(MmoText::Format(&Net, TEXT("enchant.question"), { Choice.Item ? Named(Net, Choice.Item->name_key()).ToString() : FString() }), [Self]
+	Flow().Confirm(MmoText::Format(&Net, TEXT("enchant.question"), { Choice.Item ? MmoText::Get(&Net, Choice.Item->name_key()).ToString() : FString() }), [Self]
 	{
 		if (Self.IsValid())
 		{

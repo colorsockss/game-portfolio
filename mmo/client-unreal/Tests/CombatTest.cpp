@@ -202,11 +202,11 @@ namespace
 		Apply(World, Combat, Info, Enter(5, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
 		Apply(World, Combat, Info, Enter(6, portfolio::mmo::ENTITY_KIND_MONSTER, 96, 0, 1));
 
-		Combat.SetTarget(5);
+		Combat.SetTarget(5, World);
 		Expect(!Apply(World, Combat, Info, Died(5, 0)).has_value() && Combat.Target() == 0, "a dead target is released without a stop when not attacking");
 
-		Combat.SetTarget(6);
-		Combat.StartAttack(1);
+		Combat.SetTarget(6, World);
+		Combat.StartAttack(World);
 		portfolio::mmo::Packet Leave;
 		Leave.mutable_entities_leave()->add_ids(6);
 		const std::optional<portfolio::mmo::Packet> Stop = Apply(World, Combat, Info, Leave);
@@ -214,11 +214,11 @@ namespace
 
 		Apply(World, Combat, Info, Enter(7, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
 		Apply(World, Combat, Info, Enter(8, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
-		Combat.SetTarget(7);
-		Combat.StartAttack(1);
-		const std::optional<portfolio::mmo::Packet> Switched = Combat.SetTarget(8);
+		Combat.SetTarget(7, World);
+		Combat.StartAttack(World);
+		const std::optional<portfolio::mmo::Packet> Switched = Combat.SetTarget(8, World);
 		Expect(Switched && Switched->has_attack_stop() && Combat.Target() == 8, "switching targets while attacking sends AttackStop");
-		Expect(!Combat.SetTarget(0).has_value(), "releasing without attacking sends nothing");
+		Expect(!Combat.SetTarget(0, World).has_value(), "releasing without attacking sends nothing");
 	}
 
 	/** 내 첫 공격의 동작은 AttackStart를 보낼 때 한 번만 시작하고 그 AttackSwing으로 다시 시작하지 않는다. 둘째부터는 AttackSwing에서 시작한다.
@@ -230,10 +230,10 @@ namespace
 		FCombatState Combat;
 		Apply(World, Combat, Info, Entered(1));
 		Apply(World, Combat, Info, Enter(5, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
-		Combat.SetTarget(5);
-		const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(1);
+		Combat.SetTarget(5, World);
+		const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(World);
 		Expect(Start && Start->attack_start().target_id() == 5 && Combat.IsPredicted(), "AttackStart predicts the first swing");
-		Expect(!Combat.StartAttack(1).has_value(), "starting again while attacking sends nothing");
+		Expect(!Combat.StartAttack(World).has_value(), "starting again while attacking sends nothing");
 		Apply(World, Combat, Info, Swing(1, 5));
 		Apply(World, Combat, Info, Swing(1, 5));
 		std::vector<MmoWorld::FCombatEvent> Events = Combat.TakeEvents();
@@ -246,7 +246,7 @@ namespace
 		Expect(Combat.IsAttacking(), "another request's failure leaves the attack");
 
 		Combat.StopAttack();
-		Combat.StartAttack(1);
+		Combat.StartAttack(World);
 		portfolio::mmo::Packet Failed;
 		Failed.mutable_action_failed()->set_reason(portfolio::mmo::FAIL_REASON_INVALID_TARGET);
 		Failed.mutable_action_failed()->set_request(portfolio::mmo::REQUEST_KIND_ATTACK);
@@ -418,15 +418,15 @@ namespace
 		Apply(World, Combat, Info, Entered(1));
 		Apply(World, Combat, Info, Enter(1, portfolio::mmo::ENTITY_KIND_PLAYER, 0, 0));
 		Apply(World, Combat, Info, Enter(5, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
-		Combat.SetTarget(5);
-		Combat.StartAttack(1);
+		Combat.SetTarget(5, World);
+		Combat.StartAttack(World);
 		Combat.TakeEvents();
 
 		const std::optional<portfolio::mmo::Packet> Stop = Apply(World, Combat, Info, Died(1, 5));
 		Expect(!Stop.has_value() && Combat.Target() == 0 && !Combat.IsAttacking(), "my death releases the target without AttackStop");
 		Expect(World.SelfState().bDead && World.Entities().at(1).Info.dead(), "my death is kept");
-		Combat.SetTarget(5);
-		Expect(!Combat.StartAttack(1).has_value(), "no attack while dead");
+		Combat.SetTarget(5, World);
+		Expect(!Combat.StartAttack(World).has_value(), "no attack while dead");
 
 		portfolio::mmo::Packet Revived;
 		Revived.mutable_revived()->set_id(1);
@@ -434,7 +434,7 @@ namespace
 		Revived.mutable_revived()->set_max_hp(150);
 		Apply(World, Combat, Info, Revived);
 		Expect(!World.SelfState().bDead && !World.Entities().at(1).Info.dead() && World.Entities().at(1).Info.hp() == 45, "Revived stands the entity up with its hp");
-		Expect(Combat.StartAttack(1).has_value(), "attacks are made again after reviving");
+		Expect(Combat.StartAttack(World).has_value(), "attacks are made again after reviving");
 		const std::vector<MmoWorld::FCombatEvent> Events = Combat.TakeEvents();
 		Expect(Events.size() >= 2 && Events[0].Kind == ECombatEventKind::Death && Events[1].Kind == ECombatEventKind::Revive, "death and revive come out as events");
 	}

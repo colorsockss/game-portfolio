@@ -46,14 +46,14 @@ namespace MmoWorld
 		return true;
 	}
 
-	std::optional<portfolio::mmo::Packet> FPlayerIntent::SelectTarget(uint32_t Id, FCombatState& Combat)
+	std::optional<portfolio::mmo::Packet> FPlayerIntent::SelectTarget(uint32_t Id, FCombatState& Combat, const FWorldState& World)
 	{
 		if (Current != EIntent::Walk)
 		{
 			Become(EIntent::None);
 		}
 		Combat.CancelSkill();
-		return Combat.SetTarget(Id);
+		return Combat.SetTarget(Id, World);
 	}
 
 	void FPlayerIntent::Engage(const FWorldState& World, FCombatState& Combat, const FParty* Party)
@@ -210,7 +210,7 @@ namespace MmoWorld
 				{
 					Step.Packets.push_back(Move);
 				}
-				if (const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(Frame.World.SelfId()))
+				if (const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(Frame.World))
 				{
 					Step.Packets.push_back(*Start);
 				}

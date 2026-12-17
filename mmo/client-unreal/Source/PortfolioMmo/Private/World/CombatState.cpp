@@ -21,14 +21,14 @@ namespace MmoWorld
 		}
 	}
 
-	std::optional<portfolio::mmo::Packet> FCombatState::SetTarget(uint32_t Id)
+	std::optional<portfolio::mmo::Packet> FCombatState::SetTarget(uint32_t Id, const FWorldState& World)
 	{
 		std::optional<portfolio::mmo::Packet> Stop;
 		if (Id != TargetId && bAttacking)
 		{
 			Stop = StopAttack();
 		}
-		else if (Id != TargetId && TargetId != 0 && MySummonId != 0)
+		else if (Id != TargetId && TargetId != 0 && World.MySummonId() != 0)
 		{
 			Stop = StopPacket();
 		}
@@ -36,12 +36,14 @@ namespace MmoWorld
 		return Stop;
 	}
 
-	std::optional<portfolio::mmo::Packet> FCombatState::StartAttack(uint32_t SelfId)
+	std::optional<portfolio::mmo::Packet> FCombatState::StartAttack(const FWorldState& World)
 	{
-		if (TargetId == 0 || bAttacking || bSelfDead)
+		// 죽음은 월드 모델의 내 상태 하나로 본다(죽은 채 넘겨받은 것도 거기 있음. 116).
+		if (TargetId == 0 || bAttacking || World.SelfState().bDead)
 		{
 			return std::nullopt;
 		}
+		const uint32_t SelfId = World.SelfId();
 
 		bAttacking = true;
 		bPredicted = true;
@@ -117,7 +119,7 @@ namespace MmoWorld
 		{
 			const portfolio::mmo::Damaged& Damaged = Packet.damaged();
 			// 내 소환수가 주거나 받은 피해도 내 것이다(95).
-			const auto Mine = [this, Me](uint32_t Id) { return Id == Me || (Id != 0 && Id == MySummonId); };
+			const auto Mine = [&World, Me](uint32_t Id) { return Id == Me || (Id != 0 && Id == World.MySummonId()); };
 			Events.push_back({ ECombatEventKind::Damage, Damaged.attacker_id(), Damaged.target_id(), Damaged.damage(), Damaged.critical(),
 				Mine(Damaged.attacker_id()) || Mine(Damaged.target_id()) });
 			break;
@@ -127,7 +129,6 @@ namespace MmoWorld
 			if (Packet.died().id() == Me)
 			{
 				// 서버가 내 공격 상태를 이미 끝냈으므로 AttackStop을 보내지 않고 대상과 공격 중 표시만 내린다.
-				bSelfDead = true;
 				bAttacking = false;
 				bPredicted = false;
 				TargetId = 0;
@@ -135,34 +136,18 @@ namespace MmoWorld
 			}
 			else if (Packet.died().id() == TargetId)
 			{
-				Release(Stop);
+				Release(Stop, World);
 			}
 			break;
 		case portfolio::mmo::Packet::kRevived:
 			Events.push_back({ ECombatEventKind::Revive, 0, Packet.revived().id(), 0, false, Packet.revived().id() == Me });
-			bSelfDead &= Packet.revived().id() != Me;
-			break;
-		case portfolio::mmo::Packet::kEntitiesEnter:
-			// 죽은 채 넘겨받은 내 개체(46): 부활할 때까지 요청을 만들지 않는다.
-			bSelfDead |= World.SelfState().bDead;
-			for (const portfolio::mmo::EntityEnter& Enter : Packet.entities_enter().entities())
-			{
-				if (Enter.kind() == portfolio::mmo::ENTITY_KIND_SUMMON && Enter.summon_owner_id() == Me)
-				{
-					MySummonId = Enter.id();
-				}
-			}
 			break;
 		case portfolio::mmo::Packet::kEntitiesLeave:
 			for (const uint32_t Id : Packet.entities_leave().ids())
 			{
-				if (Id == MySummonId)
-				{
-					MySummonId = 0;
-				}
 				if (Id == TargetId)
 				{
-					Release(Stop);
+					Release(Stop, World);
 				}
 				// 나간 쪽의 직선 발사체는 끝을 받지 못하므로 여기서 지운다.
 				std::erase_if(Lines, [Id](const FLineProjectile& Line) { return Line.Caster == Id; });
@@ -237,11 +222,11 @@ namespace MmoWorld
 		return Stop;
 	}
 
-	void FCombatState::Release(std::optional<portfolio::mmo::Packet>& Stop)
+	void FCombatState::Release(std::optional<portfolio::mmo::Packet>& Stop, const FWorldState& World)
 	{
 		Stop = StopAttack();
 		// 내 소환수가 있으면 공격 중이 아니어도 소환수가 풀린 대상을 계속 치지 않게 한다(95).
-		if (!Stop && MySummonId != 0)
+		if (!Stop && World.MySummonId() != 0)
 		{
 			Stop = StopPacket();
 		}
@@ -310,12 +295,10 @@ namespace MmoWorld
 		TargetId = 0;
 		bAttacking = false;
 		bPredicted = false;
-		bSelfDead = false;
 		Pending = 0;
 		Awaiting = 0;
 		bHoldMove = false;
 		SkillCooldowns.Reset();
-		MySummonId = 0;
 		Events.clear();
 		Notices.clear();
 		Flying.clear();

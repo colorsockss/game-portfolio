@@ -187,6 +187,7 @@ namespace MmoWorld
 			Left.push_back(Id);
 		}
 		Self = 0;
+		Summon = 0;
 		bRevivedOnEnter = false;
 		bDiedOnEnter = false;
 		LastAck = 0;
@@ -199,14 +200,8 @@ namespace MmoWorld
 
 	const FEntity* FWorldState::MySummon() const
 	{
-		for (const auto& [Id, Entity] : Visible)
-		{
-			if (Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_SUMMON && Entity.Info.summon_owner_id() == Self && Self != 0)
-			{
-				return &Entity;
-			}
-		}
-		return nullptr;
+		const auto Found = Visible.find(Summon);
+		return Summon != 0 && Found != Visible.end() ? &Found->second : nullptr;
 	}
 
 	void FWorldState::Apply(const portfolio::mmo::Packet& Packet, double NowSeconds, const FFieldMap* Field)
@@ -230,6 +225,10 @@ namespace MmoWorld
 				Entity.Track.Push({ double(Packet.entities_enter().tick()), Enter.x(), Enter.z(), Enter.yaw(), Enter.speed(), Enter.kind() != portfolio::mmo::ENTITY_KIND_PLAYER,
 					Enter.next_x(), Enter.next_z() }, RenderTick(NowSeconds), Field);
 				Entered.push_back(Enter.id());
+				if (Enter.kind() == portfolio::mmo::ENTITY_KIND_SUMMON && Enter.summon_owner_id() == Self && Self != 0)
+				{
+					Summon = Enter.id();
+				}
 				// 죽은 채 넘겨받은 내 개체(46)는 Died가 따로 오지 않는다.
 				if (Enter.id() == Self && Enter.dead() && !Mine.bDead)
 				{
@@ -244,6 +243,10 @@ namespace MmoWorld
 				if (Visible.erase(Id) > 0)
 				{
 					Left.push_back(Id);
+				}
+				if (Id == Summon)
+				{
+					Summon = 0;
 				}
 			}
 			break;
@@ -447,6 +450,41 @@ namespace MmoWorld
 		return Value;
 	}
 
+	FProgressSource ProgressSource(const portfolio::mmo::ProgressState& Progress, const MmoData::FGameData& Data)
+	{
+		switch (Progress.kind())
+		{
+		case portfolio::mmo::PROGRESS_KIND_CAST:
+			if (const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Progress.id()))
+			{
+				return { Skill->cast_ms(), Skill->name_key() };
+			}
+			break;
+		case portfolio::mmo::PROGRESS_KIND_RECALL:
+			if (const portfolio::mmo::data::ItemsRow* Item = Data.Item(Progress.id()))
+			{
+				return { Item->use_ms(), "progress.recall" };
+			}
+			break;
+		case portfolio::mmo::PROGRESS_KIND_GATHER:
+			if (const portfolio::mmo::data::GatherNodesRow* Node = Data.GatherNode(Progress.id()))
+			{
+				return { Node->gather_ms(), Node->name_key() };
+			}
+			break;
+		case portfolio::mmo::PROGRESS_KIND_CRAFT:
+			if (const portfolio::mmo::data::RecipesRow* Recipe = Data.Recipe(Progress.id()))
+			{
+				const portfolio::mmo::data::ItemsRow* Crafted = Data.RecipeItem(*Recipe);
+				return { Recipe->craft_ms(), Crafted ? std::string_view(Crafted->name_key()) : std::string_view() };
+			}
+			break;
+		default:
+			break;
+		}
+		return {};
+	}
+
 	std::optional<double> FWorldState::ProgressRatio(const FEntity& Entity, const MmoData::FGameData& Data, double NowSeconds) const
 	{
 		if (!Entity.Info.has_progress())
@@ -454,29 +492,7 @@ namespace MmoWorld
 			return std::nullopt;
 		}
 
-		// 길이: 시전은 Skills의 시전 시간, 귀환은 쓴 아이템(Items)의 쓰는 시간, 채집은 GatherNodes의 채집 시간(47), 제작은 Recipes의 제작 시간(48).
-		double Length = 0;
-		const portfolio::mmo::ProgressState& Progress = Entity.Info.progress();
-		if (Progress.kind() == portfolio::mmo::PROGRESS_KIND_CAST)
-		{
-			const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Progress.id());
-			Length = Skill ? Units::TicksFromMilliseconds(Skill->cast_ms()) : 0;
-		}
-		else if (Progress.kind() == portfolio::mmo::PROGRESS_KIND_RECALL)
-		{
-			const portfolio::mmo::data::ItemsRow* Item = Data.Item(Progress.id());
-			Length = Item ? Units::TicksFromMilliseconds(Item->use_ms()) : 0;
-		}
-		else if (Progress.kind() == portfolio::mmo::PROGRESS_KIND_GATHER)
-		{
-			const portfolio::mmo::data::GatherNodesRow* Node = Data.GatherNode(Progress.id());
-			Length = Node ? Units::TicksFromMilliseconds(Node->gather_ms()) : 0;
-		}
-		else if (Progress.kind() == portfolio::mmo::PROGRESS_KIND_CRAFT)
-		{
-			const portfolio::mmo::data::RecipesRow* Recipe = Data.Recipe(Progress.id());
-			Length = Recipe ? Units::TicksFromMilliseconds(Recipe->craft_ms()) : 0;
-		}
+		const double Length = Units::TicksFromMilliseconds(ProgressSource(Entity.Info.progress(), Data).Milliseconds);
 		if (Length <= 0)
 		{
 			return std::nullopt;
