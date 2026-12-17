@@ -40,7 +40,8 @@ namespace MmoScreen
 			View.Level = Item->has_level() ? std::optional<uint32_t>(Item->level()) : std::nullopt;
 			View.Class = Item->has_class_() ? std::optional<uint32_t>(Item->class_()) : std::nullopt;
 		}
-		View.bUsable = !bEquipment && (IsPotion(*Item) || Item->use() == portfolio::mmo::data::ITEM_USE_RECALL || Item->use() == portfolio::mmo::data::ITEM_USE_LEARN_SKILL);
+		View.bUsable = !bEquipment && (IsPotion(*Item) || Item->use() == portfolio::mmo::data::ITEM_USE_RECALL || Item->use() == portfolio::mmo::data::ITEM_USE_LEARN_SKILL
+			|| Item->use() == portfolio::mmo::data::ITEM_USE_GET_PET);
 		View.bQuickslot = !bEquipment && IsPotion(*Item);
 		View.bDroppable = !bEquipment;
 		View.bEnchant = Item->use() == portfolio::mmo::data::ITEM_USE_ENCHANT;

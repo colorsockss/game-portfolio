@@ -68,6 +68,11 @@ namespace
 		Put(Inventory, portfolio::mmo::ITEM_PLACE_INVENTORY, 0, 2001, 5);
 		Put(Inventory, portfolio::mmo::ITEM_PLACE_INVENTORY, 1, 2006, 1);
 		Put(Inventory, portfolio::mmo::ITEM_PLACE_INVENTORY, 2, 2101, 1);
+		portfolio::mmo::data::ItemsRow* Bell = Data.Items.add_rows();
+		Bell->set_id(2301);
+		Bell->set_use(portfolio::mmo::data::ITEM_USE_GET_PET);
+		Bell->set_use_value(1);
+		Put(Inventory, portfolio::mmo::ITEM_PLACE_INVENTORY, 3, 2301, 1);
 
 		const std::optional<MmoScreen::FItemDetailView> Potion = MmoScreen::ItemDetail(Data, Inventory, nullptr, 0, false);
 		Expect(Potion && Potion->bUsable && Potion->bQuickslot && Potion->bDroppable && !Potion->bEnchant && !Potion->bGear, "a potion can be used, slotted and dropped");
@@ -75,6 +80,8 @@ namespace
 		Expect(Scroll && Scroll->bEnchant && !Scroll->bUsable && !Scroll->bQuickslot, "an enchant scroll opens the enchant window only");
 		const std::optional<MmoScreen::FItemDetailView> Taught = MmoScreen::ItemDetail(Data, Inventory, nullptr, 2, false);
 		Expect(Taught && Taught->bUsable && Taught->Level == 20u && Taught->Class == 2u, "a skill book shows the level and class of its skill");
+		const std::optional<MmoScreen::FItemDetailView> Pet = MmoScreen::ItemDetail(Data, Inventory, nullptr, 3, false);
+		Expect(Pet && Pet->bUsable && !Pet->bQuickslot, "a pet item can be used");
 		Expect(!MmoScreen::ItemDetail(Data, Inventory, nullptr, 7, false), "an empty slot has no detail");
 		Expect(!MmoScreen::ItemDetail(Data, Inventory, nullptr, 0, true), "an empty equipment slot has no detail");
 	}

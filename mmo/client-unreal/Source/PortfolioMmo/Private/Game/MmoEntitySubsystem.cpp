@@ -122,6 +122,10 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		// 그 개체의 그리기 상태(모습, 무기, 돌린 각, 번쩍임, 그림자)는 액터와 함께 통째로 없어진다.
 		FMmoEntityView View;
 		const float Visible = Views.RemoveAndCopyValue(Id, View) ? View.Shown.Get(0.0f) : 0.0f;
+		if (View.Charge.IsValid())
+		{
+			View.Charge->Finish();
+		}
 		if (AActor* Actor = View.Actor)
 		{
 			// 다른 개체는 그 자리에서 서서히 사라진 뒤 지운다(누를 수 없게 충돌을 끔). 내 캐릭터(월드를 떠남)는 바로 지운다.
@@ -231,7 +235,8 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		const double Speed = DeltaTime > 0 ? FVector::Dist2D(Location, Other->GetActorLocation()) / DeltaTime : 0;
 		MmoCharacterLook::SetSpeed(Other->Mesh(), Speed);
 		Other->SetActorLocationAndRotation(Location, MmoCoordinates::ToRotator(Pose.Yaw));
-		if (const portfolio::mmo::EntityEnter& Info = World.Entities().at(Pair.Key).Info; !Info.dead()
+		// 그리지 않는 개체(그릴 캐릭터 수를 넘음. 59)는 발소리도 내지 않는다.
+		if (const portfolio::mmo::EntityEnter& Info = World.Entities().at(Pair.Key).Info; !Info.dead() && Pair.Value.Shown.Get(0.0f) > 0.0f
 			&& (Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER || Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER))
 		{
 			Cues().Walk(Pair.Key, Info.kind(), KeyOf(Info), Location, Speed * DeltaTime);
@@ -334,13 +339,11 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	DrawFacingAndFlashes(Now, DeltaTime);
 
 	const double ServerTick = World.Clock().Now(Now);
-	for (auto It = CastEnds.CreateIterator(); It; ++It)
+	for (const TPair<uint32, FMmoEntityView>& Pair : Views)
 	{
-		if (ServerTick >= It.Value())
+		if (Pair.Value.CastEnd.IsSet() && ServerTick >= Pair.Value.CastEnd.GetValue())
 		{
-			const uint32 Id = It.Key();
-			It.RemoveCurrent();
-			StopAction(Id);
+			StopAction(Pair.Key);
 		}
 	}
 	DrawCombat(World, Combat);
@@ -560,7 +563,10 @@ bool UMmoEntitySubsystem::TrySkillMotion(uint32 Id, int32 SkillId, bool bAlready
 
 void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const MmoData::FGameData& Data)
 {
-	CastEnds.Remove(Event.Attacker);
+	if (FMmoEntityView* View = Views.Find(Event.Attacker))
+	{
+		View->CastEnd.Reset();
+	}
 	FaceTarget(Event.Attacker, Event.Target, FPlatformTime::Seconds());
 	const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Event.Skill);
 	if (!TrySkillMotion(Event.Attacker, Event.Skill, Skill && Skill->cast_ms() > 0))
@@ -713,12 +719,16 @@ TPair<int32, int32> UMmoEntitySubsystem::CueKey(uint32 Id) const
 
 void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const MmoWorld::FWorldState& World, const MmoData::FGameData& Data)
 {
+	FMmoEntityView* View = Views.Find(Event.Target);
 	const auto Found = World.Entities().find(Event.Target);
 	if (Found != World.Entities().end() && (Found->second.Info.progress().kind() == portfolio::mmo::PROGRESS_KIND_GATHER
 		|| Found->second.Info.progress().kind() == portfolio::mmo::PROGRESS_KIND_CRAFT))
 	{
 		// 채집(47)과 제작(48. 팩에 제작 동작이 없어 같은 줍는 동작): 끝나는 틱까지 그 동작을 되풀이한다(남의 것도 보임).
-		CastEnds.Add(Event.Target, Found->second.Info.progress().end_tick());
+		if (View)
+		{
+			View->CastEnd = Found->second.Info.progress().end_tick();
+		}
 		const FMmoEntityVisual* Row = LookOf(Event.Target);
 		AActor* Actor = FindActor(Event.Target);
 		if (Row && Actor && !Row->Gather.IsNull() && Row->Gather.Get())
@@ -735,14 +745,17 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 	AActor* Actor = FindActor(Event.Target);
 	if (TrySkillMotion(Event.Target, Event.Skill))
 	{
-		CastEnds.Remove(Event.Target);
+		if (View)
+		{
+			View->CastEnd.Reset();
+		}
 	}
-	else
+	else if (View)
 	{
 		// 내 예측은 아직 Progress가 없어 시전 시간으로 어림한다.
 		const portfolio::mmo::EntityEnter& Info = Found->second.Info;
-		CastEnds.Add(Event.Target, Info.has_progress() ? Info.progress().end_tick()
-			: static_cast<uint32>(World.Clock().Now(FPlatformTime::Seconds())) + MmoWorld::Units::TicksFromMilliseconds(Skill->cast_ms()));
+		View->CastEnd = Info.has_progress() ? Info.progress().end_tick()
+			: static_cast<uint32>(World.Clock().Now(FPlatformTime::Seconds())) + MmoWorld::Units::TicksFromMilliseconds(Skill->cast_ms());
 		const FMmoEntityVisual* Row = LookOf(Event.Target);
 		if (Actor && Row && !Row->Cast.IsNull())
 		{
@@ -754,9 +767,9 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 		EndCharge(Event.Target);
 		AMmoFxActor* Charge = Cues().Play(EMmoCue::SkillCharge, 0, static_cast<int32>(Event.Skill), ChestOf(*Actor), Actor->GetActorRotation(),
 			Skill->cast_ms() / 1000.0f);
-		if (Charge)
+		if (Charge && View)
 		{
-			ChargeEffects.Add(Event.Target, Charge);
+			View->Charge = Charge;
 		}
 	}
 }
@@ -805,7 +818,7 @@ void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, con
 	const double Cast = Skill ? Skill->cast_ms() / 1000.0 : 0.0;
 	if (AMmoFxActor* Charge = Cast > 0.0 ? Cues().Play(EMmoCue::SkillCharge, 0, PreviewSkill, ChestOf(*Self), Self->GetActorRotation(), Cast) : nullptr)
 	{
-		ChargeEffects.Add(World.SelfId(), Charge);
+		Views.FindChecked(World.SelfId()).Charge = Charge;
 	}
 	TrySkillMotion(World.SelfId(), PreviewSkill);
 	UE_LOG(LogTemp, Display, TEXT("FxPreview: skill %d"), PreviewSkill);
@@ -816,10 +829,13 @@ void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, con
 
 void UMmoEntitySubsystem::EndCharge(uint32 Id)
 {
-	TWeakObjectPtr<AMmoFxActor> Charge;
-	if (ChargeEffects.RemoveAndCopyValue(Id, Charge) && Charge.IsValid())
+	if (FMmoEntityView* View = Views.Find(Id))
 	{
-		Charge->Finish();
+		if (View->Charge.IsValid())
+		{
+			View->Charge->Finish();
+		}
+		View->Charge.Reset();
 	}
 }
 
@@ -837,7 +853,10 @@ FRotator UMmoEntitySubsystem::FacingOf(uint32 Caster, uint32 Target) const
 
 void UMmoEntitySubsystem::StopAction(uint32 Id)
 {
-	CastEnds.Remove(Id);
+	if (FMmoEntityView* View = Views.Find(Id))
+	{
+		View->CastEnd.Reset();
+	}
 	EndCharge(Id);
 	if (AActor* Actor = FindActor(Id); Actor && LookOf(Id))
 	{
@@ -852,6 +871,11 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 	if (Row && Actor)
 	{
 		USkeletalMeshComponent& Mesh = *ComponentsOf(*Actor).Key;
+		// 시전 동작(되풀이)은 누구든 피격 동작으로 덮지 않는다. 덮으면 시전이 끝날 때까지 시전 동작이 돌아오지 않는다.
+		if (const FMmoEntityView* View = Views.Find(Id); Action == &FMmoEntityVisual::Hit && View && View->CastEnd.IsSet())
+		{
+			return;
+		}
 		// 연속 피격이 공격의 타격 프레임이나 시전을 지우지 않게 한다. 이때도 피격 섬광은 따로 표시한다.
 		if (Action == &FMmoEntityVisual::Hit && Row->Kind == UMmoEntityVisuals::PlayerKind())
 		{

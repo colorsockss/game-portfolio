@@ -53,9 +53,10 @@ void UMmoStorageViewModel::Refresh(UMmoSession& InSession)
 	{
 		PendingRequest = 0;
 	}
-	if (InSession.Storage().Version() != ShownVersion)
+	if (InSession.Storage().Version() != ShownVersion || InSession.Strings().Version() != ShownLanguage)
 	{
 		ShownVersion = InSession.Storage().Version();
+		ShownLanguage = InSession.Strings().Version();
 		UMmoItemSlotViewModel::RefreshAll(Slots, InSession);
 	}
 }

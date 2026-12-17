@@ -57,6 +57,7 @@ private:
 
 	uint32 PendingRequest = 0;
 	uint32 ShownVersion = MAX_uint32;
+	uint32 ShownLanguage = MAX_uint32;
 };
 
 /**
