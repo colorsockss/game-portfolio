@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/MmoScreenWidget.h"
+#include "UiScreenWidget.h"
 
 #include "MmoHudWidget.generated.h"
 
@@ -43,12 +43,12 @@ namespace MmoWorld
  * 자리에 넣고 버튼을 명령에 잇는다. 직접 그리는 것은 미니맵(76)뿐이다. 터치 기기의 가상 조이스틱과 채팅창(41)도 여기 있다.
  */
 UCLASS(Abstract)
-class UMmoHudWidget : public UMmoScreenWidget
+class UMmoHudWidget : public UUiScreenWidget
 {
 	GENERATED_BODY()
 
 public:
-	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoVitalsViewModel& Model);
 	void Bind(UMmoTargetViewModel& Model);
 	void Bind(UMmoEffectsViewModel& Model);
@@ -69,7 +69,7 @@ public:
 	static constexpr float MinimapSize = 180.0f;
 	static constexpr double MinimapMeters = 60.0;
 
-	/** 채팅창(41). PC의 Enter가 화면 관리자를 거쳐 초점을 준다. */
+	/** 채팅창(41). PC의 Enter가 화면 흐름(UMmoUiFlow)을 거쳐 초점을 준다. */
 	UMmoChatWidget* Chat() const { return ChatBox; }
 
 protected:

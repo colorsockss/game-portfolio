@@ -3,13 +3,13 @@
 #include "Components/TextBlock.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoMenuViewModels.h"
 
 void UMmoQuantityWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoQuantityViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoQuantityViewModel>();
+	UMmoQuantityViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoQuantityViewModel>();
 	Bind(*ViewModel);
 	MinusTenButton->OnClicked().AddUObject(ViewModel, &UMmoQuantityViewModel::Change, -10);
 	MinusOneButton->OnClicked().AddUObject(ViewModel, &UMmoQuantityViewModel::Change, -1);
@@ -24,11 +24,11 @@ void UMmoQuantityWidget::NativeOnInitialized()
 void UMmoQuantityWidget::Bind(UMmoQuantityViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Title, TitleText, SetText);
-	MMO_BIND(Model, Value, ValueText, SetText);
-	MMO_BIND(Model, bCanDecrease, MinusTenButton, SetAllowed);
-	MMO_BIND(Model, bCanDecrease, MinusOneButton, SetAllowed);
-	MMO_BIND(Model, bCanIncrease, PlusOneButton, SetAllowed);
-	MMO_BIND(Model, bCanIncrease, PlusTenButton, SetAllowed);
-	MMO_BIND(Model, bCanIncrease, MaxButton, SetAllowed);
+	UI_BIND(Model, Title, TitleText, SetText);
+	UI_BIND(Model, Value, ValueText, SetText);
+	UI_BIND(Model, bCanDecrease, MinusTenButton, SetAllowed);
+	UI_BIND(Model, bCanDecrease, MinusOneButton, SetAllowed);
+	UI_BIND(Model, bCanIncrease, PlusOneButton, SetAllowed);
+	UI_BIND(Model, bCanIncrease, PlusTenButton, SetAllowed);
+	UI_BIND(Model, bCanIncrease, MaxButton, SetAllowed);
 }

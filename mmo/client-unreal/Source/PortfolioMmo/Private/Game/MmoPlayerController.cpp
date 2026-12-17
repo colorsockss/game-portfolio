@@ -1,4 +1,5 @@
 #include "Game/MmoPlayerController.h"
+#include "Screen/MmoScreens.h"
 
 #include "CommonInputSettings.h"
 #include "ICommonInputModule.h"
@@ -26,7 +27,8 @@
 #include "Net/MmoSession.h"
 #include "Framework/Application/SlateApplication.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 
 namespace
 {
@@ -55,7 +57,7 @@ void AMmoPlayerController::SetupInputComponent()
 	LookAction->ValueType = EInputActionValueType::Axis2D;
 	ZoomAction = NewObject<UInputAction>(this, TEXT("Zoom"));
 	ZoomAction->ValueType = EInputActionValueType::Axis1D;
-	// 뒤로 가기는 CommonUI의 액션이다(UMmoUiInputData). 여기서는 키만 묶고, 눌리면 CommonUI가 맨 위 화면에 준다.
+	// 뒤로 가기는 CommonUI의 액션이다(UUiInputData). 여기서는 키만 묶고, 눌리면 CommonUI가 맨 위 화면에 준다.
 	BackAction = ICommonInputModule::GetSettings().GetEnhancedInputBackAction();
 	checkf(BackAction, TEXT("CommonInputSettings.InputData is not set (DefaultGame.ini)."));
 	ClickAction = NewObject<UInputAction>(this, TEXT("Click"));
@@ -160,22 +162,22 @@ void AMmoPlayerController::SetupInputComponent()
 	Enhanced->BindAction(InteractAction, ETriggerEvent::Started, this, &AMmoPlayerController::Interact);
 	Enhanced->BindActionValueLambda(BagAction, ETriggerEvent::Started, [this](const FInputActionValue&)
 	{
-		GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ToggleInventory();
+		GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Inventory);
 	});
 	Enhanced->BindActionValueLambda(CharacterAction, ETriggerEvent::Started, [this](const FInputActionValue&)
 	{
-		GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ToggleCharacter();
+		GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Character);
 	});
 	Enhanced->BindActionValueLambda(AutoHuntAction, ETriggerEvent::Started, [this](const FInputActionValue&) { ToggleAutoHunt(); });
-	Enhanced->BindActionValueLambda(MapAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ToggleMap(); });
-	Enhanced->BindActionValueLambda(QuestAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ToggleQuest(); });
-	Enhanced->BindActionValueLambda(ChatAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->FocusChat(); });
+	Enhanced->BindActionValueLambda(MapAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Map); });
+	Enhanced->BindActionValueLambda(QuestAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Quest); });
+	Enhanced->BindActionValueLambda(ChatAction, ETriggerEvent::Started, [this](const FInputActionValue&) { GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->FocusChat(); });
 	// 강제 공격은 Ctrl을 누르고 있는 동안 켜진다(모바일은 HUD의 켜고 끄는 버튼).
 	Enhanced->BindActionValueLambda(ForceAttackAction, ETriggerEvent::Started, [this](const FInputActionValue&) { Session().Combat().SetForceAttack(true); });
 	Enhanced->BindActionValueLambda(ForceAttackAction, ETriggerEvent::Completed, [this](const FInputActionValue&) { Session().Combat().SetForceAttack(false); });
 	Enhanced->BindActionValueLambda(SkillsAction, ETriggerEvent::Started, [this](const FInputActionValue&)
 	{
-		GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ToggleSkills();
+		GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->Toggle(MmoScreen::EScreen::Skills);
 	});
 #if !UE_BUILD_SHIPPING
 	Enhanced->BindAction(HideUiAction, ETriggerEvent::Started, this, &AMmoPlayerController::ToggleHideUi);
@@ -246,7 +248,7 @@ void AMmoPlayerController::DrawDevOverlay()
 
 void AMmoPlayerController::ToggleHideUi()
 {
-	GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ToggleHidden();
+	GetLocalPlayer()->GetSubsystem<UUiScreenManager>()->ToggleHidden();
 }
 
 void AMmoPlayerController::ToggleFreeCamera()
@@ -736,19 +738,19 @@ void AMmoPlayerController::Act(const MmoWorld::FInteractTarget& Target)
 		const portfolio::mmo::data::NpcsRow* Npc = Found != Session().World().Entities().end() ? Session().Data().Npc(Found->second.Info.template_id()) : nullptr;
 		if (Npc && Npc->role() == portfolio::mmo::data::NPC_ROLE_SHOP)
 		{
-			GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ShowShop();
+			GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->OpenInWorld(MmoScreen::EScreen::Shop);
 		}
 		else if (Npc && Npc->role() == portfolio::mmo::data::NPC_ROLE_QUEST)
 		{
-			GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ShowQuest();
+			GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->OpenInWorld(MmoScreen::EScreen::Quest);
 		}
 		else if (Npc && Npc->role() == portfolio::mmo::data::NPC_ROLE_CRAFT)
 		{
-			GetLocalPlayer()->GetSubsystem<UMmoUiManager>()->ShowCraft();
+			GetLocalPlayer()->GetSubsystem<UMmoUiFlow>()->OpenInWorld(MmoScreen::EScreen::Craft);
 		}
 		else if (Npc && Npc->role() == portfolio::mmo::data::NPC_ROLE_STORAGE)
 		{
-			// 창고의 내용은 서버가 Storage로 보내고, 화면 관리자가 그것을 받아 창고 창을 연다(75).
+			// 창고의 내용은 서버가 Storage로 보내고, 화면 흐름이 그것을 받아 창고 창을 연다(75).
 			portfolio::mmo::Packet Open;
 			Open.mutable_storage_open();
 			Session().Send(Open);
@@ -826,19 +828,19 @@ void AMmoPlayerController::UpdateTouchCamera()
 		return;
 	}
 
-	// 손가락마다 주인이 하나다(조이스틱, 버튼, 카메라. MmoScreen::FTouchOwners). 조이스틱과 버튼은 누른 순간 가져가고 그 터치는 뷰포트에
+	// 손가락마다 주인이 하나다(조이스틱, 버튼, 카메라. UiCore::FTouchOwners). 조이스틱과 버튼은 누른 순간 가져가고 그 터치는 뷰포트에
 	// 오지 않으므로, 여기서 눌린 것으로 보이고 주인이 없는 손가락은 카메라가 가진다. 카메라의 손가락만 돌리고 당기는 데 쓴다.
-	MmoScreen::FTouchOwners& Owners = LocalPlayer->GetSubsystem<UMmoUiManager>()->TouchOwners();
+	UiCore::FTouchOwners& Owners = LocalPlayer->GetSubsystem<UUiScreenManager>()->TouchOwners();
 	int32 CameraFingers[2];
 	int32 CameraCount = 0;
-	FVector2D Now[MmoScreen::FTouchOwners::MaxFingers];
-	bool bDown[MmoScreen::FTouchOwners::MaxFingers];
-	for (int32 Finger = 0; Finger < MmoScreen::FTouchOwners::MaxFingers; ++Finger)
+	FVector2D Now[UiCore::FTouchOwners::MaxFingers];
+	bool bDown[UiCore::FTouchOwners::MaxFingers];
+	for (int32 Finger = 0; Finger < UiCore::FTouchOwners::MaxFingers; ++Finger)
 	{
 		float X, Y;
 		GetInputTouchState(static_cast<ETouchIndex::Type>(Finger), X, Y, bDown[Finger]);
 		Now[Finger] = FVector2D(X, Y);
-		if (bDown[Finger] && Owners.Claim(Finger, MmoScreen::ETouchOwner::Camera) && CameraCount < 2)
+		if (bDown[Finger] && Owners.Claim(Finger, UiCore::ETouchOwner::Camera) && CameraCount < 2)
 		{
 			CameraFingers[CameraCount++] = Finger;
 		}
@@ -846,9 +848,9 @@ void AMmoPlayerController::UpdateTouchCamera()
 
 	// 카메라의 손가락마다 탭과 끌기를 가른다. 끌기가 된 뒤에만 돌리고, 끌기가 되지 않은 채 짧게 뗀 손가락은 그 자리를 누른 것이다.
 	const double NowSeconds = FPlatformTime::Seconds();
-	for (int32 Finger = 0; Finger < MmoScreen::FTouchOwners::MaxFingers; ++Finger)
+	for (int32 Finger = 0; Finger < UiCore::FTouchOwners::MaxFingers; ++Finger)
 	{
-		const bool bCamera = bDown[Finger] && Owners.OwnerOf(Finger) == MmoScreen::ETouchOwner::Camera;
+		const bool bCamera = bDown[Finger] && Owners.OwnerOf(Finger) == UiCore::ETouchOwner::Camera;
 		if (bCamera && !bTouchWasDown[Finger])
 		{
 			Gestures.Down(Finger, Now[Finger].X, Now[Finger].Y, NowSeconds);
@@ -887,7 +889,7 @@ void AMmoPlayerController::UpdateTouchCamera()
 		// 시점은 리니지처럼 고정이라 한 손가락으로 끌어도 돌리지 않는다(97). 끄는 손가락은 계속 카메라의 것으로 잡아 둔다.
 	}
 
-	for (int32 Finger = 0; Finger < MmoScreen::FTouchOwners::MaxFingers; ++Finger)
+	for (int32 Finger = 0; Finger < UiCore::FTouchOwners::MaxFingers; ++Finger)
 	{
 		TouchWas[Finger] = Now[Finger];
 		bTouchWasDown[Finger] = bDown[Finger];

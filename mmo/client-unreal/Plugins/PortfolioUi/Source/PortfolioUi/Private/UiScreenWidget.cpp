@@ -1,33 +1,33 @@
-#include "UI/MmoScreenWidget.h"
+#include "UiScreenWidget.h"
 
 #include "Engine/LocalPlayer.h"
 #include "InputAction.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 
-UMmoScreenWidget::UMmoScreenWidget()
+UUiScreenWidget::UUiScreenWidget()
 {
 	bAutoActivate = true;
 	bIsBackHandler = true;
 }
 
-TOptional<FUIInputConfig> UMmoScreenWidget::GetDesiredInputConfig() const
+TOptional<FUIInputConfig> UUiScreenWidget::GetDesiredInputConfig() const
 {
 	const ULocalPlayer* Player = GetOwningLocalPlayer();
-	const UMmoUiManager* Manager = Player ? Player->GetSubsystem<UMmoUiManager>() : nullptr;
+	const UUiScreenManager* Manager = Player ? Player->GetSubsystem<UUiScreenManager>() : nullptr;
 	return Manager ? Manager->InputConfig() : TOptional<FUIInputConfig>();
 }
 
-bool UMmoScreenWidget::NativeOnHandleBackAction()
+bool UUiScreenWidget::NativeOnHandleBackAction()
 {
 	// 닫을지, 대상을 풀지, 설정을 열지는 표가 정한다. 여기서 스스로 꺼지지 않는다.
-	if (UMmoUiManager* Manager = GetOwningLocalPlayer() ? GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>() : nullptr)
+	if (UUiScreenManager* Manager = GetOwningLocalPlayer() ? GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>() : nullptr)
 	{
 		Manager->Back();
 	}
 	return true;
 }
 
-UMmoUiInputData::UMmoUiInputData()
+UUiInputData::UUiInputData()
 {
 	EnhancedInputBackAction = CreateDefaultSubobject<UInputAction>(TEXT("Back"));
 }

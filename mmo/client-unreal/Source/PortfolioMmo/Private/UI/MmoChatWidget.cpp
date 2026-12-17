@@ -7,13 +7,13 @@
 #include "Engine/LocalPlayer.h"
 #include "Framework/Application/SlateApplication.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoChatViewModel.h"
 
 void UMmoChatWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	Chat = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoChatViewModel>();
+	Chat = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoChatViewModel>();
 	Bind(*Chat);
 	Chat->AddFieldValueChangedDelegate(UMmoChatViewModel::FFieldNotificationClassDescriptor::Lines,
 		INotifyFieldValueChanged::FFieldValueChangedDelegate::CreateUObject(this, &UMmoChatWidget::ShowLines));
@@ -103,8 +103,8 @@ void UMmoChatWidget::HandleChanged(const FText& Text)
 void UMmoChatWidget::Bind(UMmoChatViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, ChannelLabel, ChannelButton, SetLabel);
-	MMO_BIND(Model, ToVisibility, ToBox, SetVisibility);
-	MMO_BIND(Model, ToHint, ToBox, SetHintText);
-	MMO_BIND(Model, Hint, InputBox, SetHintText);
+	UI_BIND(Model, ChannelLabel, ChannelButton, SetLabel);
+	UI_BIND(Model, ToVisibility, ToBox, SetVisibility);
+	UI_BIND(Model, ToHint, ToBox, SetHintText);
+	UI_BIND(Model, Hint, InputBox, SetHintText);
 }

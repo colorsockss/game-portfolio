@@ -5,13 +5,13 @@
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoQuickslotBarWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemDetailViewModel.h"
 
 void UMmoItemDetailWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	Detail = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoItemDetailViewModel>();
+	Detail = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoItemDetailViewModel>();
 	Bind(*Detail);
 	UseButton->OnClicked().AddUObject(this, &UMmoItemDetailWidget::HandleUseClicked);
 	SlotBar->OnPicked.AddWeakLambda(this, [this](int32 Index) { Detail->SetQuickslot(Index); });
@@ -49,23 +49,23 @@ void UMmoItemDetailWidget::HandleCloseClicked()
 void UMmoItemDetailWidget::Bind(UMmoItemDetailViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
-	MMO_BIND(Model, NameColor, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
-	MMO_BIND(Model, Info, MmoBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
-	MMO_BIND(Model, Stats, MmoBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetText);
-	MMO_BIND(Model, StatsVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetVisibility);
-	MMO_BIND(Model, Warning, MmoBind::Find<UTextBlock>(*this, TEXT("WarnText")), SetText);
-	MMO_BIND(Model, WarningVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("WarnText")), SetVisibility);
-	MMO_BIND(Model, Description, MmoBind::Find<UTextBlock>(*this, TEXT("DescText")), SetText);
-	MMO_BIND(Model, EquipVisibility, EquipButton, SetVisibility);
-	MMO_BIND(Model, EquipLabel, EquipButton, SetLabel);
-	MMO_BIND(Model, bEquipAllowed, EquipButton, SetAllowed);
-	MMO_BIND(Model, bEquipWaiting, EquipButton, SetWaiting);
-	MMO_BIND(Model, EnchantVisibility, EnchantButton, SetVisibility);
-	MMO_BIND(Model, UseVisibility, UseButton, SetVisibility);
-	MMO_BIND(Model, bUseWaiting, UseButton, SetWaiting);
-	MMO_BIND(Model, QuickslotVisibility, MmoBind::Find<UMmoTextBlock>(*this, TEXT("QuickslotTitle")), SetVisibility);
-	MMO_BIND(Model, QuickslotVisibility, SlotBar, SetVisibility);
-	MMO_BIND(Model, DropVisibility, DropButton, SetVisibility);
-	MMO_BIND(Model, bDropWaiting, DropButton, SetWaiting);
+	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
+	UI_BIND(Model, NameColor, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
+	UI_BIND(Model, Info, UiBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
+	UI_BIND(Model, Stats, UiBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetText);
+	UI_BIND(Model, StatsVisibility, UiBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetVisibility);
+	UI_BIND(Model, Warning, UiBind::Find<UTextBlock>(*this, TEXT("WarnText")), SetText);
+	UI_BIND(Model, WarningVisibility, UiBind::Find<UTextBlock>(*this, TEXT("WarnText")), SetVisibility);
+	UI_BIND(Model, Description, UiBind::Find<UTextBlock>(*this, TEXT("DescText")), SetText);
+	UI_BIND(Model, EquipVisibility, EquipButton, SetVisibility);
+	UI_BIND(Model, EquipLabel, EquipButton, SetLabel);
+	UI_BIND(Model, bEquipAllowed, EquipButton, SetAllowed);
+	UI_BIND(Model, bEquipWaiting, EquipButton, SetWaiting);
+	UI_BIND(Model, EnchantVisibility, EnchantButton, SetVisibility);
+	UI_BIND(Model, UseVisibility, UseButton, SetVisibility);
+	UI_BIND(Model, bUseWaiting, UseButton, SetWaiting);
+	UI_BIND(Model, QuickslotVisibility, UiBind::Find<UMmoTextBlock>(*this, TEXT("QuickslotTitle")), SetVisibility);
+	UI_BIND(Model, QuickslotVisibility, SlotBar, SetVisibility);
+	UI_BIND(Model, DropVisibility, DropButton, SetVisibility);
+	UI_BIND(Model, bDropWaiting, DropButton, SetWaiting);
 }

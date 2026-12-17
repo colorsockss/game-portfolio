@@ -51,10 +51,10 @@ void UMmoChatViewModel::Refresh(UMmoSession& InSession)
 	if (bLanguage || Channel != ShownChannel)
 	{
 		ShownChannel = Channel;
-		MMO_SET_TEXT(ChannelLabel, MmoText::Get(&InSession, KindKey(KindOf(static_cast<portfolio::mmo::ChatChannel>(Channel)))));
-		MMO_SET(ToVisibility, Channel == portfolio::mmo::CHAT_CHANNEL_WHISPER ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-		MMO_SET_TEXT(Hint, MmoText::Get(&InSession, TEXT("chat.hint")));
-		MMO_SET_TEXT(ToHint, MmoText::Get(&InSession, TEXT("chat.to")));
+		UI_SET_TEXT(ChannelLabel, MmoText::Get(&InSession, KindKey(KindOf(static_cast<portfolio::mmo::ChatChannel>(Channel)))));
+		UI_SET(ToVisibility, Channel == portfolio::mmo::CHAT_CHANNEL_WHISPER ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		UI_SET_TEXT(Hint, MmoText::Get(&InSession, TEXT("chat.hint")));
+		UI_SET_TEXT(ToHint, MmoText::Get(&InSession, TEXT("chat.to")));
 	}
 	const MmoWorld::FChatLog& Log = InSession.Chat();
 	if (Log.Revision() == ShownRevision && !bLanguage)
@@ -76,7 +76,7 @@ void UMmoChatViewModel::Refresh(UMmoSession& InSession)
 			: MmoText::Format(&InSession, TEXT("chat.line"), { Kind, UTF8_TO_TCHAR(Line.Sender.c_str()), Body }));
 		LineKinds.Add(static_cast<int32>(Line.Kind));
 	}
-	MMO_NOTIFY(Lines);
+	UI_NOTIFY(Lines);
 }
 
 void UMmoChatViewModel::CycleChannel()

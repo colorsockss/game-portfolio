@@ -30,6 +30,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "PortfolioUi",
+			"Enabled": true
+		},
+		{
 			"Name": "AndroidDeviceProfileSelector",
 			"Enabled": true
 		},

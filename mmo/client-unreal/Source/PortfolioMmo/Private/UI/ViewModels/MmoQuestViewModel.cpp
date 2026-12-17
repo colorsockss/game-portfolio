@@ -1,9 +1,10 @@
 #include "UI/ViewModels/MmoQuestViewModel.h"
+#include "Screen/MmoScreens.h"
 
 #include "Game/MmoPlayerController.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 
 namespace
 {
@@ -66,26 +67,26 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 
 	// HUD의 줄: 받은 퀘스트의 조건과 진행.
 	const portfolio::mmo::data::QuestsRow* Current = State.Current(Data);
-	MMO_SET_TEXT(Line, Current ? MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Current), FString::FromInt(Progress.Have), FString::FromInt(Progress.Need) })
+	UI_SET_TEXT(Line, Current ? MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Current), FString::FromInt(Progress.Have), FString::FromInt(Progress.Need) })
 		: FText::GetEmpty());
-	MMO_SET(LineVisibility, Current ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET(LineVisibility, Current ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 
 	// 창: 지금 퀘스트(받지 않았으면 다음 차례).
-	MMO_SET(bAcceptWaiting, PendingRequest != 0 && bPendingAccept);
-	MMO_SET(bCompleteWaiting, PendingRequest != 0 && !bPendingAccept);
+	UI_SET(bAcceptWaiting, PendingRequest != 0 && bPendingAccept);
+	UI_SET(bCompleteWaiting, PendingRequest != 0 && !bPendingAccept);
 	const portfolio::mmo::data::QuestsRow* Quest = State.Next(Data);
-	MMO_SET(DetailVisibility, Quest ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET(DetailVisibility, Quest ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (!Quest)
 	{
-		MMO_SET_TEXT(Name, MmoText::Get(&InSession, TEXT("quest.allDone")));
-		MMO_SET(bGoalAllowed, false);
-		MMO_SET(bAcceptAllowed, false);
-		MMO_SET(bCompleteAllowed, false);
+		UI_SET_TEXT(Name, MmoText::Get(&InSession, TEXT("quest.allDone")));
+		UI_SET(bGoalAllowed, false);
+		UI_SET(bAcceptAllowed, false);
+		UI_SET(bCompleteAllowed, false);
 		return;
 	}
-	MMO_SET_TEXT(Name, State.IsAccepted() ? Named(InSession, Quest->name_key()) : MmoText::Format(&InSession, TEXT("quest.next"), { NameOf(&InSession, Quest->name_key()) }));
-	MMO_SET_TEXT(Description, Named(InSession, Quest->description_key()));
-	MMO_SET_TEXT(Condition, MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Quest), FString::FromInt(Progress.Have), FString::FromInt(Quest->count()) }));
+	UI_SET_TEXT(Name, State.IsAccepted() ? Named(InSession, Quest->name_key()) : MmoText::Format(&InSession, TEXT("quest.next"), { NameOf(&InSession, Quest->name_key()) }));
+	UI_SET_TEXT(Description, Named(InSession, Quest->description_key()));
+	UI_SET_TEXT(Condition, MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Quest), FString::FromInt(Progress.Have), FString::FromInt(Quest->count()) }));
 	TArray<FString> Rewards;
 	if (Quest->reward_gold() > 0)
 	{
@@ -100,12 +101,12 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 	{
 		Rewards.Add(MmoText::Format(&InSession, TEXT("quest.rewardExp"), { FText::AsNumber(Quest->reward_exp()).ToString() }).ToString());
 	}
-	MMO_SET_TEXT(Reward, MmoText::Format(&InSession, TEXT("quest.reward"), { FString::Join(Rewards, TEXT(" · ")) }));
+	UI_SET_TEXT(Reward, MmoText::Format(&InSession, TEXT("quest.reward"), { FString::Join(Rewards, TEXT(" · ")) }));
 	const MmoWorld::EQuestMark Mark = State.Mark(Data, InSession.Inventory(), Level);
 	// 목표가 있는지는 자리와 상관없다(자리는 가장 가까운 것을 고를 뿐).
-	MMO_SET(bGoalAllowed, InSession.QuestGoal(0, 0).has_value());
-	MMO_SET(bAcceptAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanAccept);
-	MMO_SET(bCompleteAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanComplete);
+	UI_SET(bGoalAllowed, InSession.QuestGoal(0, 0).has_value());
+	UI_SET(bAcceptAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanAccept);
+	UI_SET(bCompleteAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanComplete);
 }
 
 void UMmoQuestViewModel::Open()

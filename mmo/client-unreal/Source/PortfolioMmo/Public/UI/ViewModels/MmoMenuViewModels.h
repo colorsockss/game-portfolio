@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/SlateWrapperTypes.h"
-#include "Screen/PopupQueue.h"
+#include "UiCore/PopupQueue.h"
 #include "UI/ViewModels/MmoViewModel.h"
 #include "MmoMenuViewModels.generated.h"
 
@@ -12,7 +12,7 @@ namespace portfolio::mmo
 }
 
 /**
- * 예·아니요를 묻는 팝업. 확인 창은 하나라서, 떠 있는 동안 온 물음(파티 초대, 조작 안내)은 대기열(MmoScreen::FPopupQueue)에 서고
+ * 예·아니요를 묻는 팝업. 확인 창은 하나라서, 떠 있는 동안 온 물음(파티 초대, 조작 안내)은 대기열(UiCore::FPopupQueue)에 서고
  * 앞의 것에 답한 뒤에 보인다. 뒤에 온 물음이 떠 있는 물음의 글과 할 일을 덮지 않는다.
  */
 UCLASS()
@@ -66,7 +66,7 @@ public:
 
 private:
 
-	MmoScreen::FPopupQueue Queue;
+	UiCore::FPopupQueue Queue;
 	TMap<int32, FRequest> Requests;
 };
 

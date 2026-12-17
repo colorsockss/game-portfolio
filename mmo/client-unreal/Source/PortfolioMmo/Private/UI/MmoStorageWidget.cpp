@@ -1,9 +1,10 @@
 #include "UI/MmoStorageWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoInventoryViewModel.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "UI/ViewModels/MmoTradeViewModels.h"
@@ -11,7 +12,7 @@
 void UMmoStorageWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	UUiScreenManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
 	StorageGrid->SetListItems(Ui->ViewModel<UMmoStorageViewModel>()->GetSlots());
 	BagGrid->SetListItems(Ui->ViewModel<UMmoInventoryViewModel>()->GetSlots());
 	StorageGrid->OnItemClicked().AddUObject(this, &UMmoStorageWidget::HandleClicked, true);
@@ -22,18 +23,18 @@ void UMmoStorageWidget::NativeOnInitialized()
 void UMmoStorageWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoStorageViewModel>()->Open();
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoStorageViewModel>()->Open();
 }
 
 void UMmoStorageWidget::HandleClicked(UObject* Item, bool bWithdraw)
 {
 	if (const UMmoItemSlotViewModel* Entry = Cast<UMmoItemSlotViewModel>(Item))
 	{
-		GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoStorageViewModel>()->Move(bWithdraw, static_cast<uint32>(Entry->SlotIndex));
+		GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoStorageViewModel>()->Move(bWithdraw, static_cast<uint32>(Entry->SlotIndex));
 	}
 }
 
 void UMmoStorageWidget::HandleCloseClicked()
 {
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Storage);
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->Close(MmoScreen::EScreen::Storage);
 }

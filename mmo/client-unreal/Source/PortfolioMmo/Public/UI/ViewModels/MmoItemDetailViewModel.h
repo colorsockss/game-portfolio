@@ -7,7 +7,7 @@
 
 #include "MmoItemDetailViewModel.generated.h"
 
-class UMmoUiManager;
+class UUiScreenManager;
 
 /**
  * 아이템 상세 창(32)의 뷰모델. 인벤토리 칸(또는 입은 장비의 칸. 34) 하나를 가리키고, 무엇을 보일지는 MmoScreen::ItemDetail이 정한다:

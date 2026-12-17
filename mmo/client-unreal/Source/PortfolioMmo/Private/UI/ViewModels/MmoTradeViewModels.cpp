@@ -4,7 +4,8 @@
 #include "Net/MmoSession.h"
 #include "Screen/TradeViews.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "World/Crafting.h"
 
@@ -26,14 +27,14 @@ namespace
 
 void UMmoLineViewModel::Show(const FText& InText, bool bGood)
 {
-	MMO_SET_TEXT(Text, InText);
-	MMO_SET(Color, FSlateColor(bGood ? FLinearColor::White : ShortColor));
-	MMO_SET(Visibility, ESlateVisibility::HitTestInvisible);
+	UI_SET_TEXT(Text, InText);
+	UI_SET(Color, FSlateColor(bGood ? FLinearColor::White : ShortColor));
+	UI_SET(Visibility, ESlateVisibility::HitTestInvisible);
 }
 
 void UMmoLineViewModel::Hide()
 {
-	MMO_SET(Visibility, ESlateVisibility::Collapsed);
+	UI_SET(Visibility, ESlateVisibility::Collapsed);
 }
 
 void UMmoStorageViewModel::Refresh(UMmoSession& InSession)
@@ -89,7 +90,7 @@ void UMmoStorageViewModel::Move(bool bWithdraw, uint32 Slot)
 		Send(1);
 		return;
 	}
-	Ui().Quantity(MmoText::Get(&Net, bWithdraw ? TEXT("storage.withdrawCount") : TEXT("storage.depositCount")), QuantityMax(Found->second.count()), Send);
+	Flow().Quantity(MmoText::Get(&Net, bWithdraw ? TEXT("storage.withdrawCount") : TEXT("storage.depositCount")), QuantityMax(Found->second.count()), Send);
 }
 
 void UMmoShopViewModel::Refresh(UMmoSession& InSession)
@@ -107,7 +108,7 @@ void UMmoShopViewModel::Refresh(UMmoSession& InSession)
 	{
 		PendingRequest = 0;
 	}
-	MMO_SET(bActWaiting, PendingRequest != 0);
+	UI_SET(bActWaiting, PendingRequest != 0);
 	if (InSession.Inventory().Version() == ShownVersion && InSession.Strings().Version() == ShownLanguage)
 	{
 		return;
@@ -115,16 +116,16 @@ void UMmoShopViewModel::Refresh(UMmoSession& InSession)
 	ShownVersion = InSession.Inventory().Version();
 	ShownLanguage = InSession.Strings().Version();
 	UMmoItemSlotViewModel::RefreshAll(BuyEntries, InSession);
-	MMO_SET_TEXT(Gold, MmoText::Format(&InSession, TEXT("shop.gold"), { Number(InSession.Inventory().Gold()) }));
+	UI_SET_TEXT(Gold, MmoText::Format(&InSession, TEXT("shop.gold"), { Number(InSession.Inventory().Gold()) }));
 
 	const MmoScreen::FShopChoice Choice = Selected < 0 ? MmoScreen::FShopChoice()
 		: bBuying ? MmoScreen::ShopBuy(InSession.Data(), InSession.Inventory(), static_cast<uint32>(Selected))
 		: MmoScreen::ShopSell(InSession.Data(), InSession.Inventory(), static_cast<uint32>(Selected));
-	MMO_SET_TEXT(Info, Choice.Item
+	UI_SET_TEXT(Info, Choice.Item
 		? MmoText::Format(&InSession, bBuying ? TEXT("shop.price") : TEXT("shop.sellPrice"), { Named(InSession, Choice.Item->name_key()).ToString(), Number(Choice.Price) })
 		: MmoText::Get(&InSession, bBuying ? TEXT("shop.pickBuy") : TEXT("shop.pickSell")));
-	MMO_SET_TEXT(ActLabel, MmoText::Get(&InSession, bBuying ? TEXT("shop.buy") : TEXT("shop.sell")));
-	MMO_SET(bActAllowed, Choice.Max > 0);
+	UI_SET_TEXT(ActLabel, MmoText::Get(&InSession, bBuying ? TEXT("shop.buy") : TEXT("shop.sell")));
+	UI_SET(bActAllowed, Choice.Max > 0);
 }
 
 void UMmoShopViewModel::Open()
@@ -165,7 +166,7 @@ void UMmoShopViewModel::Act()
 	}
 	// 여럿을 고를 수 있으면(겹치는 아이템을 둘 이상 살 골드가 있거나, 둘 이상 겹친 칸) 수량 입력을 거친다.
 	TWeakObjectPtr<UMmoShopViewModel> Self(this);
-	Ui().Quantity(MmoText::Get(&Net, bBuying ? TEXT("shop.buyCount") : TEXT("shop.sellCount")), QuantityMax(Max), [Self](int32 Chosen)
+	Flow().Quantity(MmoText::Get(&Net, bBuying ? TEXT("shop.buyCount") : TEXT("shop.sellCount")), QuantityMax(Max), [Self](int32 Chosen)
 	{
 		if (Self.IsValid() && Chosen > 0)
 		{
@@ -207,7 +208,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	{
 		PendingRequest = 0;
 	}
-	MMO_SET(bActWaiting, PendingRequest != 0);
+	UI_SET(bActWaiting, PendingRequest != 0);
 
 	const MmoWorld::FEntity* Me = InSession.World().SelfEntity();
 	const bool bBusy = Me && Me->Info.progress().kind() == portfolio::mmo::PROGRESS_KIND_CRAFT;
@@ -225,8 +226,8 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	}
 	if (Selected < 0 || Selected >= Data.Recipes.rows_size())
 	{
-		MMO_SET_TEXT(Result, MmoText::Get(&InSession, TEXT("craft.pick")));
-		MMO_SET(bActAllowed, false);
+		UI_SET_TEXT(Result, MmoText::Get(&InSession, TEXT("craft.pick")));
+		UI_SET(bActAllowed, false);
 		return;
 	}
 
@@ -238,7 +239,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 		return Item ? Named(InSession, Item->name_key()).ToString() : FString();
 	};
 	const portfolio::mmo::data::ItemsRow* Made = Data.RecipeItem(Recipe);
-	MMO_SET_TEXT(Result, MmoText::Format(&InSession, TEXT("craft.result"), { Made ? NameOf(Made->id()) : FString(),
+	UI_SET_TEXT(Result, MmoText::Format(&InSession, TEXT("craft.result"), { Made ? NameOf(Made->id()) : FString(),
 		FString::FromInt(Recipe.kind() == portfolio::mmo::data::RECIPE_KIND_ITEM ? Recipe.count() : 1) }));
 	Lines[Level]->Show(MmoText::Format(&InSession, TEXT("craft.level"), { FString::FromInt(Recipe.level()) }), Check.bLevel);
 	for (int32 Index = 0; Index < FMath::Min(Recipe.materials_size(), 3); ++Index)
@@ -260,7 +261,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	{
 		Lines[Room]->Show(MmoText::Get(&InSession, TEXT("craft.noRoom")), false);
 	}
-	MMO_SET(bActAllowed, Check.CanCraft() && PendingRequest == 0 && !bBusy);
+	UI_SET(bActAllowed, Check.CanCraft() && PendingRequest == 0 && !bBusy);
 }
 
 void UMmoCraftViewModel::Open()
@@ -292,7 +293,7 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 	const MmoWorld::FInventory& Inventory = InSession.Inventory();
 	for (const portfolio::mmo::EnchantResult& Outcome : InSession.Inventory().TakeEnchantResults())
 	{
-		MMO_SET_TEXT(Result, Outcome.success() ? MmoText::Format(&InSession, TEXT("enchant.success"), { FString::FromInt(Outcome.enchant()) })
+		UI_SET_TEXT(Result, Outcome.success() ? MmoText::Format(&InSession, TEXT("enchant.success"), { FString::FromInt(Outcome.enchant()) })
 			: MmoText::Get(&InSession, TEXT("enchant.failure")));
 		PlayUi(Outcome.success() ? EMmoCue::UiEnchantSuccess : EMmoCue::UiEnchantFailure);
 		if (!Outcome.success())
@@ -332,7 +333,7 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 		{
 			Targets.Add(Pool[Index]);
 		}
-		MMO_NOTIFY(Targets);
+		UI_NOTIFY(Targets);
 	}
 
 	const MmoScreen::FEnchantChoice Choice = MmoScreen::EnchantChoice(InSession.Data(), Inventory, ScrollItemId,
@@ -353,8 +354,8 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 			Text += TEXT("\n") + MmoText::Get(&InSession, TEXT("enchant.risk")).ToString();
 		}
 	}
-	MMO_SET_TEXT(Info, FText::FromString(Text));
-	MMO_SET(bGoAllowed, Choice.bCanGo && PendingRequest == 0);
+	UI_SET_TEXT(Info, FText::FromString(Text));
+	UI_SET(bGoAllowed, Choice.bCanGo && PendingRequest == 0);
 }
 
 void UMmoEnchantViewModel::Open(uint32 InScrollItemId)
@@ -362,7 +363,7 @@ void UMmoEnchantViewModel::Open(uint32 InScrollItemId)
 	ScrollItemId = InScrollItemId;
 	SelectedIndex = -1;
 	PendingRequest = 0;
-	MMO_SET_TEXT(Result, FText::GetEmpty());
+	UI_SET_TEXT(Result, FText::GetEmpty());
 	ShownVersion = MAX_uint32;
 }
 
@@ -370,7 +371,7 @@ void UMmoEnchantViewModel::Pick(const UMmoItemSlotViewModel& Entry)
 {
 	SelectedIndex = Entry.SlotIndex;
 	bSelectedWorn = Entry.bEquipment;
-	MMO_SET_TEXT(Result, FText::GetEmpty());
+	UI_SET_TEXT(Result, FText::GetEmpty());
 	ShownVersion = MAX_uint32;
 }
 
@@ -390,7 +391,7 @@ void UMmoEnchantViewModel::Go()
 	}
 	// 깨질 수 있는 단계는 확인 팝업을 거친다.
 	TWeakObjectPtr<UMmoEnchantViewModel> Self(this);
-	Ui().Confirm(MmoText::Format(&Net, TEXT("enchant.question"), { Choice.Item ? Named(Net, Choice.Item->name_key()).ToString() : FString() }), [Self]
+	Flow().Confirm(MmoText::Format(&Net, TEXT("enchant.question"), { Choice.Item ? Named(Net, Choice.Item->name_key()).ToString() : FString() }), [Self]
 	{
 		if (Self.IsValid())
 		{

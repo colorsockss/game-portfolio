@@ -1,0 +1,31 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Portfolio UI",
+	"Description": "게임을 모르는 UI 프레임워크: 화면 스택과 화면 관리자, 뷰모델 바인딩, 터치 소유권, 위젯 블루프린트 빌더",
+	"Category": "UI",
+	"CanContainContent": false,
+	"Modules": [
+		{
+			"Name": "PortfolioUi",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "PortfolioUiEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "CommonUI",
+			"Enabled": true
+		},
+		{
+			"Name": "EnhancedInput",
+			"Enabled": true
+		}
+	]
+}

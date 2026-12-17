@@ -1,11 +1,12 @@
 #include "UI/MmoCraftWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/TextBlock.h"
 #include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "UI/ViewModels/MmoTradeViewModels.h"
 
@@ -13,7 +14,7 @@ namespace
 {
 	UMmoCraftViewModel& Craft(const UUserWidget& Widget)
 	{
-		return *Widget.GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoCraftViewModel>();
+		return *Widget.GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoCraftViewModel>();
 	}
 }
 
@@ -53,23 +54,23 @@ void UMmoCraftWidget::HandleActClicked()
 
 void UMmoCraftWidget::HandleCloseClicked()
 {
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Craft);
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->Close(MmoScreen::EScreen::Craft);
 }
 
 void UMmoCraftWidget::Bind(UMmoCraftViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Result, MmoBind::Find<UTextBlock>(*this, TEXT("ResultText")), SetText);
-	MMO_BIND(Model, bActAllowed, ActButton, SetAllowed);
-	MMO_BIND(Model, bActWaiting, ActButton, SetWaiting);
+	UI_BIND(Model, Result, UiBind::Find<UTextBlock>(*this, TEXT("ResultText")), SetText);
+	UI_BIND(Model, bActAllowed, ActButton, SetAllowed);
+	UI_BIND(Model, bActWaiting, ActButton, SetWaiting);
 }
 
 void UMmoCraftWidget::Bind(UMmoLineViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	static const TCHAR* const Names[] = { TEXT("LevelText"), TEXT("Material0Text"), TEXT("Material1Text"), TEXT("Material2Text"), TEXT("GoldText"), TEXT("GradesText"), TEXT("RoomText") };
-	UTextBlock* Line = MmoBind::Find<UTextBlock>(*this, Names[Index]);
-	MMO_BIND(Model, Text, Line, SetText);
-	MMO_BIND(Model, Color, Line, SetColorAndOpacity);
-	MMO_BIND(Model, Visibility, Line, SetVisibility);
+	UTextBlock* Line = UiBind::Find<UTextBlock>(*this, Names[Index]);
+	UI_BIND(Model, Text, Line, SetText);
+	UI_BIND(Model, Color, Line, SetColorAndOpacity);
+	UI_BIND(Model, Visibility, Line, SetVisibility);
 }

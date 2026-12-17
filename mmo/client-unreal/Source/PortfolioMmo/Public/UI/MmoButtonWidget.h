@@ -18,7 +18,7 @@ class UTextBlock;
  *   - 아이콘(SetIcon): 퀵슬롯처럼 아이콘을 보이는 버튼. 그림이 없으면 이름의 첫 글자를 크게 쓴 글자 아이콘이다(73).
  *     생성기가 Icon을 정해 두면(메뉴 버튼. 100) 라벨 대신 그 그림을 보이고 정사각형이다.
  *   - 터치 기기에서만 보임(bTouchOnly): 공격·상호작용·대상 고르기·강제 공격 버튼처럼 PC에는 키가 있는 버튼.
- * 누른 손가락은 터치 나눔(MmoScreen::FTouchOwners)에서 버튼의 것이 되어 카메라로 가지 않는다. 눌렸다는 신호는 기반 클래스의 OnClicked()다.
+ * 누른 손가락은 터치 나눔(UiCore::FTouchOwners)에서 버튼의 것이 되어 카메라로 가지 않는다. 눌렸다는 신호는 기반 클래스의 OnClicked()다.
  */
 UCLASS(Abstract)
 class PORTFOLIOMMO_API UMmoButtonWidget : public UCommonButtonBase

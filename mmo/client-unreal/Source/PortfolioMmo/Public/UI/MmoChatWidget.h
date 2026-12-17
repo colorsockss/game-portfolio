@@ -23,7 +23,7 @@ class UMmoChatWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoChatViewModel& Model);
 
 	/** 입력 칸에 초점을 준다(PC의 Enter). */

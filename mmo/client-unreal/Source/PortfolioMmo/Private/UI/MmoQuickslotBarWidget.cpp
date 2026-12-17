@@ -4,13 +4,13 @@
 #include "Engine/LocalPlayer.h"
 #include "Input/MmoKeys.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoHudViewModels.h"
 
 void UMmoQuickslotBarWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	const TArray<TObjectPtr<UMmoQuickslotViewModel>>& Cells = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoQuickslotsViewModel>()->GetCells();
+	const TArray<TObjectPtr<UMmoQuickslotViewModel>>& Cells = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoQuickslotsViewModel>()->GetCells();
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
 		Bind(*Cells[Index], Index);
@@ -26,6 +26,6 @@ void UMmoQuickslotBarWidget::NativeOnInitialized()
 void UMmoQuickslotBarWidget::Bind(UMmoQuickslotViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Icon, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetShownIcon);
-	MMO_BIND(Model, Label, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetLabel);
+	UI_BIND(Model, Icon, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetShownIcon);
+	UI_BIND(Model, Label, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetLabel);
 }

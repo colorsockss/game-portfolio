@@ -1,11 +1,12 @@
 #include "UI/MmoCharacterSelectWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/TextBlock.h"
 #include "UI/MmoButtonWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Net/MmoSession.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoFrontViewModels.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
@@ -30,7 +31,7 @@
 void UMmoCharacterSelectWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	UUiScreenManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
 	ViewModel = Ui->ViewModel<UMmoCharacterSelectViewModel>();
 	Bind(*ViewModel);
 	UMmoButtonWidget* const Buttons[] = { Slot0Button, Slot1Button, Slot2Button, Slot3Button };
@@ -246,16 +247,16 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSelectViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Status, StatusText, SetText);
-	MMO_BIND(Model, bEnterAllowed, StartButton, SetAllowed);
-	MMO_BIND(Model, bCreateAllowed, CreateButton, SetAllowed);
+	UI_BIND(Model, Status, StatusText, SetText);
+	UI_BIND(Model, bEnterAllowed, StartButton, SetAllowed);
+	UI_BIND(Model, bCreateAllowed, CreateButton, SetAllowed);
 }
 
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSlotViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Title, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowTitle);
-	MMO_BIND(Model, Detail, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowDetail);
-	MMO_BIND(Model, bAllowed, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetAllowed);
-	MMO_BIND(Model, bSelected, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetSelected);
+	UI_BIND(Model, Title, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowTitle);
+	UI_BIND(Model, Detail, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowDetail);
+	UI_BIND(Model, bAllowed, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetAllowed);
+	UI_BIND(Model, bSelected, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetSelected);
 }

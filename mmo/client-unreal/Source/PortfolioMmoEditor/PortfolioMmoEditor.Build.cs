@@ -35,6 +35,8 @@ public class PortfolioMmoEditor : ModuleRules
             "FieldNotification",
             "CommonUI",
             "CommonInput",
+            "PortfolioUi",
+            "PortfolioUiEditor",
         });
     }
 }

@@ -3,10 +3,10 @@
 #include <cstdlib>
 
 #include "Screen/CombatLabels.h"
-#include "Screen/ScreenStack.h"
+#include "Screen/MmoScreens.h"
 #include "Screen/ScreenTransition.h"
-#include "Screen/TouchGestures.h"
-#include "Screen/TouchOwners.h"
+#include "UiCore/TouchGestures.h"
+#include "UiCore/TouchOwners.h"
 
 namespace
 {
@@ -21,7 +21,7 @@ namespace
 		}
 	}
 
-	using MmoScreen::EInputMode;
+	using UiCore::EInputMode;
 	using MmoScreen::EScreen;
 
 	void CombatLabelsKeepTheTargetReadable()
@@ -105,7 +105,7 @@ namespace
 
 	void LoginThenGame()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Expect(Stack.InputMode() == EInputMode::Game && !Stack.BackTarget(), "an empty stack is the game with nothing to close");
 
 		Stack.Open(EScreen::Login);
@@ -119,7 +119,7 @@ namespace
 
 	void BackClosesTheTopFirst()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Settings);
 		Expect(Stack.InputMode() == EInputMode::Window, "an open window stops the character");
@@ -131,20 +131,20 @@ namespace
 
 		Stack.Close(*Stack.BackTarget());
 		Expect(!Stack.BackTarget() && Stack.InputMode() == EInputMode::Game, "then nothing, and the game has input again");
-		Expect(Stack.Back(true) == MmoScreen::FScreenStack::EBack::ReleaseTarget, "with no window open back releases the target");
-		Expect(Stack.Back(false) == MmoScreen::FScreenStack::EBack::OpenSettings, "with no target either back opens the settings");
+		Expect(MmoScreen::BackOf(Stack, true) == MmoScreen::EBack::ReleaseTarget, "with no window open back releases the target");
+		Expect(MmoScreen::BackOf(Stack, false) == MmoScreen::EBack::OpenSettings, "with no target either back opens the settings");
 		Stack.Open(EScreen::Settings);
-		Expect(Stack.Back(true) == MmoScreen::FScreenStack::EBack::Close, "an open window is closed before the target is released");
+		Expect(MmoScreen::BackOf(Stack, true) == MmoScreen::EBack::Close, "an open window is closed before the target is released");
 		Stack.Close(EScreen::Settings);
 		Stack.Open(EScreen::Death);
-		Expect(Stack.InputMode() == EInputMode::Window && Stack.Back(true) == MmoScreen::FScreenStack::EBack::ReleaseTarget,
+		Expect(Stack.InputMode() == EInputMode::Window && MmoScreen::BackOf(Stack, true) == MmoScreen::EBack::ReleaseTarget,
 			"the death screen stops the character and back does not close it");
 		Stack.Close(EScreen::Death);
 	}
 
 	void PopupWinsOverALaterWindow()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Confirm);
 		Stack.Open(EScreen::Settings);
 		Expect(Stack.BackTarget() == EScreen::Confirm, "a popup is above a window opened after it");
@@ -152,7 +152,7 @@ namespace
 
 	void OpeningAgainMovesToTheTop()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Settings);
 		Stack.Open(EScreen::Hud);
@@ -165,7 +165,7 @@ namespace
 
 	void CharacterSelectionTakesInputAndCreateClosesWithBack()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::CharacterSelect);
 		Expect(Stack.InputMode() == EInputMode::Ui && !Stack.BackTarget(), "character selection takes input and back does not close it");
 		Stack.Open(EScreen::CharacterCreate);
@@ -176,7 +176,7 @@ namespace
 
 	void QuantityIsAPopupClosedByBack()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Quantity);
 		Expect(Stack.InputMode() == EInputMode::Window && Stack.BackTarget() == EScreen::Quantity, "the quantity popup stops the hands and closes with back");
@@ -185,8 +185,8 @@ namespace
 	// 누른 순간 정해진 주인은 뗄 때까지 바뀌지 않고, 세 손가락이 저마다 다른 주인을 가진다.
 	void FingersKeepTheirOwnerUntilReleased()
 	{
-		using MmoScreen::ETouchOwner;
-		MmoScreen::FTouchOwners Owners;
+		using UiCore::ETouchOwner;
+		UiCore::FTouchOwners Owners;
 		Expect(Owners.Claim(0, ETouchOwner::Joystick), "the joystick takes the first finger");
 		Expect(Owners.Claim(1, ETouchOwner::Button), "a button takes the second finger");
 		Expect(Owners.Claim(2, ETouchOwner::Camera), "the camera takes the third finger");
@@ -204,7 +204,7 @@ namespace
 
 	void LoginWinsOverWindows()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Settings);
 		Stack.Open(EScreen::Login);
 		Expect(Stack.InputMode() == EInputMode::Ui, "the login screen takes input even over a window");
@@ -216,7 +216,7 @@ namespace
 	/** 짧게 누르고 거의 움직이지 않으면 탭(누른 자리), 많이 움직였거나 오래 눌렀거나 두 손가락 벌리기에 쓴 손가락은 탭이 아니다. */
 	void TapsAndDragsAreTold()
 	{
-		using MmoScreen::FTouchGestures;
+		using UiCore::FTouchGestures;
 		FTouchGestures Gestures;
 		double X = 0;
 		double Y = 0;
@@ -243,32 +243,32 @@ namespace
 	void LeavingClosesByScope()
 	{
 		using MmoScreen::ELeave;
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Inventory);
 		Stack.Open(EScreen::Quantity);
-		Expect(Stack.ClosedBy(ELeave::Died) == std::vector<EScreen>({ EScreen::Quantity, EScreen::Inventory }), "dying closes windows and popups, last opened first, and keeps the HUD");
+		Expect(MmoScreen::ClosedBy(Stack, ELeave::Died) == std::vector<EScreen>({ EScreen::Quantity, EScreen::Inventory }), "dying closes windows and popups, last opened first, and keeps the HUD");
 		Stack.Close(EScreen::Quantity);
 		Stack.Close(EScreen::Inventory);
 		Stack.Open(EScreen::Death);
 		Stack.Open(EScreen::Settings);
 		Stack.Open(EScreen::Confirm);
-		Expect(Stack.ClosedBy(ELeave::LeftWorld) == std::vector<EScreen>({ EScreen::Confirm, EScreen::Settings, EScreen::Death, EScreen::Hud }),
+		Expect(MmoScreen::ClosedBy(Stack, ELeave::LeftWorld) == std::vector<EScreen>({ EScreen::Confirm, EScreen::Settings, EScreen::Death, EScreen::Hud }),
 			"leaving the world closes every world screen, the death screen included");
-		MmoScreen::FScreenStack Front;
+		UiCore::FScreenStack Front(&MmoScreen::RuleOf);
 		Front.Open(EScreen::Login);
 		Front.Open(EScreen::CharacterSelect);
 		Front.Open(EScreen::CharacterCreate);
-		Expect(Front.ClosedBy(ELeave::LeftWorld).empty(), "leaving the world closes no front screen");
-		Expect(Front.ClosedBy(ELeave::Disconnected) == std::vector<EScreen>({ EScreen::CharacterCreate, EScreen::CharacterSelect }), "a disconnect closes everything but the login screen");
-		Expect(Stack.ClosedBy(ELeave::Disconnected).size() == 4, "a disconnect closes every world screen too");
+		Expect(MmoScreen::ClosedBy(Front, ELeave::LeftWorld).empty(), "leaving the world closes no front screen");
+		Expect(MmoScreen::ClosedBy(Front, ELeave::Disconnected) == std::vector<EScreen>({ EScreen::CharacterCreate, EScreen::CharacterSelect }), "a disconnect closes everything but the login screen");
+		Expect(MmoScreen::ClosedBy(Stack, ELeave::Disconnected).size() == 4, "a disconnect closes every world screen too");
 		// 화면이 늘어도 규칙이 빠지지 않는다: 창과 팝업은 모두 죽을 때 닫힌다(HUD 층과 앞 화면, 사망 화면만 남음).
 		for (int Index = 0; Index <= static_cast<int>(EScreen::Quest); ++Index)
 		{
 			const EScreen Screen = static_cast<EScreen>(Index);
-			const MmoScreen::FScreenRule& Rule = MmoScreen::RuleOf(Screen);
-			const bool bStays = Rule.Scope != MmoScreen::EScope::Window;
-			Expect(bStays == (Rule.Mode == EInputMode::Ui || Screen == EScreen::Hud || Screen == EScreen::Death), "only front screens, the HUD and the death screen survive dying");
+			const MmoScreen::FScreen& Row = MmoScreen::ScreenOf(Screen);
+			const bool bStays = Row.Scope != MmoScreen::EScope::Window;
+			Expect(bStays == (Row.Rule.Mode == EInputMode::Ui || Screen == EScreen::Hud || Screen == EScreen::Death), "only front screens, the HUD and the death screen survive dying");
 		}
 	}
 

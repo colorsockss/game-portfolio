@@ -4,8 +4,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Protocol/MmoPackets.h"
 #include "World/MoveSender.h"
-#include "Screen/TouchGestures.h"
-#include "Screen/TouchOwners.h"
+#include "UiCore/TouchGestures.h"
+#include "UiCore/TouchOwners.h"
 #include "World/AutoHunt.h"
 #include "World/Interaction.h"
 #include "World/PlayerIntent.h"
@@ -46,7 +46,7 @@ public:
 	void InjectMove(const FVector2D& Axis);
 
 	/**
-	 * 손 조작(WASD, 게임패드, 조이스틱, 땅 누르기)을 막거나 푼다. 창이 열린 동안 화면 관리자가 부른다. 이미 따라가던 경로는 이어 걷는다
+	 * 손 조작(WASD, 게임패드, 조이스틱, 땅 누르기)을 막거나 푼다. 창이 열린 동안 화면 흐름(UMmoUiFlow)이 부른다. 이미 따라가던 경로는 이어 걷는다
 	 * (SetIgnoreMoveInput은 경로의 이동 입력까지 막으므로 쓰지 않는다).
 	 */
 	void SetManualMoveBlocked(bool bBlocked) { bManualMoveBlocked = bBlocked; }
@@ -217,15 +217,15 @@ private:
 	/** 강제 공격(44. PC의 Ctrl을 누르는 동안). */
 	UPROPERTY()
 	TObjectPtr<UInputAction> ForceAttackAction;
-	MmoScreen::FTouchGestures Gestures;
+	UiCore::FTouchGestures Gestures;
 	/** 손가락마다 카메라의 것이었는지(뗄 때 탭인지 보려고. 주인은 뗄 때 이미 놓임). */
-	bool bCameraFinger[MmoScreen::FTouchOwners::MaxFingers] = {};
+	bool bCameraFinger[UiCore::FTouchOwners::MaxFingers] = {};
 	bool bManualMoveBlocked = false;
 	/** 이번 프레임에 손 이동 입력이 있었다(시전 때 쥐고 있던 입력을 놓았는지 보는 데 씀). */
 	bool bMoveInput = false;
 	/** 지난 프레임의 손가락마다의 자리와 눌림. */
-	FVector2D TouchWas[MmoScreen::FTouchOwners::MaxFingers];
-	bool bTouchWasDown[MmoScreen::FTouchOwners::MaxFingers] = {};
+	FVector2D TouchWas[UiCore::FTouchOwners::MaxFingers];
+	bool bTouchWasDown[UiCore::FTouchOwners::MaxFingers] = {};
 	FDelegateHandle PacketHandle;
 
 	/** 다시 붙기 시작하면 자동 사냥을 끈다(64. 다시 붙은 뒤에도 꺼져 있음). */

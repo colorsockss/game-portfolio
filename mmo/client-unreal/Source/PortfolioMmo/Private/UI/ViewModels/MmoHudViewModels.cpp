@@ -10,7 +10,8 @@
 #include "Screen/HudViews.h"
 #include "UI/MmoIcons.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 #include "World/CombatState.h"
 #include "World/Units.h"
 
@@ -67,14 +68,14 @@ void UMmoVitalsViewModel::Refresh(UMmoSession& InSession)
 	if (const uint64 Hp = Pair(Vitals.Hp, Vitals.MaxHp); Hp != ShownHp)
 	{
 		ShownHp = Hp;
-		MMO_SET(HpPercent, Ratio(Vitals.Hp, Vitals.MaxHp));
-		MMO_SET_TEXT(HpText, BarText(Vitals.Hp, Vitals.MaxHp));
+		UI_SET(HpPercent, Ratio(Vitals.Hp, Vitals.MaxHp));
+		UI_SET_TEXT(HpText, BarText(Vitals.Hp, Vitals.MaxHp));
 	}
 	if (const uint64 Mp = Pair(Vitals.Mp, Vitals.MaxMp); Mp != ShownMp)
 	{
 		ShownMp = Mp;
-		MMO_SET(MpPercent, Ratio(Vitals.Mp, Vitals.MaxMp));
-		MMO_SET_TEXT(MpText, BarText(Vitals.Mp, Vitals.MaxMp));
+		UI_SET(MpPercent, Ratio(Vitals.Mp, Vitals.MaxMp));
+		UI_SET_TEXT(MpText, BarText(Vitals.Mp, Vitals.MaxMp));
 	}
 
 	if (InSession.Strings().Version() != ShownLanguage)
@@ -89,8 +90,8 @@ void UMmoVitalsViewModel::Refresh(UMmoSession& InSession)
 	if (const uint32 Permille = bMax ? 1001 : static_cast<uint32>(Exp * 1000); Permille != ShownExp)
 	{
 		ShownExp = Permille;
-		MMO_SET(ExpPercent, static_cast<float>(Exp));
-		MMO_SET_TEXT(ExpText, bMax ? MmoText::Get(&InSession, TEXT("hud.expMax")) : FText::FromString(FString::Printf(TEXT("%.1f%%"), Exp * 100.0)));
+		UI_SET(ExpPercent, static_cast<float>(Exp));
+		UI_SET_TEXT(ExpText, bMax ? MmoText::Get(&InSession, TEXT("hud.expMax")) : FText::FromString(FString::Printf(TEXT("%.1f%%"), Exp * 100.0)));
 	}
 }
 
@@ -106,9 +107,9 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 	{
 		ShownBoss = Now.Boss;
 		ShownBossHp = MAX_uint64;
-		MMO_SET(BossVisibility, Shown(Now.Boss != 0, ESlateVisibility::HitTestInvisible));
+		UI_SET(BossVisibility, Shown(Now.Boss != 0, ESlateVisibility::HitTestInvisible));
 		const portfolio::mmo::data::MonstersRow* Row = Now.Boss != 0 ? InSession.Data().Monster(Entities.at(Now.Boss).Info.template_id()) : nullptr;
-		MMO_SET_TEXT(BossName, Row ? NameOf(InSession, Row->name_key()) : FText::GetEmpty());
+		UI_SET_TEXT(BossName, Row ? NameOf(InSession, Row->name_key()) : FText::GetEmpty());
 	}
 	if (Now.Boss != 0)
 	{
@@ -116,8 +117,8 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 		if (const uint64 Hp = Pair(Info.hp(), Info.max_hp()); Hp != ShownBossHp)
 		{
 			ShownBossHp = Hp;
-			MMO_SET(BossHpPercent, Ratio(Info.hp(), Info.max_hp()));
-			MMO_SET_TEXT(BossHpText, BarText(Info.hp(), Info.max_hp()));
+			UI_SET(BossHpPercent, Ratio(Info.hp(), Info.max_hp()));
+			UI_SET_TEXT(BossHpText, BarText(Info.hp(), Info.max_hp()));
 		}
 	}
 
@@ -126,7 +127,7 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 		ShownTarget = Now.Target;
 		ShownTargetHp = MAX_uint64;
 		// 귓속말·초대 버튼만 누를 수 있게 칸은 자식만 입력을 받는다(41).
-		MMO_SET(TargetVisibility, Shown(Now.Target != 0, ESlateVisibility::SelfHitTestInvisible));
+		UI_SET(TargetVisibility, Shown(Now.Target != 0, ESlateVisibility::SelfHitTestInvisible));
 		if (Now.Target != 0)
 		{
 			const portfolio::mmo::EntityEnter& Info = Entities.at(Now.Target).Info;
@@ -146,20 +147,20 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 			{
 				Name = MmoText::Format(&InSession, TEXT("hud.level"), { Name, FString::FromInt(Info.level()) }).ToString();
 			}
-			MMO_SET_TEXT(TargetName, FText::FromString(Name));
+			UI_SET_TEXT(TargetName, FText::FromString(Name));
 		}
 	}
 	if (Now.Target != 0)
 	{
 		// 초대 버튼은 파티가 바뀌어도 맞게 프레임마다 정한다(42).
-		MMO_SET(WhisperVisibility, Shown(Now.bWhisper, ESlateVisibility::Visible));
-		MMO_SET(InviteVisibility, Shown(Now.bInvite, ESlateVisibility::Visible));
+		UI_SET(WhisperVisibility, Shown(Now.bWhisper, ESlateVisibility::Visible));
+		UI_SET(InviteVisibility, Shown(Now.bInvite, ESlateVisibility::Visible));
 		const portfolio::mmo::EntityEnter& Info = Entities.at(Now.Target).Info;
 		if (const uint64 Hp = Pair(Info.hp(), Info.max_hp()); Hp != ShownTargetHp)
 		{
 			ShownTargetHp = Hp;
-			MMO_SET(TargetHpPercent, Ratio(Info.hp(), Info.max_hp()));
-			MMO_SET_TEXT(TargetHpText, BarText(Info.hp(), Info.max_hp()));
+			UI_SET(TargetHpPercent, Ratio(Info.hp(), Info.max_hp()));
+			UI_SET_TEXT(TargetHpText, BarText(Info.hp(), Info.max_hp()));
 		}
 	}
 }
@@ -183,14 +184,14 @@ void UMmoQuickslotViewModel::Set(UTexture2D* InIcon, const FText& InLabel)
 	if (Icon != InIcon)
 	{
 		Icon = InIcon;
-		MMO_NOTIFY(Icon);
+		UI_NOTIFY(Icon);
 	}
-	MMO_SET_TEXT(Label, InLabel);
+	UI_SET_TEXT(Label, InLabel);
 }
 
 void UMmoQuickslotViewModel::SetCooldown(float Remaining)
 {
-	MMO_SET(Cooldown, Remaining);
+	UI_SET(Cooldown, Remaining);
 }
 
 void UMmoQuickslotsViewModel::Refresh(UMmoSession& InSession)
@@ -236,7 +237,7 @@ void UMmoQuickslotsViewModel::Refresh(UMmoSession& InSession)
 
 void UMmoEffectViewModel::Set(UTexture2D* Texture, int32 Seconds)
 {
-	MMO_SET(Visibility, Shown(Texture != nullptr, ESlateVisibility::HitTestInvisible));
+	UI_SET(Visibility, Shown(Texture != nullptr, ESlateVisibility::HitTestInvisible));
 	if (!Texture)
 	{
 		return;
@@ -245,12 +246,12 @@ void UMmoEffectViewModel::Set(UTexture2D* Texture, int32 Seconds)
 	{
 		ShownTexture = Texture;
 		Icon.SetResourceObject(Texture);
-		MMO_NOTIFY(Icon);
+		UI_NOTIFY(Icon);
 	}
 	if (Seconds != ShownSeconds)
 	{
 		ShownSeconds = Seconds;
-		MMO_SET_TEXT(Time, FText::AsNumber(Seconds));
+		UI_SET_TEXT(Time, FText::AsNumber(Seconds));
 	}
 }
 
@@ -312,7 +313,7 @@ void UMmoEffectsViewModel::Refresh(UMmoSession& InSession)
 	{
 		Cells[Used]->Set(nullptr, 0);
 	}
-	MMO_SET_TEXT(Text, FText::FromString(Line));
+	UI_SET_TEXT(Text, FText::FromString(Line));
 }
 
 void UMmoProgressViewModel::Refresh(UMmoSession& InSession)
@@ -322,10 +323,10 @@ void UMmoProgressViewModel::Refresh(UMmoSession& InSession)
 	if (const uint32 Permille = Now ? static_cast<uint32>(*Now * 1000) : MAX_uint32 - 1; Permille != ShownPermille)
 	{
 		ShownPermille = Permille;
-		MMO_SET(Visibility, Shown(Now.has_value(), ESlateVisibility::HitTestInvisible));
+		UI_SET(Visibility, Shown(Now.has_value(), ESlateVisibility::HitTestInvisible));
 		if (Now)
 		{
-			MMO_SET(Percent, static_cast<float>(*Now));
+			UI_SET(Percent, static_cast<float>(*Now));
 		}
 	}
 	if (!Now)
@@ -347,7 +348,7 @@ void UMmoProgressViewModel::Refresh(UMmoSession& InSession)
 	const portfolio::mmo::data::GatherNodesRow* Node = Work.kind() == portfolio::mmo::PROGRESS_KIND_GATHER ? InSession.Data().GatherNode(Work.id()) : nullptr;
 	const portfolio::mmo::data::RecipesRow* Recipe = Work.kind() == portfolio::mmo::PROGRESS_KIND_CRAFT ? InSession.Data().Recipe(Work.id()) : nullptr;
 	const portfolio::mmo::data::ItemsRow* Crafted = Recipe ? InSession.Data().RecipeItem(*Recipe) : nullptr;
-	MMO_SET_TEXT(Label, Skill ? NameOf(InSession, Skill->name_key())
+	UI_SET_TEXT(Label, Skill ? NameOf(InSession, Skill->name_key())
 		: Work.kind() == portfolio::mmo::PROGRESS_KIND_RECALL ? MmoText::Get(&InSession, TEXT("progress.recall"))
 		: Node ? NameOf(InSession, Node->name_key())
 		: Crafted ? NameOf(InSession, Crafted->name_key()) : FText::GetEmpty());
@@ -356,9 +357,9 @@ void UMmoProgressViewModel::Refresh(UMmoSession& InSession)
 void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 {
 	const AMmoPlayerController* Player = Controller();
-	MMO_SET(bAutoHunt, Player && Player->IsAutoHunting());
-	MMO_SET(bForceAttack, InSession.Combat().IsForceAttack());
-	MMO_SET(bCanInteract, Player && Player->InteractCandidate().has_value());
+	UI_SET(bAutoHunt, Player && Player->IsAutoHunting());
+	UI_SET(bForceAttack, InSession.Combat().IsForceAttack());
+	UI_SET(bCanInteract, Player && Player->InteractCandidate().has_value());
 
 	// 내 캐릭터는 이동 컴포넌트가 옮기므로 월드 모델이 아니라 액터의 자리로 구역을 구한다.
 	const MmoWorld::FFieldMap* Field = InSession.Field();
@@ -374,15 +375,15 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 			Row = Candidate.id() == Now ? &Candidate : Row;
 		}
 		const FText Name = Row ? NameOf(InSession, Row->name_key()) : FText::GetEmpty();
-		MMO_SET_TEXT(Zone, Row && Row->has_min_level() && Row->has_max_level()
+		UI_SET_TEXT(Zone, Row && Row->has_min_level() && Row->has_max_level()
 			? MmoText::Format(&InSession, TEXT("hud.zone"), { Name.ToString(), FString::FromInt(Row->min_level()), FString::FromInt(Row->max_level()) })
 			: Name);
-		MMO_SET(SafeZoneVisibility, Shown(Row && Row->safe(), ESlateVisibility::HitTestInvisible));
+		UI_SET(SafeZoneVisibility, Shown(Row && Row->safe(), ESlateVisibility::HitTestInvisible));
 	}
 
 	// 시연 표시: 켰으면 프레임, 보이는 캐릭터 수(시야 안의 다른 플레이어), 지연을 0.5초마다 고친다.
-	const bool bStats = Ui().IsStatsShown();
-	MMO_SET(StatsVisibility, Shown(bStats, ESlateVisibility::HitTestInvisible));
+	const bool bStats = Flow().IsStatsShown();
+	UI_SET(StatsVisibility, Shown(bStats, ESlateVisibility::HitTestInvisible));
 	StatsSeconds += static_cast<float>(FApp::GetDeltaTime());
 	++StatsFrames;
 	if (!bStats || StatsSeconds < 0.5f)
@@ -396,7 +397,7 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 		Players += Id != World.SelfId() && Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER ? 1 : 0;
 	}
 	const std::optional<double> Latency = InSession.GetGameInstance()->GetSubsystem<UMmoConnection>()->Latency().Milliseconds();
-	MMO_SET_TEXT(Stats, MmoText::Format(&InSession, TEXT("hud.stats"), { FString::Printf(TEXT("%.0f"), StatsFrames / StatsSeconds), FString::FromInt(Players),
+	UI_SET_TEXT(Stats, MmoText::Format(&InSession, TEXT("hud.stats"), { FString::Printf(TEXT("%.0f"), StatsFrames / StatsSeconds), FString::FromInt(Players),
 		Latency ? MmoText::Format(&InSession, TEXT("hud.latency"), { FString::Printf(TEXT("%.0f"), *Latency) }).ToString() : MmoText::Get(&InSession, TEXT("hud.latencyUnknown")).ToString() }));
 	StatsSeconds = 0.0f;
 	StatsFrames = 0;

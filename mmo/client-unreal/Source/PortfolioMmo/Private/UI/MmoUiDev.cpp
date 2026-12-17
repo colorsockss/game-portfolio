@@ -1,0 +1,157 @@
+#include "UI/MmoUiFlow.h"
+#include "Screen/MmoScreens.h"
+
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "Game/MmoDev.h"
+#include "GameFramework/PlayerController.h"
+#include "InputKeyEventArgs.h"
+#include "Net/MmoSession.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+#include "TimerManager.h"
+#include "UI/MmoText.h"
+#include "UiScreenManager.h"
+#include "UnrealClient.h"
+
+using MmoScreen::EScreen;
+
+// 개발용 명령줄 옵션(-MmoShot, -MmoKey, -MmoTour, -MmoOpen, -MmoOpenAfter)으로 입력 없이 화면을 열고 찍는다. MmoDev로 읽어 Shipping에서는 빠진다.
+void UMmoUiFlow::OpenFromCommandLine()
+{
+	// 이름으로 화면을 연다(화면 표의 이름. 미리 보기용 Notice도). 손으로 열 때와 같은 길로 연다.
+	const auto Open = [this](const FString& Screen)
+	{
+		if (Screen == TEXT("Confirm"))
+		{
+			Confirm(MmoText::Get(GetLocalPlayer(), TEXT("dev.previewConfirm")), nullptr);
+		}
+		else if (Screen == TEXT("Quantity"))
+		{
+			Quantity(MmoText::Get(GetLocalPlayer(), TEXT("dev.previewQuantity")), 99, nullptr);
+		}
+		else if (Screen == TEXT("Storage"))
+		{
+			// NPC에게 말을 걸 때와 같이 창고를 열어 달라고 보낸다. 창고 NPC 곁이어야 서버가 Storage로 답하고 그때 창이 열린다(75).
+			portfolio::mmo::Packet Request;
+			Request.mutable_storage_open();
+			Session().Send(Request);
+		}
+		else if (Screen == TEXT("Enchant"))
+		{
+			ShowEnchant(2006);
+		}
+		else if (Screen == TEXT("ItemDetail"))
+		{
+			ShowItemDetail(0);
+		}
+		else if (Screen == TEXT("Notice"))
+		{
+			// 줄이 이어 와 쌓이고 3초 뒤에 사라지는 것을 보도록 1초마다 한 줄을 더한다.
+			FTimerHandle Timer;
+			PlayerController()->GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateWeakLambda(this, [this, Count = 0]() mutable
+			{
+				ShowNotice(MmoText::Format(GetLocalPlayer(), TEXT("dev.previewNotice"), { FString::FromInt(++Count) }));
+			}), 1.0f, true);
+		}
+		else
+		{
+			// 그 밖의 이름은 화면 표에서 찾아 그대로 연다(에셋 이름 WBP_<이름>의 <이름>).
+			for (const MmoScreen::FScreen& Row : MmoScreen::Screens)
+			{
+				if (FPaths::GetBaseFilename(UTF8_TO_TCHAR(Row.Rule.Asset)) == TEXT("WBP_") + Screen)
+				{
+					Ui->Open(Row.Screen);
+				}
+			}
+		}
+	};
+#if !UE_BUILD_SHIPPING
+	// 개발용: -MmoShot=<파일>이면 처음 월드에 들어가고 5초 뒤에 UI까지 든 화면을 그 파일로 한 번 찍는다(화면 녹화 권한 없이 배치를 확인).
+	static bool bShot = false;
+	if (FString File; !bShot && MmoDev::Value(TEXT("MmoShot="), File))
+	{
+		bShot = true;
+		FTimerHandle Handle;
+		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, [File] { FScreenshotRequest::RequestScreenshot(File, true, false); }, 5.0f, false);
+	}
+	// 키 하나를 뷰포트에 눌렀다 뗀다(입력 장치 없이 키가 가는 길을 확인. Escape는 CommonUI의 뒤로 가기).
+	const auto Press = [this](const FString& KeyName)
+	{
+		UGameViewportClient* Client = GetLocalPlayer()->ViewportClient;
+		for (const EInputEvent Event : { IE_Pressed, IE_Released })
+		{
+			Client->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(*KeyName), Event, 1.0f, 1, FInputDeviceId::CreateFromInternalId(0), false, Client->Viewport));
+		}
+	};
+	// 개발용: -MmoKey=<키 이름>이면 처음 월드에 들어가고 4초 뒤에 그 키를 뷰포트에 한 번 누른다.
+	static bool bKeyed = false;
+	if (FString KeyName; !bKeyed && MmoDev::Value(TEXT("MmoKey="), KeyName))
+	{
+		bKeyed = true;
+		FTimerHandle Handle;
+		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [Press, KeyName] { Press(KeyName); }), 4.0f, false);
+	}
+	// 개발용: -MmoTour=<폴더>면 처음 월드에 들어간 뒤 HUD, 월드의 창과 팝업(화면 표의 Window 범위)을 하나씩, 이어서 키 세 가지(HUD에서 Esc → 설정이 열림,
+	// 설정에서 Esc → 닫힘, I → 가방이 열림)를 차례로 해 보며 <폴더>/<이름>.png로 찍고 게임을 끝낸다. 한 번의 실행으로 모든 화면을 본다.
+	static bool bToured = false;
+	if (FString Folder; !bToured && MmoDev::Value(TEXT("MmoTour="), Folder))
+	{
+		bToured = true;
+		TArray<TFunction<void()>> Steps;
+		const auto Shot = [&Steps, Folder](const FString& Name)
+		{
+			Steps.Add([File = Folder / Name + TEXT(".png")] { FScreenshotRequest::RequestScreenshot(File, true, false); });
+		};
+		// 월드와 HUD가 다 뜰 때까지 두 걸음 쉰다.
+		Steps.Add([] {});
+		Steps.Add([] {});
+		Shot(TEXT("Hud"));
+		for (const MmoScreen::FScreen& Row : MmoScreen::Screens)
+		{
+			if (Row.Scope == MmoScreen::EScope::Window)
+			{
+				const FString Name = FPaths::GetBaseFilename(UTF8_TO_TCHAR(Row.Rule.Asset)).RightChop(4);
+				Steps.Add([this, Open, Name] { CloseFor(MmoScreen::ELeave::Died); Open(Name); });
+				Shot(Name);
+			}
+		}
+		// 창을 닫은 프레임에 누른 키는 닫히는 창으로 가므로(사람은 그렇게 누르지 못한다) 한 걸음 뒤에 누른다.
+		Steps.Add([this] { CloseFor(MmoScreen::ELeave::Died); });
+		Steps.Add([Press] { Press(TEXT("Escape")); });
+		Shot(TEXT("HudEsc"));
+		Steps.Add([Press] { Press(TEXT("Escape")); });
+		Shot(TEXT("SettingsEsc"));
+		Steps.Add([Press] { Press(TEXT("I")); });
+		Shot(TEXT("HudI"));
+		Steps.Add([] { FPlatformMisc::RequestExit(false); });
+		FTimerHandle Handle;
+		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [Steps = MoveTemp(Steps), Index = 0]() mutable
+		{
+			if (Steps.IsValidIndex(Index))
+			{
+				Steps[Index++]();
+			}
+		}), 1.5f, true);
+	}
+#endif
+	// 개발용: -MmoOpen=<화면 이름>(Settings, Inventory 등 화면 표의 이름. Notice도)이면 처음 월드에 들어간 뒤 한 번 그 화면을 연다(화면 크기마다의 배치를 클릭 없이 봄).
+	static bool bOpened = false;
+	FString Screen;
+	if (bOpened || !MmoDev::Value(TEXT("MmoOpen="), Screen))
+	{
+		return;
+	}
+	// 개발용: -MmoOpenAfter=<초>면 그만큼 기다렸다가 연다(여는 프레임의 비용을 입장하는 프레임과 떼어 잼. CSV 프로파일러에는 MmoOpen 이벤트가 남음).
+	static bool bWaited = false;
+	if (float Seconds = 0.0f; !bWaited && MmoDev::Value(TEXT("MmoOpenAfter="), Seconds) && Seconds > 0.0f)
+	{
+		bWaited = true;
+		FTimerHandle Timer;
+		PlayerController()->GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateUObject(this, &UMmoUiFlow::OpenFromCommandLine), Seconds, false);
+		return;
+	}
+	bOpened = true;
+	CSV_EVENT_GLOBAL(TEXT("MmoOpen"));
+	Open(Screen);
+}

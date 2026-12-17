@@ -26,9 +26,9 @@ void UMmoItemSlotWidget::NativeOnEntryReleased()
 void UMmoItemSlotWidget::Bind(UMmoItemSlotViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Grade, MmoBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetBrushColor);
-	MMO_BIND(Model, Icon, MmoBind::Find<UImage>(*this, TEXT("IconImage")), SetBrush);
-	MMO_BIND(Model, IconVisibility, MmoBind::Find<UImage>(*this, TEXT("IconImage")), SetVisibility);
-	MMO_BIND(Model, Letter, MmoBind::Find<UTextBlock>(*this, TEXT("LetterText")), SetText);
-	MMO_BIND(Model, CountText, MmoBind::Find<UTextBlock>(*this, TEXT("CountText")), SetText);
+	UI_BIND(Model, Grade, UiBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetBrushColor);
+	UI_BIND(Model, Icon, UiBind::Find<UImage>(*this, TEXT("IconImage")), SetBrush);
+	UI_BIND(Model, IconVisibility, UiBind::Find<UImage>(*this, TEXT("IconImage")), SetVisibility);
+	UI_BIND(Model, Letter, UiBind::Find<UTextBlock>(*this, TEXT("LetterText")), SetText);
+	UI_BIND(Model, CountText, UiBind::Find<UTextBlock>(*this, TEXT("CountText")), SetText);
 }

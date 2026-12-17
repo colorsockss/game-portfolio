@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/MmoScreenWidget.h"
+#include "UiScreenWidget.h"
 #include "MmoCharacterCreateWidget.generated.h"
 
 class UEditableTextBox;
@@ -14,12 +14,12 @@ class UTextBlock;
  * 고른 직업, 체험 캐릭터 버튼, 상태 줄, 버튼의 기다림은 그 뷰모델의 바인딩이 채운다.
  */
 UCLASS(Abstract)
-class UMmoCharacterCreateWidget : public UMmoScreenWidget
+class UMmoCharacterCreateWidget : public UUiScreenWidget
 {
 	GENERATED_BODY()
 
 public:
-	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoCharacterCreateViewModel& Model);
 
 protected:

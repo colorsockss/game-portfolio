@@ -37,5 +37,5 @@ void UMmoInventoryViewModel::Refresh(UMmoSession& Session)
 	{
 		Slot->Refresh(Session);
 	}
-	MMO_SET_TEXT(GoldText, MmoText::Format(&Session, TEXT("inventory.gold"), { FText::AsNumber(static_cast<uint64>(Session.Inventory().Gold())).ToString() }));
+	UI_SET_TEXT(GoldText, MmoText::Format(&Session, TEXT("inventory.gold"), { FText::AsNumber(static_cast<uint64>(Session.Inventory().Gold())).ToString() }));
 }

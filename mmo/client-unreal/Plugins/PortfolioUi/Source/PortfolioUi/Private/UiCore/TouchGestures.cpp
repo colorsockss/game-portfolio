@@ -1,6 +1,6 @@
-#include "Screen/TouchGestures.h"
+#include "UiCore/TouchGestures.h"
 
-namespace MmoScreen
+namespace UiCore
 {
 	void FTouchGestures::Down(int32_t Finger, double X, double Y, double NowSeconds)
 	{

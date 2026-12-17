@@ -1,11 +1,13 @@
 #include "UI/ViewModels/MmoMenuViewModels.h"
+#include "Screen/MmoScreens.h"
 
 #include "Engine/LocalPlayer.h"
 #include "Game/MmoGameUserSettings.h"
 #include "Net/MmoSession.h"
 #include "Screen/MenuViews.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 
 int32 UMmoConfirmViewModel::Ask(const FText& InMessage, TFunction<void()> OnYes, TFunction<void()> OnNo, const TCHAR* YesKey, const TCHAR* NoKey)
 {
@@ -69,16 +71,16 @@ void UMmoConfirmViewModel::Show()
 		return;
 	}
 	UMmoSession& Net = Session();
-	MMO_SET_TEXT(Message, Request->Message);
-	MMO_SET_TEXT(YesLabel, MmoText::Get(&Net, Request->YesKey));
-	MMO_SET_TEXT(NoLabel, Request->NoKey.IsEmpty() ? FText::GetEmpty() : MmoText::Get(&Net, Request->NoKey));
-	MMO_SET(NoVisibility, Request->NoKey.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	UI_SET_TEXT(Message, Request->Message);
+	UI_SET_TEXT(YesLabel, MmoText::Get(&Net, Request->YesKey));
+	UI_SET_TEXT(NoLabel, Request->NoKey.IsEmpty() ? FText::GetEmpty() : MmoText::Get(&Net, Request->NoKey));
+	UI_SET(NoVisibility, Request->NoKey.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
 	Ui().Open(MmoScreen::EScreen::Confirm);
 }
 
 void UMmoQuantityViewModel::Ask(const FText& InTitle, int32 InMax, TFunction<void(int32)> InOnChosen)
 {
-	MMO_SET_TEXT(Title, InTitle);
+	UI_SET_TEXT(Title, InTitle);
 	Max = FMath::Max(InMax, 1);
 	Current = 1;
 	OnChosen = MoveTemp(InOnChosen);
@@ -94,9 +96,9 @@ void UMmoQuantityViewModel::Change(int32 Delta)
 
 void UMmoQuantityViewModel::Show()
 {
-	MMO_SET_TEXT(Value, MmoText::Format(&Session(), TEXT("common.quantity"), { FString::FromInt(Current), FString::FromInt(Max) }));
-	MMO_SET(bCanDecrease, Current > 1);
-	MMO_SET(bCanIncrease, Current < Max);
+	UI_SET_TEXT(Value, MmoText::Format(&Session(), TEXT("common.quantity"), { FString::FromInt(Current), FString::FromInt(Max) }));
+	UI_SET(bCanDecrease, Current > 1);
+	UI_SET(bCanIncrease, Current < Max);
 }
 
 void UMmoQuantityViewModel::Ok()
@@ -122,13 +124,13 @@ void UMmoDeathViewModel::Start()
 
 void UMmoDeathViewModel::Open()
 {
-	MMO_SET(bReviveWaiting, false);
+	UI_SET(bReviveWaiting, false);
 	ShowPenalty();
 }
 
 void UMmoDeathViewModel::Revive()
 {
-	MMO_SET(bReviveWaiting, true);
+	UI_SET(bReviveWaiting, true);
 	portfolio::mmo::Packet Packet;
 	Packet.mutable_revive();
 	Session().Send(Packet);
@@ -138,7 +140,7 @@ void UMmoDeathViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 {
 	if (Packet.body_case() == portfolio::mmo::Packet::kActionFailed && Packet.action_failed().request() == portfolio::mmo::REQUEST_KIND_REVIVE)
 	{
-		MMO_SET(bReviveWaiting, false);
+		UI_SET(bReviveWaiting, false);
 	}
 	else if (Packet.body_case() == portfolio::mmo::Packet::kDeathPenalty)
 	{
@@ -152,7 +154,7 @@ void UMmoDeathViewModel::ShowPenalty()
 	const std::optional<portfolio::mmo::DeathPenalty>& Lost = Net.World().SelfState().Penalty;
 	if (!Lost)
 	{
-		MMO_SET_TEXT(Penalty, FText::GetEmpty());
+		UI_SET_TEXT(Penalty, FText::GetEmpty());
 		return;
 	}
 	FString Text = MmoText::Format(&Net, TEXT("death.expLost"), { FString::FromInt(Lost->exp_lost()) }).ToString();
@@ -175,12 +177,12 @@ void UMmoDeathViewModel::ShowPenalty()
 	{
 		Text += TEXT("\n") + MmoText::Format(&Net, TEXT("death.dropped"), { FString::Join(Items, TEXT(", ")) }).ToString();
 	}
-	MMO_SET_TEXT(Penalty, FText::FromString(Text));
+	UI_SET_TEXT(Penalty, FText::FromString(Text));
 }
 
 void UMmoSettingsViewModel::Refresh(UMmoSession& InSession)
 {
-	if (InSession.Strings().Version() != ShownLanguage || Ui().IsStatsShown() != bShownStats)
+	if (InSession.Strings().Version() != ShownLanguage || Flow().IsStatsShown() != bShownStats)
 	{
 		Show(InSession);
 	}
@@ -232,7 +234,7 @@ void UMmoSettingsViewModel::ToggleShake()
 
 void UMmoSettingsViewModel::ToggleStats()
 {
-	Ui().SetStatsShown(!Ui().IsStatsShown());
+	Flow().SetStatsShown(!Flow().IsStatsShown());
 	Show(Session());
 }
 
@@ -247,17 +249,17 @@ void UMmoSettingsViewModel::Changed()
 void UMmoSettingsViewModel::Show(const UMmoSession& InSession)
 {
 	ShownLanguage = InSession.Strings().Version();
-	bShownStats = Ui().IsStatsShown();
+	bShownStats = Flow().IsStatsShown();
 	const UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
 	const auto Percent = [](float Volume) { return FString::FromInt(FMath::RoundToInt(Volume * 100.0f)); };
-	MMO_SET_TEXT(EffectVolumeLabel, MmoText::Format(&InSession, TEXT("settings.effectVolume"), { Percent(Settings.EffectVolume) }));
-	MMO_SET_TEXT(MusicVolumeLabel, MmoText::Format(&InSession, TEXT("settings.musicVolume"), { Percent(Settings.MusicVolume) }));
+	UI_SET_TEXT(EffectVolumeLabel, MmoText::Format(&InSession, TEXT("settings.effectVolume"), { Percent(Settings.EffectVolume) }));
+	UI_SET_TEXT(MusicVolumeLabel, MmoText::Format(&InSession, TEXT("settings.musicVolume"), { Percent(Settings.MusicVolume) }));
 	const TCHAR* const Qualities[] = { TEXT("settings.qualityLow"), TEXT("settings.qualityMedium"), TEXT("settings.qualityHigh") };
-	MMO_SET_TEXT(QualityLabel, MmoText::Format(&InSession, TEXT("settings.quality"), { MmoText::Get(&InSession, Qualities[Settings.QualityLevel()]).ToString() }));
-	MMO_SET_TEXT(FrameLabel, MmoText::Format(&InSession, TEXT("settings.frameLimit"),
+	UI_SET_TEXT(QualityLabel, MmoText::Format(&InSession, TEXT("settings.quality"), { MmoText::Get(&InSession, Qualities[Settings.QualityLevel()]).ToString() }));
+	UI_SET_TEXT(FrameLabel, MmoText::Format(&InSession, TEXT("settings.frameLimit"),
 		{ Settings.FrameCap == 0 ? MmoText::Get(&InSession, TEXT("settings.frameUnlimited")).ToString() : FString::FromInt(Settings.FrameCap) }));
-	MMO_SET_TEXT(LanguageLabel, MmoText::Format(&InSession, TEXT("settings.language"),
+	UI_SET_TEXT(LanguageLabel, MmoText::Format(&InSession, TEXT("settings.language"),
 		{ MmoText::Get(&InSession, Settings.LanguageCode() == TEXT("ko") ? TEXT("settings.languageKo") : TEXT("settings.languageEn")).ToString() }));
-	MMO_SET_TEXT(ShakeLabel, MmoText::Get(&InSession, Settings.bCameraShake ? TEXT("settings.shakeOn") : TEXT("settings.shakeOff")));
-	MMO_SET_TEXT(StatsLabel, MmoText::Get(&InSession, bShownStats ? TEXT("settings.statsOn") : TEXT("settings.statsOff")));
+	UI_SET_TEXT(ShakeLabel, MmoText::Get(&InSession, Settings.bCameraShake ? TEXT("settings.shakeOn") : TEXT("settings.shakeOff")));
+	UI_SET_TEXT(StatsLabel, MmoText::Get(&InSession, bShownStats ? TEXT("settings.statsOn") : TEXT("settings.statsOff")));
 }

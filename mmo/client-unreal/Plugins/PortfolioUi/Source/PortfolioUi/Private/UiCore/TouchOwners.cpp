@@ -1,6 +1,6 @@
-#include "Screen/TouchOwners.h"
+#include "UiCore/TouchOwners.h"
 
-namespace MmoScreen
+namespace UiCore
 {
 	namespace
 	{

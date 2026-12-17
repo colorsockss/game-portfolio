@@ -1,4 +1,5 @@
 #include "UI/MmoMapWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
@@ -13,7 +14,7 @@
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoMapDrawing.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "Game/MmoPlayerController.h"
 
 namespace
@@ -108,7 +109,7 @@ FReply UMmoMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const
 		{
 			if (AMmoPlayerController* Controller = Cast<AMmoPlayerController>(GetOwningPlayer()); Controller && Controller->WalkToQuestGoal())
 			{
-				GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Map);
+				GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->Close(MmoScreen::EScreen::Map);
 			}
 			return FReply::Handled();
 		}
@@ -118,5 +119,5 @@ FReply UMmoMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const
 
 void UMmoMapWidget::HandleCloseClicked()
 {
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Map);
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->Close(MmoScreen::EScreen::Map);
 }

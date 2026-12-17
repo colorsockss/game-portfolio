@@ -8,45 +8,22 @@
 #include "Net/MmoConnection.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 
-FDelegateHandle UMmoViewModel::AddFieldValueChangedDelegate(UE::FieldNotification::FFieldId FieldId, FFieldValueChangedDelegate Delegate)
+void UMmoViewModel::Update()
 {
-	return FieldId.IsValid() ? Delegates.Add(this, FieldId, MoveTemp(Delegate)) : FDelegateHandle();
+	Refresh(Session());
 }
 
-bool UMmoViewModel::RemoveFieldValueChangedDelegate(UE::FieldNotification::FFieldId FieldId, FDelegateHandle Handle)
+UUiScreenManager& UMmoViewModel::Ui() const
 {
-	return FieldId.IsValid() && Handle.IsValid() && Delegates.RemoveFrom(this, FieldId, Handle).bRemoved;
+	return *GetTypedOuter<UUiScreenManager>();
 }
 
-int32 UMmoViewModel::RemoveAllFieldValueChangedDelegates(FDelegateUserObjectConst UserObject)
+UMmoUiFlow& UMmoViewModel::Flow() const
 {
-	return UserObject ? Delegates.RemoveAll(this, UserObject).RemoveCount : 0;
-}
-
-int32 UMmoViewModel::RemoveAllFieldValueChangedDelegates(UE::FieldNotification::FFieldId FieldId, FDelegateUserObjectConst UserObject)
-{
-	return FieldId.IsValid() && UserObject ? Delegates.RemoveAll(this, FieldId, UserObject).RemoveCount : 0;
-}
-
-const UE::FieldNotification::IClassDescriptor& UMmoViewModel::GetFieldNotificationDescriptor() const
-{
-	static FFieldNotificationClassDescriptor Descriptor;
-	return Descriptor;
-}
-
-void UMmoViewModel::BroadcastFieldValueChanged(UE::FieldNotification::FFieldId FieldId)
-{
-	if (FieldId.IsValid())
-	{
-		Delegates.Broadcast(this, FieldId);
-	}
-}
-
-UMmoUiManager& UMmoViewModel::Ui() const
-{
-	return *GetTypedOuter<UMmoUiManager>();
+	return *Ui().GetLocalPlayer()->GetSubsystem<UMmoUiFlow>();
 }
 
 UMmoSession& UMmoViewModel::Session() const
@@ -71,15 +48,4 @@ void UMmoViewModel::PlayUi(EMmoCue Cue) const
 FText UMmoViewModel::Named(const UMmoSession& InSession, const std::string& Key)
 {
 	return MmoText::Get(&InSession, UTF8_TO_TCHAR(Key.c_str()));
-}
-
-bool UMmoViewModel::SetText(FText& Value, const FText& NewValue, UE::FieldNotification::FFieldId FieldId)
-{
-	if (Value.EqualTo(NewValue))
-	{
-		return false;
-	}
-	Value = NewValue;
-	BroadcastFieldValueChanged(FieldId);
-	return true;
 }
