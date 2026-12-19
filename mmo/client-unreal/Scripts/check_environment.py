@@ -87,6 +87,8 @@ def check_terrain():
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
     check_lighting(actors)
     check_field_props(actors)
+    check_battles(actors)
+    check_battle_lighting(actors)
     chunks = [component for actor in actors if actor.get_class().get_name() == "MmoTerrain"
               for component in actor.get_components_by_class(unreal.StaticMeshComponent)]
     if len(chunks) != 16 or any(chunk.get_material(0) != floor for chunk in chunks):
@@ -182,6 +184,129 @@ def check_field_props(actors):
     unreal.log(f"[field] Verified {objects} objects and field prop PBR assignments: {placements}")
 
 
+def check_battles(actors):
+    """월드에서 로드한 서브레벨, 지표면과 배치한 소품의 재질과 LOD를 검사한다."""
+    expected = {"SM_Battle" + key for key in json.loads((art / "models/field/battle/models.json").read_text())}
+    expected.update("SM_Battle" + key for key in json.loads((art / "models/field/reserve/landmarks.json").read_text()))
+    floors = {f"Battle{i:02}" for i in range(1, 11)}
+    found = set()
+    details = set(floors)
+    library = unreal.MaterialEditingLibrary
+    for actor in actors:
+        level = actor.get_path_name().split(".", 1)[0].split("/")[-1]
+        if not level.startswith("Battle"):
+            continue
+        if actor.get_actor_label() == level + "_Details":
+            details.remove(level)
+            mesh = actor.get_component_by_class(unreal.StaticMeshComponent).get_editor_property("static_mesh")
+            if mesh.get_name() != "SM_Detail" + level[-2:] or not 0 < mesh.get_num_triangles(0) <= 105000:
+                raise RuntimeError(f"Invalid detail mesh: {level}")
+            material = mesh.get_material(0)
+            for attr in ("MP_WORLD_POSITION_OFFSET", "MP_EMISSIVE_COLOR", "MP_BASE_COLOR"):
+                if not library.get_material_property_input_node(material, getattr(unreal.MaterialProperty, attr)):
+                    raise RuntimeError(f"Missing detail channel: {level} {attr}")
+            continue
+        if actor.get_actor_label() == level + "_Surface":
+            volume = actor.get_component_by_class(unreal.PostProcessComponent)
+            if not volume or volume.get_editor_property("unbound"):
+                raise RuntimeError(f"Missing bounded field grading: {level}")
+            floors.remove(level)
+            component = actor.get_component_by_class(unreal.StaticMeshComponent)
+            folder = f"/Game/Environment/Battles/{level}"
+            master = "M_BattleGround"
+        elif actor.get_class().get_name() == "MmoMapObject":
+            component = actor.get_component_by_class(unreal.StaticMeshComponent)
+            mesh = component.get_editor_property("static_mesh")
+            key = mesh.get_name()
+            if not key.startswith("SM_Battle"):
+                continue
+            found.add(key)
+            counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
+            if len(counts) != 4 or not 0 < counts[3] < counts[2] < counts[1] < counts[0]:
+                raise RuntimeError(f"Invalid LOD chain: {key} {counts}")
+            folder = f"/Game/Environment/Tripo/{key}"
+            master = "M_BattleProp"
+        else:
+            continue
+        material = component.get_material(0)
+        parent = material.get_editor_property("parent")
+        if master == "M_BattleGround":
+            if library.get_material_instance_scalar_parameter_value(material, "Biome") != int(level[-2:]):
+                raise RuntimeError(f"Wrong biome: {level}")
+            if library.get_material_instance_scalar_parameter_value(material, "Flow") != float(level in ("Battle04", "Battle06")):
+                raise RuntimeError(f"Wrong water setting: {level}")
+        if not library.get_material_property_input_node(parent, unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+            raise RuntimeError(f"Missing emissive input: {master}")
+        if parent.get_name() != master:
+            raise RuntimeError(f"Wrong parent: {folder}")
+        for kind in ("BaseColor", "Normal", "ORM"):
+            tex = library.get_material_instance_texture_parameter_value(material, kind)
+            if not tex or tex.get_path_name() != f"{folder}/{kind}.{kind}" or tex.get_editor_property("srgb") != (kind == "BaseColor"):
+                raise RuntimeError(f"Wrong {kind} texture: {folder}")
+        for pin in ("BASE_COLOR", "NORMAL", "ROUGHNESS", "METALLIC", "AMBIENT_OCCLUSION", "OPACITY_MASK"):
+            if not library.get_material_property_input_node(parent, getattr(unreal.MaterialProperty, "MP_" + pin)):
+                raise RuntimeError(f"Missing {pin}: {master}")
+    if details:
+        raise RuntimeError(f"Missing dressing: {details}")
+    if floors or found != expected:
+        raise RuntimeError(f"Battle mismatch: {floors}, {found ^ expected}")
+    unreal.log(f"[battle] Verified 10 sublevels with animated details, bounded grading, flow, {len(found)} PBR models and LOD chains")
+
+
+def check_battle_lighting(actors):
+    """저장한 구역마다 보조광과 안개, 후처리가 실제 카메라 높이에 있는지 검사한다."""
+    mist = [a for a in actors if isinstance(a, unreal.LocalFogVolume)]
+    signatures = set()
+    for actor in actors:
+        zone = actor.get_path_name().split(".", 1)[0].split("/")[-1]
+        if not zone.startswith("Battle") or actor.get_actor_label() != zone + "_Surface":
+            continue
+        center = actor.get_actor_location()
+        def nearby(a):
+            p = a.get_actor_location()
+            return (p.x - center.x)**2 + (p.y - center.y)**2 < 1800**2
+
+        matches = [a for a in mist if nearby(a)]
+        if len(matches) != 1:
+            raise RuntimeError(f"Expected one fog volume in {zone}, got {len(matches)}")
+        fog = matches[0].get_component_by_class(unreal.LocalFogVolumeComponent)
+        start = fog.get_editor_property("fog_start_distance")
+        if not 0 < start < 3650 or fog.get_editor_property("height_fog_extinction") <= 0:
+            raise RuntimeError(f"Invalid battle haze: {zone}")
+
+        lights = actor.get_components_by_class(unreal.SpotLightComponent)
+        if len(lights) != 1 or not lights[0].is_visible() or lights[0].get_editor_property("intensity") <= 0:
+            raise RuntimeError(f"Missing fill light: {zone}")
+        light = lights[0]
+        position = light.get_world_location()
+        delta = center - position
+        distance = (delta.x**2 + delta.y**2 + delta.z**2)**.5
+        axis = light.get_forward_vector()
+        if (not 600 < position.z < 3000 or distance >= light.get_editor_property("attenuation_radius")
+                or delta.x * axis.x + delta.y * axis.y + delta.z * axis.z < .99 * distance or light.get_editor_property("cast_shadows")):
+            raise RuntimeError(f"Unexpected fill direction or shadow cost: {zone}")
+
+        volume = actor.get_component_by_class(unreal.PostProcessComponent)
+        bounds = actor.get_component_by_class(unreal.BoxComponent).get_scaled_box_extent()
+        if min(bounds.x, bounds.y) < 3500 or max(bounds.x, bounds.y) + volume.get_editor_property("blend_radius") > 5050 or bounds.z < 5000:
+            raise RuntimeError(f"Invalid battle grade bounds: {zone}")
+        settings = volume.get_editor_property("settings")
+        for name in ("auto_exposure_bias", "white_temp", "color_gamma_shadows", "color_gain_shadows", "color_gain_highlights",
+                     "color_saturation", "color_contrast", "bloom_intensity", "bloom_threshold", "vignette_intensity",
+                     "scene_fringe_intensity", "ambient_occlusion_intensity", "ambient_occlusion_radius",
+                     "local_exposure_highlight_contrast_scale", "local_exposure_shadow_contrast_scale",
+                     "local_exposure_detail_strength", "screen_space_reflection_intensity", "motion_blur_amount"):
+            if not settings.get_editor_property("override_" + name):
+                raise RuntimeError(f"Missing {zone} override: {name}")
+        signatures.add((start, fog.get_editor_property("radial_fog_extinction"), light.get_editor_property("intensity"),
+                        settings.get_editor_property("white_temp"), settings.get_editor_property("auto_exposure_bias")))
+        unreal.log(f"[mood] {zone}: {start:.0f} cm, {light.get_editor_property('intensity'):.0f} cd, "
+                   f"{settings.get_editor_property('white_temp'):.0f} K")
+    if len(signatures) != 10:
+        raise RuntimeError(f"Expected 10 distinct battle lighting profiles, got {len(signatures)}")
+
+
+
 def check_lighting(actors):
     """재생성 뒤 볼륨 중복이나 오버라이드 누락으로 화면 효과가 바뀌는 것을 잡는다."""
     def single(cls):
@@ -202,7 +327,7 @@ def check_lighting(actors):
         raise RuntimeError("Inactive directional contact shadows")
     probes = [actor for actor in actors if actor.get_class().get_name() == "SphereReflectionCapture"]
     mist = [actor for actor in actors if actor.get_class().get_name() == "LocalFogVolume"]
-    if len(probes) != 7 or len(mist) != 5:
+    if len(probes) != 16 or len(mist) != 14:
         raise RuntimeError(f"Unexpected field lighting: {len(probes)} captures, {len(mist)} fog volumes")
     for actor in mist:
         fog = actor.get_component_by_class(unreal.LocalFogVolumeComponent)
@@ -236,7 +361,7 @@ def check_lighting(actors):
             or settings.get_editor_property("ambient_occlusion_radius") <= 0
             or fade - settings.get_editor_property("ambient_occlusion_fade_radius") < 3950):
         raise RuntimeError("AO inactive or fading at the field camera distance")
-    unreal.log("[lighting] Verified lights, lens, grading, local exposure, AO, contact shadows, 7 probes and 5 fog volumes")
+    unreal.log("[lighting] Verified lights, lens, grading, local exposure, AO, contact shadows, 16 probes and 14 fog volumes")
 
 
 def check_knight():

@@ -205,8 +205,8 @@ B
 zone.hunting3북쪽 고원Northern Highlands
 .
 zone.gathering	채집지Gathering Grounds
-(
-	zone.boss보스의 자리	Boss Lair
+@
+zone.battle10별이 잠든 성좌궁Palace of Fallen Stars
 !
 monster.slime	슬라임Slime
 $
@@ -1254,3 +1254,62 @@ F
 item.desc.1243"엘프 궁수 전용 활입니다.For elf archers.
 F
 item.desc.1244"엘프 궁수 전용 활입니다.For elf archers.
+1
+zone.battle01바람결 구릉Windmill Downs
+9
+zone.battle02흰사슴의 고목림White Hart Grove
+7
+zone.battle03붉은이빨 채석장Redfang Quarry
+6
+zone.battle04난파선의 여울Shipwreck Shoals
+5
+zone.battle05꽃비의 수도원Petalfall Abbey
+6
+zone.battle06도깨비불 늪지Witchlight Marsh
+4
+zone.battle07서리늑대 관문Frostwolf Gate
+:
+zone.battle08모래에 묻힌 왕릉Buried Sun Court
+8
+zone.battle09검은쇠 용광로Black Iron Foundry
+=
+monster.sheafRavager황금갈기 들소Goldenmane Bison
+8
+monster.millBandit풍차길 도적Mill Road Bandit
+1
+monster.briarStag가시뿔 사슴
+Briar Stag
+:
+monster.mossRanger이끼숲 척후병Mosswood Ranger
+;
+monster.veinBreaker구리광맥 파쇄자Vein Breaker
+<
+monster.copperCrawler동광석 굴착충Copper Crawler
+6
+monster.reefCrusher산호 집게왕Coral Crusher
+>
+monster.drownedCorsair침몰선 약탈자Drowned Corsair
+6
+monster.thornPrior가시 수도원장Thorn Prior
+4
+monster.petalWidow꽃비의 망령Petal Wraith
+6
+monster.mireOracle수렁의 예언자Mire Oracle
+2
+monster.bogDrake늪비늘 도마뱀	Bog Drake
+.
+monster.rimefang빙관 송곳니Rimefang
+2
+monster.glacierYeti빙벽 설인Glacier Yeti
+C
+monster.jackalGuard황금 자칼 근위병Golden Jackal Guard
+;
+monster.scarabDrone청금석 쇠똥구리Lapis Scarab
+2
+monster.cinderGolem용철 골렘Molten Golem
+6
+monster.slagMastiff잿불 사냥개Ember Mastiff
+:
+monster.zenithWarden천구의 파수자Zenith Warden
+3
+monster.orbitHound유성 추적견Orbit Hound

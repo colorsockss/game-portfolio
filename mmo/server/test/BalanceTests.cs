@@ -19,9 +19,9 @@ namespace PortfolioMmo.Server.Tests
             List<Row> sameLevel = Report.SameLevel(data, 200, 1);
             List<Row> zoneEntry = Report.ZoneEntry(data, 200, 1);
 
-            // 세 직업 × 놓인 몬스터 9종, 사냥터 3곳 × 세 직업 × 사냥터의 3종.
-            Assert.Equal(27, sameLevel.Count);
-            Assert.Equal(27, zoneEntry.Count);
+            // 세 직업 × 일반 몬스터 29종. 사냥터 12곳에는 성좌궁 경비를 제외한 지역 몬스터가 두 종씩 더 있다.
+            Assert.Equal(3 * 29, sameLevel.Count);
+            Assert.Equal(3 * (31 + 9 * 2), zoneEntry.Count);
             Assert.Empty(Report.Problems(sameLevel, zoneEntry));
         }
 

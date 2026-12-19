@@ -1,0 +1,86 @@
+{
+  "HayBarn": {
+    "bounds": [
+      6,
+      8,
+      7,
+      180
+    ],
+    "lod0Triangles": 47000
+  },
+  "GroveShrine": {
+    "bounds": [
+      5,
+      5,
+      5,
+      180
+    ],
+    "lod0Triangles": 46500
+  },
+  "MinePortal": {
+    "bounds": [
+      7,
+      6,
+      6,
+      180
+    ],
+    "lod0Triangles": 48000
+  },
+  "TideBeacon": {
+    "bounds": [
+      4,
+      4,
+      8,
+      180
+    ],
+    "lod0Triangles": 43000
+  },
+  "RoseCloister": {
+    "bounds": [
+      9,
+      2,
+      5,
+      90
+    ]
+  },
+  "FenJetty": {
+    "bounds": [
+      3,
+      6,
+      5,
+      180
+    ]
+  },
+  "FrostRampart": {
+    "bounds": [
+      7,
+      2,
+      7,
+      90
+    ]
+  },
+  "SunObelisk": {
+    "bounds": [
+      3,
+      3,
+      7,
+      180
+    ]
+  },
+  "SmelterWheel": {
+    "bounds": [
+      5,
+      4,
+      6,
+      180
+    ]
+  },
+  "AstralArch": {
+    "bounds": [
+      7,
+      3,
+      8,
+      180
+    ]
+  }
+}

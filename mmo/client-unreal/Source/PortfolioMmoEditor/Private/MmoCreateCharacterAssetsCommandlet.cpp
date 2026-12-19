@@ -22,6 +22,9 @@
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FeedbackContext.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonSerializer.h"
 #include "Modules/ModuleManager.h"
 #include "UObject/SavePackage.h"
 
@@ -530,14 +533,42 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 		People(TEXT("Crafter"), TEXT("Viking_Male"), { 7 }, 300.0f),
 		People(TEXT("QuestGiver"), TEXT("Wizard"), { 8 }, 300.0f),
 	};
-	// 플레이어 말고는 /Game/Creatures/<이름>이다(import_creatures.py와 같은 폴더).
+	// 지역별 몬스터는 자체 골격을 쓰므로 메시와 클립, 블루프린트를 같은 폴더에 둔다.
+	const int32 RegionalStart = Creatures.Num();
+	const FString Manifest = FPaths::ProjectDir() / TEXT("../art/models/field/reserve/rig/cast.json");
+	FString Json;
+	TSharedPtr<FJsonObject> Regional;
+	if (!FFileHelper::LoadFileToString(Json, *Manifest) ||
+		!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Regional) || !Regional.IsValid())
+	{
+		UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Invalid regional cast: %s"), *Manifest);
+		return 1;
+	}
+	for (const auto& Entry : Regional->Values)
+	{
+		const auto& Model = Entry.Value->AsObject();
+		const int32 Key = Model->GetIntegerField(TEXT("id"));
+		const float Height = Model->GetNumberField(TEXT("height"));
+		const float Speed = Model->GetNumberField(TEXT("speed")) * 100.;
+		if (Key <= 0 || Height <= 0 || Speed <= 0 ||
+			Creatures.ContainsByPredicate([&](const FCreature& C) { return C.Kind == Monster && C.Keys.Contains(Key); }))
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Invalid monster %s (%d)"), *Entry.Key, Key);
+			return 1;
+		}
+		// 키 문자열은 이 명령이 끝날 때까지 Regional이 소유한다.
+		Creatures.Add(FCreature{ nullptr, *Entry.Key, *Entry.Key, Monster, { Key }, Height, 1.f, Speed,
+			TEXT("Idle"), TEXT("Walk"), TEXT("Attack"), TEXT("Hit"), TEXT("Death") });
+	}
 	TArray<FString> Folders;
 	Folders.Reserve(Creatures.Num());
-	for (FCreature& Creature : Creatures)
+	for (int32 Index = 0; Index < Creatures.Num(); ++Index)
 	{
+		FCreature& Creature = Creatures[Index];
 		if (!Creature.Folder)
 		{
-			Creature.Folder = *Folders.Add_GetRef(FString::Printf(TEXT("/Game/Creatures/%s"), Creature.Name));
+			const TCHAR* Base = Index >= RegionalStart ? TEXT("/Game/Characters/Cast") : TEXT("/Game/Creatures");
+			Creature.Folder = *Folders.Add_GetRef(FString::Printf(TEXT("%s/%s"), Base, Creature.Name));
 		}
 	}
 	// 직업 데이터와 메시를 따로 들여올 수 있다. 본체를 가져오기 전에는 이 직업의 표현 행을 만들지 않는다.
@@ -627,8 +658,10 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 		return CreateVisuals(Creatures) ? 0 : 1;
 	}
 	bool bOk = true;
-	for (const FCreature& Creature : Creatures)
+	const int32 First = FParse::Param(*Params, TEXT("RegionalOnly")) ? RegionalStart : 0;
+	for (int32 Index = First; Index < Creatures.Num(); ++Index)
 	{
+		const FCreature& Creature = Creatures[Index];
 		bOk &= CreateLocomotion(Creature) && CreateAnimBlueprint(Creature);
 	}
 	return bOk && CreateVisuals(Creatures) ? 0 : 1;

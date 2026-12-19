@@ -559,7 +559,13 @@ def tree(style,index):
             if dead:continue
         palette=['oakleaf','beech','oakleaf','goldleaf','bush']
         leaf='pine' if pine else ('beech' if index==1 else 'goldleaf') if birch else palette[index%5]
-        length=(.77+.71*(1-f)) if pine else (1.21 if birch else 1.72)
+        # 끝이 같은 크기로 겹치지 않게 수관의 층을 나누고 잔가지가 외곽으로 드러나게 한다.
+        length=((.77+.71*(1-f)) if pine else (1.21 if birch else 1.72))*(.89+.085*sin(4.1*j+index))
+        if not j%2:
+            spur=end+radial*(.55 if pine else .74)+tangent*.24+Z*(-.34 if pine else .36)
+            bar(bark,end,spur,.029,.008,4)
+            spray(leaf,end-Z*.071,spur+.21*radial,length*.54,angle+.42)
+            spray(leaf,spur-.18*radial,spur-.29*tangent+Z*.29,length*.38,angle-.7,False)
         for s in (-1,0,1):
             a=p.lerp(q,.35) if pine else q.lerp(end,.14)
             mid=end+tangent*s*.36+radial*.31
@@ -619,6 +625,14 @@ def stones(n,huge=False,ore=None):
         r=rng.uniform(.17,.54)*(2.51 if huge else 1.)
         x,y=(4.3 if huge else .79)*cos(a),(4.03 if huge else .69)*sin(a)
         crag(x,y,0,r,r*.8,r*rng.uniform(.6,2.04),mat,6)
+    # 바위 밑동에는 낮은 부서진 돌을 엇갈려 배치한다.
+    state=rng.getstate()
+    for j in range(4):
+        a=tau*(j+.42)/4
+        k=4.12 if huge else .83
+        s=.11+.04*cos(a+n)
+        crag(k*cos(a),k*sin(a)*.91,0,k*s*1.6,k*s,k*s*1.77,'shale',5)
+    rng.setstate(state)
     if ore:
         for j in range(9):
             a=2.4*j
@@ -638,7 +652,12 @@ def clump(leaf,n,bush=False):
         q=d*r*1.73+height*Z
         if bush:
             bar('cedar',p*.14,q*.65,.033,.012,4)
-        spray(leaf,p,q,1.15 if bush else rng.uniform(.48,.86),rng.uniform(-.71,.71),bush)
+        width=1.15 if bush else rng.uniform(.48,.86)
+        twist=rng.uniform(-.71,.71)
+        spray(leaf,p,q,width*.87,twist,True)
+        if j%2==0:
+            # 뭉친 외곽을 작은 비스듬한 잎으로 갈라 위에서 볼 때의 십자 모양을 줄인다.
+            spray(leaf,p*.75,q*.61+Z*.12+d*.32,width*.59,twist+1.35,False)
         if bush:spray(leaf,p+Z*.37,q+.092*d,1.04,1.17,False)
 
 

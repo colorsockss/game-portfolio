@@ -3,6 +3,9 @@ from pathlib import Path
 import json
 import sys
 import bmesh
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from relief import refine
 import bpy
 import numpy as np
 from mathutils import Vector, Matrix
@@ -158,13 +161,33 @@ if building and not hd_source:
     game.data.transform(stretch@Matrix.Translation((0,-.5,0)))
     game.data.update()
 else:
-    if hd_source:
+    if role=='log':
+        # 나무껍질이 속살과 수백 개의 작은 구멍을 이루므로 외곽만 다시 표본화한다.
+        game.data.remesh_voxel_size=.013
+        bpy.ops.object.voxel_remesh()
+    if hd_source or not building:
         # 정점 병합과 감축 전에 게임용 사본에서만 원본의 UV와 분할 법선을 비운다.
         while game.data.uv_layers:game.data.uv_layers.remove(game.data.uv_layers[0])
         if game.data.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
     bm=bmesh.new()
     bm.from_mesh(game.data)
     bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=1e-6)
+    if not building:
+        # 잘게 분리된 껍질과 자갈은 베이크에만 쓰고 게임 메시의 윤곽에 면을 배분한다.
+        unseen=set(bm.verts)
+        discard=[]
+        while unseen:
+            island=[unseen.pop()]
+            for v in island:
+                for edge in v.link_edges:
+                    other=edge.other_vert(v)
+                    if other in unseen:
+                        island.append(other)
+                        unseen.remove(other)
+            bounds=np.array([v.co[:] for v in island])
+            if np.ptp(bounds,axis=0).max() < (.048 if role=='well' else .115):
+                discard.extend(island)
+        bmesh.ops.delete(bm,geom=discard,context='VERTS')
     bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
     bm.to_mesh(game.data)
     bm.free()
@@ -209,7 +232,7 @@ else:
     bm.free()
     game.data.update()
     for p in game.data.polygons:p.use_smooth=True
-    if hd_source:game.data.uv_layers.new(name='UVMap')
+    if hd_source or not building:game.data.uv_layers.new(name='UVMap')
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=np.radians(70 if hd_source else 62),
@@ -454,6 +477,7 @@ for o in (high,game):
     o.data.update()
 # 최종 미터 단위로 변환하면 가느다란 삼각형의 탄젠트 정밀도가 달라진다.
 repair(game.data)
+refine(game.data, name)
 assert mesh_check(game.data)==count
 if building:
     entry['verify'](game.data,building,reference)

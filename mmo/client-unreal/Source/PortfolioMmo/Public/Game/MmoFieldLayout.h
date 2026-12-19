@@ -14,6 +14,8 @@ struct PORTFOLIOMMO_API FMmoFieldLayout
 		FIntRect Rect;
 		/** ZoneKind의 값(1 마을, 2 사냥터, 3 채집지, 4 보스 자리). */
 		int32 Kind = 0;
+		/** 전투 서브레벨 번호. 기본 필드에는 0을 쓴다. */
+		int32 Battle = 0;
 	};
 
 	/** 가장 작은 칸 번호(-필드의 크기/2)와 한 변의 칸 수. */
@@ -22,6 +24,9 @@ struct PORTFOLIOMMO_API FMmoFieldLayout
 
 	/** Zones의 줄(차례 그대로. 겹치면 뒤 줄이 이김). */
 	TArray<FZone> Zones;
+
+	/** 좌표가 속한 전투 지역을 반환한다. */
+	int32 BattleAt(int32 X, int32 Z) const;
 
 	/** NPC의 자리. */
 	TArray<FIntPoint> Npcs;

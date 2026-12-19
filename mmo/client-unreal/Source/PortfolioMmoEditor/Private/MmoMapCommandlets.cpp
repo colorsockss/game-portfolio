@@ -1,8 +1,15 @@
 #include "MmoMapCommandlets.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "MmoBattleLighting.h"
 #include "Game/MmoFieldLayout.h"
 #include "Editor.h"
+#include "EditorLevelUtils.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/LevelStreamingAlwaysLoaded.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
+#include "Misc/PackageName.h"
 #include "EngineUtils.h"
 #include "Components/SphereReflectionCaptureComponent.h"
 #include "Engine/Level.h"
@@ -206,6 +213,90 @@ namespace
 		Object.SetHeight(Shape.Height);
 	}
 
+	// 서버의 좌표를 그대로 쓰도록 별도 레벨의 원점을 옮기지 않는다.
+	ULevel* BattleLevel(UWorld& World, int32 Number)
+	{
+		const FString Package = FString::Printf(TEXT("/Game/Maps/Battle%02d"), Number);
+		for (ULevelStreaming* Sub : World.GetStreamingLevels())
+		{
+			if (Sub && Sub->GetWorldAssetPackageName() == Package)
+			{
+				return Sub->GetLoadedLevel();
+			}
+		}
+		const FString Filename = FPackageName::LongPackageNameToFilename(Package, FPackageName::GetMapPackageExtension());
+		ULevelStreaming* Sub = FPackageName::DoesPackageExist(Package)
+			? UEditorLevelUtils::AddLevelToWorld(&World, *Package, ULevelStreamingAlwaysLoaded::StaticClass())
+			: UEditorLevelUtils::CreateNewStreamingLevelForWorld(World, ULevelStreamingAlwaysLoaded::StaticClass(), Filename, false, nullptr, false);
+		World.SetCurrentLevel(World.PersistentLevel);
+		return Sub ? Sub->GetLoadedLevel() : nullptr;
+	}
+
+	const FName BattleTag(TEXT("MmoBattleDecor"));
+
+	bool AddBattleSurface(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
+	{
+		auto* Surface = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Environment/Battles/MI_Battle%02d"), Zone.Battle));
+		auto* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+		if (!Surface || !Plane)
+		{
+			return false;
+		}
+		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 1.);
+		FActorSpawnParameters Spawn;
+		Spawn.OverrideLevel = Sub;
+		auto* Floor = World.SpawnActor<AStaticMeshActor>(Center, FRotator::ZeroRotator, Spawn);
+		Floor->Tags.Add(BattleTag);
+		Floor->SetActorLabel(FString::Printf(TEXT("Battle%02d_Surface"), Zone.Battle));
+		auto* Mesh = Floor->GetStaticMeshComponent();
+		Mesh->SetStaticMesh(Plane);
+		Mesh->SetMaterial(0, Surface);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->SetCastShadow(false);
+		Floor->SetActorScale3D(FVector(Zone.Rect.Height(), Zone.Rect.Width(), 1.));
+		MmoBattleLighting::Apply(*Floor, Zone.Battle);
+		const FString DressingPath = FString::Printf(TEXT("/Game/Environment/Battles/SM_Detail%02d"), Zone.Battle);
+		if (FPackageName::DoesPackageExist(DressingPath))
+		{
+			auto* Detail = LoadObject<UStaticMesh>(nullptr, *DressingPath);
+			if (!Detail)
+			{
+				return false;
+			}
+			auto* Dressing = World.SpawnActor<AStaticMeshActor>(Center, FRotator::ZeroRotator, Spawn);
+			Dressing->Tags.Add(BattleTag);
+			Dressing->SetActorLabel(FString::Printf(TEXT("Battle%02d_Details"), Zone.Battle));
+			Dressing->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Dressing->GetStaticMeshComponent()->SetStaticMesh(Detail);
+			Dressing->GetStaticMeshComponent()->SetCullDistance(10200.f);
+		}
+		return true;
+	}
+
+	void AddPropLight(UWorld& World, AMmoMapObject& Object)
+	{
+		const FString& Key = Object.Kind().MeshKey;
+		const bool bGreen = Key == TEXT("SM_BattleWispCage");
+		const bool bCrucible = Key == TEXT("SM_BattleCrucible");
+		const bool bCelestial = Key == TEXT("SM_BattleOrrery");
+		if (!bGreen && !bCrucible && !bCelestial && Key != TEXT("SM_BattleFireBowl"))
+		{
+			return;
+		}
+		FActorSpawnParameters Spawn;
+		Spawn.OverrideLevel = Object.GetLevel();
+		const FVector Position = Object.GetActorLocation() + FVector(0., 0., bCrucible || bCelestial ? 340. : 152.);
+		auto* Actor = World.SpawnActor<APointLight>(Position, FRotator::ZeroRotator, Spawn);
+		Actor->Tags.Add(BattleTag);
+		auto* Lamp = CastChecked<UPointLightComponent>(Actor->GetLightComponent());
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetCastShadows(false);
+		Lamp->SetAttenuationRadius(bCelestial ? 950.f : bCrucible ? 720.f : 420.f);
+		Lamp->SetLightColor(bGreen ? FLinearColor(.39f,1.f,.028f) : bCelestial ? FLinearColor(.4f,.57f,1.f) : FLinearColor(1.f,.21f,.016f));
+		Lamp->SetIntensity(bCrucible || bCelestial ? 4200.f : 1100.f);
+		Lamp->SetMaxDrawDistance(7200.f);
+	}
+
 	bool VerifyReflections(UWorld& World)
 	{
 		int32 Count = 0;
@@ -268,6 +359,29 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		++Removed;
 	}
 
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		if (It->ActorHasTag(BattleTag))
+		{
+			World->EditorDestroyActor(*It, true);
+		}
+	}
+	TMap<int32, ULevel*> Battles;
+	for (const auto& Zone : Layout->Zones)
+	{
+		if (!Zone.Battle)
+		{
+			continue;
+		}
+		ULevel* Sub = BattleLevel(*World, Zone.Battle);
+		if (Zone.Battle < 1 || Zone.Battle > 10 || !Sub || Battles.Contains(Zone.Battle) || !AddBattleSurface(*World, Zone, Sub))
+		{
+			UE_LOG(LogMmoMap, Error, TEXT("Could not prepare battle map %d."), Zone.Battle);
+			return 1;
+		}
+		Battles.Add(Zone.Battle, Sub);
+	}
+
 	// 땅의 높낮이(106): 자연의 막는 것이 놓인 칸은 솟을 수 있다(집·울타리·소품의 칸은 낮은 땅이라 바닥이 평평함).
 	TArray<bool> Natural;
 	Natural.SetNumZeroed(Layout->Size * Layout->Size);
@@ -303,11 +417,31 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		return 1;
 	}
 
+	// 선로가 지나는 칸에 배치된 광차만 레일 상단에 안착시킨다.
+	TSet<FIntPoint> Track;
+	for (const FPlaced& Placed : Objects)
+	{
+		const FMmoMapObjectKind& Kind = Kinds.FindChecked(Placed.Kind);
+		if (Kind.MeshKey == TEXT("SM_BattleRails"))
+		{
+			const FIntPoint Size = AMmoMapObject::Footprint(Kind, Placed.Rotation);
+			for (int32 I = 0; I < Size.Y; ++I)
+			{
+				for (int32 J = 0; J < Size.X; ++J)
+				{
+					Track.Add(FIntPoint(Placed.X + J, Placed.Z + I));
+				}
+			}
+		}
+	}
+
 	TArray<MmoMapDecoration::FTreeSpot> Trees;
 	for (const FPlaced& Placed : Objects)
 	{
 		const FMmoMapObjectKind* Kind = Kinds.Find(Placed.Kind);
-		AMmoMapObject* Object = World->SpawnActor<AMmoMapObject>();
+		FActorSpawnParameters Spawn;
+		Spawn.OverrideLevel = Battles.FindRef(Layout->BattleAt(Placed.X, Placed.Z));
+		AMmoMapObject* Object = World->SpawnActor<AMmoMapObject>(Spawn);
 		Object->Place(*Kind, Placed.X, Placed.Z, Placed.Rotation);
 		// 차지하는 사각형의 네 모서리와 가운데 중 가장 낮은 땅에 조금 묻는다(비탈에서 한쪽이 뜨지 않게).
 		const FIntPoint Size = AMmoMapObject::Footprint(*Kind, Placed.Rotation);
@@ -319,8 +453,26 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		// 평지에 쓰는 건물은 기초만 묻고 첫 단과 문지방은 지면 위로 남긴다.
 		const bool bBuilding = Kind->MeshKey == TEXT("house_small") || Kind->MeshKey == TEXT("house_large") || Kind->MeshKey == TEXT("bell_tower");
 		Object->SetActorLocation(Object->GetActorLocation() + FVector(0.0, 0.0, Lowest - (bBuilding ? 2.0 : 5.0)));
-		ApplyMesh(*Object, Placeholder, *Layout, Placed);
-		SeatMesh(*Object, *Terrain);
+		if (Kind->MeshKey.StartsWith(TEXT("SM_Battle")))
+		{
+			const FString Path = TEXT("/Game/Environment/Tripo/") + Kind->MeshKey;
+			UStaticMesh* Asset = LoadObject<UStaticMesh>(nullptr, *Path);
+			if (!Asset || !Spawn.OverrideLevel)
+			{
+				UE_LOG(LogMmoMap, Error, TEXT("Missing battle mesh or placement outside battle: %s"), *Path);
+				return 1;
+			}
+			Object->Mesh().SetStaticMesh(Asset);
+			Object->SetHeight(Asset->GetBoundingBox().Max.Z / 100.);
+			const bool bOnRails = Kind->MeshKey == TEXT("SM_BattleOreCart") && Track.Contains(FIntPoint(Placed.X, Placed.Z));
+			Object->AddActorWorldOffset(FVector(0., 0., bOnRails ? 24. : Kind->bBlocks ? 4. : 5.));
+			AddPropLight(*World, *Object);
+		}
+		else
+		{
+			ApplyMesh(*Object, Placeholder, *Layout, Placed);
+			SeatMesh(*Object, *Terrain);
+		}
 		Object->SetActorLabel(FString::Printf(TEXT("%s_%d_%d"), *Kind->MeshKey, Placed.X, Placed.Z));
 		Object->SetFolderPath(TEXT("Map"));
 		if (Kind->MeshKey == TEXT("tree"))
@@ -342,6 +494,15 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 	{
 		UE_LOG(LogMmoMap, Error, TEXT("Could not save reflection captures for %s."), Level);
 		return 1;
+	}
+
+	for (const auto& Pair : Battles)
+	{
+		if (!FEditorFileUtils::SaveLevel(Pair.Value))
+		{
+			UE_LOG(LogMmoMap, Error, TEXT("Could not save Battle%02d"), Pair.Key);
+			return 1;
+		}
 	}
 
 	if (!UEditorLoadingAndSavingUtils::SaveMap(World, Level))

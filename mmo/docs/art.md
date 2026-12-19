@@ -182,13 +182,13 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 - `Low.blend`와 같은 형태를 `environment/`(필드 58종, 선택 회랑 1종)와 `entities/`(채집물 6종과 바닥 아이템 1종)에 FBX로 내보냅니다. [모델별 삼각형 수](../art/models/field/triangles.json)는 한 벌 합계 4,502,186개에서 55,588개로 줄었습니다. 반복 배치와 지형은 이 수치에서 제외합니다. `build.py`는 FBX를 내보내기 전에 같은 평면의 면을 투영해 0.8 cm²보다 크게 겹치는지 검사합니다.
 - [재생성 명령](../MANUAL.md)은 저장소 루트에서 실행합니다. 필드는 `MmoBuildMap -AllowCommandletRendering`으로 다시 만들고 `check_environment.py`와 `MmoExportMap -Check -CheckReflections`로 메시, 배치, 조명과 반사 데이터를 검사합니다.
 
-우물, 쓰러진 나무, 층진 큰 바위에는 [Tripo HD v3.5 원본](../art/models/field/tripo/source/)을 사용합니다. 마을 건물 5종은 [건물별 원화 네 장](../art/models/field/tripo/multiview/)을 Tripo HD v3.5 Detailed에 입력해 4K PBR과 함께 생성했습니다. 아래 수치는 배치 횟수를 곱하기 전 모델 한 벌 기준입니다.
+우물, 쓰러진 나무, 층진 큰 바위에는 [Tripo HD v3.5의 압축을 푼 GLB](../art/models/field/tripo/source/)를 사용합니다. [작업 기록](../art/models/field/tripo/props.json)의 `sha256`은 받은 파일, `sourceSha256`은 보관 파일의 해시입니다. 나무는 게임용 사본에서만 복셀로 겉면을 다시 만들고 나무껍질을 원본으로부터 굽습니다. 마을 건물 5종은 [건물별 원화 네 장](../art/models/field/tripo/multiview/)을 Tripo HD v3.5 Detailed에 입력해 4K PBR과 함께 생성했습니다. 아래 수치는 배치 횟수를 곱하기 전 모델 한 벌 기준입니다.
 
 | 모델 | 원본 삼각형 | 게임용 삼각형 | 게임용 텍스처 |
 | --- | ---: | ---: | --- |
-| [광장 우물](../art/field_props/SM_FieldWell/) | 82,706 | 4,931 | 2,048² |
-| [쓰러진 나무](../art/field_props/SM_FieldLog/) | 82,432 | 760 | 1,024² |
-| [층진 바위](../art/field_props/SM_FieldCrag/) | 83,390 | 1,250 | 1,024² |
+| [광장 우물](../art/field_props/SM_FieldWell/) | 210,200 | 4,932 | 2,048² |
+| [쓰러진 나무](../art/field_props/SM_FieldLog/) | 213,938 | 760 | 1,024² |
+| [층진 바위](../art/field_props/SM_FieldCrag/) | 218,772 | 1,250 | 1,024² |
 | [작은 집 A](../art/field_props/SM_TownCottage/) | 4,991,780 | 10,468 | 2,048² |
 | [작은 집 B](../art/field_props/SM_TownLodge/) | 4,973,896 | 10,468 | 2,048² |
 | [저택 A](../art/field_props/SM_TownManor/) | 4,966,394 | 16,768 | 2,048² |
@@ -288,3 +288,16 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 ## 엘프 궁수
 
 [4방향 원화](../art/models/archer_tripo/Turnaround.png)와 [생성 지시문](../art/models/archer_tripo/prompt.txt)을 보관합니다. [활과 화살통](../art/models/archer_tripo/ArcherGear.blend)은 별도로 만든 게임용 소품입니다. 초안은 564삼각형이며 [최종 게임 원본](../art/models/archer_tripo/README.md)에는 발사 대기 화살까지 포함한 620삼각형의 장비가 들어 있습니다. 아이콘 10개의 원화와 지시문은 `art/icons/source/archer_sheet.png`, `archer_prompt.txt`입니다.
+
+## 전투 맵
+
+- [지역별 몬스터와 구조물](../art/models/field/reserve/README.md)에는 Tripo 원본 30종과 Blender에서 경량화하고 리깅하는 절차가 있습니다. 각 전투 지역에 몬스터 두 종과 구조물 한 종류를 배치했습니다. 몬스터마다 독립된 골격과 대기·이동·공격·피격·사망 동작을 사용합니다.
+- `art/models/field/battle/source`에 Tripo HD v3.5로 생성한 26종의 원본 GLB를 보관합니다. `models.json`에는 소재별 프롬프트, 작업과 모델 ID, 배치 상한(폭·깊이·높이 m)과 회전각을 기록했습니다. 4 m마다 이어지는 철로만 길이를 별도로 맞춥니다.
+- 원본을 임시 디렉터리에 복사하고 `decode.mjs`도 복사합니다. 그곳에서 `@gltf-transform/core`와 `@gltf-transform/extensions` 4.5.1, `meshoptimizer` 1.3.0을 설치하고 `node decode.mjs Windmill`처럼 확장자 없는 이름들을 넘겨 압축을 풉니다. 프로젝트의 `textures.py`에 원본 GLB 경로들을 넘기면 Pillow로 기본색, 노멀, ORM을 분리합니다.
+- Blender 5.3에서 `--disable-autoexec -b --factory-startup --python-exit-code 1 --python <prepare.py 경로> -- <임시 디렉터리> Windmill`처럼 실행합니다. 게임용 FBX는 `art/field_props/SM_Battle*`에, 정면과 측면 검토용 렌더는 임시 디렉터리에 저장합니다. 언리얼 임포트 시 화면 점유율에 따라 원본과 62%, 26%, 6% 목표의 네 단계로 나눕니다. 화면 크기 경계는 0.32, 0.125, 0.045입니다.
+- [표면 보정](../art/models/field/relief.py)은 마을과 전투 지역의 Tripo 소품에서 UV 경계 양쪽이 함께 움직이게 하고 기초와 문턱을 고정합니다. 지역 구조물 10종은 원본을 압축 해제한 `standard`에서 만듭니다. 벚나무는 Tripo의 가지와 꽃을 그대로 경량화합니다. `lod0Triangles`가 있는 배경은 UV를 보존하며 면 수를 줄입니다. 게임용 텍스처는 4K 원본을 2K로 줄여 분리합니다.
+- [장비 11종](../art/models/field/reserve/README.md#무기와-잔상)은 몬스터 리깅 단계에서 함께 만듭니다. 무기와 본체의 색·노멀·ORM은 서로 다른 재질 슬롯에서 읽습니다.
+- Python 3, NumPy, Pillow로 `python3 mmo/art/models/field/battle/surfaces.py <지표면 출력 디렉터리>`를 실행합니다. 기존 지면의 결에 지역별 높이·문양·재질 마스크를 합쳐 한 변 60 m당 2,048픽셀로 굽습니다. ORM의 알파는 발광량입니다. 여울과 늪지에서는 B를 물가까지의 거리로 쓰고 금속성은 0으로 고정합니다. 시각에 따라 해안 포말, 굴절광, 수면 노멀, 쇳물, 별빛과 나뭇잎 사이 빛이 움직입니다. 얕은 물과 용암은 통행할 수 있는 지표면입니다.
+- `blender --disable-autoexec -b --factory-startup --python-exit-code 1 --python mmo/art/models/field/battle/details.py -- <장식 출력 디렉터리>`로 꽃·잎·불티·자갈·얼음 등을 구역별 메시 하나로 묶습니다. 정점 색은 안료, 첫 UV에는 바람에 움직이는 정도나 입자 종류와 시간차를 담습니다. `Zones.xlsx`와 `Map.tsv`에 의존하므로 배치가 바뀌면 지표면과 장식을 함께 갱신합니다.
+- 새로 생성한 전투 배경 16종은 건초 수레·헛간, 사슴뿔 제단, 폐광 입구, 난파선·산호·등대, 벚나무·장미창, 오두막·버드나무, 설원 성문·전나무, 왕의 석상·태양신 문, 용광로입니다. 일부만 다시 임포트할 때는 `MMO_TRIPO_PROPS_ONLY=battle`에 더해 `MMO_BATTLE_MODELS`에 `models.json` 키를 공백으로 구분해 설정합니다.
+- [전투 맵](../MANUAL.md#전투-맵)의 명령으로 임포트하고 레벨을 저장합니다.

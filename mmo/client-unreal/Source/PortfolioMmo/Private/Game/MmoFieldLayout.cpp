@@ -13,6 +13,18 @@ int32 FMmoFieldLayout::KindAt(int32 X, int32 Z) const
 	return Column >= 0 && Row >= 0 && Column < Size && Row < Size ? Kinds[Row * Size + Column] : 0;
 }
 
+int32 FMmoFieldLayout::BattleAt(int32 X, int32 Z) const
+{
+	for (const FZone& Zone : Zones)
+	{
+		if (Zone.Battle && Zone.Rect.Contains(FIntPoint(X, Z)))
+		{
+			return Zone.Battle;
+		}
+	}
+	return 0;
+}
+
 bool FMmoFieldLayout::IsOpen(int32 X, int32 Z) const
 {
 	const int32 Column = X - Min;
@@ -48,7 +60,10 @@ TOptional<FMmoFieldLayout> FMmoFieldLayout::Load()
 	TMap<uint32, int32> KindOfZone;
 	for (const portfolio::mmo::data::ZonesRow& Row : Data->Zones.rows())
 	{
-		Layout.Zones.Add({ FIntRect(Row.min_x(), Row.min_z(), Row.max_x(), Row.max_z()), static_cast<int32>(Row.kind()) });
+		// 지역 이름 키의 두 자리 번호가 맵과 지면 재질의 접미사다.
+		const FString Key = UTF8_TO_TCHAR(Row.name_key().c_str());
+		const int32 Battle = Key.StartsWith(TEXT("zone.battle")) ? FCString::Atoi(*Key.Right(2)) : 0;
+		Layout.Zones.Add({ FIntRect(Row.min_x(), Row.min_z(), Row.max_x(), Row.max_z()), static_cast<int32>(Row.kind()), Battle });
 		KindOfZone.Add(Row.id(), static_cast<int32>(Row.kind()));
 	}
 	for (const portfolio::mmo::data::NpcsRow& Row : Data->Npcs.rows())
