@@ -11,7 +11,7 @@ from mathutils import Matrix, Quaternion, Vector
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from anatomy import BEASTS, PEOPLE, SIDES, YAW, skeleton
+from anatomy import BEASTS, PEOPLE, SHELLS, SIDES, YAW, skeleton
 from motion import posture
 from weapons import WEAPONS, assemble, close_hand, bake_trail
 
@@ -193,6 +193,41 @@ def rigged(key, spec, directory):
     return arm,mesh,bones,legs,points,weights,scale
 
 
+def verify_trot(key, spec, legs, bones, points, weights, frames):
+    # 반복 끝의 중복 표본을 제외하고, 연속한 접지 프레임에서 발바닥이 밀린 거리를 cm로 잰다.
+    count = len(frames)-1
+    step = spec["speed"]*100/FPS
+    soles = {}
+    for _, _, foot, _, delay in legs:
+        mask = weights[:, list(bones).index(foot)] > .2
+        low = points[mask, 2].min()
+        sole = frames[:, mask & (points[:, 2] < low+1.5)]
+        contact = (np.arange(count)/count+delay)%1 < spec["stance"]
+        supported = contact & np.roll(contact, -1)
+        shift = np.diff(sole[:, :, :2].mean(axis=1), axis=0) - [0, step]
+        drift = np.linalg.norm(shift[supported], axis=1)
+        if not len(drift) or drift.max() > 1 or sole[:-1, :, 2].min(axis=1)[contact].max() > 4:
+            raise ValueError(f"Invalid trot contact: {key} {foot} {drift}")
+        soles[foot] = sole[:, :, 1]
+    if key in SHELLS:
+        # 발톱 경로가 옆에서 겹쳐도 바깥 다리가 안쪽을 돌아갈 수 있어 세 축의 실제 거리를 잰다.
+        for _, side in SIDES:
+            previous = None
+            for i in range(3):
+                indices = [list(bones).index(part+str(i)+side) for part in ("Lower", "Foot")]
+                limb = frames[:, weights[:, indices].sum(axis=1) > .66]
+                if previous is not None:
+                    for a, b in zip(previous, limb):
+                        if np.min(np.sum((a[:, None] - b[None, :])**2, axis=2)) < 2.**2:
+                            raise ValueError(f"Adjacent legs too close: {key} {i} {side}")
+                previous = limb
+        return
+    for _, side in SIDES:
+        gap = soles["FootHind"+side].min(axis=1) - soles["FootFront"+side].max(axis=1)
+        if gap.min() <= 0:
+            raise ValueError(f"Overlapping soles: {key} {side} {gap.min()}")
+
+
 def animate(key,spec,arm,mesh,bones,legs,points,weights,scale,out):
     scene=bpy.context.scene
     rests={b.name:b.matrix_local.to_quaternion() for b in arm.data.bones}
@@ -200,6 +235,11 @@ def animate(key,spec,arm,mesh,bones,legs,points,weights,scale,out):
     actions={}
     ranges={}
     durations={"Idle":72+spec["id"]%4*6, "Walk":spec["frames"], "Attack":25, "Hit":13, "Death":35}
+    tips = {}
+    if key in SHELLS:
+        # 기본 자세에서 발톱의 최저점은 여섯 다리가 서로 다르다.
+        for _, _, foot, _, _ in legs:
+            tips[foot] = points[weights[:,list(bones).index(foot)] > .2, 2].min()
     for clip,count in durations.items():
         action=bpy.data.actions.new(key+"_"+clip)
         action.use_fake_user=True
@@ -209,7 +249,7 @@ def animate(key,spec,arm,mesh,bones,legs,points,weights,scale,out):
         frames=[]
         scene.frame_start,scene.frame_end=1,count+1
         for frame in range(count+1):
-            root,delta,poses=posture(key,bones,legs,clip,frame,count,spec["speed"]*100,scale)
+            root,delta,poses=posture(key,bones,legs,clip,frame,count,spec["speed"]*100,scale,spec.get("stance"),tips)
             # 부모의 회전 변화량을 제외하고 바인드 축 기준으로 변환한다.
             transformed=np.zeros_like(points)
             heads={"Root":Vector((0,0,0))}
@@ -239,6 +279,8 @@ def animate(key,spec,arm,mesh,bones,legs,points,weights,scale,out):
             pb.keyframe_insert("location",frame=frame+1,group=root)
             frames.append(transformed*scale)
         frames=np.array(frames)
+        if clip=="Walk" and "stance" in spec:
+            verify_trot(key,spec,legs,bones,points,weights,frames)
         movement=np.linalg.norm(frames-frames[:1],axis=2)
         seam=movement[-1].max()
         if not np.isfinite(frames).all() or (clip!="Death" and seam>.02) or movement.max()<.3:

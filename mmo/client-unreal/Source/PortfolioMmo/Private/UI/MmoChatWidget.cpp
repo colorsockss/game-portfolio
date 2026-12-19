@@ -1,6 +1,7 @@
 #include "UI/MmoChatWidget.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
 #include "Components/EditableTextBox.h"
 #include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
@@ -39,6 +40,8 @@ void UMmoChatWidget::StartWhisper(const FString& Name)
 void UMmoChatWidget::ShowLines(UObject* Source, UE::FieldNotification::FFieldId Field)
 {
 	const TArray<FText>& Lines = Chat->GetLines();
+	// 기록이 없을 때 스크롤 영역이 이동 입력을 가리지 않게 한다.
+	Back->SetVisibility(Lines.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	for (int32 Index = 0; Index < Lines.Num(); ++Index)
 	{
 		if (Index >= LineTexts.Num())

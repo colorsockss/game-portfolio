@@ -3,6 +3,7 @@ from math import cos, sin, pi, tau
 from random import Random
 
 from mathutils import Vector
+from outcrops import ROCKS, fault
 
 models = {}
 rng = Random(13748)
@@ -378,6 +379,115 @@ def well():
         jewel(.863*cos(a),.863*sin(a),1.023,.067,'gold',5)
 
 
+def valance(big, d):
+    # 한 천 폭의 세 갈래가 같은 곡선을 지나며 지붕 가장자리로 갈수록 주름이 깊어진다.
+    count = 9 if big else 7
+    span = 3.12/count
+    for j in range(count):
+        border = j in (0,count-1)
+        stripe = ('wine' if big else 'canvas') if j%2==0 else ('linen' if big else 'sack')
+        left = -1.56 + j*span
+        for side in sides:
+            def edge(u, t):
+                x = left+span*u
+                drop = (.724 if big else .647)*t + .127*sin(pi*t)
+                drop += (.088 if big else .043)*t*(1.-(x/1.56)**2)
+                pleat = sin(pi*u) * (.018 + t*.047)
+                return Vector((x,side*((d/2+.235)*t+.016*t*sin(x*5.)),3.147-drop+pleat*t))
+
+            def cloth(mat, a, b, c, e, rect=(0,0,1,1)):
+                if side>0:
+                    quad(mat,a,b,c,e,rect)
+                else:
+                    quad(mat,b,a,e,c,rect)
+
+            for i in range(3):
+                a,b=i/3.,(i+1)/3.
+                for start,end in zip((0.,.21,.48,.79,.831),(.21,.48,.79,.831,1.)):
+                    color='frieze' if start==.79 else stripe
+                    cloth(color,edge(a,start),edge(b,start),edge(b,end),edge(a,end),(a,1.-end,b,1.-start))
+                p,q=edge(a,1.),edge(b,1.)
+                # 직선으로 자른 끝 대신 겹친 테두리와 부채꼴로 마감한다.
+                def hem(v):
+                    depth=.146+(.226 if border else .158)*(sin(pi*v)**.83)
+                    return edge(v,1.) + Vector((0.,side*.028,-depth))
+                r,s=hem(b),hem(a)
+                cloth(stripe,p,q,r+Z*.037,s+Z*.037)
+                cloth('gold',s+Z*.037,r+Z*.037,r,s)
+            if border or j==count//2:
+                pin = edge(.5,1.)-Z*(.366 if border else .308)+Y*side*.03
+                jewel(*pin,.04,'gold',6)
+                bar('wine' if big else 'canvas',pin-Z*.015,pin-Z*.142,.019,.051,n=6)
+    # 양 끝의 작은 금속 꽃봉오리와 등걸이로 실루엣을 구분한다.
+    for end in sides:
+        lathe(1.52*end,0,[(3.1,.05,''),(3.225,.065,'bronze'),(3.26,.113,'gold'),
+                           (3.394,.067,'bronze'),(3.52 if big else 3.45,0,'gold')],8)
+
+
+def market_goods(big, d):
+    if big:
+        # 염료 상인의 세라믹 병과 묶은 필목. 위아래 단의 색과 끝면을 구분한다.
+        box('boards',(0,.478,1.221),2.46,.542,.315)
+        box('oak',(0,.48,1.404),2.515,.574,.073)
+        for i,(mat,r) in enumerate(zip(('copper','verdigris','glass','wine','bronze','verdigris'),(.17,.143,.202,.181,.165,.15))):
+            x, y = -1.+i*.4,.466
+            def profile(h, w, skin):
+                return (1.433+h*r,w*r,skin)
+            lathe(x,y,[profile(*p) for p in [(0,.49,''),(.34,.86,mat),(1.28,1.,mat),
+                  (1.48,.98,'gold'),(1.99,.42,mat),(2.54,.311,mat),(2.68,.411,'gold'),
+                  (2.79,.375,'bronze'),(2.82,.22,'gold'),(3.02,.24,'endgrain'),(3.04,0,'endgrain')]],8)
+        for pile in range(3):
+            center = (pile-1)*.812
+            box('leather',(center,-.368,1.097),.784,.87,.069)
+            for j in range(5):
+                r=.113 if j<3 else .111
+                x=center+((j-1) if j<3 else (j-3.5))*.233
+                h=1.235+(.196 if j>2 else .0)
+                mat=('canvas','wine','linen','pennant','heraldry')[(j+2*pile)%5]
+                end = -.75 + rng.uniform(-.045,.042)
+                bar(mat,(x,end,h),(x,.054,h),r,n=8,cap='endgrain')
+                for y in (end+.084,-.114):
+                    bar('gold',(x,y,h),(x,y+.037,h),r+.004,n=8)
+                bar('walnut',(x,end-.024,h),(x,end+.007,h),.032,n=7,cap='leather')
+    else:
+        # 과일은 금속 장식과 구분되도록 비금속 표면만 쓰고, 바구니는 아래가 좁은 형태다.
+        for i in range(4):
+            x = (i-1.5)*.643
+            color=('wine','hay','moss','pennant')[i]
+            lathe(x,0.,[(1.061,.241,''),(1.105,.273,'oak'),(1.239,.307,'rope'),
+                          (1.267,.316,'oak'),(1.296,.309,'rope'),(1.301,.274,'sack'),
+                          (1.16,.252,'walnut'),(1.153,0,'walnut')],10,1.18)
+            for j in range(13):
+                a=j*tau/9+(i+j)*.063
+                r=.197 if j<9 else (.095 if j<12 else .0)
+                bx=x+cos(a)*r
+                by=sin(a)*r*1.16
+                z=1.265+rng.uniform(-.018,.018)+(.134 if j==12 else .069 if j>=9 else 0.)
+                size = rng.uniform(.068,.081)
+                lathe(bx,by,[(z+a*size,radius*size,color) for a,radius in
+                             [(-.94,0),(-.55,.79),(.24,1.),(.78,.68),(.81,0.)]],7)
+                if j in (9,11,12):
+                    bar('walnut',(bx,by,z+.045),(bx+.025,by,z+.096),.008,n=4)
+
+    for sign in sides:
+        # 가판대 측면에는 손으로 맞춘 널빤지와 모서리 철띠를 따로 두른다.
+        box('walnut',(sign*1.442,0,.508),.063,d*.92,.54)
+        for side in sides:
+            box('bronze',(sign*1.479,side*d*.398,.505),.045,.065,.56)
+            jewel(sign*1.508,side*d*.398,.695,.041,'gold',6)
+            jewel(sign*1.508,side*d*.398,.33,.041,'gold',6)
+        box('heraldry',(sign*1.482,0,.5),.033,d*.583,.449)
+    # 상인이 서는 쪽에도 판재와 철제 고리를 두어 뒤에서 봐도 상자 하나로 보이지 않게 한다.
+    for j in (-1,0,1):
+        x=j*.882
+        box('oak',(x,d*.5+.021,.478),.805,.055,.486)
+        box('leather',(x,d*.5+.054,.478),.731,.023,.408)
+        box('frieze',(x,d*.5+.073,.478),.518,.023,.105)
+        for side in sides:
+            jewel(x+side*.319,d*.5+.071,.479,.043,'bronze',6)
+
+
+
 def stand(big):
     market_trim(big)
     d=1.78 if big else .93
@@ -386,43 +496,20 @@ def stand(big):
         box('oak',(0,0,z),3.,d+.09,.14)
     for x in (-1.36,1.36):
         for y in (-d*.41,d*.41):
-            bar('cedar',(x,y,0),(x,y,2.5),.069,n=6)
-            jewel(x,y,2.52,.091,'gold')
-    # 여러 조각의 처진 천막과 금실을 두른 끝자락.
-    for j in range(9):
-        left=-1.56+j*3.12/9
-        right=left+3.12/9
-        mat=('wine' if big else 'canvas') if j%2==0 else 'linen'
-        for side in sides:
-            def pos(x,t):
-                return (x,side*(d/2+.236)*t,3.14-.67*t-.131*sin(pi*t)+.043*cos(x*2.4))
-            for k in range(4):
-                t=k*.25
-                quad(mat,pos(left,t),pos(right,t),pos(right,t+.25),pos(left,t+.25),(0,1-t-.25,1,1-t))
-            p,q=Vector(pos(left,1)),Vector(pos(right,1))
-            v=(p+q)*.5-Z*.353
-            quad(mat,p,q,q-Z*.21,p-Z*.21)
-            quad(mat,p-Z*.21,q-Z*.21,v,v)
-            for end in (p,q):
-                bar('gold',end-Z*.21,v,.014,n=5)
+            height=2.422 if big else 2.501
+            bar('cedar',(x,y,0),(x,y,height),.069,n=6)
+            jewel(x,y,height,.068,'bronze')
+    valance(big,d)
     for x in (-1.36,1.36):
         for sign in sides:
-            bar('walnut',(x,0,3.075),(x,sign*(d/2+.19),2.404),.053,n=7)
-            bar('cedar',(x,sign*d*.41,2.16),(x,0,3.07),.043,n=5)
+            # 휘어진 천막 안쪽으로 뼈대를 넣고 기둥 위의 받침과 잇는다.
+            mid = (x,sign*(d/2+.226)*.56,2.539 if big else 2.584)
+            end = (x,sign*(d/2+.216),2.303 if big else 2.391)
+            bar('walnut',(x,0,3.072),mid,.05,n=7)
+            bar('walnut',mid,end,.05,n=7)
+            bar('cedar',(x,sign*d*.41,2.229),mid,.043,n=5)
     bar('walnut',(-1.67,0,3.17),(1.67,0,3.17),.069,n=6,cap='gold')
-    for i in range(4):
-        x=-1.024+i*.68
-        box('cedar',(x,-d*.19,1.083),.618,.54,.17)
-        for m in range(6):
-            jewel(x+.177*(m%3-1),-d*.19+(.09 if m<3 else -.09),1.169+rng.random()*.036,
-                  .111,['wine','gold','moss','rust'][i],5)
-    if big:
-        for j in range(5):
-            x=-1.18+.53*j
-            lathe(x,.44,[(1,.13,''),(1.3,.21,'copper'),(1.43,.092,'bronze'),(1.56,.078,'copper'),(1.58,.096,'gold')],7)
-        for x in (-1.19,1.19):
-            bar('iron',(x,-.56,2.69),(x,-.56,2.08),.018,n=4)
-            jewel(x,-.56,2.05,.105,'light',6,1.5)
+    market_goods(big,d)
 
 
 def keg(x=0,y=0,z=0,r=.49):
@@ -478,10 +565,7 @@ def props():
     for j in range(3):
         box('oak',(0,(j-1)*.223,.576),2.,.212,.11)
     for z in (.83,1.046):box('walnut',(0,.325,z),2.,.103,.19)
-    start('hay')
-    for x,z in [(-.43,0),(.43,0),(0,.73)]:
-        box('hay',(x,0,z+.36),.849,1.31,.71)
-        for y in (-.36,.36):box('rope',(x,y,z+.36),.854,.068,.725)
+    bundle()
     start('bags')
     for x,y,h in [(-.24,.14,.71),(.18,.21,.85),(.04,-.17,.56)]:
         lathe(x,y,[(0,.16,''),(h*.23,.24,'sack'),(h*.58,.214,'sack'),(h*.83,.074,'sack'),
@@ -642,23 +726,76 @@ def stones(n,huge=False,ore=None):
             bar('silver' if ore=='ore' else 'bronze',q,q+(q-p)*.19,.119,.003,5)
 
 
-def clump(leaf,n,bush=False):
+def clump(leaf,n):
     for j in range(n):
         a=tau*j/n
-        r=rng.uniform(.15,.59) if bush else rng.uniform(.04,.33)
+        r=rng.uniform(.04,.33)
         height=rng.uniform(.57,1.08)
         d=X*cos(a)+Y*sin(a)
         p=r*d
         q=d*r*1.73+height*Z
-        if bush:
-            bar('cedar',p*.14,q*.65,.033,.012,4)
-        width=1.15 if bush else rng.uniform(.48,.86)
+        width=rng.uniform(.48,.86)
         twist=rng.uniform(-.71,.71)
         spray(leaf,p,q,width*.87,twist,True)
         if j%2==0:
-            # 뭉친 외곽을 작은 비스듬한 잎으로 갈라 위에서 볼 때의 십자 모양을 줄인다.
             spray(leaf,p*.75,q*.61+Z*.12+d*.32,width*.59,twist+1.35,False)
-        if bush:spray(leaf,p+Z*.37,q+.092*d,1.04,1.17,False)
+
+
+SHRUBS = ('bush_1','bush_2','berries')
+
+
+def shrub(key,leaf):
+    # 줄기에서 잎자루가 갈라지고 가지 끝으로 가며 잎 무리가 살짝 처진다.
+    def sprig(p,a,length,rise,width,roll,pieces):
+        d = X*cos(a)+Y*sin(a)
+        edge = d.cross(Z)
+        arch = rng.uniform(.103,.205)
+        for j in range(pieces+1):
+            t = j/pieces
+            center = p+d*length*t + Z*(rise*t+4*arch*t*(1-t))
+            tip = roll*(.31+.69*t)
+            half = (edge*cos(tip)+Z*sin(tip))*(.5*width*(1.12-.23*t))
+            l,r = center-half,center+half
+            if j:
+                quad(leaf,left,right,r,l,(0,(j-1)/pieces,1,t))
+            left,right = l,r
+
+    berries = key=='berries'
+    wide = key=='bush_2'
+    count = 9 if wide else 8
+    for j in range(count):
+        a = j*2.399963+rng.uniform(-.11,.11)
+        d = X*cos(a)+Y*sin(a)
+        level = (j+.5)/count
+        reach = (.51 if wide else .41)*(1.-.68*level)
+        rise = .244+level*(.52 if wide else .68)
+        start = d*.068
+        fork = d*reach+Z*rise
+        bar('cedar',start,fork,.029,.009,5)
+        for side in (-1,1):
+            q = start.lerp(fork,rng.uniform(.58,.91))
+            spread = a+side*rng.uniform(.59,1.21)
+            sprig(q,spread,rng.uniform(.326,.51),rng.uniform(.049,.265),
+                  rng.uniform(.317,.509),side*rng.uniform(.27,.79),2)
+        sprig(fork,a,rng.uniform(.41,.63)*(1.-level*.32),rng.uniform(.07,.268),
+              rng.uniform(.461,.673),rng.uniform(-.31,.31),3)
+        if j%2 or j==0:
+            # 낮은 곳의 곁가지는 지면을 향해 비스듬히 뻗는다.
+            sprig(start.lerp(fork,.43),a-.81,.57,.044,.502,.23,3)
+        if j in (3,5,7):
+            sprig(start.lerp(fork,.73),a+2.08,.36,.322,.51,-.32,3)
+        if berries and j!=0:
+            # 열매 자루가 끝나는 지점에 열매를 모아 바람에 잎이 움직여도 공중에 뜨지 않는다.
+            end = fork+d*.195-Z*.042
+            bar('cedar',fork,end,.009,.006,3)
+            for n in range(2):
+                offset = d.cross(Z)*(.054*(n-.5))+Z*(.027*n)
+                first = len(patches)
+                jewel(*(end+offset),.042,'wine',6)
+                # 포도주색 천 타일 가운데만 써서 가장자리의 금색 자수가 열매에 섞이지 않게 한다.
+                for k in range(first,len(patches)):
+                    mat,points,(l,_,r,_) = patches[k]
+                    patches[k] = mat,points,(.23+.19*l,.28,.23+.19*r,.57)
 
 
 def wild():
@@ -668,18 +805,22 @@ def wild():
             tree(style,j)
     for key,n in [('mountain',3),('rock',5),('rock_large',4)]:
         for j in range(n):
-            start(key if not j else f'{key}_{j+1}')
-            stones(j+(key=='rock_large'),key=='mountain')
+            name = key if not j else f'{key}_{j+1}'
+            start(name)
+            if name in ROCKS:
+                fault(name,rng,quad,patches)
+            else:
+                stones(j+(key=='rock_large'),key=='mountain')
     for key,leaf in zip(['grass','grass_2','grass_3','flower','flower_2'],['grass','rush','herb','poppy','lavender']):
         start(key)
         clump(leaf,5)
     for key,leaf in [('bush_1','bush'),('bush_2','oakleaf'),('plant_1','fern'),('plant_3','foxglove'),
                      ('plant_4','ivy'),('meadow','daisy'),('wheat','wheat'),('berries','beech')]:
         start('foliage/'+key)
-        shrub=key.startswith('bush') or key=='berries'
-        clump(leaf,8 if shrub else 5,shrub)
-        if key=='berries':
-            for j in range(9):jewel(.72*cos(j),.72*sin(j),rng.uniform(.41,.83),.064,'wine',4)
+        if key in SHRUBS:
+            shrub(key,leaf)
+        else:
+            clump(leaf,5)
     start('flower_planter')
     lathe(0,0,[(0,.34,''),(.088,.36,'basalt'),(.135,.265,'limestone'),(.38,.41,'marble'),
                (.444,.433,'frieze'),(.467,.41,'bronze'),(.457,.344,'limestone'),(.44,0,'walnut')],12)
@@ -705,10 +846,184 @@ def wild():
         if name in ('pine','oak'):tree(name,1)
         elif name in ('copper','iron'):stones(2,False,'rust' if name=='copper' else 'ore')
         else:clump('herb' if name=='mugwort' else 'foxglove',9)
+    spoils()
+
+
+def bundle():
+    """한 칸 안에 들어가는 곡식 단. 조여진 허리에서 밑동과 이삭 쪽으로 줄기가 벌어진다."""
+    start('hay')
+    count=24
+    # 중심부는 비뚤어진 타원 단면이다. 마디의 UV는 높이를 따라 이어진다.
+    rings=[]
+    for j,(h,r) in enumerate(((0,.392),(.12,.376),(.46,.267),(.72,.209),(.842,.205),(.99,.246),(1.054,.175),(1.1,.077))):
+        ring=[]
+        for i in range(count):
+            a=i*tau/count
+            stem=r*(1+.038*cos(5*a+.64)+.034*sin(7*a)+.018*cos(2*a+j))
+            height=h + (.053*sin(5*a)+rng.uniform(-.046,.045) if j>=6 else .012*sin(a*4) if j else 0.)
+            ring.append(Vector((stem*cos(a)+.025*(h-.75),stem*sin(a)*.945,height)))
+        rings.append(ring)
+    for i in range(count):
+        k=(i+1)%count
+        for j,(low,high) in enumerate(zip(rings,rings[1:])):
+            quad('hay',low[i],low[k],high[k],high[i],((i%6)/6,j/7,(i%6+1)/6,(j+1)/7))
+        cap=(.021,.0,1.158)
+        quad('hay',rings[-1][i],rings[-1][k],cap,cap)
+    # 3줄을 조이고 옆으로 짧은 매듭을 늘어뜨린다.
+    for row in (-1,0,1):
+        for i in range(16):
+            def at(a):
+                return (.228*cos(a),.215*sin(a),.78+.032*row+.022*sin(2*a+row*.52))
+            bar('leather' if row==0 else 'rope',at(i*tau/16),at((i+1)*tau/16),.021,n=5)
+    jewel(.083,-.206,.759,.052,'rope',stretch=1.31)
+    for side in sides:
+        prev=(.083,-.206,.759)
+        for step in range(3):
+            end=(.083+side*(step+1)*.028,-.235-.035*step,.692-.068*step+.024*side)
+            bar('rope',prev,end,.015,.014 if step<2 else .005,n=4)
+            prev=end
+    # 바깥쪽에 가늘게 갈라진 밑동을 드리워 둥근 윤곽이 한 줄이 되지 않게 한다.
+    for i in range(83):
+        a=(i+rng.random())*tau/83
+        drift=rng.uniform(-.079,.079)
+        width=rng.uniform(.004,.015)
+        end=rng.uniform(.001,.085)
+        u=Vector((cos(a),sin(a),0))
+        v=Vector((-sin(a),cos(a),0))
+        foot=.426*u+end*Z+drift*v
+        mid=.317*u+Z*rng.uniform(.29,.49)+drift*v*.64
+        top=.195*u+Z*.732
+        mat=rng.choice(('hay','hay','hay','rope','sack'))
+        quad(mat,foot-width*v,foot+width*v,mid+width*v,mid-width*v,(.33,.12,.39,.62))
+        quad(mat,mid-width*v,mid+width*v,top,top,(.33,.62,.39,.98))
+    # 겉은 이삭이 선명한 공용 시트를 겹쳐 놓고 중심에는 작은 곡립을 남긴다.
+    for i in range(29):
+        a=i*2.399963
+        u=Vector((cos(a),sin(a),0))
+        v=Vector((-sin(a),cos(a),0))
+        radius=(i/29)**.69
+        bottom=(.03+.11*radius)*u+.792*Z
+        crest=(.065+.226*radius)*u+Z*(1.43-.138*radius+rng.uniform(-.066,.068))+X*.016
+        width=rng.uniform(.128,.199)
+        cross=v*width
+        drift=Z*rng.uniform(-.082,.082)
+        quad('wheat',bottom-v*.072,bottom+v*.072,crest+cross+drift,crest-cross-drift)
+    for i in range(54):
+        a=i*2.399963
+        u=Vector((cos(a),sin(a),0))
+        v=Vector((-sin(a),cos(a),0))
+        radius=(i/54)**.57
+        base=u*.155*radius+Z*.869
+        head=u*(.046+.257*radius)+Z*(1.226-.162*radius+rng.uniform(-.047,.089))+X*.023
+        tip=head+(head-base).normalized()*rng.uniform(.084,.178)
+        width=rng.uniform(.004,.011)
+        quad('hay',base-v*width,base+v*width,head+v*.006,head-v*.006,(.42,.23,.49,.98))
+        bar(rng.choice(('hay','rope','sack')),head,tip,.014,.006,n=3)
+        for side in sides:
+            mid=head.lerp(tip,.53)
+            point=mid+side*v*.024
+            quad('sack',head,point,tip,tip,(.62,.31,.66,.8))
+    for i in range(19):
+        a=rng.uniform(0,tau)
+        p=.427*Vector((cos(a),sin(a),.087))
+        u=.157*Vector((-sin(a),cos(a),.046))
+        v=.008*Vector((cos(a),sin(a),.28))
+        quad('hay',p-u-v,p-u+v,p+u+v,p+u-v,(.12,.32,.19,.78))
+
+
+def spoils():
+    """바닥에 떨어졌을 때 위에서 읽히는 주름, 조임끈과 금화 가장자리."""
     start('entities/ground_item')
-    lathe(0,0,[(0,.25,''),(.14,.41,'leather'),(.47,.37,'leather'),(.61,.137,'leather'),
-               (.69,.157,'gold'),(.81,.253,'wine'),(.79,0,'walnut')],10)
-    jewel(0,-.37,.33,.098,'gold')
+    count=24
+
+    def cord(p,q,a,b):
+        # 굴곡마다 공통 단면을 연결해 끈이 꺾이는 곳에 틈을 남기지 않는다.
+        rings=[]
+        for step in range(6):
+            t=step/5
+            c=1-t
+            center=p*c**3+a*(3*t*c*c)+b*(3*t*t*c)+q*t**3
+            tangent=((a-p)*c*c+(b-a)*(2*t*c)+(q-b)*t*t).normalized()
+            axis=tangent.cross(Y).normalized()
+            other=tangent.cross(axis)
+            section=[center+.0125*(axis*cos(tau*j/5)+other*sin(tau*j/5)) for j in range(5)]
+            if rings:
+                for j in range(5):
+                    quad('rope',rings[j-1],rings[j],section[j],section[j-1])
+            rings=section
+
+    def pleat(t,z,ripple,r):
+        angle=t*tau/count
+        rr=r*(1+ripple*cos(6*angle+z*3)+.016*sin(3*angle+z*5))
+        return Vector((cos(angle)*rr,sin(angle)*rr*.9,z))
+
+    def stitch(a,b,mat,repeat=6):
+        for j in range(count):
+            k=(j+1)%count
+            u=j%repeat
+            quad(mat,a[j],a[k],b[k],b[j],(u/repeat,0,(u+1)/repeat,1))
+
+    # 아래쪽 가죽과 바이어스 띠, 목의 자주색 천은 같은 단면을 이어 쓴다.
+    sections=[
+        (.003,.00,.00,''),(.008,.197,.02,'leather'),(.044,.245,.02,'leather'),
+        (.064,.26,.018,'bronze'),(.102,.277,.028,'leather'),(.191,.288,.05,'canvas'),
+        (.208,.291,.05,'gold'),(.248,.287,.06,'leather'),(.273,.278,.072,'bronze'),
+        (.308,.258,.092,'canvas'),(.386,.172,.135,'canvas'),(.411,.137,.111,'wine'),
+        (.456,.139,.10,'wine'),(.537,.16,.168,'wine'),(.548,.167,.172,'gold'),
+        (.55,.146,.172,'rope'),(.486,.052,.105,'wine'),(.437,.023,.06,'leather'),(.421,0,0,'leather')]
+    for i,(z,r,amplitude,mat) in enumerate(sections):
+        ring=[]
+        for j in range(count):
+            p=pleat(j,z,amplitude,r)
+            p.z+=max(0,z-.459)*(.15*sin(6*tau*j/count+.4)+.138*sin(3*tau*j/count)+.167*cos(2*tau*j/count))
+            if i in range(3,11):
+                p.z+=(.01+.004*cos(2*tau*j/count))*sin(3*tau*j/count+z)
+            ring.append(p)
+        if i:
+            stitch(prev,ring,mat)
+        prev=ring
+    # 두 바퀴 감은 조임끈의 바깥쪽만 노출된다.
+    lathe(0,0,[(.4,.123,''),(.409,.161,'bronze'),(.425,.167,'rope'),(.435,.155,'rope'),
+               (.444,.169,'gold'),(.46,.161,'rope'),(.472,.138,'rope')],16,.93)
+    for sign in sides:
+        u=Vector((sign,0,0))
+        v=Vector((0,sign,0))
+        origin=u*.158+Z*.433
+        jewel(*origin,.045,'rope',6,.86)
+        for branch in sides:
+            p=origin+v*.014*branch
+            end=u*(.293+.014*branch)+Z*(.177+.047*branch)+v*.117*branch
+            cord(p,end,u*.269+Z*.432+v*.103*branch,u*.315+Z*.34+v*.112*branch)
+            bar('gold',end+Z*.012,end-Z*.029,.025,.021,6,'bronze')
+            bar('wine',end-Z*.024,end-Z*.074,.018,.033,7,'gold')
+        # 양면 가죽 한복판에 방패 모양 봉인을 박는다.
+        for r,base,metal in [(.087,.254,'bronze'),(.072,.275,'gold'),(.052,.293,'wine')]:
+            pts=[v*base+u*(r*x)+Z*(.224+r*y) for x,y in [(0,-1.08),(-.84,-.26),(-.81,.7),(0,.98),(.81,.7),(.84,-.26)]]
+            mid=v*(base+.019)+Z*.224
+            for j in range(len(pts)):
+                quad(metal,pts[j-1],pts[j],mid,mid)
+                quad(metal,pts[j],pts[j-1],pts[j-1]-v*.049,pts[j]-v*.049)
+        jewel(*(v*.31+Z*.224),.029,'gold',6,1.15)
+
+    start('entities/SM_GoldPile')
+    # 동전 한 닢의 옆면은 두 톤으로 나누고 더미 위에만 돌출 테두리와 인장을 둔다.
+    def stack(x,y,n,angle):
+        count=10
+        for i in range(n):
+            z=i*.0165
+            dx,dy=x+.004*sin(angle+i*1.98),y+.004*cos(angle+i*1.98)
+            profile=[(z,.082,''),(z+.004,.088,'bronze'),(z+.014,.088,'gold')]
+            if i==n-1:
+                profile.extend([(z+.02,.083,'gold'),(z+.021,.073,'gold'),
+                                (z+.017,.068,'bronze'),(z+.017,0,'gold')])
+            else:
+                profile.extend([(z+.0165,.084,'bronze'),(z+.0165,.073,'gold')])
+            lathe(dx,dy,profile,count,1.,angle+.03*i)
+        # 다이아몬드 인장과 둘레의 문양이 돌출된다.
+        z=(n-1)*.0165+.0168
+        lathe(dx,dy,[(z,.05,''),(z+.006,.04,'bronze'),(z+.008,0,'gold')],4,.86,angle)
+    for entry in [(-.093,.067,5,.4),(.091,.131,3,.8),(.063,-.06,3,1.3),(-.129,-.125,1,1.8),(.224,-.158,1,-.4)]:
+        stack(*entry)
 
 
 def chapel():

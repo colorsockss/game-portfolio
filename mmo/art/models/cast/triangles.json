@@ -7,8 +7,8 @@
   },
   "Cat": {
     "equipment": 0,
-    "high": 98604,
-    "low": 2420,
+    "high": 806128,
+    "low": 6362,
     "resolution": 1024
   },
   "Crafter": {
@@ -70,8 +70,8 @@
   },
   "Owl": {
     "equipment": 0,
-    "high": 135904,
-    "low": 3288,
+    "high": 1863292,
+    "low": 6376,
     "resolution": 1024
   },
   "QuestGiver": {
@@ -95,8 +95,8 @@
   },
   "Spirit": {
     "equipment": 0,
-    "high": 104544,
-    "low": 2580,
+    "high": 1312398,
+    "low": 6376,
     "resolution": 1024
   },
   "StoneGiant": {

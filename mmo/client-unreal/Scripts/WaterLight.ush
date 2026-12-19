@@ -1,0 +1,83 @@
+    float shore = (DepthMask-.5)*13.333;
+    float sea = step(Biome, 4.5);
+    float speed = lerp(.31,1.,sea);
+    t *= speed;
+    float2 warp = float2(sin(v*.92+t*.51)+.36*cos(4.3*v+u-t),cos(1.7*u+.8*t)+.54*sin(2.7*v-t*.73));
+    float2 wave = Current.xy;
+    float foam = smoothstep(.17,.62,Current.w);
+    float crest = saturate(.5+wave.x*2.5+wave.y*1.43);
+    float caustic = Current.z;
+    float swash = .33*sin(1.62*t+.64*v+.8*warp.y) + .081*warp.x;
+    float d = shore + swash*lerp(.24,1.,sea) + wave.x*.41 + .097*(foam-.5);
+    float wet = smoothstep(-.10,.13,d);
+    float deep = smoothstep(.04,.71,shore);
+    float wind = .49+.24*sin(u*1.57+t*1.19+warp.x)+.27*cos(.74*v-t*.53+.47*warp.y);
+    float hue = lerp(.12,1.,sea)*smoothstep(.39,.83,wind);
+    float3 edge = lerp(float3(.315,.133,.72),float3(.87,1.,1.08),sea);
+    // 1.64 m 안쪽의 암초에서는 거품을 잘게 쪼개고 뒤에 더 가는 띠가 따라오게 한다.
+    float proximity = (1.-LightMask)*1.640625;
+    float drift = .5+.5*sin(2.28*t + .67*v - 1.45*u);
+    float pocket = proximity + .156*wave.y + .067*(foam-.5);
+    float fringe = 1.-smoothstep(.008,.19+.041*drift,pocket);
+    float ring = 1.-smoothstep(.004,.072,abs(pocket-.18-.19*drift+.057*warp.y));
+    float wake = wet*smoothstep(.05,.32,LightMask)*(fringe+ring*.62*crest)*(.16+foam*1.46);
+    float bank = 1.-smoothstep(.016,lerp(.19,.271,sea),abs(d));
+    float wash = smoothstep(.01,.16,d) * exp(-max(0.,d)*2.7) * foam;
+    // 밀려오는 파도의 앞선과 무너지는 거품의 속도를 달리한다.
+    float breaker = abs(shore-1.64+.49*sin(t*1.85+v*.68)+.25*warp.x+.21*wave.y);
+    float surf = sea*(1.-smoothstep(.012,.29,breaker))*foam*smoothstep(.34,.82,crest+.15*warp.x);
+    float lace = bank*(.31+foam*1.24)+wash*.78+surf*1.86;
+    // 집광의 주된 색은 바닥에서 온다. 반사광과 일부 수면에만 작은 하이라이트를 남긴다.
+    float spark = saturate(1.-length((wave-float2(-.154,.159))*float2(9.,8.)));
+    float shade = lerp(.198,.33,sea)*saturate(-1.42*wave.y-1.16*wave.x+.12);
+    float3 reflection = lerp(float3(.138,.059,.28),float3(.44,.75,.85),sea);
+    radiance = Tint * deep * lerp(.095,.109,sea);
+    radiance += reflection*wet*(shade+.047*sea+.085*caustic);
+    radiance += edge*lerp(.83,1.26,sea)*(lace+1.18*wake);
+    radiance += float3(.91,.99,1.) * wet * hue * pow(spark,2.65) * 3.5;
+    if (sea < .5) {
+        float grazing = saturate(.86-Eye.z);
+        // 곁에 나무가 있으면 열린 하늘을 가리고, 어두운 줄기 위에는 잎과 등불의 빛만 비친다.
+        float exposure = smoothstep(.23,.84,wind+.37*crest);
+        float3 skylight = lerp(float3(.008,.004,.023),float3(.019,.038,.083),exposure);
+        radiance += skylight*wet*deep*(.49+1.66*grazing);
+        radiance *= 1.-.91*Reflection.a;
+        radiance += Reflection.rgb*(.29+.65*grazing)*float3(.86,.98,1.03);
+    }
+    // 물결의 기울기가 광원과 눈 사이의 반각을 향하는 곳에서만 반사광이 모인다.
+    if (sea > .5 && wet > .0) {
+        float2 fromLamp = p.yx-Lamp.xy;
+        float dist2 = dot(fromLamp,fromLamp);
+        [branch] if (dist2 < 182. && dist2 > 1.6) {
+            float phase = Seconds*LightRate+Lamp.z;
+            float2 bearing = float2(cos(phase),sin(phase));
+            float sweep = pow(saturate(abs(dot(bearing,normalize(fromLamp)))),18.);
+            float3 towards = normalize(float3(-fromLamp,6.55));
+            float3 halfVector = normalize(Eye+towards);
+            float3 normal = normalize(float3(-wave.y,wave.x,1.));
+            float alignment = saturate(dot(halfVector,normal));
+            float flash = pow(alignment,214.)+.083*pow(alignment,38.);
+            float scatter = 1.-smoothstep(52.,182.,dist2);
+            radiance += float3(1.41,.607,.162)*flash*scatter*wet*deep*sweep;
+        }
+    }
+    // 늪은 얕은 돌 가장자리에 빛이 길게 반사되고 가라앉은 기포가 간헐적으로 터진다.
+    if (sea < .5 && shore > -.14) {
+        float rimDistance = abs(d-.27-.076*warp.y+.087*(foam-.49));
+        float slick = (.29+.71*wind)*(.33+.89*foam)*(1.-smoothstep(.0,.092,rimDistance));
+        radiance += wet*edge*(.36*slick+.14*exp(-max(d,0.)*1.72));
+        float2 cell = float2(u,v)/1.91;
+        float2 key = floor(cell);
+        float3 seed = frac(key.x*float3(.1031,.6997,.3481)+key.y*float3(.7731,.0824,.5323));
+        seed += dot(seed,seed.yzx+13.73);
+        seed = frac((seed.xxy+seed.yzz)*seed.zyx);
+        float age = frac(Seconds*(.20+.21*seed.x)+seed.z)*3.9;
+        float2 delta = (frac(cell)-.5 - .44*(seed.xy-.5))*1.91;
+        float size = length(delta+.019*wave);
+        float radius = .014+.31*age;
+        float circle = (1.-smoothstep(.005,.026,abs(size-radius)))*(.27+foam*.73);
+        float inside = 1.-smoothstep(.014,.063,length(delta+float2(-.018,.018)));
+        float bubble = (1.-smoothstep(.065,.27,age))*inside;
+        float fade = (1.-smoothstep(.34,1.,age))*smoothstep(.0,.09,age)*deep;
+        radiance += fade*(edge*circle*.51+float3(.38,.84,.53)*bubble);
+    }

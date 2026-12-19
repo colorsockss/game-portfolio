@@ -37,7 +37,18 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 		{
 			TestFalse(TEXT("Playable characters use their class meshes"), Body->GetPathName().Contains(TEXT("/Cast/")));
 			TestEqual(TEXT("Player mesh has near, mid and far LODs"), Body->GetLODNum(), 3);
-			if (Key == UMmoEntityVisuals::MageKey())
+			if (Key != UMmoEntityVisuals::MageKey())
+			{
+				const bool bKnight = Key == UMmoEntityVisuals::KnightKey();
+				const auto Clip = Player->SkillMotions.FindRef(bKnight ? 104 : 304);
+				UAnimSequence* Motion = Clip.LoadSynchronous();
+				TestTrue(TEXT("Area animation is preloaded with the class"), Player->Paths().Contains(Clip.ToSoftObjectPath()));
+				TestTrue(TEXT("Dedicated area animation matches the class"), Motion && Motion != Player->Skill.Get() &&
+					Motion->GetSkeleton() == Body->GetSkeleton() && Motion->GetName().EndsWith(bKnight ? TEXT("_Whirl") : TEXT("_Rain")));
+				TestTrue(TEXT("Area animation keeps the release timing"), Motion &&
+					FMath::IsNearlyEqual(Motion->GetPlayLength(), bKnight ? 34.f / 30.f : 1.f, .001f));
+			}
+			else
 			{
 				const TPair<int32, float> Durations[] = {
 					{ 201, 1.2f }, { 202, 2.3f }, { 203, 1.76f }, { 204, 1.4f }, { 205, 2.9f }, { 206, 2.9f }

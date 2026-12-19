@@ -1,0 +1,69 @@
+// 원본은 -X를 향한 7 m 석상이다. 이마 띠 중앙은 귀 쪽으로 갈수록 낮아진다.
+float side = abs(P.y);
+float3 N = normalize(Parameters.TangentToWorld[2].xyz);
+float3 dx = ddx(World);
+float3 dy = ddy(World);
+float px = min(8.,max(length(dx),length(dy)));
+float aa = .61+.45*px;
+float detail = 1.-smoothstep(1.8,4.5,px);
+float grain = smoothstep(.057,.26,Grit);
+float3 base = Surface.rgb;
+float hue = base.b-base.r;
+float blue = smoothstep(.012,.158,hue);
+float native = smoothstep(.23,.75,Packed.b);
+float e = smoothstep(113.,166.,-P.x);
+float z = P.z;
+float hood = max(smoothstep(511.,555.,z),max(smoothstep(116.,183.,side),smoothstep(-105.,-52.,P.x)));
+float face = e*(1.-smoothstep(103.,156.,side))*smoothstep(191.,275.,z)*(1.-smoothstep(481.,521.,z));
+float brow = abs(z-527.+.00116*side*side);
+float band = native*e*smoothstep(42.,55.,side)*(1.-smoothstep(125.,139.,side))*(1.-smoothstep(12.,16.,brow));
+float trim = (1.-smoothstep(.65,1.8+aa,abs(brow-10.3)))*band;
+float diamond = abs(frac((side-43.)/25.)-.5)*19.+brow;
+float gem = (1.-smoothstep(5.6-aa,5.6+aa,diamond))*band;
+float bezel = (1.-smoothstep(.68,1.55+aa,abs(diamond-7.2)))*band;
+float eye = face*(1.-smoothstep(12.,22.,abs(z-440.)))*(1.-smoothstep(.096,.226,base.r));
+float stone = smoothstep(39.,82.,z);
+
+// 청금석의 얇은 광맥과 황철석 입자는 가까이에서만 나타낸다.
+float bedding = dot(P,float3(.073,.025,.135))+1.07*sin(.076*P.y-.011*z)+.86*grain+.85*sin(.094*P.x+.038*P.y-.091*z);
+float flow = .5+.5*sin(bedding);
+float loss = saturate(.34+.54*(grain-.29)+.37*flow);
+float old = smoothstep(.065,.45,loss)*smoothstep(.18,.84,Packed.r);
+float vein = (1.-smoothstep(.01,.084+.009*px,flow))*(.076+.32*grain)*detail;
+float flakes = smoothstep(.79,.965,grain)*smoothstep(.44,.92,flow)*detail;
+float fleck = blue*flakes*hood;
+float tint = saturate(.095+.36*grain+.24*flow+.26*base.b);
+float3 ore = lerp(float3(.006,.011,.043),float3(.021,.087,.292),tint);
+ore = lerp(ore,float3(.085,.157,.21),vein);
+float join = smoothstep(-.18,-.068,hue)*(1.-smoothstep(-.055,.058,hue))*hood*stone;
+float3 leaf = lerp(float3(.318,.123,.023),float3(.845,.493,.121),saturate(.23+.44*old+.21*flow+.10*grain));
+float cover = smoothstep(.09,.32,base.g-base.b)*hood*smoothstep(.26,.56,base.r)*stone;
+float gold = saturate(max(native,.69*cover)*(.58+.42*old)+.49*join+fleck+trim+bezel);
+gold *= 1.-gem;
+float dust = (1.-smoothstep(11.,69.+39.*(grain+flow),z))*.58;
+float3 rock = base*(.84+.08*flow+.073*grain);
+rock *= lerp(1.,float3(.927,.881,.797),face*(1.-blue));
+rock *= 1.-.27*join;
+float3 color = lerp(rock,ore,blue*(.45+.42*hood));
+color = lerp(color,leaf,gold);
+color = lerp(color,float3(.004,.067,.099),gem);
+color = lerp(color,float3(.011,.012,.023),eye*.873);
+color = lerp(color,float3(.237,.126,.063),dust);
+float rough = lerp(max(.48,Surface.a),.39+.17*grain+.047*flow,blue);
+rough = lerp(rough,.268+.083*grain+.16*(1.-old),gold);
+rough = lerp(rough,.244,saturate(gem+eye));
+rough = lerp(rough,.87,dust);
+Highlight = saturate(max(gold*.955,Packed.b*(1.-gem))*(1.-dust));
+Cavity = saturate(Packed.r*(1.-.19*join-.24*dust-.11*gem));
+Bounce = .082*sqrt(max(.0,color))*float3(1.,.933,.78);
+
+// 원본 접선 노멀의 균열 위에 상감 턱과 이음매의 기울기만 더한다.
+float depth = (.26*gold-.38*join+.47*bezel+.37*trim-.39*gem+.15*grain-.16*vein*blue)*(.26+.74*detail);
+float3 axisX = cross(dy,N);
+float3 axisY = cross(N,dx);
+float det = dot(dx,axisX);
+float3 gradient = (axisX*ddx(depth)+axisY*ddy(depth))*sign(det)/max(abs(det),.0001);
+float3 slope = mul((float3x3)Parameters.TangentToWorld,gradient);
+Relief = normalize(Source-slope*min(1.,.286/max(length(slope),.0001)));
+return float4(saturate(color),clamp(rough,.218,.947));
+

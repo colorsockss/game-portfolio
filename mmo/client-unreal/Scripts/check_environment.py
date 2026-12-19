@@ -1,10 +1,12 @@
 """저장된 게임용 메시와 Blender 삼각형 명세 및 공용 텍스처를 대조한다."""
 import json
+import runpy
 from pathlib import Path
 
 import unreal
 
 art = Path(__file__).resolve().parents[2] / "art"
+rocks = runpy.run_path(str(art / "models/field/outcrops.py"))["ROCKS"]
 stats = json.loads((art / "models/field/triangles.json").read_text())
 sources = {p.relative_to(art / "environment").with_suffix("").as_posix()
            for p in (art / "environment").rglob("*.fbx")}
@@ -24,6 +26,51 @@ for name, pair in stats.items():
     mesh = unreal.load_asset(path)
     if not isinstance(mesh, unreal.StaticMesh) or mesh.get_num_triangles(0) != pair["low"] or pair["low"] >= pair["high"]:
         raise RuntimeError(f"Invalid triangle count: {path}")
+    if name in ("entities/ground_item", "entities/SM_GoldPile"):
+        if mesh.get_material(0).get_name() != "M_DroppedLoot":
+            raise RuntimeError(f"Missing loot material on {path}")
+        counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
+        if len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0):
+            raise RuntimeError(f"Invalid loot LODs: {path} {counts}")
+        editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        editor = editor or unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
+        if any(mesh.get_num_sections(i) != 1 or editor.get_lod_material_slot(mesh, i, 0) != 0 for i in range(len(counts))):
+            raise RuntimeError(f"Unexpected loot material sections: {path}")
+        source = mesh.get_editor_property("asset_import_data").get_first_filename()
+        if Path(source).resolve() != (art / (name + ".fbx")).resolve():
+            raise RuntimeError(f"Invalid loot source on {path}: {source}")
+        unreal.log(f"[loot] {path} {counts}")
+    if name in ("foliage/bush_1", "foliage/bush_2", "foliage/berries"):
+        counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
+        if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
+                or mesh.get_material(0).get_name() != "MI_Wind_4" or any(mesh.get_num_sections(i) != 1 for i in range(3))):
+            raise RuntimeError(f"Invalid shrub LODs: {path} {counts}")
+        unreal.log(f"[shrub] {path} {counts}")
+    if name in ("market_stand", "market_stall"):
+        counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
+        bounds = mesh.get_bounds()
+        if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
+                or abs(bounds.box_extent.y - 150.) > 1. or mesh.get_material(0).get_name() != "M_Frontier"
+                or any(mesh.get_num_sections(i) != 1 for i in range(3))):
+            raise RuntimeError(f"Invalid market LODs: {path} {counts} {bounds}")
+        unreal.log(f"[market] {path} {counts}")
+    if name == "hay":
+        counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
+        bounds = mesh.get_bounds()
+        if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
+                or max(bounds.box_extent.x, bounds.box_extent.y) * 1.04 > 50.
+                or mesh.get_material(0).get_name() != "M_Frontier" or any(mesh.get_num_sections(k) != 1 for k in range(3))):
+            raise RuntimeError(f"Invalid sheaf mesh {counts}")
+        unreal.log(f"[harvest] Sheaf LODs {counts}, bounds {bounds.box_extent}")
+    if name in rocks:
+        counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
+        data = mesh.get_editor_property("asset_import_data")
+        if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
+                or data.get_editor_property("normal_import_method") != unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS
+                or Path(data.get_first_filename()).resolve() != (art / "environment" / f"{name}.fbx").resolve()
+                or mesh.get_material(0).get_name() != "M_FracturedRock"):
+            raise RuntimeError(f"Invalid outcrop: {path} {counts}")
+        unreal.log(f"[rock] {name} {counts}")
     total += pair["low"]
     slots = mesh.get_editor_property("static_materials")
     if len(slots) != 1 or not mesh.get_material(0) or not mesh.get_material(0).get_path_name().startswith(atlas):
@@ -38,18 +85,69 @@ for kind in ("BaseColor", "Normal", "ORME"):
         raise RuntimeError(f"Invalid color space: {kind}")
     if kind == "Normal" and not texture.get_editor_property("flip_green_channel"):
         raise RuntimeError("Expected a converted OpenGL normal map")
-for name in ("M_Frontier", "M_FrontierWind"):
+for name in ("M_Frontier", "M_FrontierWind", "M_DroppedLoot"):
     # NullRHI에서도 셰이더 컴파일 없이 저장한 패키지 참조를 검사한다.
     dependencies = unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies(
         atlas + name, unreal.AssetRegistryDependencyOptions(include_hard_package_references=True))
     used = {str(path).split("/")[-1] for path in dependencies or []}
     if not {f"T_Frontier_{k}" for k in ("BaseColor", "Normal", "ORME")}.issubset(used):
         raise RuntimeError(f"Missing textures for {name}: {used}")
-unreal.log(f"[frontier] Verified {len(stats)} game meshes, {total} triangles, two PBR materials")
+# 가림은 저장된 마스터의 커스텀 프리미티브 데이터 번호까지 런타임과 일치해야 한다.
+for path in ("Frontier/M_Frontier", "Frontier/M_FrontierWind", "Frontier/M_FracturedRock",
+             "Tripo/M_TownBuilding", "Tripo/M_BattleProp", "Tripo/M_Crucible", "Tripo/M_SmelterDrive", "Tripo/M_AstralRelic", "Tripo/M_QuarryWall", "Tripo/M_TideBeacon", "Tripo/M_TideReef", "Tripo/M_Cherry", "Tripo/M_Willow", "Tripo/M_Fir", "Tripo/M_RimeWall", "Tripo/M_SunPillar", "Tripo/M_Pharaoh"):
+    master = unreal.load_asset("/Game/Environment/" + path)
+    library = unreal.MaterialEditingLibrary
+    mask = library.get_material_property_input_node(master, unreal.MaterialProperty.MP_OPACITY_MASK)
+    if not isinstance(mask, unreal.MaterialExpressionCustom):
+        raise RuntimeError(f"Missing aperture: {path}")
+    if master.get_name() == "M_Frontier" and "AwningZ" not in mask.get_editor_property("code"):
+        raise RuntimeError("Missing market awning profile")
+    required = {"Fade": 3, "CameraToBody": 4, "CombatOpening": 5}
+    if master.get_name() in ("M_Frontier", "M_FrontierWind", "M_BattleProp", "M_Cherry", "M_Willow", "M_Fir"):
+        required["BranchOpening"] = 9
+    if "BranchOpening" in required or master.get_name() in ("M_AstralRelic", "M_SunPillar"):
+        required["OccluderProfile"] = 13
+    actual = {str(node.get_editor_property("parameter_name")): node.get_editor_property("primitive_data_index")
+              for node in library.get_inputs_for_material_expression(master, mask)
+              if isinstance(node, (unreal.MaterialExpressionScalarParameter, unreal.MaterialExpressionVectorParameter))
+              and node.get_editor_property("use_custom_primitive_data")}
+    if actual != required:
+        raise RuntimeError(f"Invalid primitive data on {path}: {actual}")
+wind = unreal.load_asset(atlas + "M_FrontierWind")
+if (not wind or not wind.get_editor_property("two_sided")
+        or wind.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE):
+    raise RuntimeError("Missing two-sided foliage shading")
+for channel in ("SUBSURFACE_COLOR", "WORLD_POSITION_OFFSET", "OPACITY_MASK", "NORMAL", "AMBIENT_OCCLUSION"):
+    if not unreal.MaterialEditingLibrary.get_material_property_input_node(wind, getattr(unreal.MaterialProperty, "MP_" + channel)):
+        raise RuntimeError(f"Missing foliage input: {channel}")
+stone = unreal.load_asset(atlas + "M_FracturedRock")
+if not stone or stone.get_editor_property("tangent_space_normal") or not stone.get_editor_property("used_with_instanced_static_meshes"):
+    raise RuntimeError("Missing world-space stone material")
+for channel in ("BASE_COLOR", "NORMAL", "AMBIENT_OCCLUSION", "ROUGHNESS", "METALLIC", "OPACITY_MASK"):
+    if not unreal.MaterialEditingLibrary.get_material_property_input_node(stone, getattr(unreal.MaterialProperty, "MP_" + channel)):
+        raise RuntimeError(f"Missing stone input: {channel}")
+refs = unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies(
+    atlas + "M_FracturedRock", unreal.AssetRegistryDependencyOptions(include_hard_package_references=True))
+packages = {str(path) for path in refs}
+if "/Game/Environment/T_GroundOcclusion" not in packages:
+    raise RuntimeError("Missing biome mask for rocks")
+settings = unreal.TextureCompressionSettings
+for suffix, codec in [("diff", settings.TC_DEFAULT), ("nor_gl", settings.TC_NORMALMAP), ("arm", settings.TC_MASKS)]:
+    path = atlas + "rock_face_03_" + suffix
+    tex = unreal.load_asset(path)
+    if (path not in packages or not tex or tex.get_editor_property("srgb") != (suffix == "diff")
+            or tex.get_editor_property("compression_settings") != codec
+            or (suffix == "nor_gl" and not tex.get_editor_property("flip_green_channel"))):
+        raise RuntimeError(f"Invalid rock map: {path}")
+unreal.log(f"[frontier] Verified {len(stats)} game meshes, {total} triangles, four PBR materials")
 
 
 def check_terrain():
     """레벨에 저장된 16개 조각부터 마스크와 셰이더 입력까지 실제 참조를 따라간다."""
+    chart = unreal.load_asset("/Game/UI/Art/T_FieldChart")
+    if not chart or chart.blueprint_get_size_x() != 1200 or chart.blueprint_get_size_y() != 1200:
+        raise RuntimeError("Field chart missing or not at two pixels per metre")
+
     floor = unreal.load_asset("/Game/Environment/MI_Ground")
     parent = unreal.load_asset("/Game/Materials/M_Ground")
     if not floor or not parent or floor.get_editor_property("parent") != parent:
@@ -62,7 +160,7 @@ def check_terrain():
     if not mask or mask.get_name() != "T_GroundMask":
         raise RuntimeError("Invalid ground layer mask")
     occlusion = library.get_material_instance_texture_parameter_value(floor, "GroundOcclusion")
-    if not occlusion or occlusion.get_name() != "T_GroundOcclusion" or occlusion.get_editor_property("srgb"):
+    if not occlusion or occlusion.get_name() != "T_GroundOcclusion" or occlusion.get_editor_property("srgb") or occlusion.get_editor_property("compression_no_alpha"):
         raise RuntimeError("Missing or non-linear ground occlusion")
     for channel in ("BASE_COLOR", "NORMAL", "ROUGHNESS", "AMBIENT_OCCLUSION", "METALLIC"):
         prop = getattr(unreal.MaterialProperty, "MP_" + channel)
@@ -72,6 +170,12 @@ def check_terrain():
     refs = unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies(
         "/Game/Materials/M_Ground", unreal.AssetRegistryDependencyOptions(include_hard_package_references=True))
     packages = {str(path) for path in refs}
+    inlay = "/Game/Environment/Ground/plaza"
+    tile = unreal.load_asset(inlay)
+    if (inlay not in packages or not tile or tile.get_editor_property("srgb")
+            or tile.get_editor_property("compression_no_alpha")
+            or tile.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7):
+        raise RuntimeError("Missing plaza relief or metal channel")
     for layer in ("grass", "dirt", "forest", "cobble", "scorched"):
         for suffix in ("", "_surface"):
             path = "/Game/Environment/Ground/" + layer + suffix
@@ -121,6 +225,8 @@ def check_field_props(actors):
         "bell_tower": {buildings["belfry"]["mesh"]},
     }
     placements = {}
+    outcrops = {}
+    bundles = []
     objects = 0
     for actor in actors:
         placed = actor.get_class().get_name() == "MmoMapObject"
@@ -134,6 +240,16 @@ def check_field_props(actors):
             if not mesh or mesh.get_path_name().startswith("/Engine/BasicShapes/"):
                 raise RuntimeError(f"Missing field mesh: {actor.get_actor_label()}")
             key = mesh.get_name()
+            if key == "hay" and placed:
+                yaw = component.get_editor_property("relative_rotation").yaw
+                scale = component.get_editor_property("relative_scale3d")
+                if not (.919 <= scale.x <= 1.041 and abs(scale.x - scale.y) < .001 and .789 <= scale.z <= 1.061):
+                    raise RuntimeError(f"Invalid scale on {actor.get_actor_label()}: {scale}")
+                bundles.append((round(yaw, 1), round(scale.z, 3)))
+            if key in rocks:
+                if component.get_material(0) != stone:
+                    raise RuntimeError(f"Material override on {key}")
+                outcrops[key] = outcrops.get(key, 0) + (1 if placed else component.get_instance_count())
             if placed:
                 kind = actor.get_actor_label().rsplit("_", 2)[0]
                 if kind in kinds and key not in kinds[kind]:
@@ -149,6 +265,12 @@ def check_field_props(actors):
                     raise RuntimeError(f"Invalid placement: {key}")
                 placements[key] = placements.get(key, 0) + (1 if placed else component.get_instance_count())
 
+    if not bundles or len(bundles) > 1 and len(set(bundles)) == 1:
+        raise RuntimeError(f"Invalid harvest variants: {bundles}")
+    unreal.log(f"[harvest] {len(bundles)} sheaves, yaw and height factors {bundles}")
+    if not all(outcrops.get(k) for k in rocks):
+        raise RuntimeError(f"Missing field rock variants: {outcrops}")
+    unreal.log(f"[rock] Placements {outcrops}")
     limits = {"SM_FieldWell": (5000, 200), "SM_FieldCrag": (1300, 392), "SM_FieldLog": (800, 240)}
     for key, info in specs.items():
         limits[key] = (info["budget"], info["size"][0] * 100)
@@ -188,10 +310,35 @@ def check_battles(actors):
     """월드에서 로드한 서브레벨, 지표면과 배치한 소품의 재질과 LOD를 검사한다."""
     expected = {"SM_Battle" + key for key in json.loads((art / "models/field/battle/models.json").read_text())}
     expected.update("SM_Battle" + key for key in json.loads((art / "models/field/reserve/landmarks.json").read_text()))
+    root = "/Game/Environment/Battles/"
+    contact = unreal.load_asset(root + "MPC_FieldTouch")
+    names = {str(v.get_editor_property("parameter_name")) for v in contact.get_editor_property("vector_parameters")} if contact else set()
+    if not {"PlayerBrush", "TargetBrush"}.issubset(names):
+        raise RuntimeError("Missing brush positions")
+    dependencies = unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies(
+        root + "M_FieldDetails", unreal.AssetRegistryDependencyOptions(include_hard_package_references=True))
+    if root + "MPC_FieldTouch" not in {str(ref) for ref in dependencies or []}:
+        raise RuntimeError("Missing foliage interaction")
+    references = unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies(
+        root + "M_BattleGround", unreal.AssetRegistryDependencyOptions(include_hard_package_references=True))
+    crucible = unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies(
+        "/Game/Environment/Tripo/M_Crucible", unreal.AssetRegistryDependencyOptions(include_hard_package_references=True))
+    if root + "T_FurnaceFlow" not in {str(ref) for ref in crucible or []}:
+        raise RuntimeError("Missing crucible flow")
+    for key, size in (("T_SurfaceWaves",512), ("T_FurnaceFlow",512), ("T_MarshMirror",1024)):
+        tex = unreal.load_asset(root + key)
+        if (not tex or root + key not in {str(ref) for ref in references or []}
+                or tex.blueprint_get_size_x() != size or tex.blueprint_get_size_y() != size
+                or tex.get_editor_property("srgb") or tex.get_editor_property("compression_no_alpha")
+                or tex.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7):
+            raise RuntimeError(f"Invalid ground map: {key}")
     floors = {f"Battle{i:02}" for i in range(1, 11)}
     found = set()
+    rails, carts = [], []
     details = set(floors)
     library = unreal.MaterialEditingLibrary
+    editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    editor = editor or unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
     for actor in actors:
         level = actor.get_path_name().split(".", 1)[0].split("/")[-1]
         if not level.startswith("Battle"):
@@ -201,8 +348,38 @@ def check_battles(actors):
             mesh = actor.get_component_by_class(unreal.StaticMeshComponent).get_editor_property("static_mesh")
             if mesh.get_name() != "SM_Detail" + level[-2:] or not 0 < mesh.get_num_triangles(0) <= 105000:
                 raise RuntimeError(f"Invalid detail mesh: {level}")
+            if level in ("Battle01", "Battle02", "Battle04", "Battle05", "Battle08") and editor.get_num_uv_channels(mesh, 0) < 2:
+                raise RuntimeError(f"Missing leaf anchors: {level}")
+            # 1·5·8은 낙엽, 꽃잎, 모래만 쓴다. 나머지는 발광 입자를 따로 그린다.
+            glowing = level not in ("Battle01", "Battle05", "Battle08")
+            expected_slots = ["Field", "Flame"] if glowing else ["Field"]
+            if level in ("Battle07", "Battle08"):
+                drift = mesh.get_material(len(expected_slots))
+                expected_slots.append("Ground")
+                if not drift or drift.get_name() != "MI_" + level:
+                    raise RuntimeError(f"Invalid drift material: {level}")
+            names = [str(slot.get_editor_property("material_slot_name")) for slot in mesh.get_editor_property("static_materials")]
+            slots = [editor.get_lod_material_slot(mesh, 0, j) for j in range(mesh.get_num_sections(0))]
+            if names != expected_slots or sorted(slots) != list(range(len(names))):
+                raise RuntimeError(f"Invalid detail sections: {level}, {names}, {slots}")
+            if glowing:
+                fire = mesh.get_material(1)
+                if (not fire or fire.get_name() != "M_FieldFire"
+                        or fire.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_ADDITIVE
+                        or not fire.get_editor_property("two_sided")):
+                    raise RuntimeError(f"Invalid particle material: {level}")
+                for attr in ("MP_WORLD_POSITION_OFFSET", "MP_EMISSIVE_COLOR"):
+                    if not library.get_material_property_input_node(fire, getattr(unreal.MaterialProperty, attr)):
+                        raise RuntimeError(f"Missing particle channel: {level} {attr}")
             material = mesh.get_material(0)
-            for attr in ("MP_WORLD_POSITION_OFFSET", "MP_EMISSIVE_COLOR", "MP_BASE_COLOR"):
+            if not material or material.get_name() != "M_FieldDetails":
+                raise RuntimeError(f"Invalid detail material: {level}")
+            if level in ("Battle03", "Battle04", "Battle08", "Battle09", "Battle10"):
+                # 돌의 면마다 저장한 법선을 다시 계산하면 모서리가 모두 각지게 보인다.
+                settings = editor.get_lod_build_settings(mesh, 0)
+                if settings.get_editor_property("recompute_normals"):
+                    raise RuntimeError(f"Recomputed debris normals: {level}")
+            for attr in ("MP_WORLD_POSITION_OFFSET", "MP_EMISSIVE_COLOR", "MP_BASE_COLOR", "MP_ROUGHNESS", "MP_METALLIC", "MP_NORMAL"):
                 if not library.get_material_property_input_node(material, getattr(unreal.MaterialProperty, attr)):
                     raise RuntimeError(f"Missing detail channel: {level} {attr}")
             continue
@@ -224,17 +401,134 @@ def check_battles(actors):
             counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
             if len(counts) != 4 or not 0 < counts[3] < counts[2] < counts[1] < counts[0]:
                 raise RuntimeError(f"Invalid LOD chain: {key} {counts}")
+            # 0번 슬롯의 재질이 맞아도 렌더 섹션이 다른 슬롯을 쓰면 실제 게임에서는 보이지 않는다.
+            for lod in range(len(counts)):
+                slots = [editor.get_lod_material_slot(mesh, lod, j) for j in range(mesh.get_num_sections(lod))]
+                if slots != [0]:
+                    raise RuntimeError(f"Unexpected battle material slots: {key} LOD{lod} {slots}")
+            if key == "SM_BattleRails":
+                box = mesh.get_bounding_box()
+                if (counts[0] > 2200 or abs(box.max.x-box.min.x-400) > .1
+                        or not 190 < box.max.y-box.min.y <= 200 or abs(box.max.z-19.) > .1):
+                    raise RuntimeError(f"Invalid cart track bounds: {box} {counts}")
+                rails.append(actor.get_actor_location())
+            if key == "SM_BattleFenJetty":
+                box = mesh.get_bounding_box()
+                if abs(box.min.z + 137.) > 1. or abs(box.max.z - 293.) > 1.:
+                    raise RuntimeError(f"Unexpected jetty deck pivot: {box}")
+            if key == "SM_BattleOreCart":
+                carts.append(actor.get_actor_location())
             folder = f"/Game/Environment/Tripo/{key}"
-            master = "M_BattleProp"
+            master = "M_AstralRelic" if key in ("SM_BattleOrrery", "SM_BattleStarColumn") else "M_BattleProp"
+            if key == "SM_BattleCrucible":
+                master = "M_Crucible"
+            if key in ("SM_BattleCherry", "SM_BattleWillow", "SM_BattleFir"):
+                master = "M_" + key.removeprefix("SM_Battle")
+                uv = mesh.get_editor_property("static_materials")[0].get_editor_property("uv_channel_data")
+                if not uv.get_editor_property("override_densities") or uv.get_editor_property("local_uv_densities")[0]<1500.:
+                    raise RuntimeError(f"Lost bark texture density: {key}")
+                if counts[0] > {"M_Willow": 54000, "M_Fir": 51000, "M_Cherry": 66000}[master]:
+                    raise RuntimeError(f"{key} exceeded geometry budget: {counts}")
+            if key == "SM_BattleReef":
+                master = "M_TideReef"
+            if key == "SM_BattleTideBeacon":
+                master = "M_TideBeacon"
+            if key in ("SM_BattleWolfGate", "SM_BattleFrostRampart"):
+                master = "M_RimeWall"
+                if key == "SM_BattleWolfGate":
+                    box = mesh.get_bounding_box()
+                    if counts[0] > 54000 or not 645. <= box.max.y <= 675.:
+                        raise RuntimeError(f"Missing wall joint or excess triangles: {key} {box} {counts}")
+            if key in ("SM_BattleOutcrop", "SM_BattleOreCart"):
+                master = "M_QuarryWall"
+            if key == "SM_BattleKing":
+                master = "M_Pharaoh"
+                box = mesh.get_bounding_box()
+                if not (695. < box.max.z < 705. and -284. < box.min.x < -272. and 318. < box.max.y < 331.):
+                    raise RuntimeError("Check the pharaoh brow band against the head dimensions")
+            if key == "SM_BattleSunPillar":
+                master = "M_SunPillar"
+                if not 399. < mesh.get_bounding_box().max.z < 415.:
+                    raise RuntimeError("Check the height of the column capital")
+            if key == "SM_BattleSmelterWheel":
+                master = "M_SmelterDrive"
+                if not editor.has_vertex_colors(mesh) or counts[0] > 47390:
+                    raise RuntimeError(f"Missing wheel groups or oversized rotor: {key} {counts}")
         else:
             continue
         material = component.get_material(0)
         parent = material.get_editor_property("parent")
+        if master in ("M_SunPillar", "M_SmelterDrive", "M_Pharaoh"):
+            for pin, label in (("NORMAL", "Relief"), ("METALLIC", "Highlight"), ("AMBIENT_OCCLUSION", "Cavity"),
+                               ("EMISSIVE_COLOR", "Bounce")):
+                dest = getattr(unreal.MaterialProperty, "MP_" + pin)
+                if str(library.get_material_property_input_node_output_name(parent, dest)) != label:
+                    raise RuntimeError(f"Missing {master} output: {label}")
+        if master == "M_SmelterDrive":
+            if (parent.get_editor_property("tangent_space_normal")
+                    or not library.get_material_property_input_node(parent, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)):
+                raise RuntimeError("Missing smelter rotation or normal transform")
+        if master in ("M_Cherry", "M_Willow", "M_Fir"):
+            pigment = library.get_material_instance_texture_parameter_value(material, "BaseColor")
+            if (not parent.get_editor_property("two_sided") or not pigment
+                    or pigment.get_editor_property("compression_no_alpha")
+                    or parent.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE):
+                raise RuntimeError(f"Missing foliage shading: {master}")
+            for pin in ("MP_SUBSURFACE_COLOR", "MP_WORLD_POSITION_OFFSET", "MP_NORMAL", "MP_OPACITY_MASK"):
+                if not library.get_material_property_input_node(parent, getattr(unreal.MaterialProperty, pin)):
+                    raise RuntimeError(f"Missing {master} input: {pin}")
+        if master == "M_TideReef":
+            shore = library.get_material_instance_texture_parameter_value(material, "ShoreMask")
+            origin = library.get_material_instance_vector_parameter_value(material, "SurfaceOrigin")
+            if not shore or shore.get_path_name() != "/Game/Environment/Battles/Battle04/ORM.ORM":
+                raise RuntimeError("Missing reef shore mask")
+            center = actor.get_actor_location()
+            if max(abs(center.x-origin.r), abs(center.y-origin.g)) > 3000.:
+                raise RuntimeError("Incorrect reef surface origin")
+        if master in ("M_TideBeacon", "M_TideReef"):
+            if parent.get_editor_property("tangent_space_normal"):
+                raise RuntimeError("Expected world-space coast normals")
+            for pin in ("MP_NORMAL", "MP_BASE_COLOR", "MP_AMBIENT_OCCLUSION", "MP_METALLIC", "MP_ROUGHNESS", "MP_EMISSIVE_COLOR"):
+                if not library.get_material_property_input_node(parent, getattr(unreal.MaterialProperty, pin)):
+                    raise RuntimeError(f"Missing coast channel: {pin}")
+        if master == "M_RimeWall":
+            gate = library.get_material_instance_scalar_parameter_value(material, "Gatehouse")
+            if gate != float(key == "SM_BattleWolfGate") or parent.get_editor_property("tangent_space_normal"):
+                raise RuntimeError(f"Incorrect frost wall surface: {key}")
+        if master == "M_QuarryWall":
+            if library.get_material_instance_scalar_parameter_value(material, "LooseOre") != float(key == "SM_BattleOreCart"):
+                raise RuntimeError(f"Incorrect quarry layer: {key}")
+            if parent.get_editor_property("tangent_space_normal"):
+                raise RuntimeError("Expected world-space quarry normals")
+            for pin in ("MP_NORMAL", "MP_BASE_COLOR", "MP_AMBIENT_OCCLUSION", "MP_METALLIC", "MP_ROUGHNESS"):
+                if not library.get_material_property_input_node(parent, getattr(unreal.MaterialProperty, pin)):
+                    raise RuntimeError(f"Missing quarry channel: {pin}")
+        if master == "M_AstralRelic":
+            if key == "SM_BattleStarColumn" and not 654. < mesh.get_bounding_box().max.z < 661.:
+                raise RuntimeError("Check the height of the star crystal")
+            glow = library.get_material_property_input_node(parent, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            if not isinstance(glow, unreal.MaterialExpressionCustom) or "returnLight" not in glow.get_editor_property("code"):
+                raise RuntimeError(f"Missing star crystal highlight: {key}")
+            sphere = library.get_material_instance_scalar_parameter_value(material, "Armillary")
+            if sphere != float(key == "SM_BattleOrrery"):
+                raise RuntimeError(f"Unexpected armillary inlay: {key}")
         if master == "M_BattleGround":
             if library.get_material_instance_scalar_parameter_value(material, "Biome") != int(level[-2:]):
                 raise RuntimeError(f"Wrong biome: {level}")
             if library.get_material_instance_scalar_parameter_value(material, "Flow") != float(level in ("Battle04", "Battle06")):
                 raise RuntimeError(f"Wrong water setting: {level}")
+            packed = library.get_material_instance_texture_parameter_value(material, "ORM")
+            if not packed or packed.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7:
+                raise RuntimeError(f"Unexpected packed surface format: {level}")
+            region = int(level[-2:])
+            surface = "rocky_terrain_02" if region == 1 else "forest_floor" if region in (2, 5, 6) else "gravelly_sand"
+            for kind, suffix in (("FineBaseColor", "diff"), ("FineNormal", "nor_gl"), ("FineORM", "arm")):
+                texture = library.get_material_instance_texture_parameter_value(material, kind)
+                name = f"{surface}_{suffix}"
+                if (not texture or texture.get_path_name() != f"/Game/Environment/Battles/Surface/{name}.{name}"
+                        or texture.get_editor_property("srgb") != (kind == "FineBaseColor")
+                        or texture.get_editor_property("flip_green_channel") != (kind == "FineNormal")):
+                    raise RuntimeError(f"Wrong {kind} for {level}")
         if not library.get_material_property_input_node(parent, unreal.MaterialProperty.MP_EMISSIVE_COLOR):
             raise RuntimeError(f"Missing emissive input: {master}")
         if parent.get_name() != master:
@@ -246,6 +540,16 @@ def check_battles(actors):
         for pin in ("BASE_COLOR", "NORMAL", "ROUGHNESS", "METALLIC", "AMBIENT_OCCLUSION", "OPACITY_MASK"):
             if not library.get_material_property_input_node(parent, getattr(unreal.MaterialProperty, "MP_" + pin)):
                 raise RuntimeError(f"Missing {pin}: {master}")
+    # 본선은 로컬 X 축으로 이어진다. 선로 위에 있는 광차만 바퀴 높이와 중심을 대조한다.
+    on_track = 0
+    for wheel in carts:
+        under = next((p for p in rails if abs(p.x-wheel.x) <= 200 and abs(p.y-wheel.y) < 100), None)
+        if under:
+            if abs(under.y-wheel.y) > .1 or abs(under.z+19.-wheel.z) > .1:
+                raise RuntimeError(f"Misaligned cart at {wheel} on rail {under}")
+            on_track += 1
+    if len(rails) != 12 or on_track != 2:
+        raise RuntimeError(f"Unexpected main line layout: {len(rails)} track sections, {on_track} carts")
     if details:
         raise RuntimeError(f"Missing dressing: {details}")
     if floors or found != expected:
@@ -273,6 +577,9 @@ def check_battle_lighting(actors):
         start = fog.get_editor_property("fog_start_distance")
         if not 0 < start < 3650 or fog.get_editor_property("height_fog_extinction") <= 0:
             raise RuntimeError(f"Invalid battle haze: {zone}")
+        # 기본 시점의 캐릭터는 연무를 얕게 통과하고 그 너머의 나무에는 안개가 남아야 한다.
+        if zone == "Battle02" and not 3000 <= start <= 3250:
+            raise RuntimeError(f"Unexpected grove haze distance: {start}")
 
         lights = actor.get_components_by_class(unreal.SpotLightComponent)
         if len(lights) != 1 or not lights[0].is_visible() or lights[0].get_editor_property("intensity") <= 0:
@@ -287,7 +594,12 @@ def check_battle_lighting(actors):
             raise RuntimeError(f"Unexpected fill direction or shadow cost: {zone}")
 
         volume = actor.get_component_by_class(unreal.PostProcessComponent)
-        bounds = actor.get_component_by_class(unreal.BoxComponent).get_scaled_box_extent()
+        box = actor.get_component_by_class(unreal.BoxComponent)
+        if (not box or volume.get_attach_parent() != box or not volume.get_editor_property("enabled")
+                or volume.get_editor_property("blend_weight") != 1 or box.get_collision_enabled() != unreal.CollisionEnabled.QUERY_ONLY
+                or box.get_editor_property("generate_overlap_events")):
+            raise RuntimeError(f"Invalid battle volume collision or weight: {zone}")
+        bounds = box.get_scaled_box_extent()
         if min(bounds.x, bounds.y) < 3500 or max(bounds.x, bounds.y) + volume.get_editor_property("blend_radius") > 5050 or bounds.z < 5000:
             raise RuntimeError(f"Invalid battle grade bounds: {zone}")
         settings = volume.get_editor_property("settings")
@@ -321,6 +633,10 @@ def check_lighting(actors):
             raise RuntimeError(f"Inactive light: {cls.__name__}")
 
     sun = single(unreal.DirectionalLight).light_component
+    shadow = sun.get_editor_property("light_function_material")
+    if (not shadow or shadow.get_name() != "M_SunVeil"
+            or shadow.get_editor_property("material_domain") != unreal.MaterialDomain.MD_LIGHT_FUNCTION):
+        raise RuntimeError("Missing field cloud shadows")
     if (not sun.get_editor_property("contact_shadow_length_in_ws")
             or sun.get_editor_property("contact_shadow_length") <= 0
             or sun.get_editor_property("contact_shadow_casting_intensity") <= 0):
@@ -377,5 +693,56 @@ def check_knight():
     unreal.log("[knight] Verified armor PBR and edge light")
 
 
+def check_battle_markers():
+    """대상 선택과 공격 예고는 조명의 영향을 받지 않는 반투명 평면이다."""
+    for name in ("M_TargetSigil", "M_WarningBoundary", "M_WarningProgress", "M_OccludedPlayer", "M_HitFlash"):
+        marker = unreal.load_asset("/Game/Effects/" + name)
+        if (not marker or marker.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_TRANSLUCENT
+                or marker.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_UNLIT):
+            raise RuntimeError(f"Invalid battle marker: {name}")
+        silhouette = name == "M_OccludedPlayer"
+        if (marker.get_editor_property("disable_depth_test") != silhouette
+                or (silhouette and not marker.get_editor_property("used_with_skeletal_mesh"))):
+            raise RuntimeError(f"Invalid battle marker depth settings: {name}")
+        if silhouette or name == "M_HitFlash":
+            library = unreal.MaterialEditingLibrary
+            if (not marker.get_editor_property("used_with_skeletal_mesh")
+                    or "Flash" not in map(str, library.get_scalar_parameter_names(marker))
+                    or library.get_material_default_scalar_parameter_value(marker, "Flash") != 0.):
+                raise RuntimeError(f"Invalid initial hit flash on {name}")
+            mask = library.get_material_property_input_node(marker, unreal.MaterialProperty.MP_OPACITY)
+            common = Path(__file__).with_name("HitGleam.ush").read_text(encoding="utf-8").strip()
+            if not any(isinstance(node, unreal.MaterialExpressionCustom)
+                       and common in node.get_editor_property("code").replace("\r", "")
+                       for node in library.get_inputs_for_material_expression(marker, mask)):
+                raise RuntimeError(f"Missing shared hit shading on {name}")
+        for prop in (unreal.MaterialProperty.MP_EMISSIVE_COLOR, unreal.MaterialProperty.MP_OPACITY):
+            if not unreal.MaterialEditingLibrary.get_material_property_input_node(marker, prop):
+                raise RuntimeError(f"Missing marker input: {name} {prop}")
+    contact = unreal.load_asset("/Game/Effects/M_GroundContact")
+    if (not contact or not contact.get_editor_property("used_with_instanced_static_meshes")
+            or contact.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_TRANSLUCENT
+            or not unreal.MaterialEditingLibrary.get_material_property_input_node(contact, unreal.MaterialProperty.MP_OPACITY)):
+        raise RuntimeError("Missing instanced ground contacts")
+    print_mat = unreal.load_asset("/Game/Effects/M_PowderStep")
+    if (not print_mat or not print_mat.get_editor_property("used_with_instanced_static_meshes")
+            or print_mat.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_ALPHA_COMPOSITE
+            or not unreal.MaterialEditingLibrary.get_material_property_input_node(print_mat, unreal.MaterialProperty.MP_OPACITY)
+            or not unreal.MaterialEditingLibrary.get_material_property_input_node(print_mat, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            or "GroundMask" not in map(str, unreal.MaterialEditingLibrary.get_texture_parameter_names(print_mat))
+            or "SurfaceOrigin" not in map(str, unreal.MaterialEditingLibrary.get_vector_parameter_names(print_mat))):
+        raise RuntimeError("Missing compressed snow or sand inputs")
+    water = unreal.load_asset("/Game/Effects/M_WaterStep")
+    if (not water or not water.get_editor_property("used_with_instanced_static_meshes")
+            or water.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_ALPHA_COMPOSITE
+            or not unreal.MaterialEditingLibrary.get_material_property_input_node(water, unreal.MaterialProperty.MP_OPACITY)
+            or not unreal.MaterialEditingLibrary.get_material_property_input_node(water, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            or "ShoreMask" not in map(str, unreal.MaterialEditingLibrary.get_texture_parameter_names(water))
+            or "SurfaceOrigin" not in map(str, unreal.MaterialEditingLibrary.get_vector_parameter_names(water))):
+        raise RuntimeError("Missing water contact inputs")
+    unreal.log("[battle] Verified ground contacts, footprints, ripples, selection and attack warning materials")
+
+
 check_terrain()
 check_knight()
+check_battle_markers()

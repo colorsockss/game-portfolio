@@ -13,12 +13,13 @@
 class AStaticMeshActor;
 class AMmoFxActor;
 class UMmoCueSubsystem;
+class UMmoGroundContacts;
 class UMmoSession;
-class UNiagaraComponent;
-class UMaterialInterface;
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
+class UMmoSwordWake;
 class UMmoEntityVisuals;
 struct FMmoEntityVisual;
 
@@ -26,6 +27,14 @@ namespace portfolio::mmo
 {
 	class EntityEnter;
 }
+
+/** 같은 상태의 종료 시각만 갱신된 경우에도 표시는 하나만 유지한다. */
+struct FMmoConditionMark
+{
+	uint32 EndTick = 0;
+	TWeakObjectPtr<AMmoFxActor> Effect;
+	void Clear();
+};
 
 /**
  * 개체 하나를 그리는 것(112): 액터와 그 액터에 딸린 그리기 상태. 개체가 들어올 때 만들고 나갈 때 통째로 지운다.
@@ -47,12 +56,29 @@ struct FMmoEntityView
 	TObjectPtr<UStaticMeshComponent> Weapon;
 	TOptional<uint32> ShownWeapon;
 
+	UPROPERTY()
+	TObjectPtr<UMmoSwordWake> SwordWake;
+
+	FMmoConditionMark Snare;
+	FMmoConditionMark Stars;
+	/** 별빛 관통을 준비하는 동안만 들고 있는 두 고리. 발사 뒤에는 이펙트의 수명만 남는다. */
+	TWeakObjectPtr<AMmoFxActor> StarLens;
+
 	/** 동작 동안 대상 쪽으로 돌려 그린다: 대상(0이면 없음)과 끝나는 때(초). */
 	uint32 FaceTarget = 0;
 	double FaceUntil = 0.0;
+	/** 내 제자리 공격 시작점(cm). 시전이 끝난 뒤에는 적을 따라 돌지 않고 마지막 방향만 유지한다. */
+	TOptional<FVector2D> AttackOrigin;
 
-	/** 메시를 서버의 방향에서 돌린 각(도). 0으로 돌아오면 비운다. 그리기만 바꾸고 액터와 보내는 Move의 방향은 그대로다. */
-	TOptional<float> MeshYaw;
+	/** 메시가 바라보는 월드 방향(도). 고정 NPC는 손님을 향하고, 전투원은 액터 방향으로 돌아오면 비운다. 그리기만 바꾸고 액터와 보내는 Move의 방향은 그대로다. */
+	TOptional<float> MeshWorldYaw;
+	/** 주인의 실루엣과 겹칠 때의 정령 표시 오프셋(cm). */
+	TOptional<float> SummonSlide;
+	/** 가까운 일반 몬스터가 겹칠 때의 표시 위치 보정. 서버의 월드 모델에는 넣지 않는다. */
+	FVector CrowdShift = FVector::ZeroVector;
+	FVector CrowdGoal = FVector::ZeroVector;
+	/** 선택하지 않은 짐승도 다음 공격 전에 머리를 다시 들이밀지 않게 한다. */
+	double HoldSpacingUntil = 0.;
 
 	/** 번쩍임에 덮는 머티리얼(파라미터 Flash를 줄임)과 끝나는 때(초. 번쩍이지 않으면 비어 있음). */
 	UPROPERTY()
@@ -68,8 +94,9 @@ struct FMmoEntityView
 	/** 시전 동작을 트는 동안 그 시전이 끝나는 서버 틱(틀지 않으면 비어 있음). */
 	TOptional<uint32> CastEnd;
 
-	/** 그 시전의 연출(104. 시전이 끝나거나 끊기거나 개체가 나가면 흐리고 끝냄). */
-	TWeakObjectPtr<AMmoFxActor> Charge;
+	/** 그 시전의 연출(104. 시전이 끝나거나 끊기거나 개체가 나가면 흐리고 끝냄): 발밑의 문양과 손에 모이는 빛. */
+	TWeakObjectPtr<AMmoFxActor> ChargeSeal;
+	TWeakObjectPtr<AMmoFxActor> ChargeFocus;
 };
 
 /** 펫 하나를 그리는 것(96): 액터(AMmoEntityActor. 표에 그 펫의 줄이 없으면 자리 표시 구)와 그린 자리. */
@@ -82,6 +109,10 @@ struct FMmoPetView
 	TObjectPtr<AActor> Actor;
 
 	MmoWorld::FPoint Point;
+	FVector Detour = FVector::ZeroVector;
+	uint32 PetId = 0;
+	float Flight = 0.f;
+	bool bCastsShadow = false;
 };
 
 /**
@@ -103,6 +134,9 @@ class UMmoEntitySubsystem : public UTickableWorldSubsystem
 public:
 	/** 동작에 따라 흔들리지 않는 기준 키(cm). */
 	double BodyHeight(uint32 Id) const;
+
+	/** 내가 시전한 스킬이 이 개체에 접근하는 동안만 위치와 반경을 준다. */
+	bool IncomingSpell(uint32 Id, FVector& Center, double& Radius) const;
 
 	/** 첫 시야에 요청한 외형들이 모두 준비됐는지 확인한다. */
 	bool EntryReady() const { return !EntryLook || EntryLook->HasLoadCompleted(); }
@@ -138,15 +172,19 @@ private:
 	void ShowEntity(uint32 Id, AActor& Actor, const portfolio::mmo::EntityEnter& Info);
 
 	/** 모습을 입힌 개체에 표현 줄의 동작(공격, 피격)을 튼다. */
-	void PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FMmoEntityVisual::* Action);
+	void PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FMmoEntityVisual::* Action, uint32 SkillId = 0);
 
 	/** 발사체(되풀이하는 이펙트)와 대상의 원, 때가 된 스킬의 맞는 연출을 그린다. */
 	void DrawCombat(const MmoWorld::FWorldState& World, MmoWorld::FCombatState& Combat);
 
+	/** 가까운 일반 몬스터의 표시 간격을 정한다. */
+	void SpaceMonsters(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, uint32 Target, double Now);
+
 	/**
-	 * 펫(96): 나와 있는 펫이 0이 아닌 플레이어마다 자리 표시(펫마다 색이 다른 작은 구)를 두고 MmoWorld::NextPetPosition의 자리에 놓는다. 내 펫은 줍는 거리 안의
+	 * 펫(96): 나와 있는 펫이 0이 아닌 플레이어마다 펫 액터를 두고 MmoWorld::NextPetPosition의 자리에 놓는다. 내 펫은 줍는 거리 안의
 	 * 주울 수 있는 드롭 쪽을 향한다. 그래픽 품질 낮음에서는 남의 펫을 그리지 않는다. 충돌이 없어 누를 수 없다.
 	 */
+	void DrawConditions(uint32 Id, FMmoEntityView& View, const portfolio::mmo::EntityEnter& Info, const MmoData::FGameData& Data, double ServerTick);
 	void DrawPets(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, double ServerTick, float DeltaTime);
 
 	/** 개발용(104): -MmoFxPreview=101,202,…면 스킬마다 차례로 그 연출(시전, 쓰기, 맞기)만 내 캐릭터 앞에서 튼다(전투 없이 확인). */
@@ -170,6 +208,11 @@ private:
 	/** 개체의 연출 표의 (종류, 키). 받지 않은 개체면 (0, 0)이라 그 때의 기본 줄을 쓴다. */
 	TPair<int32, int32> CueKey(uint32 Id) const;
 
+	/** 발사 직전 지팡이 수정에 모이는 빛. */
+	void GatherLight(uint32 Id, float DelaySeconds, int32 Spell = 0);
+	void ChargeSpell(uint32 Id, const AActor& Actor, int32 Spell, float Seconds);
+	void PlayCast(uint32 Id, int32 Skill, const FRotator& Direction);
+
 	/**
 	 * 스킬 동작의 시작: 동작과 시전자의 연출(SkillCast)을 틀고, 타격까지의 시간 뒤에 맞는 연출(SkillHit)을 대상(그 자리에서 쓰면 시전자)에
 	 * 튼다. 범위 스킬은 중심에 범위의 원을 잠깐 둔다.
@@ -189,13 +232,13 @@ private:
 	void FaceTarget(uint32 Attacker, uint32 Target, double Now);
 
 	/** 돌려 그리는 메시의 방향을 대상 쪽(동작 동안)이나 서버의 방향(그 뒤)으로 옮기고, 끝난 번쩍임을 걷는다. */
-	void DrawFacingAndFlashes(double Now, float DeltaTime);
+	void DrawFacingAndFlashes(double Now, float DeltaTime, const MmoData::FGameData& Data, const AActor* Viewer, uint32 Selected);
 
 	/** 맞은 개체를 0.1초 번쩍인다(보이는 메시에 번쩍임 머티리얼을 덮음). */
 	void FlashHit(uint32 Id, double Now);
 
-	/** 자리 표시 액터 하나(엔진의 기본 도형, 색은 커스텀 프리미티브 데이터). Material이 없으면 맵의 자리 표시와 같은 불투명한 머티리얼이다. */
-	AStaticMeshActor* SpawnMarker(const TCHAR* Shape, const FVector& Scale, const FLinearColor& Color, UMaterialInterface* Material = nullptr);
+	/** 바닥에 겹치는 전투 표시는 외곽, 진행도, 선택 표식 순으로 그린다. */
+	AStaticMeshActor* SpawnMarker(const TCHAR* MaterialPath, int32 SortPriority);
 
 	/** 펫 액터를 만든다. 표에 그 펫의 줄이 있으면 모습을 입히고, 없으면 펫마다 색이 다른 작은 구다. 그림자는 드리우지 않는다. */
 	AActor* SpawnPet(uint32 PetId, const FVector& Location);
@@ -222,17 +265,21 @@ private:
 	UPROPERTY()
 	TObjectPtr<AStaticMeshActor> TargetMarker;
 
-	/** 발사체 번호 → 그 발사체에 붙인 이펙트. 발사체가 끝나면 풀로 돌려놓는다. */
+	/** 내 캐릭터를 소유자로 삼아 월드 이탈 시 함께 사라지는 접촉 그림자 묶음. */
 	UPROPERTY()
-	TMap<uint32, TObjectPtr<UNiagaraComponent>> ProjectileEffects;
+	TObjectPtr<UMmoGroundContacts> GroundContacts;
 
-	/** 시야에서 궁수가 나가도 이미 날아간 화살은 도착까지 유지한다. */
+	/** 가까운 몬스터가 가린 내 캐릭터의 윤곽과 피격 섬광을 한 번에 그린다. */
 	UPROPERTY()
-	TMap<uint32, TObjectPtr<AMmoFxActor>> Arrows;
+	TObjectPtr<UMaterialInstanceDynamic> OccludedPlayer;
 
-	/** 직선 발사체(서버의 번호) → 그 발사체에 붙인 이펙트. 따라가는 발사체와 번호 공간이 달라 따로 둔다. */
+	/** 시야에서 공격자가 나가도 이미 날아간 화살과 발광탄은 도착까지 유지한다. */
 	UPROPERTY()
-	TMap<uint32, TObjectPtr<UNiagaraComponent>> LineEffects;
+	TMap<uint32, TObjectPtr<AMmoFxActor>> ProjectileEffects;
+
+	/** 직선 발사체는 서버가 매긴 번호를 쓰므로 따라가는 발사체와 번호 공간을 분리한다. */
+	UPROPERTY()
+	TMap<uint32, TObjectPtr<AMmoFxActor>> LineEffects;
 
 	/** 타격까지의 시간 뒤에 틀 스킬의 맞는 연출: 틀 때(초), 스킬, 그 자리의 개체, 시전자(연출의 방향. 104). */
 	struct FPendingHit
@@ -241,12 +288,14 @@ private:
 		uint32 Skill = 0;
 		uint32 Anchor = 0;
 		uint32 Caster = 0;
+
+		// 화살비의 첫 화살은 발사 지점에서 손을 떠나며 낙하가 시작될 때 사라진다.
+		TWeakObjectPtr<AMmoFxActor> RisingArrow = nullptr;
+		FVector Origin = FVector::ZeroVector;
+		FVector Aim = FVector::ZeroVector;
 	};
+	void DrawRisingArrow(FPendingHit& Hit, double Remaining);
 	TArray<FPendingHit> PendingHits;
-
-	UPROPERTY()
-	TObjectPtr<UMaterialInterface> MarkerMaterial;
-
 
 	/** 보스의 예고된 범위의 바깥 원과 차오르는 안쪽 원(43). 예고마다 하나씩 쓰고 남는 것은 감춘다. */
 	UPROPERTY()
@@ -267,8 +316,13 @@ private:
 	double PreviewHitAt = -1.0;
 	int32 PreviewSkill = 0;
 
+	/** 내 시전에서만 미리 아는 대상에 붙이는 효과. 시전자나 대상이 사라져도 바로 끈다. */
+	TWeakObjectPtr<AMmoFxActor> ApproachEffect;
+	uint32 ApproachCaster = 0;
+	uint32 ApproachTarget = 0;
+
 	/** 시전의 연출을 끝낸다. */
-	void EndCharge(uint32 Id);
+	void EndCharge(uint32 Id, bool bLeaving = false);
 
 	/** 시전자가 그 개체를 보는 방향(같거나 없으면 시전자의 방향). */
 	FRotator FacingOf(uint32 Caster, uint32 Target) const;

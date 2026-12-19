@@ -4,6 +4,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Game/MmoTerrain.h"
+#include "World/Units.h"
+#include "Game/MmoArrowFlight.h"
 #include "Materials/MaterialInterface.h"
 
 AMmoFxActor::AMmoFxActor()
@@ -12,7 +14,7 @@ AMmoFxActor::AMmoFxActor()
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 }
 
-void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight)
+void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight, bool bEndAtHold)
 {
 	for (const FMmoFxLayer& Layer : Layers)
 	{
@@ -32,6 +34,15 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		Component->SetVisibility(false);
 		Component->RegisterComponent();
 		Live.Add({ Layer, Layer.bHold ? FMath::Max(Layer.Duration, Hold) : Layer.Duration, Component });
+		if (bEndAtHold)
+		{
+			// 시전이 짧아도 마지막 위치에 도달하도록 각 겹의 시작을 끝 시점에서 거꾸로 센다.
+			FLive& Item = Live.Last();
+			Item.Duration = FMath::Min(Hold, Item.Duration);
+			Item.Layer.Delay = Hold - Item.Duration;
+			// 요청과 서버 확인 사이 두 틱까지 궤적을 잇는다. 확인이나 취소가 먼저 오면 그 즉시 지운다.
+			Item.Duration += 2.f / MmoWorld::Units::TicksPerSecond;
+		}
 	}
 	if (Live.IsEmpty())
 	{
@@ -58,39 +69,109 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 	}
 }
 
-void AMmoFxActor::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail)
+UStaticMeshComponent* AMmoFxActor::AttachShot(UStaticMesh* Mesh)
 {
 	SetActorTickEnabled(false);
-	const auto Attach = [this](UStaticMesh* Mesh)
-	{
-		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
-		Part->SetStaticMesh(Mesh);
-		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Part->SetGenerateOverlapEvents(false);
-		Part->SetCastShadow(false);
-		Part->SetReceivesDecals(false);
-		Part->SetupAttachment(GetRootComponent());
-		Part->RegisterComponent();
-		return Part;
-	};
-	Attach(Arrow);
-	ArrowTrail = Attach(Trail);
-	// 원점은 화살촉이다. 깃 앞에서 금빛이 시작되고, M_Fx의 밝은 머리를 거기 고정한다.
-	ArrowTrail->SetRelativeLocation(FVector(Arrow->GetBoundingBox().Min.X * .84, 0., 0.));
-	ArrowTrail->SetCustomPrimitiveDataVector4(0, FVector4(5.5, 2.65, .31, 1.));
-	ArrowTrail->SetCustomPrimitiveDataFloat(4, .8f);
+	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+	Part->SetStaticMesh(Mesh);
+	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Part->SetGenerateOverlapEvents(false);
+	Part->SetCastShadow(false);
+	Part->SetReceivesDecals(false);
+	Part->SetupAttachment(GetRootComponent());
+	Part->RegisterComponent();
+	return Part;
 }
 
-void AMmoFxActor::MoveArrow(const FVector& Position, const FVector& Target, double Travel)
+void AMmoFxActor::StartBolt(const FMmoFxLayer& Bolt)
+{
+	BoltBody = AttachShot(Bolt.Mesh.Get());
+	BoltBody->SetMaterial(0, Bolt.Material.Get());
+	BoltBody->SetCustomPrimitiveDataVector4(0, FVector4(Bolt.Color.R, Bolt.Color.G, Bolt.Color.B, 1.));
+}
+
+void AMmoFxActor::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail)
+{
+	AttachShot(Arrow);
+	ArrowTrail = AttachShot(Trail);
+	// 화살촉이 원점이다. 깃의 끝부분에 잔상의 시작을 고정해 청록색 깃을 가리지 않는다.
+	ArrowTrail->SetRelativeLocation(FVector(Arrow->GetBoundingBox().Min.X * .94, 0., 0.));
+}
+
+void AMmoFxActor::SetLaunchOffset(const FVector& Offset)
+{
+	if ((BoltBody || ArrowTrail) && !Offset.ContainsNaN() && Offset.SizeSquared() < FMath::Square(320.))
+	{
+		LaunchOffset = Offset;
+	}
+}
+
+void AMmoFxActor::MoveHoming(const FVector& Position, const FVector& Target, double Travel)
 {
 	// 발사 자세의 화살촉은 몸 중심에서 앞쪽으로 약 65cm다. 도착할 때까지 이 차이를 줄여 판정과 맞춘다.
 	const FVector ToTarget = Target - Position;
 	const double Left = ToTarget.Size2D();
-	const double Offset = FMath::Min(65., Travel + Left) * Left / FMath::Max(Travel + Left, 1.);
-	const FVector Tip = Position + ToTarget.GetSafeNormal() * Offset;
-	SetActorLocationAndRotation(Tip, ToTarget.Rotation());
+	const double Length = FMath::Max(Travel + Left, 1.);
+	const FVector Offset = LaunchOffset.Get(ToTarget.GetSafeNormal() * FMath::Min(ArrowTrail ? 65. : 42., Length));
+	const FVector Start = ArrowTrail && LaunchOffset.IsSet() ? MmoArrowFlight::Homing(Offset, Length) : Offset;
+	const FVector Tip = Position + Start * (Left / Length);
+	const double Trail = LaunchOffset.IsSet() ? Travel * (Target - Tip).Size() / FMath::Max(Left, 1.) : Travel;
+	MoveFlight(Tip, Target - Tip, Trail, false);
+}
+
+void AMmoFxActor::MoveLine(const FVector& Position, const FVector& Direction, double Travel)
+{
+	// 직선 발사체는 첫 구간에서만 손과 궤적을 잇는다. 그 이후에는 서버의 직선 위에 그대로 둔다.
+	if (LaunchOffset.IsSet())
+	{
+		const FVector Offset = LaunchOffset.GetValue();
+		if (ArrowTrail)
+		{
+			const auto Path = MmoArrowFlight::Line(Offset, Direction, Travel);
+			MoveFlight(Position + Path.Offset, Path.Tangent, Travel, true);
+			return;
+		}
+		const double Distance = FMath::Max(200., Offset.Size() + 85.);
+		if (Travel < Distance)
+		{
+			const double Remaining = 1. - Travel / Distance;
+			MoveFlight(Position + Offset * Remaining, Direction * Distance - Offset, Travel, true);
+			return;
+		}
+	}
+	MoveFlight(Position, Direction, Travel, true);
+}
+
+void AMmoFxActor::MoveFlight(const FVector& Position, const FVector& Direction, double Travel, bool bLine)
+{
+	FRotator Aim = Direction.Rotation();
+	if (BoltBody)
+	{
+		// 이동량을 기준으로 회전과 잔상의 길이를 맞춰 프레임 속도와 무관하게 한다.
+		Aim.Roll = Travel * 1.45;
+		BoltBody->SetCustomPrimitiveDataFloat(4, static_cast<float>(Travel * .01));
+		SetActorLocationAndRotation(Position, Aim);
+		return;
+	}
+	SetActorLocationAndRotation(Position, Aim);
 	const double Length = ArrowTrail->GetStaticMesh()->GetBoundingBox().GetSize().X;
-	ArrowTrail->SetRelativeScale3D(FVector(FMath::Clamp(Travel / Length, .001, 1.), 1., 1.));
+	// 직선 스킬에는 금빛 중심 바깥에 가느다란 녹색 빛을 두르고, 기본 공격보다 길게 남긴다.
+	const double Width = bLine ? 1.22 : 1.;
+	ArrowTrail->SetCustomPrimitiveDataVector4(0, FVector4(4.1, 1.88, .19, bLine ? 1.7 : 1.));
+	ArrowTrail->SetCustomPrimitiveDataFloat(4, static_cast<float>(Travel * .01));
+	ArrowTrail->SetRelativeScale3D(FVector(FMath::Clamp(Travel / Length, .001, bLine ? 1.38 : 1.), Width, Width));
+}
+
+bool AMmoFxActor::LeadingSphere(FVector& Center, double& Radius) const
+{
+	if (Live.IsEmpty() || !Live[0].Mesh->IsVisible())
+	{
+		return false;
+	}
+	const FBoxSphereBounds& Bounds = Live[0].Mesh->Bounds;
+	Center = Bounds.Origin;
+	Radius = Bounds.SphereRadius;
+	return Radius > 0.;
 }
 
 void AMmoFxActor::Finish()

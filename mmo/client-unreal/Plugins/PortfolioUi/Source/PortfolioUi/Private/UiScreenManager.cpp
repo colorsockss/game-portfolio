@@ -133,6 +133,7 @@ void UUiScreenManager::Open(FScreenId Screen, FOnShown OnShown)
 			Created = CreateWidget<UUserWidget>(PlayerController(), Class);
 			Widgets.Add(Screen.Value, Created);
 			Preloads.Remove(Screen.Value);
+			OnScreenCreated.Broadcast(Screen, *Created);
 		}
 		Show(Screen, *Created, OnShown);
 	}));

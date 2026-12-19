@@ -12,7 +12,16 @@
 struct FStreamableHandle;
 class IInputProcessor;
 class UMmoLoadingScreen;
+class UMmoNameTagLayer;
 class UMmoNoticeWidget;
+
+enum class EMmoNoticeTone : uint8
+{
+	Info,
+	Reward,
+	Warning,
+};
+
 class UMmoSession;
 class UUiScreenManager;
 
@@ -39,6 +48,7 @@ public:
 	/** 로그인, 캐릭터 선택, 월드 입장에만 전체 화면을 덮는다. */
 	void BeginLoading(MmoScreen::EScreen Destination, const TCHAR* MessageKey);
 	void TickLoading(float DeltaTime);
+	bool IsLoading(MmoScreen::EScreen Destination) const { return Transition.To(Destination); }
 
 	/**
 	 * 월드의 창을 열고 닫는다(HUD의 버튼과 단축키: 가방, 캐릭터, 스킬, 지도, 퀘스트, 파티). 열려 있으면 닫고, 아니면 OpenInWorld와 같다.
@@ -66,7 +76,7 @@ public:
 	void SetStatsShown(bool bShown) { bShowStats = bShown; }
 
 	/** 알림 층에 잠깐 글을 띄운다. */
-	void ShowNotice(const FText& Message);
+	void ShowNotice(const FText& Message, EMmoNoticeTone Tone = EMmoNoticeTone::Info);
 
 	/** 예·아니요를 묻는 팝업. 예를 누르면 OnYes를, 아니요를 누르면 OnNo(있으면)를 부른다. 버튼 글은 Strings의 키로 바꿀 수 있다(파티 초대의 수락·거절. 42). */
 	int32 Confirm(const FText& Message, TFunction<void()> OnYes, TFunction<void()> OnNo = nullptr, const TCHAR* YesKey = TEXT("common.yes"), const TCHAR* NoKey = TEXT("common.no"));
@@ -96,6 +106,8 @@ private:
 	/** 프레임의 뷰모델 갱신이 끝났다: HUD가 떠 있으면 초대의 만료를 보고 알릴 일을 띄운다. */
 	void HandleRefreshed();
 	void HandleInputMode();
+	/** 화면의 위젯을 처음 만들었다: 창의 테두리를 꾸미고, HUD면 이름표 층에 피할 자리를 알린다. */
+	void HandleScreenCreated(UiCore::FScreenId Screen, UUserWidget& Widget);
 	void HandleScreenShown(UiCore::FScreenId Screen);
 	void HandleScreenClosed(UiCore::FScreenId Screen);
 	void HandleScreenMissing(UiCore::FScreenId Screen);
@@ -138,6 +150,10 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UMmoNoticeWidget> Notice;
+
+	/** 이름표와 피해 숫자의 층. HUD와 알림이 생기면 그 자리를 피하도록 알린다. */
+	UPROPERTY()
+	TObjectPtr<UMmoNameTagLayer> NameTags;
 
 	/**
 	 * 월드의 창과 팝업의 위젯 클래스, 아이콘 그림을 입장할 때 미리 불러온 핸들(112). 월드에 있는 동안 잡아 둔다.

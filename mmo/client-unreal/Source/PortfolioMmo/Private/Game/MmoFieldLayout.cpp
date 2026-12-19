@@ -4,6 +4,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "World/FieldMap.h"
+#include "World/MapView.h"
 #include "World/Units.h"
 
 int32 FMmoFieldLayout::KindAt(int32 X, int32 Z) const
@@ -57,6 +58,8 @@ TOptional<FMmoFieldLayout> FMmoFieldLayout::Load()
 	FMmoFieldLayout Layout;
 	Layout.Min = Field->GridMin();
 	Layout.Size = Field->GridSize();
+	const std::vector<uint8_t> Map = MmoWorld::FMapView::Pixels(*Field);
+	Layout.MapPixels.Append(Map.data(), static_cast<int32>(Map.size()));
 	TMap<uint32, int32> KindOfZone;
 	for (const portfolio::mmo::data::ZonesRow& Row : Data->Zones.rows())
 	{

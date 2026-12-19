@@ -1,0 +1,45 @@
+// 설원 성문과 동쪽 방벽. 위치는 cm, P는 월드 좌표, Local은 각 구조물 바닥 중심 기준이다.
+float stone = dot(Rock, float3(.2126,.7152,.0722));
+float grain = smoothstep(.043,.243,stone);
+float grit = saturate((Dust-.053)*4.63);
+float2 w = P.xy*.01;
+float swirl = sin(w.y*3.21+w.x*1.54+sin(w.x*3.84+P.z*.07)*.73);
+float frost = .31*(grain-.53)+.29*(grit-.32)+.12*swirl;
+float height = smoothstep(52.,616.,Local.z);
+
+// 입구의 목재와 철물은 문틀의 안쪽, 치켜올린 아치 바로 아래에만 있다.
+float across = abs(Local.y);
+float depth = -Local.x;
+float crown = 519.-.61*across-.0052*across*across;
+float door = Gate*(1.-smoothstep(113.,126.,across))*(1.-smoothstep(crown-23.,crown,Local.z));
+door *= smoothstep(12.,27.,depth)*(1.-smoothstep(57.,69.,depth))*smoothstep(9.,17.,Local.z);
+float hinge = min(abs(Local.z-92.),abs(Local.z-273.));
+float strap = max(1.-smoothstep(8.,13.,hinge),1.-smoothstep(10.,16.,across));
+float strapShape = smoothstep(38.,45.,depth)*(1.-smoothstep(48.,54.,depth));
+strapShape *= 1.-smoothstep(103.,116.,across);
+float lock = Gate*(1.-smoothstep(33.,48.,across))*(1.-smoothstep(44.,57.,abs(Local.z-197.)))*smoothstep(49.,64.,depth);
+float iron = max(lock,door*strap*strapShape);
+
+// 매끈하고 푸른 고드름, 벽돌 사이 솟은 눈, 표면의 서리를 분리한다.
+float gloss = 1.-smoothstep(.38,.72,Packed.g);
+float clearIce = smoothstep(.19,.51,Paint.b-Paint.r)*gloss;
+float icicle = smoothstep(.31,.55,Paint.b)*max(gloss,1.-smoothstep(-.43,.22,N.z));
+float ice = max(icicle,clearIce);
+// UV0 2번은 연결벽 석재, 4번은 얹힌 눈, 6번은 고드름이다.
+float addition = step(1.5,U);
+ice = lerp(ice,step(5.5,U),addition);
+float original = smoothstep(.216,.51,Paint.g+.16*frost);
+original = lerp(original,step(3.5,U),addition);
+float top = smoothstep(.61,.95,N.z+frost*.49);
+float crust = smoothstep(.39,.81,top+.275*height+frost*.53);
+float snow = max(original,crust*(.19+.74*height));
+snow *= (1.-ice)*(1.-max(iron,door));
+if (U > 1.5 && U < 5.5)
+{
+    float chill = smoothstep(.53,.86,grain*.59+grit*.44+swirl*.16);
+    float shelf = smoothstep(.34,.94,N.z+frost*.38);
+    float gathering = saturate(.14+.72*shelf+.39*chill);
+    snow = U>3.5 ? gathering : max(.37*chill*(.36+shelf),shelf*(.174+.31*height));
+}
+return float4(snow,ice,door,iron);
+

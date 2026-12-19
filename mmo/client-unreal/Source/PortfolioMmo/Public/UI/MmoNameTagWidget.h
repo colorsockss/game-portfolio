@@ -2,11 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Screen/OverheadVitals.h"
 
 #include "MmoNameTagWidget.generated.h"
 
 class UProgressBar;
 class UTextBlock;
+class USpacer;
+class USizeBox;
 
 /**
  * 개체 머리 위의 이름표 하나(WBP_NameTag의 기반): 상태 이상의 글자 아이콘(기절, 감속), 이름(몬스터는 이름과 레벨), 그 아래 작은 체력 바
@@ -22,11 +25,10 @@ public:
 	/** 이름과 그 색을 넣는다. 바뀌었을 때만 고친다. */
 	void SetName(const FString& Name, const FLinearColor& Color);
 
-	/** 체력의 비율(0–1)을 보이거나, 음수면 체력 바를 감춘다. */
-	void SetHp(float Ratio);
-
-	/** 내 캐릭터만 마나를 보인다. 풀에서 다른 개체로 넘어가면 음수로 감춘다. */
-	void SetMp(float Ratio);
+	/** 이름 아래에 바를 그릴 자리를 남긴다. 모든 바는 이름표 층에서 모아서 그린다. */
+	void SetVitals(float Hp, float Mp, bool bSelf, bool bTarget, float DeltaTime);
+	const MmoScreen::FOverheadVitals& Vitals() const { return Bars; }
+	void ResetVitals() { Bars = {}; }
 
 	/** 상태 이상의 글자 아이콘(예: "기절 감속"). 비면 감춘다. 바뀌었을 때만 고친다. */
 	void SetStatus(const FString& Status);
@@ -42,16 +44,16 @@ private:
 	TObjectPtr<UTextBlock> NameText;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UProgressBar> HpBar;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UProgressBar> MpBar;
+	TObjectPtr<USpacer> VitalsSpace;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StatusText;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UProgressBar> ProgressBar;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<USizeBox> ProgressBarSize;
 
 	/** 말풍선의 틀과 글(41). */
 	UPROPERTY(meta = (BindWidget))
@@ -67,6 +69,5 @@ private:
 
 	FString ShownName;
 	FLinearColor ShownColor = FLinearColor::Transparent;
-	float ShownHp = -2.0f;
-	float ShownMp = -2.0f;
+	MmoScreen::FOverheadVitals Bars;
 };

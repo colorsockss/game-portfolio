@@ -1,5 +1,4 @@
 #include "MmoCreateCharacterAssetsCommandlet.h"
-#include "MmoMeshBuilder.h"
 
 #include "AnimGraphNode_BlendSpacePlayer.h"
 #include "AnimGraphNode_LayeredBoneBlend.h"
@@ -11,6 +10,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "EdGraphSchema_K2.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSocket.h"
 #include "Rendering/SkeletalMeshModel.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Engine/StaticMesh.h"
@@ -22,6 +22,7 @@
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FeedbackContext.h"
+#include "MmoMeshBuilder.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonSerializer.h"
@@ -34,52 +35,6 @@ namespace
 {
 	/** 플레이어의 달리기 속도(언리얼 단위/초). Constant의 최대 속도 6 m/s다. */
 	constexpr float RunSpeed = 600.0f;
-
-	/** 일반 아이템과 금화를 멀리서도 구분한다. 금속 띠와 테두리는 장비의 8칸 팔레트를 공유한다. */
-	UStaticMesh* CreateGoldPile()
-	{
-		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Characters/M_Celestial.M_Celestial"));
-		if (!Material)
-		{
-			return nullptr;
-		}
-		TArray<FVector3f> Points;
-		TArray<FVector2f> UVs;
-		TArray<int32> Indices;
-		const auto Face = [&](FVector3f A, FVector3f B, FVector3f C, int32 Band)
-		{
-			const int32 Start = Points.Num();
-			Points.Append({ A, B, C });
-			UVs.Append({ FVector2f((Band + .2f) / 8, .2f), FVector2f((Band + .8f) / 8, .2f), FVector2f((Band + .5f) / 8, .8f) });
-			Indices.Append({ Start, Start + 1, Start + 2 });
-		};
-		const auto Stack = [&](float X, float Y, float Height)
-		{
-			const auto At = [&](int32 I, float R, float Z)
-			{
-				const float Angle = I * UE_TWO_PI / 10.f;
-				return FVector3f(X + FMath::Cos(Angle) * R, Y + FMath::Sin(Angle) * R, Z);
-			};
-			for (int32 I = 0; I < 10; ++I)
-			{
-				const FVector3f A = At(I, 10.f, Height);
-				const FVector3f B = At(I + 1, 10.f, Height);
-				const FVector3f C = At(I, 10.f, 0.f);
-				const FVector3f D = At(I + 1, 10.f, 0.f);
-				const FVector3f E = At(I, 7.8f, Height + 1.3f);
-				const FVector3f F = At(I + 1, 7.8f, Height + 1.3f);
-				Face(A, B, C, 3);
-				Face(C, B, D, 3);
-				Face(A, E, B, 4);
-				Face(B, E, F, 4);
-				Face(E, FVector3f(X, Y, Height + 2.f), F, 4);
-			}
-		};
-		Stack(-10.f, -6.f, 9.f);
-		Stack(10.f, -6.f, 5.f);
-		Stack(0.f, 11.f, 14.f);
-		return MmoMeshBuilder::Create(TEXT("/Game/Props/SM_GoldPile"), Points, UVs, Indices, Material, false);
-	}
 
 	/**
 	 * 모습 하나: 가져온 메시(import_characters.py, import_creatures.py)와 그 동작으로 블렌드 스페이스, 애니메이션 블루프린트, 표현 표의 줄을 만든다.
@@ -353,6 +308,315 @@ namespace
 		return Save(Package, Blueprint, Filename);
 	}
 
+	bool SavePoint(USkeletalMesh* Mesh, FName Name, FName Joint, FVector Local)
+	{
+		USkeletalMeshSocket* Socket = Mesh->FindSocket(Name);
+		if (Socket && Socket->GetOuter() != Mesh)
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Shared skeleton already has this socket"));
+			return false;
+		}
+		if (Socket && Socket->BoneName == Joint && Socket->RelativeLocation.Equals(Local, .0001))
+		{
+			return true;
+		}
+		if (!Socket)
+		{
+			Socket = NewObject<USkeletalMeshSocket>(Mesh);
+			Socket->SocketName = Name;
+			Socket->BoneName = Joint;
+			Mesh->AddSocket(Socket, false);
+		}
+		Socket->BoneName = Joint;
+		Socket->RelativeLocation = Local;
+		Mesh->MarkPackageDirty();
+		UPackage* Package = Mesh->GetPackage();
+		FSavePackageArgs Args;
+		Args.TopLevelFlags = RF_Public | RF_Standalone;
+		const FString Filename = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
+		if (!UPackage::SavePackage(Package, Mesh, *Filename, Args))
+		{
+			return false;
+		}
+		return true;
+	}
+
+	// 장전된 화살에 강체로 묶인 삼각형만 꺼내 같은 재질로 굽는다. 비행 중에는 화살촉이 원점이고 +X로 날아간다.
+	UStaticMesh* BuildElfArrow(USkeletalMesh& Mesh, float Scale)
+	{
+		static const FName Joint(TEXT("nocked_arrow"));
+		const int32 Bone = Mesh.GetRefSkeleton().FindBoneIndex(Joint);
+		const FSkeletalMeshModel* Model = Mesh.GetImportedModel();
+		if (Bone == INDEX_NONE || !Model || Model->LODModels.IsEmpty())
+		{
+			return nullptr;
+		}
+		const FSkeletalMeshLODModel& Lod = Model->LODModels[0];
+		TArray<FVector3f> Points;
+		TArray<FVector3f> Normals;
+		TArray<FVector2f> UVs;
+		TArray<int32> Indices;
+		UMaterialInterface* Material = nullptr;
+		for (const FSkelMeshSection& Section : Lod.Sections)
+		{
+			const int32 LocalBone = Section.BoneMap.IndexOfByKey(Bone);
+			if (LocalBone == INDEX_NONE)
+			{
+				continue;
+			}
+			const int32 Start = Points.Num();
+			TMap<uint32, int32> Map;
+			for (int32 I = 0; I < Section.SoftVertices.Num(); ++I)
+			{
+				const FSoftSkinVertex& V = Section.SoftVertices[I];
+				uint16 WeightBone = 0;
+				if (V.GetRigidWeightBone(WeightBone) && WeightBone == LocalBone)
+				{
+					Map.Add(Section.BaseVertexIndex + I, Points.Add(V.Position));
+					Normals.Add(FVector3f(V.TangentZ));
+					UVs.Add(V.UVs[0]);
+				}
+			}
+			if (Points.Num() == Start)
+			{
+				continue;
+			}
+			UMaterialInterface* Slot = Mesh.GetMaterials()[Section.MaterialIndex].MaterialInterface.Get();
+			if (!Slot || (Material && Material != Slot))
+			{
+				return nullptr;
+			}
+			Material = Slot;
+			for (uint32 T = 0; T < Section.NumTriangles; ++T)
+			{
+				const uint32 I = Section.BaseIndex + T * 3;
+				const int32* A = Map.Find(Lod.IndexBuffer[I]);
+				const int32* B = Map.Find(Lod.IndexBuffer[I + 1]);
+				const int32* C = Map.Find(Lod.IndexBuffer[I + 2]);
+				if (A && B && C)
+				{
+					Indices.Append({ *A, *B, *C });
+				}
+				else if (A || B || C)
+				{
+					// 활이나 시위 쪽에 이어진 면을 조용히 잘라내지 않는다.
+					return nullptr;
+				}
+			}
+		}
+		if (!Material || Indices.IsEmpty())
+		{
+			return nullptr;
+		}
+		// 날과 꼬리의 폭에 영향받지 않도록 맨 앞 0.5mm의 정점으로 화살촉 중심을 구한다.
+		const FVector3f Nock(Mesh.GetComposedRefPoseMatrix(Joint).GetOrigin());
+		float Reach = 0.f;
+		for (const FVector3f& P : Points)
+		{
+			Reach = FMath::Max(Reach, (P - Nock).Size() * Scale);
+		}
+		if (!FMath::IsNearlyEqual(Reach, 72.f, 1.f))
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Invalid elf arrow length %.2f cm"), Reach);
+			return nullptr;
+		}
+		FBox3f TipBounds(ForceInit);
+		for (const FVector3f& P : Points)
+		{
+			if ((P - Nock).Size() * Scale >= Reach - .05f)
+			{
+				TipBounds += P;
+			}
+		}
+		const FVector3f Tip = TipBounds.GetCenter();
+		const FQuat4f Turn = FQuat4f::FindBetweenNormals((Tip - Nock).GetSafeNormal(), FVector3f::ForwardVector);
+		for (int32 I = 0; I < Points.Num(); ++I)
+		{
+			Points[I] = Turn.RotateVector(Points[I] - Tip) * Scale;
+			Normals[I] = Turn.RotateVector(Normals[I]);
+		}
+		UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Elf arrow: %.2f cm, %d triangles, %s"), Reach, Indices.Num() / 3, *GetNameSafe(Material));
+		return MmoMeshBuilder::Create(TEXT("/Game/Characters/Archer/SM_ElfArrow"), Points, UVs, Indices, Material, false, Normals);
+	}
+
+
+	// 공격과 공통 기술의 16프레임, 화살비의 12프레임에서 잰 화살촉 중심이다. 발사 직후 작아지는 화살 대신 활의 뼈에 둔다.
+	bool BakeArrow(UMmoEntityVisuals& Visuals)
+	{
+		FMmoEntityVisual* Row = Visuals.Rows.FindByPredicate([](const FMmoEntityVisual& Hero)
+		{
+			return Hero.Kind == UMmoEntityVisuals::PlayerKind() && Hero.Key == UMmoEntityVisuals::ArcherKey();
+		});
+		USkeletalMesh* Mesh = Row ? Row->Mesh.LoadSynchronous() : nullptr;
+		const FName Joint(TEXT("Weapon_L"));
+		if (!Mesh || Mesh->GetRefSkeleton().FindBoneIndex(Joint) == INDEX_NONE)
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing archer bow joint"));
+			return false;
+		}
+		Row->Arrow = BuildElfArrow(*Mesh, Row->Scale);
+		if (!Row->Arrow)
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Could not extract the nocked elf arrow."));
+			return false;
+		}
+		const double Scale = Mesh->GetComposedRefPoseMatrix(Joint).GetMaximumAxisScale() * Row->Scale;
+		return Scale > UE_SMALL_NUMBER && SavePoint(Mesh, UMmoEntityVisuals::ArrowPoint, Joint, FVector(-2.915, -5.079, 10.697) / Scale);
+	}
+
+	// 칼날 끝은 손잡이 뼈에서 가장 먼 무기 정점이다. 선택창과 전투 모두 같은 메시를 사용한다.
+	bool BakeSwordPoint(const UMmoEntityVisuals& Visuals)
+	{
+		const FMmoEntityVisual* Row = Visuals.Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::KnightKey());
+		USkeletalMesh* Mesh = Row ? Row->Mesh.LoadSynchronous() : nullptr;
+		const FName Joint(TEXT("Weapon_R"));
+		const int32 Bone = Mesh ? Mesh->GetRefSkeleton().FindBoneIndex(Joint) : INDEX_NONE;
+		if (Bone == INDEX_NONE || !Mesh->GetResourceForRendering() || Mesh->GetResourceForRendering()->LODRenderData.IsEmpty())
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing knight weapon joint or LOD"));
+			return false;
+		}
+		const auto Ref = Mesh->GetComposedRefPoseMatrix(Bone);
+		const FSkeletalMeshLODRenderData& Lod = Mesh->GetResourceForRendering()->LODRenderData[0];
+		const auto& Positions = Lod.StaticVertexBuffers.PositionVertexBuffer;
+		FVector Tip = Ref.GetOrigin();
+		for (const FSkelMeshRenderSection& Section : Lod.RenderSections)
+		{
+			if (GetNameSafe(Mesh->GetMaterials()[Section.MaterialIndex].MaterialInterface.Get()).EndsWith(TEXT("_Weapon")))
+			{
+				for (uint32 I = Section.BaseVertexIndex; I < Section.BaseVertexIndex + Section.NumVertices; ++I)
+				{
+					const FVector Point(Positions.VertexPosition(I));
+					if (FVector::DistSquared(Point, Ref.GetOrigin()) > FVector::DistSquared(Tip, Ref.GetOrigin()))
+					{
+						Tip = Point;
+					}
+				}
+			}
+		}
+		const double Reach = FVector::Distance(Tip, Ref.GetOrigin()) * Row->Scale;
+		UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Sword point %s, reach %.2f cm"), *Tip.ToString(), Reach);
+		if (Reach < 70. || Reach > 105.)
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Unexpected sword length"));
+			return false;
+		}
+		return SavePoint(Mesh, UMmoEntityVisuals::SwordPoint, Joint, Ref.InverseTransformPosition(Tip));
+	}
+
+	/** 지팡이 보석에 속한 렌더 정점의 경계 중심을 해당 무기를 움직이는 본으로 옮긴다. */
+	bool BakeFoci(const UMmoEntityVisuals& Visuals)
+	{
+		const int32 Monster = UMmoEntityVisuals::MonsterKind();
+		for (const auto& Id : TArray<TPair<int32, int32>>{{UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::MageKey()}, {Monster, 22}, {Monster, 23}})
+		{
+			const FMmoEntityVisual* Row = Visuals.Find(Id.Key, Id.Value);
+			USkeletalMesh* Mesh = Row ? Row->Mesh.LoadSynchronous() : nullptr;
+			if (!Mesh || !Mesh->GetResourceForRendering() || Mesh->GetResourceForRendering()->LODRenderData.IsEmpty())
+			{
+				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing staff mesh %d"), Id.Value);
+				return false;
+			}
+			const bool bMage = Id.Key != Monster;
+			const FName Joint(bMage ? TEXT("Weapon_R") : TEXT("Hand_R"));
+			const FSkeletalMeshLODRenderData& Lod = Mesh->GetResourceForRendering()->LODRenderData[0];
+			const auto& Positions = Lod.StaticVertexBuffers.PositionVertexBuffer;
+			const auto& UVs = Lod.StaticVertexBuffers.StaticMeshVertexBuffer;
+			FBox Gem(ForceInit);
+			int32 Count = 0;
+			for (const FSkelMeshRenderSection& Section : Lod.RenderSections)
+			{
+				const auto& Slot = Mesh->GetMaterials()[Section.MaterialIndex];
+				const FString Name = GetNameSafe(Slot.MaterialInterface.Get());
+				if (!(bMage ? Name.EndsWith(TEXT("_Weapon")) : Name.EndsWith(TEXT("PetalScepter")) || Name.EndsWith(TEXT("WispStaff"))))
+				{
+					continue;
+				}
+				for (uint32 I = Section.BaseVertexIndex; I < Section.BaseVertexIndex + Section.NumVertices; ++I)
+				{
+					// 천체 장비의 발광 띠는 가로 8칸 중 끝 2칸, 두 술사의 보석은 세로 6칸 중 3번째다.
+					const FVector2f UV = UVs.GetVertexUV(I, 0);
+					if (bMage ? UV.X >= .75f : FMath::FloorToInt((1.f - UV.Y) * 6.f) == 2)
+					{
+						Gem += FVector(Positions.VertexPosition(I));
+						++Count;
+					}
+				}
+			}
+			const int32 Bone = Mesh->GetRefSkeleton().FindBoneIndex(Joint);
+			const double Width = Gem.IsValid ? Gem.GetSize().GetMax() * Row->Scale : 0.;
+			if (Bone == INDEX_NONE || Count < 8 || Width < 3. || Width > 42.)
+			{
+				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Invalid focus for %s: bone %d, %d points, size %.2f"), *Mesh->GetName(), Bone, Count, Width);
+				return false;
+			}
+			const FVector Local = Mesh->GetComposedRefPoseMatrix(Bone).InverseTransformPosition(Gem.GetCenter());
+			UE_LOG(LogMmoCreateCharacterAssets, Display, TEXT("Focus %s: %d points, size %.2f cm, center %s"), *Mesh->GetName(), Count, Width, *Gem.GetCenter().ToString());
+			if (!SavePoint(Mesh, UMmoEntityVisuals::FocusSocket, Joint, Local))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+
+	// 전체 생성과 전용 동작만 교체하는 경우 모두 같은 직업별 표로 연결한다.
+	bool BindPlayerMotions(UMmoEntityVisuals& Visuals, TConstArrayView<FCreature> Creatures)
+	{
+		const struct FPlayerSkill { int32 Key; int32 Id; const TCHAR* Clip; } Skills[] = {
+			{ UMmoEntityVisuals::KnightKey(), 102, TEXT("Bash") },
+			{ UMmoEntityVisuals::KnightKey(), 103, TEXT("Aegis") },
+			{ UMmoEntityVisuals::KnightKey(), 104, TEXT("Whirl") },
+			{ UMmoEntityVisuals::KnightKey(), 106, TEXT("Fury") },
+			{ UMmoEntityVisuals::MageKey(), 201, TEXT("Bolt") },
+			{ UMmoEntityVisuals::MageKey(), 202, TEXT("Meteor") },
+			{ UMmoEntityVisuals::MageKey(), 203, TEXT("Heal") },
+			{ UMmoEntityVisuals::MageKey(), 204, TEXT("Frost") },
+			{ UMmoEntityVisuals::MageKey(), 205, TEXT("Pyro") },
+			{ UMmoEntityVisuals::MageKey(), 206, TEXT("Spirit") },
+			{ UMmoEntityVisuals::ArcherKey(), 303, TEXT("Hawk") },
+			{ UMmoEntityVisuals::ArcherKey(), 304, TEXT("Rain") }
+		};
+		for (const FPlayerSkill& Skill : Skills)
+		{
+			const FCreature* Source = Creatures.FindByPredicate([&](const FCreature& Creature)
+			{
+				return Creature.Kind == UMmoEntityVisuals::PlayerKind() && Creature.Keys.Contains(Skill.Key);
+			});
+			FMmoEntityVisual* Row = Visuals.Rows.FindByPredicate([&](const FMmoEntityVisual& Candidate)
+			{
+				return Candidate.Kind == UMmoEntityVisuals::PlayerKind() && Candidate.Key == Skill.Key;
+			});
+			USkeletalMesh* Body = Row ? Row->Mesh.LoadSynchronous() : nullptr;
+			UAnimSequence* Clip = Source ? FindClip(*Source, Skill.Clip) : nullptr;
+			if (!Body || !Clip || Body->GetSkeleton() != Clip->GetSkeleton())
+			{
+				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing or incompatible skill animation %s"), Skill.Clip);
+				return false;
+			}
+			Row->SkillMotions.Add(Skill.Id, TSoftObjectPtr<UAnimSequence>(Clip));
+		}
+		return true;
+	}
+
+	bool BindQuake(UMmoEntityVisuals& Visuals)
+	{
+		FMmoEntityVisual* Giant = Visuals.Rows.FindByPredicate([](const FMmoEntityVisual& Row)
+		{
+			return Row.Kind == UMmoEntityVisuals::MonsterKind() && Row.Key == 10;
+		});
+		UAnimSequence* Motion = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Creatures/StoneGiant/Yeti_Anim_MonsterArmature_Quake.Yeti_Anim_MonsterArmature_Quake"));
+		USkeletalMesh* Body = Giant ? Giant->Mesh.LoadSynchronous() : nullptr;
+		if (!Body || !Motion || Motion->GetSkeleton() != Body->GetSkeleton() || !FMath::IsNearlyEqual(Motion->GetPlayLength(), 1.6f))
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing or invalid StoneGiant quake"));
+			return false;
+		}
+		Giant->SkillMotions.Add(901, TSoftObjectPtr<UAnimSequence>(Motion));
+		return true;
+	}
+
 	/** 표현 표를 만든다. 블렌드 스페이스와 애니메이션 블루프린트를 만든 뒤에 부른다. */
 	bool CreateVisuals(TConstArrayView<FCreature> Creatures)
 	{
@@ -388,16 +652,18 @@ namespace
 		for (const FCreature& Creature : Creatures)
 		{
 			const FString Folder(Creature.Folder);
-			// 플레이어는 직업별 본체와 동작을 함께 읽는다. 주민과 몬스터만 교체용 메시를 쓴다.
-			const FString MeshPath = Creature.Kind == UMmoEntityVisuals::PlayerKind()
-				? FString::Printf(TEXT("%s/%s.%s"), *Folder, Creature.Source, Creature.Source)
-				: FString::Printf(TEXT("/Game/Characters/Cast/%s/%s.%s"), Creature.Name, Creature.Name, Creature.Name);
+			// 공용 골격만 쓰는 모델은 별도 본체를 읽고, 전용 골격은 동작과 같은 폴더에서 찾는다.
+			const FString MeshPath = Folder.StartsWith(TEXT("/Game/Creatures/"))
+				? FString::Printf(TEXT("/Game/Characters/Cast/%s/%s.%s"), Creature.Name, Creature.Name, Creature.Name)
+				: FString::Printf(TEXT("%s/%s.%s"), *Folder, Creature.Source, Creature.Source);
 			USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
 			UClass* Animation = LoadObject<UClass>(nullptr, *FString::Printf(TEXT("%s/ABP_%s.ABP_%s_C"), *Folder, Creature.Name, Creature.Name));
 			UAnimSequence* SelectionIdle = FindClip(Creature, Creature.SelectionIdle);
 			UAnimSequence* Attack = FindClip(Creature, Creature.Attack);
 			UAnimSequence* Death = FindClip(Creature, Creature.Death);
-			if (!Mesh || !Animation || !Attack || !Death || (Creature.Hit && !FindClip(Creature, Creature.Hit)) || (Creature.Skill && !FindClip(Creature, Creature.Skill))
+			// 전투에 참여하지 않는 펫에는 대기와 이동만 있다.
+			const bool bMissingAction = Creature.Kind != UMmoEntityVisuals::PetKind() && (!Attack || !Death);
+			if (!Mesh || !Animation || bMissingAction || (Creature.Hit && !FindClip(Creature, Creature.Hit)) || (Creature.Skill && !FindClip(Creature, Creature.Skill))
 				|| (Creature.Cast && !FindClip(Creature, Creature.Cast)) || (Creature.Gather && !FindClip(Creature, Creature.Gather))
 				|| (Creature.SelectionIdle && !SelectionIdle))
 			{
@@ -421,9 +687,12 @@ namespace
 				Row.Attack = Soft(Attack);
 				if (FCString::Strcmp(Creature.Name, TEXT("GoblinArcher")) == 0 || (Row.Kind == UMmoEntityVisuals::PlayerKind() && Key == UMmoEntityVisuals::ArcherKey()))
 				{
-					Row.Arrow = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Cast/GoblinArcher/MoonleafArrow.MoonleafArrow"));
+					if (Row.Kind == UMmoEntityVisuals::MonsterKind())
+					{
+						Row.Arrow = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Cast/GoblinArcher/MoonleafArrow.MoonleafArrow"));
+					}
 					Row.ArrowTrail = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Cast/GoblinArcher/MoonleafTrail.MoonleafTrail"));
-					if (!Row.Arrow || !Row.ArrowTrail)
+					if (!Row.ArrowTrail || (Row.Kind == UMmoEntityVisuals::MonsterKind() && !Row.Arrow))
 					{
 						UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing archer projectile meshes."));
 						return false;
@@ -432,32 +701,12 @@ namespace
 				Row.Hit = Soft(FindClip(Creature, Creature.Hit));
 				Row.Death = Soft(Death);
 				Row.Skill = Soft(FindClip(Creature, Creature.Skill));
-				if (Row.Kind == UMmoEntityVisuals::PlayerKind() && Key == UMmoEntityVisuals::MageKey())
-				{
-					const TPair<int32, const TCHAR*> Motions[] = {
-						{ 201, TEXT("Bolt") }, { 202, TEXT("Meteor") }, { 203, TEXT("Heal") },
-						{ 204, TEXT("Frost") }, { 205, TEXT("Pyro") }, { 206, TEXT("Spirit") }
-					};
-					for (const auto& Motion : Motions)
-					{
-						UAnimSequence* Clip = FindClip(Creature, Motion.Value);
-						if (!Clip)
-						{
-							return false;
-						}
-						Row.SkillMotions.Add(Motion.Key, Soft(Clip));
-					}
-				}
 				Row.Cast = Soft(FindClip(Creature, Creature.Cast));
 				Row.Gather = Soft(FindClip(Creature, Creature.Gather));
 				Row.Scale = Scale;
 			}
 		}
-		if (!CreateGoldPile())
-		{
-			return false;
-		}
-		// 움직이지 않는 개체(91): 채집물의 키는 GatherNodes의 id, 바닥 아이템은 아이템마다가 아니라 기본 줄(키 0) 하나다.
+		// 움직이지 않는 개체(91): 채집물의 키는 GatherNodes의 id, 바닥 아이템은 공용 주머니와 금화의 두 모양을 쓴다.
 		// 메시는 Scripts/import_props.py가 크기와 원점을 맞춰 /Game/Props/에 가져온 것이다.
 		const struct { int32 Kind; int32 Key; const TCHAR* Name; } Props[] = {
 			{ UMmoEntityVisuals::GatherNodeKind(), 1, TEXT("gather_pine") },
@@ -482,7 +731,7 @@ namespace
 			Row.Key = Prop.Key;
 			Row.Prop = Mesh;
 		}
-		return Save(Package, Visuals, Filename);
+		return BindPlayerMotions(*Visuals, Creatures) && BindQuake(*Visuals) && BakeFoci(*Visuals) && BakeSwordPoint(*Visuals) && BakeArrow(*Visuals) && Save(Package, Visuals, Filename);
 	}
 }
 
@@ -496,6 +745,30 @@ UMmoCreateCharacterAssetsCommandlet::UMmoCreateCharacterAssetsCommandlet()
 
 int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 {
+	const bool bArrow = FParse::Param(*Params, TEXT("ArrowOnly"));
+	if (bArrow || FParse::Param(*Params, TEXT("QuakeOnly")))
+	{
+		UMmoEntityVisuals* Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+		if (!Visuals || !(bArrow ? BakeArrow(*Visuals) : BindQuake(*Visuals)))
+		{
+			return 1;
+		}
+		UPackage* Package = Visuals->GetPackage();
+		const FString File = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
+		FSavePackageArgs Args;
+		Args.TopLevelFlags = RF_Public | RF_Standalone;
+		return UPackage::SavePackage(Package, Visuals, *File, Args) ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("SwordOnly")))
+	{
+		const UMmoEntityVisuals* Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+		return Visuals && BakeSwordPoint(*Visuals) ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("FocusOnly")))
+	{
+		const UMmoEntityVisuals* Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+		return Visuals && BakeFoci(*Visuals) ? 0 : 1;
+	}
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	const int32 Monster = UMmoEntityVisuals::MonsterKind();
 	// 몬스터의 키는 Monsters의 id, NPC는 Npcs의 id(경비병 넷이 3–6), 소환수는 몬스터 템플릿의 id다. 이동 속도는 데이터의 speed(m/s)다.
@@ -523,10 +796,10 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 		{ nullptr, TEXT("Skeleton"), TEXT("Skeleton"), Monster, { 8 }, 1.8f, 1.0f, 350.0f, TEXT("Skeleton_Idle"), TEXT("Skeleton_Running"), TEXT("Skeleton_Attack"), nullptr, TEXT("Skeleton_Death") },
 		{ nullptr, TEXT("Troll"), TEXT("Cyclops"), Monster, { 9 }, 2.6f, 1.0f, 300.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Bite_InPlace"), TEXT("HitRecieve"), TEXT("Death") },
 		{ nullptr, TEXT("StoneGiant"), TEXT("Yeti"), Monster, { 10 }, 4.5f, 1.0f, 300.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Bite_InPlace"), TEXT("HitRecieve"), TEXT("Death") },
-		{ nullptr, TEXT("Spirit"), TEXT("Ghost"), UMmoEntityVisuals::SummonKind(), { 12 }, 1.4f, 1.0f, 700.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Bite_InPlace"), TEXT("HitRecieve"), TEXT("Death") },
-		// 펫(96)은 주인의 달리기 속도로 따라간다. 부엉이가 CC0로 없어 둥근 새(Birb)다.
-		{ nullptr, TEXT("Cat"), TEXT("Cat"), UMmoEntityVisuals::PetKind(), { 1 }, 0.5f, 1.0f, RunSpeed, TEXT("Idle"), TEXT("Walk"), TEXT("Bite_Front"), TEXT("HitRecieve"), TEXT("Death") },
-		{ nullptr, TEXT("Owl"), TEXT("Birb"), UMmoEntityVisuals::PetKind(), { 2 }, 0.45f, 1.0f, RunSpeed, TEXT("Idle"), TEXT("Walk"), TEXT("Bite_Front"), TEXT("HitRecieve"), TEXT("Death") },
+		{ TEXT("/Game/Characters/Cast/Spirit/Familiar"), TEXT("Spirit"), TEXT("Spirit"), UMmoEntityVisuals::SummonKind(), { 12 }, 1.4f, 1.0f, 700.0f, TEXT("Idle"), TEXT("Walk"), TEXT("Attack"), TEXT("Hit"), TEXT("Death") },
+		// 펫은 주인의 달리기 속도에서 추적 동작을 온전히 재생한다.
+		{ TEXT("/Game/Characters/Cast/Cat/Familiar"), TEXT("Cat"), TEXT("Cat"), UMmoEntityVisuals::PetKind(), { 1 }, 0.5f, 1.0f, RunSpeed, TEXT("Idle"), TEXT("Walk"), nullptr, nullptr, nullptr },
+		{ TEXT("/Game/Characters/Cast/Owl/Familiar"), TEXT("Owl"), TEXT("Owl"), UMmoEntityVisuals::PetKind(), { 2 }, 0.45f, 1.0f, RunSpeed, TEXT("Idle"), TEXT("Walk"), nullptr, nullptr, nullptr },
 		People(TEXT("Merchant"), TEXT("OldClassy_Male"), { 1 }, 300.0f),
 		People(TEXT("Keeper"), TEXT("Worker_Male"), { 2 }, 300.0f),
 		People(TEXT("Guard"), TEXT("Knight_Male"), { 3, 4, 5, 6 }, 550.0f),
@@ -653,9 +926,37 @@ int32 UMmoCreateCharacterAssetsCommandlet::Main(const FString& Params)
 		}
 		return 0;
 	}
+	if (FParse::Param(*Params, TEXT("PlayerMotionsOnly")))
+	{
+		UMmoEntityVisuals* Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+		if (!Visuals || !BindPlayerMotions(*Visuals, Creatures))
+		{
+			return 1;
+		}
+		UPackage* Package = Visuals->GetPackage();
+		const FString File = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
+		FSavePackageArgs Args;
+		Args.TopLevelFlags = RF_Public | RF_Standalone;
+		return UPackage::SavePackage(Package, Visuals, *File, Args) ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("VisualsOnly")))
 	{
 		return CreateVisuals(Creatures) ? 0 : 1;
+	}
+	FString Companion;
+	if (FParse::Value(*Params, TEXT("Companion="), Companion))
+	{
+		const FCreature* Selected = Creatures.FindByPredicate([&](const FCreature& C)
+		{
+			return Companion == C.Name && (C.Kind == UMmoEntityVisuals::PetKind() || C.Kind == UMmoEntityVisuals::SummonKind())
+				&& FString(C.Folder).EndsWith(TEXT("/Familiar"));
+		});
+		if (!Selected)
+		{
+			UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Unknown companion: %s"), *Companion);
+			return 1;
+		}
+		return CreateLocomotion(*Selected) && CreateAnimBlueprint(*Selected) && CreateVisuals(Creatures) ? 0 : 1;
 	}
 	bool bOk = true;
 	const int32 First = FParse::Param(*Params, TEXT("RegionalOnly")) ? RegionalStart : 0;

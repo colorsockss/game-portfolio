@@ -35,7 +35,7 @@ namespace MmoWorld
 		bool bInWorld = false;
 		bool bDead = false;
 		bool bStunned = false;
-		/** 창이 열려 손 조작을 막는다(UMmoScreenWidget의 입력 설정). */
+		/** 창이 열려 손 조작을 막는다(UUiScreenWidget의 입력 설정). */
 		bool bWindowOpen = false;
 	};
 

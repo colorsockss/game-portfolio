@@ -55,7 +55,7 @@ void UMmoItemSlotViewModel::Refresh(UMmoSession& Session)
 	ShownCount = View.Count;
 	ShownLanguage = Session.Strings().Version();
 
-	UI_SET(Grade, View.Item ? GradeColor(View.Item->grade()) : FLinearColor(0.115f, 0.078f, 0.045f));
+	UI_SET(Grade, View.Item ? GradeColor(View.Item->grade()) : FLinearColor(0.039f, 0.029f, 0.021f));
 	const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
 	UTexture2D* Texture = View.Item && Icons ? Icons->Load(EMmoIconKind::Item, static_cast<int32>(Shown)) : nullptr;
 	FSlateBrush Brush;

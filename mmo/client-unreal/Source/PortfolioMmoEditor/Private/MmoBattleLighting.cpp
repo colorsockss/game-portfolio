@@ -38,8 +38,8 @@ namespace
 			// 구릉. 낮은 밀짚색 햇살과 푸른 풀 그늘.
 			{ {12,-14,19}, {255,226,155}, 1750, {252,230,176}, .105f,.043f,2850,
 				.27f,6710, {.87f,1.03f,1.11f}, {1.10f,1.035f,.91f}, .89f,1.06f,.86f,1.08f,.47f,.90f },
-			// 고목림. 차가운 녹음 사이로 내려오는 민트색 빛.
-			{ {8,11,22}, {158,255,204}, 1880, {104,192,174}, .323f,.143f,2060,
+			// 고목림. 기본 시점의 캐릭터 앞 5.1m에만 안개가 겹치고 먼 나무는 더 깊이 잠긴다.
+			{ {8,11,22}, {158,255,204}, 1880, {104,192,174}, .323f,.143f,3140,
 				-.39f,6150, {.72f,.97f,1.12f}, {.86f,1.12f,1.06f}, .80f,1.09f,1.23f,.74f,.63f,1.f },
 			// 채석장. 황토 먼지와 황색이 도는 주황빛.
 			{ {-11,9,16}, {255,182,82}, 1630, {241,167,93}, .183f,.084f,2520,
@@ -106,22 +106,32 @@ void MmoBattleLighting::Apply(AActor& Floor, int32 Index)
 	Floor.AddInstanceComponent(Fill);
 	Fill->RegisterComponent();
 
-
 	UBoxComponent* Box = NewObject<UBoxComponent>(&Floor, TEXT("GradeBounds"));
 	Box->SetMobility(EComponentMobility::Static);
-	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Box->SetGenerateOverlapEvents(false);
 	Box->SetupAttachment(Floor.GetRootComponent());
 	Box->SetAbsolute(false, false, true);
 	Box->InitBoxExtent(FVector(4050., 4050., 6000.));
 	Floor.AddInstanceComponent(Box);
-	Box->RegisterComponent();
 	auto* Volume = NewObject<UPostProcessComponent>(&Floor, TEXT("FieldGrade"));
 	Volume->SetupAttachment(Box);
-	Volume->bUnbound = false;
-	Volume->Priority = 11.f;
-	Volume->BlendRadius = 790.f;
-	auto& PP = Volume->Settings;
+	ConfigureGrade(*Volume, *Box, Index);
+	Box->RegisterComponent();
+	Floor.AddInstanceComponent(Volume);
+	Volume->RegisterComponent();
+}
+
+void MmoBattleLighting::ConfigureGrade(UPostProcessComponent& Volume, UBoxComponent& Bounds, int32 Index)
+{
+	// 5.8의 EncompassesPoint는 부모의 물리 도형으로 거리를 잰다. 도형은 남기되 이동·카메라·조준을 막지 않는다.
+	Bounds.SetCanEverAffectNavigation(false);
+	Bounds.SetGenerateOverlapEvents(false);
+	Bounds.SetCollisionResponseToAllChannels(ECR_Ignore);
+	Bounds.SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	const FLighting& P = Profile(Index);
+	Volume.bUnbound = false;
+	Volume.Priority = 11.f;
+	Volume.BlendRadius = 790.f;
+	auto& PP = Volume.Settings;
 	PP.bOverride_AutoExposureBias = true;
 	PP.AutoExposureBias = P.Bias;
 	PP.bOverride_WhiteTemp = true;
@@ -170,6 +180,4 @@ void MmoBattleLighting::Apply(AActor& Floor, int32 Index)
 	PP.LensFlareIntensity = 0.f;
 	PP.bOverride_FilmGrainIntensity = true;
 	PP.FilmGrainIntensity = 0.f;
-	Floor.AddInstanceComponent(Volume);
-	Volume->RegisterComponent();
 }

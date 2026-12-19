@@ -18,7 +18,7 @@ void UMmoQuickslotBarWidget::NativeOnInitialized()
 		{
 			Slot->OnClicked().AddWeakLambda(this, [this, Index] { OnPicked.Broadcast(Index); });
 			// 자리의 번호는 HUD의 키와 같다(PC만 보임).
-			Slot->SetKeyHint(MmoKeys::Hint(MmoKeys::Slot(Index)));
+			Slot->SetSlotKey(MmoKeys::Hint(MmoKeys::Slot(Index)));
 		}
 	}
 }

@@ -9,11 +9,11 @@ class UObject;
 class UTexture2D;
 
 /**
- * 미니맵과 지도(76)가 함께 쓰는 그리기: 격자에서 한 번 만드는 바탕 텍스처(구역마다의 색 위에 막힌 칸을 어둡게. 화면을 찍지 않음)와 점을 캔버스에 놓기.
+ * 미니맵과 지도(76)가 함께 쓰는 그리기: 구역·통행 격자에 맞는 지도와 점을 캔버스에 놓기.
  */
 namespace MmoMapDrawing
 {
-	/** 바탕 텍스처를 만든다(필드의 칸마다 픽셀 하나, 가까운 점으로 확대). */
+	/** 지형도를 공유한다. 통행 격자와 맞지 않으면 즉석에서 그린다. */
 	PORTFOLIOMMO_API UTexture2D* MakeTexture(UObject* Outer, const MmoWorld::FFieldMap& Field);
 
 	/**

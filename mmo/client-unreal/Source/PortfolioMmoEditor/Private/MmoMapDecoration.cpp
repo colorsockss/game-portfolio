@@ -444,14 +444,12 @@ namespace MmoMapDecoration
 			return Save(Texture, Filename) ? Texture : nullptr;
 		}
 
-		/** 실제 배치된 메시의 아래쪽 2 m를 높이 격자에 투영한다. 지붕과 수관은 지면을 검게 덮지 않는다. */
-		UTexture2D* BakeGroundOcclusion(UWorld& World, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain, const FGround& Ground)
+		constexpr int32 OcclusionSize = 2048;
+
+		int32 ProjectBases(UWorld& World, const AMmoTerrain& Terrain, const FVector2D& Origin, double Step, double Ceiling,
+			bool bTown, TArray<float>& Heights)
 		{
-			constexpr int32 N = 2048;
-			constexpr double Ceiling = 200.0;
-			const double Step = Layout.Size * 100.0 / N;
-			const double Origin = Layout.Min * 100.0;
-			TArray<float> Heights;
+			constexpr int32 N = OcclusionSize;
 			Heights.SetNumZeroed(N * N);
 			int32 Count = 0;
 			for (TActorIterator<AMmoMapObject> It(&World); It; ++It)
@@ -461,11 +459,20 @@ namespace MmoMapDecoration
 					continue;
 				}
 				const UStaticMeshComponent& Component = It->Mesh();
-				const FMeshDescription* Mesh = Component.GetStaticMesh()->GetMeshDescription(0);
+				if (bTown)
+				{
+					const FBox Box = Component.Bounds.GetBox();
+					if (Box.Max.X < Origin.Y || Box.Min.X > Origin.Y + Step * N ||
+						Box.Max.Y < Origin.X || Box.Min.Y > Origin.X + Step * N)
+					{
+						continue;
+					}
+				}
+				const FMeshDescription* Mesh = Component.GetStaticMesh() ? Component.GetStaticMesh()->GetMeshDescription(0) : nullptr;
 				if (!Mesh)
 				{
 					UE_LOG(LogMmoMapDecoration, Error, TEXT("No LOD0 geometry for %s."), *It->GetActorLabel());
-					return nullptr;
+					return -1;
 				}
 				++Count;
 				const FTransform Transform = Component.GetComponentTransform();
@@ -492,9 +499,9 @@ namespace MmoMapDecoration
 						for (int32 J = 0; J <= Segments - I; ++J)
 						{
 							const FVector P = A + ((B - A) * I + (C - A) * J) / Segments;
-							const int32 X = FMath::FloorToInt((P.Y - Origin) / Step);
-							const int32 Z = FMath::FloorToInt((P.X - Origin) / Step);
-							if (X >= 0 && X < N && Z >= 0 && Z < N)
+							const int32 X = FMath::FloorToInt((P.Y - Origin.X) / Step);
+							const int32 Z = FMath::FloorToInt((P.X - Origin.Y) / Step);
+							if (X >= 0 && X < N && Z >= 0 && Z < N && (!bTown || P.Z <= Base + Ceiling))
 							{
 								const float Height = FMath::Min(Ceiling, P.Z - Terrain.HeightAt(P.X, P.Y));
 								Heights[Z * N + X] = FMath::Max(Heights[Z * N + X], Height);
@@ -504,8 +511,136 @@ namespace MmoMapDecoration
 				}
 			}
 
+			return Count;
+		}
+
+		// 600 m 필드에서 기둥이나 첫 계단은 기존 가림 지도의 한 픽셀보다 작을 수 있다.
+		// 같은 텍스처의 알파에 광장 중심 80 m만 따로 굽는다. 값 1은 추가 가림이 없다는 뜻이다.
+		bool TownOcclusion(UWorld& World, const AMmoTerrain& Terrain, const FVector2D& Center, TArray64<uint8>& Pixels)
+		{
+			constexpr int32 N = OcclusionSize;
+			constexpr double Step = 8000. / N;
+			TArray<float> Samples;
+			const FVector2D Start = Center * 100. - FVector2D(4000.);
+			const int32 Count = ProjectBases(World, Terrain, Start, Step, 78., true, Samples);
+			if (Count <= 0 || Pixels.Num() != N * N * 4)
+			{
+				UE_LOG(LogMmoMapDecoration, Error, TEXT("Invalid town contact mask: %d meshes."), Count);
+				return false;
+			}
+			// 아주 낮은 단 위에 높은 기둥만큼 짙은 그늘이 생기지 않게 한다.
+			for (float& Value : Samples)
+			{
+				Value = FMath::Sqrt(FMath::Min(1.f, Value / 37.f));
+			}
+			// 두 방향으로 나눠 계산한다. 짧은 접점과 넓고 얕은 그늘을 각각 남긴다.
+			TArray<float> Rows;
+			Rows.SetNumUninitialized(N * N);
+			const auto Shade = [](const float* X, int32 Stride)
+			{
+				float Result = X[0];
+				for (int32 K = 1; K <= 12; ++K)
+				{
+					const float Kernel = 1.f - K / 13.f;
+					Result = FMath::Max(Result, FMath::Max(X[-K * Stride], X[K * Stride]) * Kernel * Kernel);
+				}
+				return Result;
+			};
+			ParallelFor(N, [&](int32 Z)
+			{
+				const int32 Offset = Z * N;
+				for (int32 X = 0; X < N; ++X)
+				{
+					Rows[Offset + X] = X < 12 || X >= N - 12 ? 0.f : Shade(&Samples[Offset + X], 1);
+				}
+			});
+			ParallelFor(N, [&](int32 Z)
+			{
+				for (int32 X = 0; X < N; ++X)
+				{
+					const int32 I = Z * N + X;
+					const float Weight = Z < 12 || Z >= N - 12 ? 0.f : Shade(&Rows[I], N);
+					Pixels[I * 4 + 3] = FMath::RoundToInt(255.f * (1.f - .86f * Weight));
+				}
+			});
+			UE_LOG(LogMmoMapDecoration, Display, TEXT("Baked town contacts from %d objects at %.2f cm."), Count, Step);
+			return true;
+		}
+
+		// 가림 텍스처의 안 쓰던 두 채널에 지역 번호와 경계까지의 거리를 굽는다.
+		// R은 필드 접지, A는 마을 전용이다. 번호는 농도가 0이 된 뒤에만 바뀌게 한다.
+		void ZoneSoil(const FMmoFieldLayout& Layout, TArray64<uint8>& Pixels)
+		{
+			const double Step = static_cast<double>(Layout.Size) / OcclusionSize;
+			ParallelFor(OcclusionSize, [&](int32 Row)
+			{
+				const double Z = Layout.Min + (Row + .5) * Step;
+				uint8* Line = &Pixels[Row * OcclusionSize * 4];
+				for (int32 Column = 0; Column < OcclusionSize; ++Column)
+				{
+					Line[Column * 4] = Line[Column * 4 + 1] = 0;
+				}
+				for (const auto& Zone : Layout.Zones)
+				{
+					if (!Zone.Battle || Z < Zone.Rect.Min.Y - 15. || Z > Zone.Rect.Max.Y + 15.)
+					{
+						continue;
+					}
+					const int32 Begin = FMath::Max(0, FMath::FloorToInt((Zone.Rect.Min.X - Layout.Min - 15.) / Step));
+					const int32 End = FMath::Min(OcclusionSize, FMath::CeilToInt((Zone.Rect.Max.X - Layout.Min + 15.) / Step));
+					for (int32 Column = Begin; Column < End; ++Column)
+					{
+						const double X = Layout.Min + (Column + .5) * Step;
+						const double Dx = FMath::Max(Zone.Rect.Min.X - X, X - Zone.Rect.Max.X);
+						const double Dz = FMath::Max(Zone.Rect.Min.Y - Z, Z - Zone.Rect.Max.Y);
+						// 모퉁이 반지름 6 m인 사각형의 바깥쪽을 양수로 잡는다.
+						const double Corner = FMath::Sqrt(FMath::Square(FMath::Max(Dx + 6., 0.)) + FMath::Square(FMath::Max(Dz + 6., 0.)));
+						const double Distance = FMath::Min(FMath::Max(Dx, Dz) + 6., 0.) + Corner - 6.;
+						const uint8 Amount = FMath::RoundToInt(FMath::Clamp(.5 - Distance / 24., 0., 1.) * 255.);
+						uint8* Pixel = &Line[Column * 4];
+						if (Pixel[0] <= Amount)
+						{
+							Pixel[0] = Amount;
+							Pixel[1] = Zone.Battle * 22;
+						}
+					}
+				}
+			});
+		}
+
+		UTexture2D* SaveOcclusion(TArray64<uint8>& Pixels)
+		{
+			FString Filename;
+			UTexture2D* Texture = GroundAsset<UTexture2D>(TEXT("T_GroundOcclusion"), Filename);
+			if (!Texture)
+			{
+				return nullptr;
+			}
+			Texture->Source.Init(OcclusionSize, OcclusionSize, 1, 1, TSF_BGRA8, Pixels.GetData());
+			Texture->SRGB = false;
+			Texture->CompressionNoAlpha = false;
+			Texture->CompressionSettings = TC_BC7;
+			Texture->AddressX = Texture->AddressY = TA_Clamp;
+			Texture->PostEditChange();
+			FTextureCompilingManager::Get().FinishCompilation({ Texture });
+			return Save(Texture, Filename) ? Texture : nullptr;
+		}
+
+		/** 실제 배치된 메시의 아래쪽 2 m를 높이 격자에 투영한다. 지붕과 수관은 지면을 검게 덮지 않는다. */
+		UTexture2D* BakeGroundOcclusion(UWorld& World, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain, const FGround& Ground)
+		{
+			constexpr int32 N = OcclusionSize;
+			const double Step = Layout.Size * 100.0 / N;
+			const double Origin = Layout.Min * 100.0;
+			TArray<float> Heights;
+			const int32 Count = ProjectBases(World, Terrain, FVector2D(Origin, Origin), Step, 200., false, Heights);
+			if (Count < 0)
+			{
+				return nullptr;
+			}
+
 			// 여덟 방향에서 주변 물체가 가리는 가장 큰 각도를 구한다. 먼 물체일수록 기여를 줄인다.
-			TArray<uint8> Pixels;
+			TArray64<uint8> Pixels;
 			Pixels.SetNumUninitialized(N * N * 4);
 			ParallelFor(N, [&](int32 Z)
 			{
@@ -549,21 +684,9 @@ namespace MmoMapDecoration
 				}
 			});
 
-			FString Filename;
-			UTexture2D* Texture = GroundAsset<UTexture2D>(TEXT("T_GroundOcclusion"), Filename);
-			if (!Texture)
-			{
-				UE_LOG(LogMmoMapDecoration, Error, TEXT("Could not load %s."), *Filename);
-				return nullptr;
-			}
-			Texture->Source.Init(N, N, 1, 1, TSF_BGRA8, Pixels.GetData());
-			Texture->SRGB = false;
-			Texture->CompressionNoAlpha = true;
-			Texture->AddressX = Texture->AddressY = TA_Clamp;
-			Texture->PostEditChange();
-			FTextureCompilingManager::Get().FinishCompilation({ Texture });
 			UE_LOG(LogMmoMapDecoration, Display, TEXT("Baked %dx%d ground occlusion from %d meshes."), N, N, Count);
-			return Save(Texture, Filename) ? Texture : nullptr;
+			ZoneSoil(Layout, Pixels);
+			return TownOcclusion(World, Terrain, Ground.PlazaCenter(), Pixels) ? SaveOcclusion(Pixels) : nullptr;
 		}
 
 		/** 구역 중심 근처의 열린 칸에서 주변을 찍는다. 마을 안은 작은 반사 구를 하나 더 써서 건물 가까이의 반사를 구분한다. */
@@ -938,6 +1061,7 @@ namespace MmoMapDecoration
 					TEXT("tree_pine_3"), TEXT("tree_birch_1"), TEXT("tree_birch_2") } },
 				{ TEXT("rock"), -1, { TEXT("rock"), TEXT("rock_2"), TEXT("rock_3"), TEXT("rock_4"), TEXT("rock_5") } },
 				{ TEXT("rock_large"), -1, { TEXT("rock_large"), TEXT("Tripo/SM_FieldCrag"), TEXT("rock_large_3"), TEXT("Tripo/SM_FieldCrag") } },
+				{ TEXT("hay"), -1, { TEXT("hay") } },
 				{ TEXT("mountain"), -1, { TEXT("mountain"), TEXT("mountain_2"), TEXT("mountain_3") } },
 				{ TEXT("grass"), -1, { TEXT("grass"), TEXT("grass_2"), TEXT("grass_3") } },
 				// 마을의 고정 꽃은 포장 위에 놓일 수 있으므로 돌 화분을 쓴다.
@@ -946,6 +1070,43 @@ namespace MmoMapDecoration
 			};
 			return Sets;
 		}
+	}
+
+	bool RefreshZoneSoil(const FMmoFieldLayout& Layout)
+	{
+		UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Environment/T_GroundOcclusion.T_GroundOcclusion"));
+		TArray64<uint8> Pixels;
+		if (!Texture || Texture->Source.GetFormat() != TSF_BGRA8 || Texture->Source.GetSizeX() != OcclusionSize ||
+			Texture->Source.GetSizeY() != OcclusionSize || !Texture->Source.GetMipData(Pixels, 0))
+		{
+			UE_LOG(LogMmoMapDecoration, Error, TEXT("Rebuild the terrain before refreshing zone soil."));
+			return false;
+		}
+		ZoneSoil(Layout, Pixels);
+		return SaveOcclusion(Pixels) != nullptr;
+	}
+
+	bool RefreshFieldContacts(UWorld& World, const FMmoFieldLayout& Layout)
+	{
+		TActorIterator<AMmoTerrain> Terrain(&World);
+		// 가림에는 길의 수레바퀴 자국만 필요하다. 수목 밀도는 이 채널에 영향을 주지 않는다.
+		const FGround Ground(World, Layout, {});
+		return Terrain && Ground.HasClearApproaches() && BakeGroundOcclusion(World, Layout, **Terrain, Ground);
+	}
+
+	bool RefreshTownContacts(UWorld& World, const FMmoFieldLayout& Layout)
+	{
+		UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Environment/T_GroundOcclusion.T_GroundOcclusion"));
+		TArray64<uint8> Pixels;
+		const auto* Zone = Layout.Zones.FindByPredicate([](const FMmoFieldLayout::FZone& Area) { return Area.Kind == Town; });
+		TActorIterator<AMmoTerrain> Terrain(&World);
+		if (!Terrain || !Texture || !Zone || Texture->Source.GetFormat() != TSF_BGRA8 ||
+			Texture->Source.GetSizeX() != OcclusionSize || Texture->Source.GetSizeY() != OcclusionSize || !Texture->Source.GetMipData(Pixels, 0))
+		{
+			UE_LOG(LogMmoMapDecoration, Error, TEXT("Rebuild the terrain before refreshing contacts."));
+			return false;
+		}
+		return TownOcclusion(World, **Terrain, Middle(Zone->Rect), Pixels) && SaveOcclusion(Pixels);
 	}
 
 	uint32 Hash(int32 X, int32 Z, uint32 Salt)

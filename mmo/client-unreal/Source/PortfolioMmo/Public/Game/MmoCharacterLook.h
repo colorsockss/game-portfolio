@@ -29,7 +29,11 @@ namespace MmoCharacterLook
 	 * 배경 머티리얼(채집물, 바닥 아이템, 카메라를 막는 맵의 것)은 3이다.
 	 */
 	constexpr int32 MeshFadeIndex = 0;
+	/** 발광에 쓰는 1번 다음은 문양이 있는 몬스터의 개체별 피부색이다. */
+	constexpr int32 HideVariationIndex = 2;
 	constexpr int32 PlaceholderFadeIndex = 3;
+	/** 직업 선택 화면에서 처음 눈을 깜박이는 월드 시각. 0이면 눈을 뜬다. */
+	constexpr int32 BlinkStartIndex = 4;
 
 	/**
 	 * 손의 무기(34). Item이 없으면 캐릭터 팩의 메시에 구워진 무기의 재질 칸(MI_<직업>_Weapon)을 Hidden(투명한 재질)으로 감춰 맨손이다. Item이 있으면

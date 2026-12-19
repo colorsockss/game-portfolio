@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UiScreenWidget.h"
+#include "Screen/OverheadVitals.h"
 
 #include "MmoHudWidget.generated.h"
 
@@ -30,6 +31,7 @@ class UMmoChatWidget;
 class UMmoIcons;
 class UMmoJoystickWidget;
 class UProgressBar;
+class UMmoHudTrim;
 class UTextBlock;
 
 namespace MmoWorld
@@ -40,7 +42,7 @@ namespace MmoWorld
 /**
  * 게임 중의 HUD(WBP_Hud의 기반). 그리는 값(체력·마나·경험치, 대상과 보스, 퀵슬롯, 걸린 효과, 진행 바, 파티원 칸, 퀘스트 줄, 구역, 시연 표시)은
  * 뷰모델(UI/ViewModels/의 MmoHudViewModels, MmoPartyViewModel, MmoQuestViewModel)의 필드에 묶여 있고(생성기의 바인딩), 이 클래스는 뷰모델을
- * 자리에 넣고 버튼을 명령에 잇는다. 직접 그리는 것은 미니맵(76)뿐이다. 터치 기기의 가상 조이스틱과 채팅창(41)도 여기 있다.
+ * 자리에 넣고 버튼을 명령에 잇는다. 미니맵(76)과 피격 후 체력 잔상을 갱신한다. 터치 기기의 가상 조이스틱과 채팅창(41)도 여기 있다.
  */
 UCLASS(Abstract)
 class UMmoHudWidget : public UUiScreenWidget
@@ -51,6 +53,8 @@ public:
 	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoVitalsViewModel& Model);
 	void Bind(UMmoTargetViewModel& Model);
+	uint32 DisplayedTarget() const;
+	uint32 DisplayedBoss() const;
 	void Bind(UMmoEffectsViewModel& Model);
 	void Bind(UMmoEffectViewModel& Model, int32 Index);
 	void Bind(UMmoProgressViewModel& Model);
@@ -79,6 +83,11 @@ protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
+	TWeakObjectPtr<UMmoTargetViewModel> Targets;
+	TWeakObjectPtr<UProgressBar> BossWound;
+	MmoScreen::FOverheadVitals BossBars;
+	uint32 PreviousBoss = 0;
+
 	UFUNCTION()
 	void HandleInteractClicked();
 
@@ -129,7 +138,10 @@ private:
 	TObjectPtr<UCanvasPanel> MinimapDots;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> MinimapArrow;
+	TObjectPtr<UMmoHudTrim> MinimapArrow;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> MinimapNorth;
 
 	UPROPERTY()
 	TObjectPtr<UTexture2D> MinimapTexture;

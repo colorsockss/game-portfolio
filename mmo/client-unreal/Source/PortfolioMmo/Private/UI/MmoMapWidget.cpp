@@ -13,6 +13,7 @@
 #include "Net/MmoSession.h"
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoMapDrawing.h"
+#include "UI/MmoHudTrim.h"
 #include "UI/MmoText.h"
 #include "UiScreenManager.h"
 #include "Game/MmoPlayerController.h"
@@ -30,6 +31,13 @@ namespace
 void UMmoMapWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+	UMmoHudTrim* Margin = NewObject<UMmoHudTrim>(MapDots);
+	Margin->Kind = EMmoTrim::Atlas;
+	Margin->SetVisibility(ESlateVisibility::HitTestInvisible);
+	UCanvasPanelSlot* Rim = MapDots->AddChildToCanvas(Margin);
+	Rim->SetSize(FVector2D(MapSize, MapSize));
+	Rim->SetZOrder(-1);
+	CastChecked<UCanvasPanelSlot>(SelfArrow->Slot)->SetZOrder(5);
 	CloseButton->OnClicked().AddUObject(this, &UMmoMapWidget::HandleCloseClicked);
 	if (const MmoWorld::FFieldMap* Field = GetGameInstance()->GetSubsystem<UMmoSession>()->Field())
 	{
@@ -58,7 +66,7 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 	NextDraw = Now + 0.2;
 
-	// 구역의 이름은 그 사각형의 가운데에 적는다(언어가 바뀌면 다시).
+	// 전투 지역은 아래쪽, 마을은 위쪽에 이름을 둬서 길과 NPC를 가리지 않는다.
 	if (ShownLanguage != Session->Strings().Version())
 	{
 		ShownLanguage = Session->Strings().Version();
@@ -72,12 +80,26 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			const auto [U, V] = MmoWorld::FMapView::ToMap(*Field, (Zone.min_x() + Zone.max_x()) * 0.5 * MmoWorld::Units::PerMeter, (Zone.min_z() + Zone.max_z()) * 0.5 * MmoWorld::Units::PerMeter);
 			UTextBlock* Name = NewObject<UTextBlock>(MapDots);
 			Name->SetText(MmoText::Get(this, Zone.name_key()));
-			Name->SetShadowOffset(FVector2D(1.0, 1.0));
+			const bool bBattle = FString(UTF8_TO_TCHAR(Zone.name_key().c_str())).StartsWith(TEXT("zone.battle"));
+			FSlateFontInfo Font = Name->GetFont();
+			Font.Size = bBattle ? 14 : 15;
+			Font.OutlineSettings.OutlineSize = 2;
+			Font.OutlineSettings.OutlineColor = FLinearColor(0.012f, 0.008f, 0.005f);
+			Name->SetFont(Font);
+			Name->SetJustification(ETextJustify::Center);
+			Name->SetWrapTextAt(bBattle ? 204.0f : 125.0f);
+			Name->SetColorAndOpacity(bBattle ? FLinearColor(1.0f, 0.87f, 0.60f) : FLinearColor(0.93f, 0.95f, 0.82f));
+			Name->SetShadowOffset(FVector2D(1.0, 2.0));
+			Name->SetShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f));
 			Name->SetVisibility(ESlateVisibility::HitTestInvisible);
 			UCanvasPanelSlot* Slot = MapDots->AddChildToCanvas(Name);
 			Slot->SetAutoSize(true);
 			Slot->SetAlignment(FVector2D(0.5, 0.5));
-			Slot->SetPosition(FVector2D(U * MapSize, V * MapSize));
+			const double HalfHeight = (Zone.max_z() - Zone.min_z()) * MapSize * 0.5 / Field->GridSize();
+			// 북쪽 고원에 속한 성좌궁과 그 지명의 높이를 덜어 낸 중심선을 쓴다.
+			const double Offset = bBattle ? HalfHeight + 18.0 : Zone.safe() ? -HalfHeight - 18.0
+				: Zone.min_z() > 0 ? HalfHeight * 0.44 : 0.0;
+			Slot->SetPosition(FVector2D(U * MapSize, V * MapSize + Offset));
 			ZoneNames.Add(Name);
 		}
 	}

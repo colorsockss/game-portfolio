@@ -78,7 +78,7 @@ namespace MmoCharacterLook
 	{
 		Mesh.SetVisibility(false);
 		Placeholder.SetStaticMesh(Prop);
-		// 자리 표시의 머티리얼을 걷어 내 원본의 머티리얼(M_Frontier 또는 M_FrontierWind의 인스턴스)로 그린다. 원점이 바닥의 가운데다.
+		// 자리 표시의 머티리얼을 걷어 내 원본의 머티리얼(채집물은 공용 배경, 전리품은 M_DroppedLoot)로 그린다. 원점이 바닥의 가운데다.
 		Placeholder.EmptyOverrideMaterials();
 		Placeholder.SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
 		Placeholder.SetRelativeScale3D(FVector(Scale));

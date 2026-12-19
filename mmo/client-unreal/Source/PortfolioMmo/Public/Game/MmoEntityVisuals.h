@@ -40,7 +40,7 @@ struct FMmoEntityVisual
 	UPROPERTY(EditAnywhere)
 	TSoftObjectPtr<UAnimSequence> Attack;
 
-	/** 기본 공격으로 날아가는 화살과 꼬리. 작은 두 메시를 표와 함께 읽어 첫 발에도 표시한다. */
+	/** 기본 공격이나 직선 스킬로 날아가는 화살과 꼬리. 작은 두 메시를 표와 함께 읽어 첫 발에도 표시한다. */
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<UStaticMesh> Arrow;
 
@@ -122,6 +122,11 @@ class PORTFOLIOMMO_API UMmoEntityVisuals : public UDataAsset
 public:
 	/** 표의 경로. /Game/Characters는 늘 쿠킹한다. */
 	static constexpr const TCHAR* Path = TEXT("/Game/Characters/DA_EntityVisuals.DA_EntityVisuals");
+
+	/** 지팡이 보석의 중심에 고정한 메시 소켓이다. */
+	inline static const FName ArrowPoint = TEXT("ArrowPoint");
+	inline static const FName SwordPoint = TEXT("SwordPoint");
+	inline static const FName FocusSocket = TEXT("SpellFocus");
 
 	/** 자리 표시의 재질(M_Placeholder. 색은 커스텀 프리미티브 데이터 0). */
 	UPROPERTY(EditAnywhere)

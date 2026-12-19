@@ -6,6 +6,7 @@
 
 #include "MmoChatWidget.generated.h"
 
+class UBorder;
 class UEditableTextBox;
 class UMmoButtonWidget;
 class UMmoChatViewModel;
@@ -25,6 +26,10 @@ class UMmoChatWidget : public UUserWidget
 public:
 	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoChatViewModel& Model);
+
+	/** 화면 폭이 좁아도 입력줄이 퀵슬롯에 겹치지 않는 간격. */
+	UPROPERTY()
+	float ChatPointerInset = 0.f;
 
 	/** 입력 칸에 초점을 준다(PC의 Enter). */
 	void Focus();
@@ -55,6 +60,9 @@ private:
 
 	UFUNCTION()
 	void HandleChanged(const FText& Text);
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UBorder> Back;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UScrollBox> LinesBox;

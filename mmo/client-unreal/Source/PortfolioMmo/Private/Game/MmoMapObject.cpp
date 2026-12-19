@@ -36,19 +36,57 @@ void AMmoMapObject::Place(const FMmoMapObjectKind& InKind, int32 X, int32 Z, int
 	const FVector Center((Z + Size.Y * 0.5) * 100.0, (X + Size.X * 0.5) * 100.0, 0.0);
 	SetActorLocationAndRotation(Center, FRotator(0.0, Rotation, 0.0));
 
-	if (!KindRow.bBlocks)
+	// 상자는 돌리기 전의 크기로 두고 액터와 함께 돈다(로컬 X가 세로, Y가 가로).
+	if (KindRow.bBlocks || KindRow.bBlocksCamera)
 	{
-		Collision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		return;
+		SetHeight(MinBlockHeight);
+	}
+	KindRow.SetBlocking(*Collision);
+}
+
+void FMmoMapObjectKind::SetBlocking(UBoxComponent& Box) const
+{
+	Box.SetCollisionObjectType(ECC_WorldStatic);
+	Box.SetCollisionResponseToAllChannels(ECR_Ignore);
+	Box.SetCollisionResponseToChannel(ECC_Pawn, bBlocks ? ECR_Block : ECR_Ignore);
+	Box.SetCollisionResponseToChannel(ECC_Camera, bBlocksCamera ? ECR_Block : ECR_Ignore);
+	Box.SetCollisionEnabled(bBlocks ? ECollisionEnabled::QueryAndPhysics :
+		bBlocksCamera ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+}
+
+EMmoOccluderShape FMmoMapObjectKind::OccluderShape() const
+{
+	if (MeshKey == TEXT("tree") || MeshKey == TEXT("SM_BattleFir") || MeshKey == TEXT("SM_BattleCherry") ||
+		MeshKey == TEXT("SM_BattleWillow") || MeshKey == TEXT("SM_BattleElderOak"))
+	{
+		return EMmoOccluderShape::Canopy;
+	}
+	if (MeshKey == TEXT("SM_BattleSunPillar") || MeshKey == TEXT("SM_BattleStarColumn"))
+	{
+		return EMmoOccluderShape::Column;
+	}
+	if (MeshKey == TEXT("market_stall") || MeshKey == TEXT("market_stand"))
+	{
+		return EMmoOccluderShape::Awning;
+	}
+	return EMmoOccluderShape::Local;
+}
+
+void AMmoMapObject::BeginPlay()
+{
+	Super::BeginPlay();
+	const auto Shape = KindRow.OccluderShape();
+	if (Shape != EMmoOccluderShape::Local)
+	{
+		// 9~12번은 근접 몬스터 주변 가지용 벡터다. 물체의 윤곽은 한 번만 전달한다.
+		MeshComponent->SetCustomPrimitiveDataFloat(13, static_cast<float>(Shape));
 	}
 
-	// 상자는 돌리기 전의 크기로 두고 액터와 함께 돈다(로컬 X가 세로, Y가 가로).
-	SetHeight(MinBlockHeight);
-	Collision->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	Collision->SetCollisionObjectType(ECC_WorldStatic);
-	Collision->SetCollisionResponseToAllChannels(ECR_Ignore);
-	Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	Collision->SetCollisionResponseToChannel(ECC_Camera, KindRow.bBlocksCamera ? ECR_Block : ECR_Ignore);
+	// 이전 레벨에도 메시 높이와 점유 폭이 저장돼 있다. 시야 전용 상자가 꺼져 있는 경우만 복구한다.
+	if (!KindRow.bBlocks && KindRow.bBlocksCamera && Collision->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+	{
+		KindRow.SetBlocking(*Collision);
+	}
 }
 
 void AMmoMapObject::SetHeight(double Meters)

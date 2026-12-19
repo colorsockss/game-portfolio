@@ -1,21 +1,26 @@
 #include "MmoCreateEffectAssetsCommandlet.h"
 
 #include "AssetImportTask.h"
+#include "AssetCompilingManager.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetToolsModule.h"
 #include "Game/MmoCues.h"
 #include "Game/MmoEntityVisuals.h"
 #include "HAL/FileManager.h"
 #include "Materials/Material.h"
+#include "MaterialShared.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialExpressionCameraVectorWS.h"
 #include "Materials/MaterialExpressionConstant3Vector.h"
 #include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionComponentMask.h"
+#include "Misc/FileHelper.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionTime.h"
+#include "Materials/MaterialExpressionTransform.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionVertexNormalWS.h"
 #include "Materials/MaterialInstanceConstant.h"
@@ -400,6 +405,71 @@ namespace
 		return Save(Asset->GetPackage(), Asset, FPackageName::LongPackageNameToFilename(Asset->GetPackage()->GetName(), FPackageName::GetAssetPackageExtension()));
 	}
 
+	/** 가림 재질과 같은 섬광을 사용한다. 가림이 없으면 깊이 텍스처나 추가 패스가 필요 없다. */
+	UMaterial* BuildHitFlash()
+	{
+		const FString Shader = FPaths::ProjectDir() / TEXT("Scripts/HitGleam.ush");
+		FString Code;
+		if (!FFileHelper::LoadFileToString(Code, *Shader) || Code.IsEmpty())
+		{
+			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Missing hit shader: %s"), *Shader);
+			return nullptr;
+		}
+
+		const FString Path = TEXT("/Game/Effects/M_HitFlash");
+		UPackage* Package = CreatePackage(*Path);
+		Package->FullyLoad();
+		UMaterial* Material = FindObject<UMaterial>(Package, TEXT("M_HitFlash"));
+		if (!Material)
+		{
+			Material = NewObject<UMaterial>(Package, TEXT("M_HitFlash"), RF_Public | RF_Standalone);
+			FAssetRegistryModule::AssetCreated(Material);
+		}
+		Material->PreEditChange(nullptr);
+		Material->GetExpressionCollection().Empty();
+		Material->MaterialDomain = MD_Surface;
+		Material->BlendMode = BLEND_Translucent;
+		Material->SetShadingModel(MSM_Unlit);
+		Material->SetUsageByFlag(MATUSAGE_SkeletalMesh, true);
+
+		auto* Shape = NewObject<UMaterialExpressionCustom>(Material);
+		Shape->OutputType = CMOT_Float4;
+		Shape->Code = Code + TEXT("\nreturn float4(gleam, intensity);");
+		Shape->Inputs.Empty();
+		Material->GetExpressionCollection().AddExpression(Shape);
+		const auto Input = [&](const TCHAR* Name, UMaterialExpression* Source)
+		{
+			auto& Pin = Shape->Inputs.AddDefaulted_GetRef();
+			Pin.InputName = Name;
+			Pin.Input.Connect(0, Source);
+			Material->GetExpressionCollection().AddExpression(Source);
+		};
+		auto* Opacity = NewObject<UMaterialExpressionScalarParameter>(Material);
+		Opacity->ParameterName = TEXT("Flash");
+		Opacity->DefaultValue = 0.f;
+		Input(TEXT("Flash"), Opacity);
+		Input(TEXT("N"), NewObject<UMaterialExpressionVertexNormalWS>(Material));
+		Input(TEXT("V"), NewObject<UMaterialExpressionCameraVectorWS>(Material));
+		const auto Channel = [&](bool bAlpha)
+		{
+			auto* Mask = NewObject<UMaterialExpressionComponentMask>(Material);
+			Mask->Input.Connect(0, Shape);
+			Mask->R = !bAlpha;
+			Mask->G = !bAlpha;
+			Mask->B = !bAlpha;
+			Mask->A = bAlpha;
+			Material->GetExpressionCollection().AddExpression(Mask);
+			return Mask;
+		};
+		Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Channel(false));
+		Material->GetEditorOnlyData()->Opacity.Connect(0, Channel(true));
+		Material->PostEditChange();
+		const FString Filename = FPackageName::LongPackageNameToFilename(Path, FPackageName::GetAssetPackageExtension());
+		FSavePackageArgs Args;
+		Args.TopLevelFlags = RF_Public | RF_Standalone;
+		return UPackage::SavePackage(Package, Material, *Filename, Args) ? Material : nullptr;
+	}
+
 	double Envelope(double T, double Attack, double Decay)
 	{
 		return FMath::Min(1.0, T / Attack) * FMath::Exp(-T * Decay);
@@ -436,6 +506,990 @@ namespace
 
 namespace
 {
+	void AttachSwordPositions(UMaterial& Material, UMaterialExpressionTextureCoordinate* UV)
+	{
+		// 0~3은 색과 밝기, 4~35는 칼날 안쪽과 끝의 월드축 좌표 네 쌍이다. 몸체의 중심을 빼고 전달한다.
+		auto* Position = NewObject<UMaterialExpressionCustom>(&Material);
+		Position->OutputType = CMOT_Float3;
+		Position->Inputs.Reset();
+		const auto Add = [Position](FName Name, UMaterialExpression* Source)
+		{
+			FCustomInput& Input = Position->Inputs.AddDefaulted_GetRef();
+			Input.InputName = Name;
+			Input.Input.Connect(0, Source);
+		};
+		Add(TEXT("UV"), UV);
+		for (int32 I = 0; I < 8; ++I)
+		{
+			auto* Point = NewObject<UMaterialExpressionVectorParameter>(&Material);
+			Point->ParameterName = *FString::Printf(TEXT("Edge%d"), I);
+			Point->bUseCustomPrimitiveData = true;
+			Point->PrimitiveDataIndex = 4 + 4 * I;
+			Material.GetExpressionCollection().AddExpression(Point);
+			Add(Point->ParameterName, Point);
+		}
+		Position->Code = TEXT(
+			// 검에 닿은 앞부분은 날의 너비를 유지하고 뒷부분은 칼끝의 곡선으로 모은다.
+			"float across = lerp(UV.y, .973, smoothstep(.03,1.,UV.x)*.951);\n"
+			"float3 a = lerp(Edge0, Edge1, across), b = lerp(Edge2, Edge3, across);\n"
+			"float3 c = lerp(Edge4, Edge5, across), d = lerp(Edge6, Edge7, across);\n"
+			"float t = saturate(UV.x)*3.;\n"
+			"float3 p0 = (t<2.) ? a : b;\n"
+			"float3 p1 = (t<1.) ? a : ((t<2.) ? b : c);\n"
+			"float3 p2 = (t<1.) ? b : ((t<2.) ? c : d);\n"
+			"float3 p3 = (t<1.) ? c : d;\n"
+			"t -= min(floor(t),2.);\n"
+			"float3 pos = lerp(p1,p2,t*t*(3.-2.*t)) + .5*t*(1.-t)*((p2-p0)*(1.-t)-(p3-p1)*t);\n"
+			"return pos - float3((UV.x-.5)*400.,(UV.y-.5)*400.,(UV.y-.5)*360.);");
+		Material.GetExpressionCollection().AddExpression(Position);
+		Material.GetEditorOnlyData()->WorldPositionOffset.Connect(0, Position);
+	}
+
+	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, bool bSword = false, EBlendMode Blend = BLEND_Additive,
+		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr)
+	{
+		UMaterial* Material = CreateSimple<UMaterial>(Name);
+		Material->BlendMode = Blend;
+		Material->SetShadingModel(MSM_Unlit);
+		Material->TwoSided = true;
+		auto* Tint = NewObject<UMaterialExpressionVectorParameter>(Material);
+		Tint->ParameterName = TEXT("Tint");
+		Tint->bUseCustomPrimitiveData = true;
+		Tint->PrimitiveDataIndex = 0;
+		Tint->DefaultValue = FLinearColor::White;
+		auto* Progress = NewObject<UMaterialExpressionScalarParameter>(Material);
+		Progress->ParameterName = TEXT("Progress");
+		Progress->bUseCustomPrimitiveData = true;
+		Progress->PrimitiveDataIndex = 4;
+		auto* UV = NewObject<UMaterialExpressionTextureCoordinate>(Material);
+		auto* Shader = NewObject<UMaterialExpressionCustom>(Material);
+		Shader->OutputType = Blend == BLEND_AlphaComposite ? CMOT_Float4 : CMOT_Float3;
+		Shader->Inputs.Empty();
+		const auto Pin = [Shader](const TCHAR* Name, UMaterialExpression* Expression, int32 Output = 0)
+		{
+			FCustomInput& Entry = Shader->Inputs.AddDefaulted_GetRef();
+			Entry.InputName = Name;
+			Entry.Input.Connect(Output, Expression);
+		};
+		Pin(TEXT("UV"), UV);
+		Pin(TEXT("Tint"), Tint);
+		Pin(TEXT("Power"), Tint, 4);
+		if (NoiseTexture)
+		{
+			auto* Noise = NewObject<UMaterialExpressionTextureObjectParameter>(Material);
+			Noise->ParameterName = TEXT("Noise");
+			Noise->Texture = NoiseTexture;
+			Pin(TEXT("Noise"), Noise);
+			Material->GetExpressionCollection().AddExpression(Noise);
+		}
+		if (!bSword)
+		{
+			Pin(TEXT("Phase"), Progress);
+			Material->GetExpressionCollection().AddExpression(Progress);
+		}
+		Shader->Code = Code;
+		for (UMaterialExpression* Node : TArray<UMaterialExpression*>{Tint, UV, Shader})
+		{
+			Material->GetExpressionCollection().AddExpression(Node);
+		}
+		if (bSword)
+		{
+			AttachSwordPositions(*Material, UV);
+		}
+		else if (Travel)
+		{
+			// 같은 메시 안에서 시차를 두고 떨어지거나 솟는 부분의 이동량을 월드 방향으로 바꾼다.
+			auto* Motion = NewObject<UMaterialExpressionCustom>(Material);
+			Motion->OutputType = CMOT_Float3;
+			Motion->Code = Travel;
+			Motion->Inputs.Empty();
+			FCustomInput& Coordinate = Motion->Inputs.AddDefaulted_GetRef();
+			Coordinate.InputName = TEXT("UV");
+			Coordinate.Input.Connect(0, UV);
+			FCustomInput& Time = Motion->Inputs.AddDefaulted_GetRef();
+			Time.InputName = TEXT("Phase");
+			Time.Input.Connect(0, Progress);
+			auto* ToWorld = NewObject<UMaterialExpressionTransform>(Material);
+			ToWorld->TransformSourceType = TRANSFORMSOURCE_Local;
+			ToWorld->TransformType = TRANSFORM_World;
+			ToWorld->Input.Connect(0, Motion);
+			Material->GetExpressionCollection().AddExpression(Motion);
+			Material->GetExpressionCollection().AddExpression(ToWorld);
+			Material->GetEditorOnlyData()->WorldPositionOffset.Connect(0, ToWorld);
+		}
+		else if (ViewOffset > 0.f)
+		{
+			// 보석 안쪽의 빛만 카메라 쪽 표면으로 옮긴다. 다른 물체의 깊이 가림은 유지한다.
+			auto* Front = NewObject<UMaterialExpressionConstant3Vector>(Material);
+			Front->Constant = FLinearColor(0.f, 0.f, -ViewOffset);
+			auto* Offset = NewObject<UMaterialExpressionTransform>(Material);
+			Offset->TransformSourceType = TRANSFORMSOURCE_View;
+			Offset->TransformType = TRANSFORM_World;
+			Offset->Input.Connect(0, Front);
+			Material->GetExpressionCollection().AddExpression(Front);
+			Material->GetExpressionCollection().AddExpression(Offset);
+			Material->GetEditorOnlyData()->WorldPositionOffset.Connect(0, Offset);
+		}
+		if (Blend == BLEND_AlphaComposite)
+		{
+			// 밝은 바닥에서도 윤곽이 남도록 RGB와 배경을 가리는 비율을 나누어 연결한다.
+			const auto Channel = [&](bool bAlpha)
+			{
+				auto* Mask = NewObject<UMaterialExpressionComponentMask>(Material);
+				Mask->Input.Connect(0, Shader);
+				Mask->R = !bAlpha;
+				Mask->G = !bAlpha;
+				Mask->B = !bAlpha;
+				Mask->A = bAlpha;
+				Material->GetExpressionCollection().AddExpression(Mask);
+				return Mask;
+			};
+			Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Channel(false));
+			Material->GetEditorOnlyData()->Opacity.Connect(0, Channel(true));
+		}
+		else
+		{
+			Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Shader);
+		}
+		Material->PostEditChange();
+		return SaveSimple(Material) ? Material : nullptr;
+	}
+
+#include "MmoPlayerAreas.inl"
+#include "MmoPlayerBoons.inl"
+#include "MmoPlayerFlares.inl"
+#include "MmoConditions.inl"
+
+	/** 무작위로 기울인 절단면의 교집합을 구한다. 면의 중심은 식은 돌이고 경계가 달아오른다. */
+	UStaticMesh* MakeMeteorRock(UMaterialInterface& Material)
+	{
+		FRandomStream Rng(202);
+		TArray<FVector3f> Planes;
+		for (int32 I = 0; I < 37; ++I)
+		{
+			const float Z = (I + .5f) * 2.f / 37.f - 1.f;
+			const float Angle = I * 2.3999632f + Rng.FRandRange(-.23f, .23f);
+			const float R = FMath::Sqrt(1.f - Z * Z);
+			Planes.Add(FVector3f(R * FMath::Cos(Angle), R * FMath::Sin(Angle), Z) * Rng.FRandRange(39.f, 48.f));
+		}
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		for (const FVector3f& Origin : Planes)
+		{
+			FVector3f X, Y;
+			Origin.GetSafeNormal().FindBestAxisVectors(X, Y);
+			TArray<FVector3f> Rim;
+			for (int32 I = 0; I < 4; ++I)
+			{
+				Rim.Add(Origin + X * (I == 0 || I == 3 ? -90.f : 90.f) + Y * (I < 2 ? -90.f : 90.f));
+			}
+			for (const FVector3f& Cut : Planes)
+			{
+				if (Cut == Origin || Rim.IsEmpty())
+				{
+					continue;
+				}
+				TArray<FVector3f> Next;
+				FVector3f Prior = Rim.Last();
+				for (const FVector3f& Point : Rim)
+				{
+					const float A = (Prior - Cut) | Cut;
+					const float B = (Point - Cut) | Cut;
+					if ((A <= 0.f) != (B <= 0.f))
+					{
+						Next.Add(FMath::Lerp(Prior, Point, A / (A - B)));
+					}
+					if (B <= 0.f)
+					{
+						Next.Add(Point);
+					}
+					Prior = Point;
+				}
+				Rim = MoveTemp(Next);
+			}
+			if (Rim.Num() < 3)
+			{
+				continue;
+			}
+			FVector3f Center = FVector3f::ZeroVector;
+			for (const FVector3f& Corner : Rim)
+			{
+				Center += Corner;
+			}
+			Center /= static_cast<float>(Rim.Num());
+			const float Seed = Rng.FRand();
+			const int32 Index = Points.Add(Center);
+			UVs.Emplace(0.f, Seed);
+			for (int32 I = 0; I < Rim.Num(); ++I)
+			{
+				Points.Add(Rim[I]);
+				UVs.Emplace(1.f, Seed + ((Rim[I] - Center) | X) * .005f);
+				Triangles.Append({ Index, Index + I + 1, Index + (I + 1) % Rim.Num() + 1 });
+			}
+		}
+		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_MeteorRock"), Points, UVs, Triangles, &Material, false);
+	}
+
+	/** 암석을 감싸며 위로 좁아지는 화염과 따로 떨어져 나오는 가는 불티를 묶어 한 번에 그린다. */
+	UStaticMesh* MakeMeteorPlume(UMaterialInterface& Material)
+	{
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		FRandomStream Rng(4202);
+		for (int32 I = 0; I < 33; ++I)
+		{
+			const bool bFire = I < 11;
+			const float Width = bFire ? Rng.FRandRange(13.f, 24.f) : Rng.FRandRange(1.f, 2.7f);
+			const float Height = bFire ? Rng.FRandRange(138.f, 255.f) : Rng.FRandRange(40.f, 140.f);
+			const float Start = bFire ? -31.f : Rng.FRandRange(6.f, 155.f);
+			const float Angle = I * 2.3999632f;
+			const float Drift = bFire ? .87f : Rng.FRandRange(-.24f, .24f);
+			const float Offset = bFire ? 0.f : Rng.FRandRange(8.f, 48.f);
+			const int32 Steps = bFire ? 14 : 3;
+			const float Seed = Rng.FRand();
+			for (int32 J = 0; J <= Steps; ++J)
+			{
+				const float T = static_cast<float>(J) / Steps;
+				const float Phi = Angle + Drift * T;
+				const FVector3f Axis(FMath::Cos(Phi), FMath::Sin(Phi), 0.f);
+				const FVector3f Across(-Axis.Y, Axis.X, 0.f);
+				const float Radius = bFire ? 36.f + 21.f * FMath::Sin(T * 8.f) * (1.f - T) - 23.f * T : 45.f + Offset * (.55f + T);
+				const FVector3f Center = Radius * Axis + FVector3f(0.f, 0.f, Start + Height * T);
+				const int32 N = Points.Num();
+				for (float Sign : {-1.f, 1.f})
+				{
+					Points.Add(Center + Across * (Sign * Width * (1.f - .95f * T)));
+					UVs.Emplace(T + (bFire ? 0.f : 2.f), FMath::Floor(Seed * 9.f) * 4.f + Sign + 1.f);
+				}
+				if (J)
+				{
+					Triangles.Append({N-2, N-1, N, N, N-1, N+1});
+				}
+			}
+		}
+		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_MeteorPlume"), Points, UVs, Triangles, &Material, false);
+	}
+
+	/** 각 파편이 뻗는 벡터에 높이 차를 둔다. 공통 중력으로 떨어지므로 높이 솟은 파편이 오래 남는다. */
+	UStaticMesh* MakeMeteorShards(UMaterialInterface& Material)
+	{
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		FRandomStream Rng(22702);
+		for (int32 I = 0; I < 78; ++I)
+		{
+			const float Angle = 2.399963f * I + Rng.FRandRange(-.21f, .21f);
+			const FVector3f Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
+			const FVector3f Side(-Out.Y, Out.X, 0.f);
+			const float Distance = Rng.FRandRange(104.f, 351.f);
+			const float Height = Rng.FRandRange(55.f, 296.f);
+			const bool bChip = I % 3 == 0;
+			const float Length = bChip ? Rng.FRandRange(7.f, 14.f) : Rng.FRandRange(13.f, 31.f);
+			const float Width = bChip ? Rng.FRandRange(3.f, 8.f) : Rng.FRandRange(.9f, 2.2f);
+			const FVector3f Center = Out * Distance + FVector3f(0.f, 0.f, Height);
+			const FVector3f Along = Length * Center.GetSafeNormal();
+			const FVector3f Up = (Side ^ Along).GetSafeNormal() * Width;
+			const int32 N = Points.Num();
+			// 두께가 있는 뾰족한 파편. UV의 V는 잔불의 밝기와 식는 시간이다.
+			const float Seed = Rng.FRandRange(.04f, .99f);
+			Points.Add(Center + Along);
+			Points.Add(Center - Along);
+			Points.Add(Center - Side * Width + Up * .46f);
+			Points.Add(Center + Side * Width + Up * .7f);
+			Points.Add(Center - Up);
+			UVs.Append({FVector2f(1.f, Seed), FVector2f(0.f, Seed), FVector2f(.66f, Seed),
+				FVector2f(.59f, Seed + .008f), FVector2f(.52f, Seed - .011f)});
+			Triangles.Append({N, N+2, N+3, N, N+3, N+4, N, N+4, N+2, N+1, N+3, N+2, N+1, N+4, N+3, N+1, N+2, N+4});
+		}
+		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_MeteorShards"), Points, UVs, Triangles, &Material, false);
+	}
+
+	bool BuildMeteorImpact(FMmoCueRow& Hit)
+	{
+		const FMmoFxLayer* Glow = Hit.Layers.FindByPredicate([](const FMmoFxLayer& Layer)
+		{
+			return Layer.Material.ToSoftObjectPath().GetAssetName() == TEXT("MI_Fx_light_01") &&
+				Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("Plane");
+		});
+		if (!Glow)
+		{
+			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Missing the meteor impact light"));
+			return false;
+		}
+		UMaterial* Cinder = MakeStreakMaterial(TEXT("M_MeteorShards"), TEXT(
+			"float u = saturate(UV.x), heat = .36+.64*UV.y;\n"
+			"float life = 1.-smoothstep(.29+.28*UV.y,.63+.37*UV.y,Phase);\n"
+			"float3 ember = lerp(float3(.64,.046,.002), Tint, saturate(life*heat));\n"
+			"float3 flare = float3(1.,.88,.45)*smoothstep(.63,1.,u)*life;\n"
+			"return Power*life*(.17+u*u*1.82)*(ember+flare);"));
+		// 반경 4m 안에서 충격파가 먼저 퍼진다. 느린 흐름과 잘게 타는 불씨에 같은 노이즈를 서로 다른 축척으로 쓴다.
+		UTexture2D* Noise = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Effects/Textures/noise.noise"));
+		if (!Noise)
+		{
+			return false;
+		}
+		UMaterial* Scorch = MakeStreakMaterial(TEXT("M_MeteorWash"), TEXT(
+			"float2 p = UV*2.-1.;\n"
+			"float r = length(p);\n"
+			"float3 broad = Texture2DSample(Noise,NoiseSampler,UV*1.24).rgb;\n"
+			"float2 q = p+(broad.xy-.25)*.092;\n"
+			"float3 flecks = Texture2DSample(Noise,NoiseSampler,3.9*q).rgb;\n"
+			"float grit = saturate(flecks.r+flecks.g*.62+broad.z*.44);\n"
+			"float radial = length(q)+.017*(grit-.5);\n"
+			"float reach = saturate(Phase*3.67);\n"
+			"float d = radial - (.12+.85*reach*(2.-reach));\n"
+			"float band = exp2(-1100.*d*d)+.25*exp2(-97.*d*d);\n"
+			"float shock = band*(1.-smoothstep(.06,.28,Phase))*(.13+1.07*grit*grit);\n"
+			"float dust = smoothstep(.47,.84,flecks.b+.25*broad.g)*smoothstep(.12,.73,grit);\n"
+			"float cooling = (1.-smoothstep(.19,.86,radial))*(1.-smoothstep(.16,.83,Phase+.17*grit));\n"
+			"float glow = cooling*(1.-smoothstep(-.09,.04,d))*(.055+.16*grit*grit+3.24*dust);\n"
+			"return Power*(1.-smoothstep(.88,1.,r))*(Tint*shock+float3(4.57,.55,.018)*glow);"), 0.f, false, BLEND_Additive, Noise);
+		if (!Cinder || !Scorch)
+		{
+			return false;
+		}
+		FMmoFxLayer Flash = *Glow;
+		Flash.StartScale = FVector(1.58, 1.58, 1.);
+		Flash.EndScale = FVector(4.6, 4.6, 1.);
+		Flash.Duration = .18f;
+		Flash.Delay = 0.f;
+		Flash.FadeIn = .015f;
+		Flash.FadeOut = .135f;
+		FMmoFxLayer Chips;
+		Chips.Material = Cinder;
+		Chips.Mesh = MakeMeteorShards(*Cinder);
+		if (Chips.Mesh.IsNull())
+		{
+			return false;
+		}
+		Chips.Color = FLinearColor(8.2f, 1.78f, .118f);
+		Chips.From.Z = -38.;
+		Chips.To.Z = -414.;
+		Chips.StartScale = FVector(.125);
+		Chips.Duration = .69f;
+		Chips.FadeIn = .021f;
+		Chips.FadeOut = .28f;
+		FMmoFxLayer Wave;
+		Wave.Material = Scorch;
+		Wave.Mesh = Flash.Mesh;
+		Wave.Color = FLinearColor(4.38f, 1.13f, .12f);
+		Wave.From.Z = Wave.To.Z = -96.;
+		Wave.StartScale = Wave.EndScale = FVector(8., 8., 1.);
+		Wave.bGround = true;
+		Wave.Duration = 1.26f;
+		Wave.FadeIn = .028f;
+		Wave.FadeOut = .53f;
+		Hit.Layers = { Flash, Chips, Wave };
+		Hit.Light.Delay = 0.f;
+		Hit.Light.Intensity = 19.f;
+		Hit.Light.Duration = .65f;
+		return true;
+	}
+
+	bool RefineMeteor(UMmoCues& Cues)
+	{
+		FMmoCueRow* Hit = Cues.Rows.FindByPredicate([](const FMmoCueRow& Item)
+		{
+			return Item.Cue == EMmoCue::SkillHit && Item.Kind == 0 && Item.Key == 202;
+		});
+		if (!Hit || !BuildMeteorImpact(*Hit))
+		{
+			return false;
+		}
+		UMaterial* Coal = MakeStreakMaterial(TEXT("M_MeteorRock"), TEXT(
+			"float u = saturate(UV.x), v = UV.y;\n"
+			"float fleck = .5+.5*sin(71.*u+402.*v)*cos(59.*u-153.*v);\n"
+			"float hot = .53+.32*sin(31.*v+5.*u)+.15*cos(72.*v+Phase*8.);\n"
+			"float crack = smoothstep(.69+.17*fleck,.99,u);\n"
+			"float3 stone = float3(.052,.028,.023)*(.35+2.*fleck+.55*sin(v*16.));\n"
+			"return stone + Power*(Tint*(.23*hot*hot+crack*(.3+1.43*hot)) + float3(1.,.8,.11)*smoothstep(.92,1.,u)*hot);"), 0.f, false, BLEND_Opaque);
+		UMaterial* Ember = MakeStreakMaterial(TEXT("M_MeteorPlume"), TEXT(
+			"float t = saturate(UV.x - (UV.x>1.5?2.:0.));\n"
+			"float seed = floor(UV.y*.25), v = UV.y-seed*4.-1.;\n"
+			"float wave = 19.*t-Phase*37.+seed*2.;\n"
+			"float shell = saturate(1.-abs(v+.21*sin(wave)*t));\n"
+			"float fire = (.66+.31*sin(wave+3.*v))*(1.-t)*smoothstep(0.,.18,t);\n"
+			"float spark = exp2(-110.*(t-frac(seed*.38+Phase*2.4))*(t-frac(seed*.38+Phase*2.4)));\n"
+			"float burn = UV.x<1.5 ? fire : (spark+.07)*sin(3.14159*t);\n"
+			"return Power*burn*shell*(Tint*(.89+.28*shell)+float3(.55,.85,.34)*shell*shell);"));
+		if (!Coal || !Ember)
+		{
+			return false;
+		}
+		FMmoFxLayer Rock;
+		Rock.Mesh = MakeMeteorRock(*Coal);
+		Rock.Material = Coal;
+		Rock.Color = FLinearColor(4.2f, .53f, .028f);
+		Rock.From = FVector(-136., 0., 465.);
+		Rock.To = FVector(0., 0., -41.);
+		Rock.StartScale = FVector(.02);
+		Rock.EndScale = FVector(1.32);
+		Rock.Spin = 232.f;
+		Rock.Duration = .49f;
+		Rock.FadeIn = .08f;
+		Rock.FadeOut = .015f;
+		FMmoFxLayer Plume = Rock;
+		Plume.Mesh = MakeMeteorPlume(*Ember);
+		Plume.Material = Ember;
+		Plume.Rotation = FRotator(15., 0., 0.);
+		Plume.Spin = 0.f;
+		Plume.Color = FLinearColor(5.7f, 1.04f, .036f);
+		if (Rock.Mesh.IsNull() || Plume.Mesh.IsNull())
+		{
+			return false;
+		}
+		Cues.Rows.RemoveAll([](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::SkillApproach && Row.Key == 202; });
+		FMmoCueRow& Fall = Cues.Rows.AddDefaulted_GetRef();
+		Fall.Cue = EMmoCue::SkillApproach;
+		Fall.Key = 202;
+		Fall.Layers = { Rock, Plume };
+		return true;
+	}
+
+	/** 중심부와 그 주위를 감는 세 가닥을 한 메시로 그린다. Phase는 비행 거리(m)다. */
+	UMaterial* MakeBoltMaterial()
+	{
+		return MakeStreakMaterial(TEXT("M_ArcFlight"), TEXT(
+			"float id = floor(UV.y * .5);\n"
+			"float v = abs(UV.y - id*2.-.5)*2.;\n"
+			"float u = UV.x;\n"
+			// 마법사의 푸른 구체에만 가는 청록 초승달을 두른다. 다른 지팡이의 비행색은 유지한다.
+			"float blue = step(4.,Tint.b);\n"
+			"float3 white = lerp(float3(1.8,1.9,1.75),float3(.19,1.56,2.51),blue);\n"
+			"if (id == 2.) {\n"
+			"    float r = u*u + v*v;\n"
+			"    float ring = exp2(-392.*(r-.139)*(r-.139))*blue;\n"
+			"    float flare = ring*saturate(.48+.48*cos(7.*u-5.*v+Phase*4.));\n"
+			"    return Power*((white+Tint)*exp2(-r*61.)+Tint*.23*exp2(-r*6.)+float3(.004,2.21,4.48)*flare);\n"
+			"}\n"
+			"float born = smoothstep(-.18,.03,Phase-u*1.44);\n"
+			"float tail = 1.-smoothstep(0.,1.,saturate(u));\n"
+			"float pulse = .82+.18*sin(13.*u + Phase*2.7 + id*1.7);\n"
+			"if (id < 2.) {\n"
+			"    float core = exp2(-u*u*390.-v*v*48.);\n"
+			"    float body = exp2(-u*u*55.-v*v*6.);\n"
+			"    float k = v / (.18 + .72*tail);\n"
+			"    float wake = smoothstep(-.075,.05,u) * tail * tail;\n"
+			"    return Power*born*((Tint + white)*core + Tint*(.39*body + wake*(.52*exp2(-k*k*42.) + .11*exp2(-k*k*4.))*pulse));\n"
+			"}\n"
+			"float knots = pow(saturate(.5+.5*sin(38.*u+Phase*3.+id*4.5)),6.);\n"
+			"float strand = smoothstep(-.02,.15,u)*tail * (1.-smoothstep(.1,1.,v));\n"
+			"return Power*born*strand*pulse*(Tint*(.67+knots) + white*knots*.48);"));
+	}
+
+	UStaticMesh* MakeBolt(UMaterial& Material)
+	{
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		// 진행 방향은 +X, UV의 첫 값은 꼬리까지의 거리 비율이다. 정면 원판은 옆면 두 장의 빈틈을 채운다.
+		for (int32 Band = 0; Band < 6; ++Band)
+		{
+			const int32 Parts = Band < 3 ? 1 : 16;
+			for (int32 Step = 0; Step <= Parts; ++Step)
+			{
+				const float U = static_cast<float>(Step) / Parts;
+				const float Angle = (Band - 3) * UE_TWO_PI / 3.f + U * 7.8f;
+				const FVector3f Ray(0.f, FMath::Sin(Angle), FMath::Cos(Angle));
+				const FVector3f Tangent(0.f, Ray.Z, -Ray.Y);
+				for (int32 Edge = 0; Edge <= 1; ++Edge)
+				{
+					const float Side = Edge * 2.f - 1.f;
+					float Along = U;
+					FVector3f P;
+					if (Band < 2)
+					{
+						Along = FMath::Lerp(-.19f, 1.f, U);
+						P = FVector3f(-144.f * Along, Band == 0 ? 26.f * Side : 0.f, Band == 1 ? 26.f * Side : 0.f);
+					}
+					else if (Band == 2)
+					{
+						Along = U * 2.f - 1.f;
+						P = FVector3f(0.f, Along * 26.f, Side * 26.f);
+					}
+					else
+					{
+						const float Radius = (2.2f + 9.f * FMath::Sin(U * UE_PI)) * (1.f - U * .48f);
+						P = FVector3f(-144.f * U, 0.f, 0.f) + Ray * Radius + (Ray + Tangent) * (Side * (1.65f - U));
+					}
+					Points.Add(P);
+					UVs.Add(FVector2f(Along, Band * 2.f + Edge));
+				}
+				if (Step)
+				{
+					const int32 N = Points.Num() - 4;
+					Triangles.Append({N,N+1,N+2, N+2,N+1,N+3});
+				}
+			}
+		}
+		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_ArcFlight"), Points, UVs, Triangles, &Material, false);
+	}
+
+	/** 지팡이의 수정 주위로 흩어진 빛이 모인 뒤 번쩍인다. 입자마다 도착 시점과 곡률을 달리한다. */
+	UMaterial* MakeFocusMaterial()
+	{
+		return MakeStreakMaterial(TEXT("M_SpellFocus"), TEXT(
+			"float id = floor(UV.y*.5);\n"
+			"float x = UV.x, y = UV.y-id*2.-.5;\n"
+			"float gain = smoothstep(.02,.68,Phase);\n"
+			"float blue = step(4.,Tint.b);\n"
+			"float burst = exp2(-150.*(Phase-.78)*(Phase-.78));\n"
+			"float3 white = float3(1.6,1.53,1.21);\n"
+			"if (id < 3.) {\n"
+			"    float2 p = float2(x-.5,y)*2.;\n"
+			"    float r2 = dot(p,p);\n"
+			"    float core = exp2(-r2*104.);\n"
+			"    float aura = exp2(-r2*6.);\n"
+			"    float rays = exp2(-abs(p.x*p.y)*124.-r2*4.);\n"
+			// 지팡이 수정의 중심에 빛이 수렴하도록 점점 좁아지는 궤도를 쓴다.
+			"    float radius = lerp(.57,.145,gain);\n"
+			"    float orbit = exp2(-590.*(r2-radius*radius)*(r2-radius*radius));\n"
+			"    float glints = saturate(.58+.53*sin(18.*p.x-12.*p.y+Phase*8.));\n"
+			"    float3 arc = blue*float3(.006,.58,2.73)*orbit*glints*gain*(1.-burst);\n"
+			"    return Power * ((Tint+white)*core*(.11+.19*gain+.8*burst) + Tint*(aura*(.021+.105*gain) + rays*.45*burst)+arc);\n"
+			"}\n"
+			"float t = Phase*1.43-.30*frac(id*.618);\n"
+			"float s = t-x;\n"
+			"float spark = exp2(-s*s*256.-y*y*18.);\n"
+			"float tail = smoothstep(-.34,0.,s)*(1.-smoothstep(0.,.04,s))*exp2(-y*y*9.);\n"
+			"return Power*gain*(.4*tail*Tint+1.2*spark*(Tint+white));"), 13.f);
+	}
+
+	UStaticMesh* MakeFocus(UMaterial& Material)
+	{
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		for (int32 Band = 0; Band < 15; ++Band)
+		{
+			const int32 Parts = Band < 3 ? 1 : 6;
+			for (int32 Step = 0; Step <= Parts; ++Step)
+			{
+				const float T = static_cast<float>(Step) / Parts;
+				const float U = (T - .5f) * 74.f;
+				const float Angle = Band * 2.4f + T * T * (Band % 2 ? .91f : -.55f);
+				const float Slope = Band % 5 * .38f - .76f;
+				const FVector3f Inward(FMath::Sin(Angle), FMath::Cos(Angle), Slope);
+				const FVector3f Width(Inward.Y, -Inward.X, Band % 2 ? -.78f : .64f);
+				for (int32 Edge = 0; Edge < 2; ++Edge)
+				{
+					const float Side = Edge * 2.f - 1.f;
+					const float V = Side * 37.f;
+					if (Band < 3)
+					{
+						Points.Add(Band == 0 ? FVector3f(U, V, 0.f) : Band == 1 ? FVector3f(U, 0.f, V) : FVector3f(0.f, U, V));
+					}
+					else
+					{
+						Points.Add(Inward * (6.f + (1.f - T) * (35.f + 6.f * (Band % 4))) + Width * (1.55f * Side));
+					}
+					UVs.Add(FVector2f(T, Band * 2.f + Edge));
+				}
+				if (Step)
+				{
+					const int32 N = Points.Num() - 4;
+					Triangles.Append({N, N+1, N+2, N+2, N+1, N+3});
+				}
+			}
+		}
+		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_SpellFocus"), Points, UVs, Triangles, &Material, false);
+	}
+
+	/** 깃에서 뒤로 갈수록 가늘어지는 교차 띠의 UV를 읽는다. Phase는 화살의 비행 거리(m)다. */
+	UMaterial* MakeArrowMaterial()
+	{
+		return MakeStreakMaterial(TEXT("M_ArrowWake"), TEXT(
+			"float u = saturate((1.-UV.x)/.56);\n"
+			"float v = saturate((.9-UV.y)/.76);\n"
+			"float skill = saturate((Power-1.)*1.5);\n"
+			"float flicker = .5+.5*cos(u*21.-Phase*2.4);\n"
+			"float w = lerp(.36,.21,u) * (1.+.15*flicker);\n"
+			"float core = exp2(-v*v*2.8/(w*w));\n"
+			"float aura = exp2(-v*v*4.5)*(1.-smoothstep(.68,.98,v));\n"
+			"float peak = .47+.14*cos(u*9.-Phase*1.9);\n"
+			"float filament = exp2(-180.*(v-peak)*(v-peak));\n"
+			"float sparks = pow(saturate(.5+.5*cos(u*44.-Phase*5.)),9.);\n"
+			"float fade = (1.-u) * (1.-smoothstep(.6,1.,u)) * smoothstep(0.,.06,u);\n"
+			"float3 spine = Tint*(core*.89 + aura*.18) + float3(1.32,.86,.28)*core;\n"
+			"float3 trim = lerp(Tint,float3(.5,3.15,2.1),skill)*filament*(.08+.26*skill+sparks*.53);\n"
+			// 빛의 중심과 바깥쪽 잎맥을 분리해 밝은 흙길 위에서도 깃의 방향을 읽을 수 있게 한다.
+			"float arc = .76-.49*u+.07*sin(11.*u-2.*Phase);\n"
+			"float leaf = exp2(-137.*(v-arc)*(v-arc))*(.21+sparks)*skill;\n"
+			"float3 green = float3(.024,2.79,1.55)*leaf;\n"
+			"return Power * fade * (spine*(1.-.32*skill) + trim*(1.+.55*skill)+green);"));
+	}
+
+	// 마법사의 기존 발광탄과 같은 메시·재질을 쓴다. 긴 주문은 지면 문양과 수정을 따로 움직인다.
+	bool RefineCasting(UMmoCues& Cues)
+	{
+		const auto* Base = Cues.Find(EMmoCue::SpellFocus, UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::MageKey());
+		if (!Base || Base->Layers.Num() != 1)
+		{
+			return false;
+		}
+		const FMmoFxLayer Light = Base->Layers[0];
+		Cues.Rows.RemoveAll([](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::SpellFocus && Row.Kind == 0 && Row.Key > 0; });
+		const auto Color = [&](int32 Spell, FLinearColor Tint, double Size)
+		{
+			FMmoCueRow& Row = Cues.Rows.AddDefaulted_GetRef();
+			Row.Cue = EMmoCue::SpellFocus;
+			Row.Key = Spell;
+			FMmoFxLayer& Jewel = Row.Layers.Add_GetRef(Light);
+			Jewel.Color = Tint;
+			Jewel.StartScale = FVector(Size * .46);
+			Jewel.EndScale = FVector(Size);
+			Jewel.Spin = 53.f;
+		};
+		Color(202, FLinearColor(4.58f, .65f, .17f), 1.);
+		Color(203, FLinearColor(.46f, 3.7f, 1.48f), .93);
+		Color(205, FLinearColor(6.6f, 1.29f, .14f), 1.18);
+		Color(206, FLinearColor(.34f, 3.73f, 3.56f), 1.06);
+		return true;
+	}
+
+	bool RefineProjectiles(UMmoCues& Cues)
+	{
+		UMaterial* Material = MakeBoltMaterial();
+		UStaticMesh* Shape = Material ? MakeBolt(*Material) : nullptr;
+		UMaterial* FocusMaterial = MakeFocusMaterial();
+		UStaticMesh* Focus = FocusMaterial ? MakeFocus(*FocusMaterial) : nullptr;
+		if (!Shape || !Focus || !MakeArrowMaterial())
+		{
+			return false;
+		}
+		Cues.Rows.RemoveAll([](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::SpellFocus; });
+		// 개별 발사체는 공격자 종류와 템플릿으로 구별한다. 화살은 표현 표의 메시와 전용 잔상을 우선한다.
+		const auto Set = [&](int32 Kind, int32 Key, FLinearColor Color)
+		{
+			FMmoCueRow* Row = Cues.Rows.FindByPredicate([&](const FMmoCueRow& Item)
+			{
+				return Item.Cue == EMmoCue::Projectile && Item.Kind == Kind && Item.Key == Key;
+			});
+			if (!Row)
+			{
+				Row = &Cues.Rows.AddDefaulted_GetRef();
+				Row->Cue = EMmoCue::Projectile;
+				Row->Kind = Kind;
+				Row->Key = Key;
+			}
+			Row->Effect.Reset();
+			Row->Layers.Reset();
+			FMmoFxLayer& Layer = Row->Layers.AddDefaulted_GetRef();
+			Layer.Mesh = Shape;
+			Layer.Material = Material;
+			Layer.Color = Color;
+			if (Key)
+			{
+				FMmoCueRow& Gathering = Cues.Rows.AddDefaulted_GetRef();
+				Gathering.Cue = EMmoCue::SpellFocus;
+				Gathering.Kind = Kind;
+				Gathering.Key = Key;
+				FMmoFxLayer& Rays = Gathering.Layers.AddDefaulted_GetRef();
+				Rays.Mesh = Focus;
+				Rays.Material = FocusMaterial;
+				Rays.Color = Color;
+				Rays.bHold = true;
+				Rays.Duration = .05f;
+				Rays.FadeIn = .08f;
+				Rays.FadeOut = .095f;
+				Rays.Rotation.Yaw = 14.f;
+				Rays.Spin = 74.f;
+			}
+		};
+		const int32 Monster = UMmoEntityVisuals::MonsterKind();
+		Set(0, 0, FLinearColor(3.4f, 1.42f, .54f));
+		Set(Monster, 0, FLinearColor(4.8f, .85f, .19f));
+		Set(Monster, 22, FLinearColor(5.2f, .26f, 1.33f));
+		Set(Monster, 23, FLinearColor(1.76f, 4.5f, .29f));
+		Set(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::MageKey(), FLinearColor(.39f, 2.3f, 6.3f));
+		return RefineCasting(Cues);
+	}
+
+
+	/** 반사된 파편과 가느다란 빛을 한 번에 그린다. UV의 Y를 두 칸씩 나눠 파편 번호를 담는다. */
+	UMaterial* MakeChipMaterial()
+	{
+		// 빛은 머리에서 집중되고, 속도가 줄수록 꼬리가 짧아진다. 가는 선은 한 픽셀 부근에서 부드럽게 처리한다.
+		return MakeStreakMaterial(TEXT("M_HitSplinters"), TEXT(
+			"float id = floor(UV.y * .5);\n"
+			"float v = abs(UV.y - id * 2.0 - .5) * 2.0;\n"
+			"float u = saturate(UV.x);\n"
+			"float seed = frac(id * .6180339 + .21);\n"
+			"float age = Phase * (1.0 + seed * .72);\n"
+			"float x = (u - .78) / max(.16, 1.0 - age * .92);\n"
+			"float thin = clamp(fwidth(v), .08, .8);\n"
+			"float head = exp2(-x*x*58.0 - v*v*5.5);\n"
+			"float tail = smoothstep(-.78, -.05, x) * (1.-smoothstep(-.02, .22, x));\n"
+			"tail *= 1.0 - smoothstep(.18 - thin, .47 + thin, v);\n"
+			"float glow = exp2(-x*x*7.5 - v*v*3.) * (1.0 - v*.76);\n"
+			"float life = (1.-smoothstep(.3, 1., age)) * (.7 + .3 * seed);\n"
+			"return Power * life * (Tint * (glow*.18 + tail*1.22) + (Tint + .77) * head);"));
+	}
+
+	UStaticMesh* MakeChips(UMaterial& Material)
+	{
+		TArray<FVector3f> Positions;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		FRandomStream Stream(52678);
+		for (int32 Index = 0; Index < 22; ++Index)
+		{
+			// 공격자는 -X 쪽이다. 표면에서 되튀는 긴 조각과 옆으로 흩어지는 짧은 조각을 섞는다.
+			const float Angle = Index * 2.39996f;
+			const FVector3f Ray = FVector3f(Stream.FRandRange(-1.28f, .31f), FMath::Sin(Angle), .32f + FMath::Cos(Angle)).GetSafeNormal();
+			const FVector3f Side = FVector3f::CrossProduct(Ray, FVector3f(.23f, .62f, 1.f)).GetSafeNormal();
+			const float Radius = Stream.FRandRange(51.f, 143.f);
+			const float Width = Stream.FRandRange(1.5f, 4.1f);
+			const float Length = Index % 3 == 0 ? 54.f : Stream.FRandRange(11.f, 29.f);
+			// 교차하는 두 장의 폭을 좁게 잡아 앞과 옆에서 모두 얇게 보이게 한다.
+			for (const FVector3f& Cross : { Side, FVector3f::CrossProduct(Side, Ray) })
+			{
+				const int32 Start = Positions.Num();
+				for (const FVector2f& P : { FVector2f(0,0), FVector2f(1,0), FVector2f(1,1), FVector2f(0,1) })
+				{
+					Positions.Add(Ray * (Radius - (1.f - P.X) * Length) + Cross * ((P.Y * 2.f - 1.f) * Width));
+					UVs.Add(FVector2f(P.X, Index * 2.f + P.Y));
+				}
+				Triangles.Append({Start, Start+1, Start+2, Start, Start+2, Start+3});
+			}
+		}
+		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_HitSplinters"), Positions, UVs, Triangles, &Material, false);
+	}
+
+	/** 단면의 중심은 밝고 가장자리는 푸르게 식는 균열. U는 중심부터의 거리, V는 균열 너비다. */
+	bool RefineQuake(UMmoCues& Cues)
+	{
+		FMmoCueRow* Row = Cues.Rows.FindByPredicate([](const FMmoCueRow& Item)
+		{
+			return Item.Cue == EMmoCue::SkillHit && Item.Kind == 0 && Item.Key == 901;
+		});
+		if (!Row)
+		{
+			return false;
+		}
+		UMaterial* Material = MakeStreakMaterial(TEXT("M_SeismicScar"), TEXT(
+			"float age = Phase - UV.x * (.13 + .24 * UV.x);\n"
+			"float edge = abs(2. * UV.y - 1.);\n"
+			"float aa = clamp(fwidth(edge), .03, .45);\n"
+			"float vein = 1. - smoothstep(.065 - aa, .17 + aa, edge);\n"
+			"float glow = exp2(-5.5 * edge * edge) * (1. - edge);\n"
+			"float front = exp2(-155. * (age - .045) * (age - .045));\n"
+			"float fade = smoothstep(-.045, .015, age) * (1. - smoothstep(.07, .72, age));\n"
+			"return Power * fade * (Tint * (.41 * glow + .62 * vein) + front * (Tint + 1.) * (.64 * vein + .47 * glow));"));
+		if (!Material)
+		{
+			return false;
+		}
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		FRandomStream Detail(901);
+		// 본줄기와 안쪽에서 갈라지는 잔가지를 한 메시로 그린다. 양 끝을 포함해 판정 반경 5 m 안에 둔다.
+		const auto Crack = [&](FVector3f Start, float Angle, float Length, float Width, int32 Steps)
+		{
+			const FVector3f Along(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
+			const FVector3f Across(-Along.Y, Along.X, 0.f);
+			FVector3f Fork = Start;
+			for (int32 I = 0; I <= Steps; ++I)
+			{
+				const float T = static_cast<float>(I) / Steps;
+				const float Shift = I ? Detail.FRandRange(-.52f, .52f) * Length / Steps : 0.f;
+				const FVector3f Center = Start + Along * (T * Length) + Across * Shift;
+				if (I == Steps / 2)
+				{
+					Fork = Center;
+				}
+				const FVector3f Offset = Across * (Width * (1.04f - T));
+				const int32 N = Points.Num();
+				Points.Add(Center - Offset);
+				Points.Add(Center + Offset);
+				const float Distance = Center.Size() / 500.f;
+				UVs.Add(FVector2f(Distance, 0.f));
+				UVs.Add(FVector2f(Distance, 1.f));
+				if (I)
+				{
+					Triangles.Append({N-2, N, N+1, N-2, N+1, N-1});
+				}
+			}
+			return Fork;
+		};
+		for (int32 I = 0; I < 15; ++I)
+		{
+			const float Angle = (I + Detail.FRandRange(-.23f, .23f)) * UE_TWO_PI / 15.f;
+			const float Length = I % 2 ? Detail.FRandRange(290.f, 387.f) : Detail.FRandRange(428.f, 474.f);
+			const FVector3f Fork = Crack(FVector3f::ZeroVector, Angle, Length, 17.f, 10);
+			Crack(Fork, Angle + (I % 3 ? .63f : -.72f), Detail.FRandRange(78.f, 163.f), 8.f, 5);
+		}
+		UStaticMesh* Mesh = MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_SeismicScar"), Points, UVs, Triangles, Material, false);
+		if (!Mesh)
+		{
+			return false;
+		}
+		Row->Layers.RemoveAll([](const FMmoFxLayer& Layer)
+		{
+			return Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("SM_SeismicScar");
+		});
+		FMmoFxLayer& Scar = Row->Layers.AddDefaulted_GetRef();
+		Scar.Mesh = Mesh;
+		Scar.Material = Material;
+		Scar.Color = FLinearColor(.48f, 3.2f, 5.0f);
+		Scar.bGround = true;
+		Scar.From = Scar.To = FVector(0., 0., -94.);
+		Scar.Duration = .69f;
+		Scar.FadeIn = .014f;
+		Scar.FadeOut = .28f;
+		return true;
+	}
+
+	/** 타격이 확정된 줄만 다룬다. 발사·시전·광역 예고의 시점과 범위는 건드리지 않는다. */
+	bool RefineSword(UMmoCues& Cues)
+	{
+		UMaterial* Light = MakeStreakMaterial(TEXT("M_SwordWake"), TEXT(
+			"float u = saturate(UV.x), v = saturate(UV.y);\n"
+			"float tail = (1.-u)*(1.-.39*u);\n"
+			"float cut = smoothstep(.075,.72,v)*(1.-smoothstep(.83,1.,v));\n"
+			"float outer = exp2(-1820.*(v-.957)*(v-.957));\n"
+			"float wire = exp2(-3900.*(v-.667)*(v-.667)) + .6*exp2(-1240.*(v-.37)*(v-.37));\n"
+			"float grain = .72 + .28*sin(v*79.+u*2.4)*sin(v*41.-u*2.8);\n"
+			"float ember = saturate(.48+.52*cos(49.*u+v*17.));\n"
+			// 검끝을 따르는 백금색 날과 안쪽의 붉은 기운은 서로 다른 속도로 사라진다.
+			"float star = exp2(-118.*(v-.874)*(v-.874))*smoothstep(.13,.76,ember);\n"
+			"float span = 1.-smoothstep(.18,.91,u);\n"
+			"float3 edge = float3(6.28,3.42,1.26)*outer*(.78+.49*span);\n"
+			"float3 veil = Tint*(cut*(.23+.37*grain)+.29*wire*ember+.15*star);\n"
+			"return Power*tail*(veil + edge + float3(.91,.49,.13)*span*wire);"), 0.f, true);
+		if (!Light)
+		{
+			return false;
+		}
+		// 기본 띠의 범위에 머리 위와 허리 아래의 자세까지 넣는다. 위치 변화는 정점 단계에서만 계산한다.
+		TArray<FVector3f> Points;
+		TArray<FVector2f> UVs;
+		TArray<int32> Triangles;
+		for (int32 I = 0; I <= 16; ++I)
+		{
+			const float U = I / 16.f;
+			for (float V : {0.f, 1.f})
+			{
+				Points.Emplace((U-.5f)*400.f, (V-.5f)*400.f, (V-.5f)*360.f);
+				UVs.Emplace(U, V);
+			}
+			if (I)
+			{
+				const int32 N = I * 2 - 2;
+				Triangles.Append({ N, N+1, N+2, N+2, N+1, N+3 });
+			}
+		}
+		Cues.SwordWake = MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_SwordWake"), Points, UVs, Triangles, Light, false);
+		if (!Cues.SwordWake)
+		{
+			return false;
+		}
+		// 대상 중심의 고정 호를 겹치지 않는다. 타격점에서 흩어지는 불꽃과 스킬의 범위 효과는 남긴다.
+		for (FMmoCueRow& Row : Cues.Rows)
+		{
+			if ((Row.Cue == EMmoCue::Hit && Row.Kind == UMmoEntityVisuals::PlayerKind() && Row.Key == UMmoEntityVisuals::KnightKey()) ||
+				(Row.Cue == EMmoCue::SkillHit && (Row.Key == 101 || Row.Key == 105)))
+			{
+				Row.Layers.RemoveAll([](const FMmoFxLayer& Layer)
+				{
+					return Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("SM_FxArc");
+				});
+			}
+		}
+		return true;
+	}
+
+	/** 정령의 손끝에서 번진 빛이 위로 풀린다. 공용 타격의 소리와 메시를 공유한다. */
+	bool RefineSpirit(UMmoCues& Cues)
+	{
+		const FMmoCueRow* Base = Cues.Find(EMmoCue::Hit, 0, 0);
+		if (!Base || Base->Layers.Num() != 2 ||
+			Base->Layers[1].Mesh.ToSoftObjectPath().GetAssetName() != TEXT("SM_HitSplinters"))
+		{
+			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Rebuild the base impact with -ImpactOnly first"));
+			return false;
+		}
+		FMmoCueRow Row = *Base;
+		Row.Kind = UMmoEntityVisuals::SummonKind();
+		FMmoFxLayer& Core = Row.Layers[0];
+		Core.Color = FLinearColor(.44f, 3.85f, 3.36f);
+		Core.StartScale = FVector(.31, .31, 1.);
+		Core.EndScale = FVector(.95, .95, 1.);
+		Core.Duration = .115f;
+		Core.FadeOut = .095f;
+		FMmoFxLayer& Fly = Row.Layers[1];
+		Fly.Color = FLinearColor(.45f, 6.1f, 5.3f);
+		Fly.Duration = .38f;
+		Fly.FadeOut = .24f;
+		// 공용 파편이 공격자(-X) 쪽으로 튀는 방향을 위로 세워 후드에 가리지 않게 한다.
+		Fly.Rotation.Pitch = -38.;
+		Fly.EndScale = FVector(.94, 1.12, 1.06);
+		Fly.Spin = 58.f;
+		Fly.From.Z = 7.;
+		Fly.To.Z = 63.;
+		Cues.Rows.RemoveAll([&Row](const FMmoCueRow& Current)
+		{
+			return Current.Cue == Row.Cue && Current.Kind == Row.Kind && Current.Key == Row.Key;
+		});
+		Cues.Rows.Add(MoveTemp(Row));
+		return true;
+	}
+
+	bool RefineHits(UMmoCues& Cues)
+	{
+		UMaterial* Material = MakeChipMaterial();
+		UStaticMesh* Chips = Material ? MakeChips(*Material) : nullptr;
+		if (!Chips)
+		{
+			return false;
+		}
+		int32 Updated = 0;
+		for (FMmoCueRow& Row : Cues.Rows)
+		{
+			if (Row.Cue != EMmoCue::Hit || Row.Layers.IsEmpty() || Row.Kind == UMmoEntityVisuals::SummonKind())
+			{
+				continue;
+			}
+			const bool bPlayer = Row.Kind == UMmoEntityVisuals::PlayerKind();
+			const bool bMage = bPlayer && Row.Key == UMmoEntityVisuals::MageKey();
+			const bool bArcher = bPlayer && Row.Key == UMmoEntityVisuals::ArcherKey();
+			const bool bKnight = bPlayer && Row.Key == UMmoEntityVisuals::KnightKey();
+			const FLinearColor Color = bMage ? FLinearColor(3.2f, 1.45f, 8.3f)
+				: bArcher ? FLinearColor(2.55f, 5.2f, 2.35f)
+				: bKnight ? FLinearColor(6.4f, 3.4f, 1.0f) : FLinearColor(3.3f, 1.1f, .35f);
+			Row.Effect.Reset();
+			Row.Layers.RemoveAll([](const FMmoFxLayer& Layer)
+			{
+				return Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("SM_HitSplinters");
+			});
+			FMmoFxLayer& Core = Row.Layers[0];
+			Core.Color = FLinearColor(.74f, .65f, .50f) + Color * .53f;
+			Core.Duration = .135f;
+			Core.FadeOut = .106f;
+			Core.StartScale = FVector(.38, .38, 1.);
+			Core.EndScale = FVector(1.18, 1.18, 1.);
+			FMmoFxLayer& Fly = Row.Layers.AddDefaulted_GetRef();
+			Fly.Mesh = Chips;
+			Fly.Material = Material;
+			Fly.Color = Color;
+			Fly.Duration = bMage ? .465f : bPlayer ? .34f : .28f;
+			Fly.FadeIn = .018f;
+			Fly.FadeOut = Fly.Duration * .45f;
+			Fly.StartScale = FVector(.14);
+			Fly.EndScale = bMage ? FVector(.97, 1.12, 1.14) : bArcher ? FVector(1.10, .52, .61)
+				: bKnight ? FVector(.70, 1.04, .67) : FVector(.57);
+			Fly.To.Z = -490. * Fly.Duration * Fly.Duration;
+			Fly.Rotation.Roll = bKnight ? 31. : bMage ? -20. : 0.;
+			++Updated;
+		}
+		UE_LOG(LogMmoCreateEffectAssets, Display, TEXT("Updated %d impact cues"), Updated);
+		return Updated >= 5 && RefineSpirit(Cues);
+	}
+
 	/**
 	 * 휘두름의 호(105): 앞(+X)을 가운데로 Degrees만큼 도는 띠(안쪽 반지름 Inner, 바깥 0.5 m. 판처럼 지름 1 m라 크기가 지름 m).
 	 * U는 도는 쪽(0 → 1, 위에서 볼 때 시계 방향), V는 안(0) → 바깥(1)이다.
@@ -569,7 +1623,7 @@ namespace
 		const TSoftObjectPtr<UMaterialInterface> FlameFlow = Shape(TEXT("flame_01"), 1.4f, 1.0f, 0.0f, 0.07f);
 		const TSoftObjectPtr<UMaterialInterface> MistFlow = Shape(TEXT("smoke_01"), 0.8f, 1.0f, 0.0f, 0.05f);
 		const TSoftObjectPtr<UMaterialInterface> ShieldRim = Shape(TEXT("smoke_01"), 0.25f, 0.0f, 1.0f);
-		const TSoftObjectPtr<UMaterialInterface> FireBall = Shape(TEXT("flame_01"), -2.0f, 0.0f, 0.6f, 0.06f);
+
 		const TSoftObjectPtr<UMaterialInterface> Trail = Shape(TEXT("smoke_01"), 0.0f, 0.0f, 0.0f, 0.02f, 1.0f);
 		const TSoftObjectPtr<UStaticMesh> ArcMesh(Trail.Get() ? CreateArcMesh(Trail.Get()) : nullptr);
 		const TSoftObjectPtr<UStaticMesh> ImpactMesh(Glow.Get() ? CreateImpactMesh(Glow.Get()) : nullptr);
@@ -581,7 +1635,6 @@ namespace
 		const TSoftObjectPtr<UNiagaraSystem> BloodSparks = Burst(TEXT("NS_Blood"), TEXT("RadialBurst"), TEXT("spark_01"), Blood);
 		const TSoftObjectPtr<UNiagaraSystem> Embers = Burst(TEXT("NS_Embers"), TEXT("DirectionalBurst"), TEXT("flame_01"), Fire);
 		const TSoftObjectPtr<UNiagaraSystem> ArcaneSparks = Burst(TEXT("NS_Arcane"), TEXT("RadialBurst"), TEXT("star_01"), Arcane);
-		const TSoftObjectPtr<UNiagaraSystem> ArcaneTrail = Burst(TEXT("NS_ArcaneTrail"), TEXT("FountainLightweight"), TEXT("star_01"), Arcane * 0.7f);
 		const TSoftObjectPtr<UNiagaraSystem> FireBurst = Burst(TEXT("NS_Fire"), TEXT("RadialBurst"), TEXT("flame_01"), Fire);
 		const TSoftObjectPtr<UNiagaraSystem> HealStars = Burst(TEXT("NS_Heal"), TEXT("DirectionalBurst"), TEXT("star_06"), Heal);
 		const TSoftObjectPtr<UNiagaraSystem> FrostStars = Burst(TEXT("NS_Frost"), TEXT("RadialBurst"), TEXT("star_06"), Frost);
@@ -712,24 +1765,19 @@ namespace
 			Layers.Add(Rays);
 		};
 
-		// 기사 101 베기: 대상 앞을 가르는 초승달과 기울어진 호, 강철빛 불꽃.
+		// 기사 101 베기: 대상 앞을 가르는 초승달과 섬광, 강철빛 불꽃.
 		{
 			FMmoFxLayer Second = Delayed(Flat(Arc, Gold * 1.2f, 2.6, 3.6, 0.3f), 0.05f);
 			Second.Rotation = FRotator(0.0, 0.0, 30.0);
 			Add(EMmoCue::SkillCast, 101, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 101, SteelSparks, HitSound, { Swing(Steel * 2.2f, 3.6, 0.22f, 20.0), Flat(Crescent, Steel * 1.8f, 3.2, 4.4, 0.3f), Second, Flat(Glow, Steel, 1.0, 2.6, 0.2f) });
+			Add(EMmoCue::SkillHit, 101, SteelSparks, HitSound, { Flat(Crescent, Steel * 1.8f, 3.2, 4.4, 0.3f), Second, Flat(Glow, Steel, 1.0, 2.6, 0.2f) });
 			AddImpact(Gold, 3.3, 0.0f, 34.0f);
 			Lit(Light(Steel, 8.0f, 4.0f, 0.25f));
 		}
-		// 102 방패 치기(기절): 땅을 울리는 금빛 고리와 머리 위에서 도는 별.
+		// 102 방패 치기(기절): 발밑의 금빛 고리. 머리 위의 별은 실제 기절한 동안만 표시한다.
 		{
-			FMmoFxLayer Stun = Flat(Star, Gold * 0.7f, 0.9, 0.9, 1.8f);
-			Stun.From = Stun.To = FVector(0.0, 0.0, 95.0);
-			Stun.Spin = 240.0f;
-			Stun.FadeIn = 0.1f;
-			Stun.FadeOut = 0.5f;
 			Add(EMmoCue::SkillCast, 102, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 102, GoldStars, HitSound, { Ground(Ring, Gold, 0.5, 2.4, 0.45f), Stun, Flat(Glow, Gold, 1.0, 2.5, 0.2f) });
+			Add(EMmoCue::SkillHit, 102, GoldStars, HitSound, { Ground(Ring, Gold, 0.5, 2.4, 0.45f), Flat(Glow, Gold, 1.0, 2.5, 0.2f) });
 			AddImpact(Gold, 3.9, 0.0f, -30.0f);
 			Lit(Light(Gold, 10.0f, 5.0f, 0.35f), 6.0f);
 		}
@@ -778,7 +1826,7 @@ namespace
 			Slow.FadeIn = 0.1f;
 			Slow.FadeOut = 0.4f;
 			Add(EMmoCue::SkillCast, 105, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 105, BloodSparks, HitSound, { Swing(Blood * 2.0f, 3.2, 0.2f, -30.0), First, Second, Slow });
+			Add(EMmoCue::SkillHit, 105, BloodSparks, HitSound, { First, Second, Slow });
 			AddImpact(Blood, 3.7, 0.035f, -25.0f);
 			Lit(Light(Blood, 8.0f, 4.0f, 0.3f));
 		}
@@ -817,33 +1865,12 @@ namespace
 		}
 		// 202 운석(대상 둘레 4 m, 시전 1.5초): 발밑의 불의 마법진, 떨어지는 불덩이, 퍼지는 불의 고리와 타는 땅.
 		{
-			FMmoFxLayer Meteor = Layer(Sphere, FireBall, Fire * 1.3f, 0.28f);
-			Meteor.From = FVector(0.0, 0.0, 1400.0);
-			Meteor.To = FVector(0.0, 0.0, -60.0);
-			Meteor.StartScale = Meteor.EndScale = FVector(1.3);
-			Meteor.FadeIn = Meteor.FadeOut = 0.02f;
-			FMmoFxLayer Flash = Delayed(Flat(Glow, Fire * 1.2f, 3.0, 8.0, 0.3f), 0.26f);
+			FMmoFxLayer Flash = Flat(Glow, Fire * 1.2f, 3.0, 8.0, 0.3f);
 			Flash.From = Flash.To = FVector(0.0, 0.0, -40.0);
-			FMmoFxLayer Burning = Delayed(Ground(Disc, Fire * 0.3f, 3.8, 4.0, 1.6f), 0.3f);
-			Burning.FadeIn = 0.1f;
-			Burning.FadeOut = 1.1f;
 			Add(EMmoCue::SkillCharge, 202, nullptr, nullptr, { Hold(Ground(RuneB, Fire * 0.8f, 1.6, 1.7, 1.5f), 45.0f), Hold(Ground(Glow, Fire * 0.35f, 1.2, 1.4, 1.5f), 0.0f) });
 			Add(EMmoCue::SkillCast, 202, nullptr, CastSound, {});
-			// 운석의 꼬리: 운석을 따라 내려오는 엇갈린 세운 판 둘(불꽃이 위로 흐름).
-			TArray<FMmoFxLayer> Tail;
-			for (const double Yaw : { 0.0, 90.0 })
-			{
-				FMmoFxLayer Out = Layer(Plane, FlameFlow, Fire * 1.1f, 0.27f);
-				Out.From = Meteor.From + FVector(0.0, 0.0, 190.0);
-				Out.To = Meteor.To + FVector(0.0, 0.0, 190.0);
-				Out.Rotation = FRotator(0.0, Yaw, 90.0);
-				Out.StartScale = Out.EndScale = FVector(1.2, 3.6, 1.0);
-				Out.FadeIn = Out.FadeOut = 0.02f;
-				Tail.Add(Out);
-			}
-			Add(EMmoCue::SkillHit, 202, nullptr, HitSound, Join({ { Meteor, Delayed(Ground(Ring, Fire, 1.0, 4.5, 0.5f), 0.26f), Flash, Burning }, Tail }));
-			AddImpact(Fire, 7.2, 0.26f, 30.0f);
-			Lit(Light(Fire, 25.0f, 9.0f, 0.9f, 0.26f), 22.0f);
+			Add(EMmoCue::SkillHit, 202, nullptr, HitSound, { Flash });
+			Lit(Light(Fire, 25.0f, 9.0f, 0.9f, 0.0f), 22.0f);
 		}
 		// 203 치유(시전 1초): 발밑의 초록 마법진, 대상에 서는 빛기둥과 올라가는 고리.
 		{
@@ -886,8 +1913,7 @@ namespace
 			Lit(Light(Fire, 14.0f, 8.0f, 0.5f), 22.0f);
 		}
 
-		// 부활과 레벨 업의 줄(키 0)에 금빛 기둥과 고리를 더하고, 마법사의 발사체를 마력의 흔적으로 바꾼다. 105: 기본 공격의 타격에 짧은
-		// 번쩍임을 더하고, 기사의 타격에는 휘두름의 궤적도 긋는다.
+		// 부활과 레벨 업의 줄(키 0)에 금빛 기둥과 고리를 더하고, 마법사의 발사체를 마력의 흔적으로 바꾼다. 기본 공격은 명중한 위치에서 짧게 번쩍인다.
 		const FLinearColor Impact(2.4f, 2.2f, 1.9f);
 		for (FMmoCueRow& Row : Cues.Rows)
 		{
@@ -897,10 +1923,6 @@ namespace
 				Spark.FadeIn = 0.0f;
 				Spark.FadeOut = 0.08f;
 				Row.Layers = { Spark };
-				if (Row.Kind == UMmoEntityVisuals::PlayerKind() && Row.Key == UMmoEntityVisuals::KnightKey())
-				{
-					Row.Layers.Add(Swing(Steel * 1.4f, 2.6, 0.18f, 15.0));
-				}
 			}
 			else if (Row.Cue == EMmoCue::Revive)
 			{
@@ -915,10 +1937,6 @@ namespace
 				Circle.Spin = 60.0f;
 				Row.Layers = Join({ Pillar(MistFlow, Gold * 1.2f, 1.0, 4.0, 1.5f), { Rising, Circle } });
 				Row.Light = Light(Gold, 12.0f, 7.0f, 1.5f);
-			}
-			else if (Row.Cue == EMmoCue::Projectile && Row.Kind == UMmoEntityVisuals::PlayerKind() && Row.Key == UMmoEntityVisuals::MageKey())
-			{
-				Row.Effect = ArcaneTrail;
 			}
 		}
 		return true;
@@ -935,6 +1953,80 @@ UMmoCreateEffectAssetsCommandlet::UMmoCreateEffectAssetsCommandlet()
 
 int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 {
+	if (FParse::Param(*Params, TEXT("FlashOnly")))
+	{
+		return BuildHitFlash() ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("WarmLayers")))
+	{
+		// 개발 빌드에서 새 재질의 첫 시전이 컴파일 중 기본 재질로 보이지 않게 촬영 전에 따로 준비한다.
+		const UMmoCues* Table = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
+		if (!Table || !FApp::CanEverRender())
+		{
+			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("WarmLayers requires the cue table and -AllowCommandletRendering"));
+			return 1;
+		}
+		TSet<UMaterialInterface*> Loaded;
+		for (const FMmoCueRow& Row : Table->Rows)
+		{
+			for (const FMmoFxLayer& Layer : Row.Layers)
+			{
+				UMaterialInterface* Surface = Layer.Material.LoadSynchronous();
+				if (!Surface)
+				{
+					UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Missing material for cue %d"), Row.Key);
+					return 1;
+				}
+				Loaded.Add(Surface);
+			}
+		}
+		for (UMaterialInterface* Surface : Loaded)
+		{
+			Surface->CacheShaders();
+		}
+		FAssetCompilingManager::Get().FinishAllCompilation();
+		for (const UMaterialInterface* Surface : Loaded)
+		{
+			// 컴파일에 실패한 재질도 대기열에서는 사라진다. 기본 재질로 대체된 경우에는 실패를 돌려준다.
+			const FMaterialResource* Resource = Surface->GetMaterialResource(GMaxRHIShaderPlatform);
+			if (Surface->IsCompiling() || !Resource || !Resource->GetCompileErrors().IsEmpty() || !Resource->HasValidGameThreadShaderMap())
+			{
+				UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("No usable shader map for %s"), *Surface->GetName());
+				return 1;
+			}
+		}
+		UE_LOG(LogMmoCreateEffectAssets, Display, TEXT("Prepared %d layer materials"), Loaded.Num());
+		return 0;
+	}
+	const bool bHit = FParse::Param(*Params, TEXT("ImpactOnly"));
+	const bool bFlight = FParse::Param(*Params, TEXT("FlightOnly"));
+	const bool bQuake = FParse::Param(*Params, TEXT("QuakeOnly"));
+	const bool bSword = FParse::Param(*Params, TEXT("SwordOnly"));
+	const bool bSpirit = FParse::Param(*Params, TEXT("SpiritOnly"));
+	const bool bMeteor = FParse::Param(*Params, TEXT("MeteorOnly"));
+	const bool bConditions = FParse::Param(*Params, TEXT("ConditionsOnly"));
+	const bool bCasting = FParse::Param(*Params, TEXT("CastingOnly"));
+	const bool bFlares = FParse::Param(*Params, TEXT("PlayerFlaresOnly"));
+	const bool bPlayerBoons = FParse::Param(*Params, TEXT("PlayerBoonsOnly"));
+	const bool bPlayerAreas = FParse::Param(*Params, TEXT("PlayerAreasOnly"));
+	if (bHit || bFlight || bQuake || bSword || bSpirit || bMeteor || bPlayerAreas || bPlayerBoons || bConditions || bFlares || bCasting)
+	{
+		// 사운드와 다른 스킬을 다시 가져오지 않고 요청한 줄만 갱신한다.
+		UMmoCues* Saved = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
+		if (!Saved || (bHit && !RefineHits(*Saved)) || (bSpirit && !bHit && !RefineSpirit(*Saved)) ||
+			(bFlight && !RefineProjectiles(*Saved)) || (bMeteor && !RefineMeteor(*Saved)) ||
+			(bPlayerAreas && !RefinePlayerAreas(*Saved)) || (bPlayerBoons && !RefinePlayerBoons(*Saved)) ||
+			(bFlares && !RefinePlayerFlares(*Saved)) || (bConditions && !RefineConditions(*Saved)) ||
+			(bCasting && !bFlight && !RefineCasting(*Saved)) || (bQuake && !RefineQuake(*Saved)) || (bSword && !RefineSword(*Saved)))
+		{
+			return 1;
+		}
+		UPackage* Package = Saved->GetPackage();
+		const FString Filename = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
+		FSavePackageArgs Args;
+		Args.TopLevelFlags = RF_Public | RF_Standalone;
+		return UPackage::SavePackage(Package, Saved, *Filename, Args) ? 0 : 1;
+	}
 	USoundClass* Effects = CreateSimple<USoundClass>(TEXT("SC_Effects"));
 	USoundClass* Music = CreateSimple<USoundClass>(TEXT("SC_Music"));
 	USoundAttenuation* Attenuation = CreateSimple<USoundAttenuation>(TEXT("SA_Effects"));
@@ -1038,8 +2130,7 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	};
 	const TSoftObjectPtr<UNiagaraSystem> Burst = Particle(TEXT("NS_Hit"), TEXT("RadialBurst"), TEXT("spark_01"));
 	const TSoftObjectPtr<UNiagaraSystem> Directional = Particle(TEXT("NS_Skill"), TEXT("DirectionalBurst"), TEXT("star_01"));
-	const TSoftObjectPtr<UNiagaraSystem> Fountain = Particle(TEXT("NS_Projectile"), TEXT("FountainLightweight"), TEXT("magic_01"));
-	for (const TSoftObjectPtr<UNiagaraSystem>& System : { Burst, Directional, Fountain })
+	for (const TSoftObjectPtr<UNiagaraSystem>& System : { Burst, Directional })
 	{
 		if (!System.LoadSynchronous())
 		{
@@ -1048,23 +2139,8 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 		}
 	}
 
-	// 피격 번쩍임: 빛을 받지 않는 흰색을 파라미터 Flash만큼 비치게 덮는다(오버레이 머티리얼이라 캐릭터 머티리얼을 고치지 않음).
-	UMaterial* Flash = CreateSimple<UMaterial>(TEXT("M_HitFlash"));
-	Flash->MaterialDomain = MD_Surface;
-	Flash->BlendMode = BLEND_Translucent;
-	Flash->SetShadingModel(MSM_Unlit);
-	Flash->SetUsageByFlag(MATUSAGE_SkeletalMesh, true);
-	UMaterialExpressionScalarParameter* Opacity = NewObject<UMaterialExpressionScalarParameter>(Flash);
-	Opacity->ParameterName = TEXT("Flash");
-	Opacity->DefaultValue = 0.0f;
-	UMaterialExpressionConstant3Vector* FlashColor = NewObject<UMaterialExpressionConstant3Vector>(Flash);
-	FlashColor->Constant = FLinearColor(1.0f, 1.0f, 1.0f);
-	Flash->GetExpressionCollection().AddExpression(Opacity);
-	Flash->GetExpressionCollection().AddExpression(FlashColor);
-	Flash->GetEditorOnlyData()->EmissiveColor.Connect(0, FlashColor);
-	Flash->GetEditorOnlyData()->Opacity.Connect(0, Opacity);
-	Flash->PostEditChange();
-	if (!SaveSimple(Flash))
+	UMaterial* Flash = BuildHitFlash();
+	if (!Flash)
 	{
 		return 1;
 	}
@@ -1086,9 +2162,6 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	Add(EMmoCue::Hit, Monster, 0, Burst, Hit);
 	// 받지 않은 공격자(번호 0)의 타격과 발사체.
 	Add(EMmoCue::Hit, 0, 0, Burst, Hit);
-	Add(EMmoCue::Projectile, Player, UMmoEntityVisuals::MageKey(), Fountain, nullptr);
-	Add(EMmoCue::Projectile, Monster, 0, Fountain, nullptr);
-	Add(EMmoCue::Projectile, 0, 0, Fountain, nullptr);
 	Add(EMmoCue::SkillCast, 0, 0, Directional, Skill);
 	// SimpleExplosion은 연기가 캐릭터를 가려 쓰지 않는다.
 	Add(EMmoCue::SkillHit, 0, 0, Burst, Hit);
@@ -1110,5 +2183,7 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	{
 		return 1;
 	}
-	return SaveSimple(Cues) ? 0 : 1;
+	return RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) && RefineSword(*Cues) && RefineMeteor(*Cues) &&
+		RefinePlayerAreas(*Cues) && RefinePlayerBoons(*Cues) && RefineConditions(*Cues) &&
+		RefinePlayerFlares(*Cues) && SaveSimple(Cues) ? 0 : 1;
 }

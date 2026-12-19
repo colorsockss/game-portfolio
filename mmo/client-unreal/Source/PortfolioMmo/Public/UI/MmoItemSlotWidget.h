@@ -23,6 +23,7 @@ public:
 	void Bind(UMmoItemSlotViewModel& Model);
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeOnListItemObjectSet(UObject* ListItemObject) override;
 	virtual void NativeOnEntryReleased() override;
 

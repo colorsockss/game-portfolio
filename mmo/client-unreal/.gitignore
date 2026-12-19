@@ -3,6 +3,8 @@
 /Intermediate/
 /Saved/
 /DerivedDataCache/
+# 블렌더와 언리얼에서 공용 파이썬 모듈을 읽을 때 생기는 캐시
+/Scripts/__pycache__/
 /Plugins/**/Binaries/
 /Plugins/**/Intermediate/
 

@@ -1,0 +1,42 @@
+// 부츠 앞코와 굽은 따로 눌리고, 동물은 네 발가락과 발볼을 남긴다.
+if (Gain <= 0. || Life >= 1.) return 0.;
+float2 p = UV - .5;
+float2 q = p * float2(1.41,1.);
+float front = length((q-float2(.13,0.))*float2(.81,1.))-.169;
+float heel = length((q+float2(.214,0.))*float2(1.16,1.))-.130;
+float middle = length((q+float2(.068,0.))*float2(.72,1.))-.096;
+float boot = min(min(front,heel),middle);
+float2 paw = float2(p.x,abs(p.y));
+float pad = length((paw-float2(-.096,.038))*float2(1.28,.97))-.142;
+float toes = min(length((paw-float2(.107,.173))*float2(.91,1.))-.068,
+                 length((paw-float2(.186,.063))*float2(.81,1.))-.064);
+// 여섯 발은 각 발톱의 접촉점에 좁은 구멍과 짧게 밀린 모래를 남긴다.
+float2 hook = p - float2(.045, .042*sin(6.*p.x));
+float claw = length(hook*float2(.77,1.23))-.152;
+float drag = length((p+float2(.108,.029))*float2(.66,1.46))-.102;
+float d = Seed > 1.5 ? min(claw,drag) : Seed > .5 ? min(pad,toes) : boot;
+// 작은 자국은 멀리서 한 픽셀로 섞고, 바깥쪽에는 밀려 올라온 눈이나 모래를 남긴다.
+float grain = sin(p.x*97.+p.y*37.) * cos(p.y*105.-13.*p.x);
+float width = max(.013, .74*fwidth(d));
+d += grain * .011;
+float core = 1.-smoothstep(-width,width,d);
+float rim = 1.-smoothstep(.008,.025+width,abs(d-.037));
+float soft = 1.-smoothstep(-.011,.116+width,d);
+float press = (.83 + .17*saturate(p.x*3.+.55)) * (.88+.12*grain);
+float weight = Gain * (1.-smoothstep(.32,1.,Life)) * smoothstep(-.04,.028,Life);
+// 푸른 얼음은 거칠기, 모래에 덮인 석판은 모래 두께를 따른다.
+bool desert = Zone.z > 7.5;
+weight *= desert ? smoothstep(.27,.78,Sand) : smoothstep(.38,.73,Rough);
+float shade = (.33*core*press+.124*soft)*weight;
+float raised = rim*weight*(.67+.22*grain)*saturate(.43-p.y*1.21+p.x*.32);
+if (desert) {
+    // 바람에 닳는 모래의 경계는 조금 일찍 사라진다.
+    raised *= (1.-smoothstep(.22,.68,Life));
+    if (Seed > 1.5) {
+        shade *= 1.28;
+        raised *= 1.24;
+    }
+    float3 dust = float3(.078,.033,.01)*shade + float3(.311,.216,.105)*raised;
+    return float4(dust,shade+.068*raised);
+}
+return float4(float3(.016,.031,.061)*shade + float3(.21,.253,.316)*raised, shade+.042*raised);

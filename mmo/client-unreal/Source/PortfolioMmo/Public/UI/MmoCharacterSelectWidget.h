@@ -8,7 +8,7 @@
 
 class UMmoCharacterSlotViewModel;
 
-class ACameraActor;
+class AMmoStageCamera;
 class UImage;
 class ASkeletalMeshActor;
 class UMaterialInstanceDynamic;
@@ -51,8 +51,12 @@ private:
 	TWeakObjectPtr<ASkeletalMeshActor> Preview;
 
 	/** 미리 보기를 비추는 카메라(필드 위 높은 곳. 월드에 들어가 폰을 받으면 시점이 폰으로 돌아감). */
-	TWeakObjectPtr<ACameraActor> PreviewCamera;
+	TWeakObjectPtr<AMmoStageCamera> PreviewCamera;
 	TWeakObjectPtr<UMaterialInstanceDynamic> GalleryMaterial;
+
+#if WITH_EDITOR
+	TArray<TWeakObjectPtr<UMaterialInterface>> PendingMaterials;
+#endif
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> PreviewWeapon;

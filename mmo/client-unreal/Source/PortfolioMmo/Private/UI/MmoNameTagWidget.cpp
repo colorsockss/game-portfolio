@@ -1,6 +1,8 @@
 #include "UI/MmoNameTagWidget.h"
 
 #include "Components/ProgressBar.h"
+#include "Components/Spacer.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 
 void UMmoNameTagWidget::SetName(const FString& Name, const FLinearColor& Color)
@@ -9,6 +11,7 @@ void UMmoNameTagWidget::SetName(const FString& Name, const FLinearColor& Color)
 	{
 		ShownName = Name;
 		NameText->SetText(FText::FromString(Name));
+		NameText->SetVisibility(Name.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
 	if (Color != ShownColor)
 	{
@@ -17,26 +20,14 @@ void UMmoNameTagWidget::SetName(const FString& Name, const FLinearColor& Color)
 	}
 }
 
-void UMmoNameTagWidget::SetHp(float Ratio)
+void UMmoNameTagWidget::SetVitals(float Hp, float Mp, bool bSelf, bool bTarget, float DeltaTime)
 {
-	if (Ratio == ShownHp)
+	Bars.Update(Hp, Mp, bSelf, bTarget, DeltaTime);
+	const FVector2D Extent(Bars.Health >= 0.f ? 102. : 80., Bars.Mana >= 0.f ? 15. : Bars.Health >= 0.f ? 10. : 6.);
+	if (VitalsSpace->GetSize() != Extent)
 	{
-		return;
+		VitalsSpace->SetSize(Extent);
 	}
-	ShownHp = Ratio;
-	HpBar->SetVisibility(Ratio < 0.0f ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
-	HpBar->SetPercent(FMath::Max(Ratio, 0.0f));
-}
-
-void UMmoNameTagWidget::SetMp(float Ratio)
-{
-	if (Ratio == ShownMp)
-	{
-		return;
-	}
-	ShownMp = Ratio;
-	MpBar->SetVisibility(Ratio < 0.0f ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	MpBar->SetPercent(FMath::Max(Ratio, 0.0f));
 }
 
 void UMmoNameTagWidget::SetStatus(const FString& Status)
@@ -68,6 +59,6 @@ void UMmoNameTagWidget::SetProgress(float Ratio)
 		return;
 	}
 	ShownProgress = Ratio;
-	ProgressBar->SetVisibility(Ratio < 0.0f ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	ProgressBarSize->SetVisibility(Ratio < 0.0f ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	ProgressBar->SetPercent(FMath::Max(Ratio, 0.0f));
 }

@@ -1,5 +1,6 @@
 #include "Game/MmoAnimInstance.h"
 
+#include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Animation/AnimSequenceBase.h"
 
@@ -13,9 +14,62 @@ void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop)
 	{
 		bActionFullBody = Speed < StandingSpeed;
 		bActionLoop = bLoop;
+		bAreaAction = false;
 		ActionSequence = Sequence;
 		ActionMontage = PlaySlotAnimationAsDynamicMontage(Sequence, bActionFullBody ? SlotName : UpperSlotName, 0.1f, 0.15f, 1.0f, bLoop ? MAX_int32 : 1);
 	}
+}
+
+float UMmoAnimInstance::ActionTime(const UAnimSequenceBase* Sequence) const
+{
+	return Sequence && ActionSequence == Sequence && ActionMontage && Montage_IsPlaying(ActionMontage)
+		? Montage_GetPosition(ActionMontage) : -1.f;
+}
+
+void UMmoAnimInstance::PrepareAreaStrike(UAnimSequenceBase* Sequence, float Remaining)
+{
+	if (!Sequence || DeathMontage || Remaining < .1f ||
+		(bAreaAction && ActionSequence == Sequence && ActionMontage && Montage_IsPlaying(ActionMontage)))
+	{
+		return;
+	}
+	const float Position = Sequence->GetPlayLength() * .5f - Remaining;
+	if (Position < 0.f)
+	{
+		return;
+	}
+	PlayAction(Sequence);
+	if (ActionMontage)
+	{
+		bAreaAction = true;
+		Montage_SetPosition(ActionMontage, Position);
+		UE_LOG(LogTemp, Verbose, TEXT("Area action %s starts %.3fs before impact"), *Sequence->GetName(), Remaining);
+	}
+}
+
+bool UMmoAnimInstance::IsStrikingArea() const
+{
+	return bAreaAction && ActionMontage && Montage_IsPlaying(ActionMontage) &&
+		Montage_GetPosition(ActionMontage) < ActionMontage->GetPlayLength() * .5f + .085f;
+}
+
+void UMmoAnimInstance::SetCharge(float Amount)
+{
+	if (Amount > 0.f || bCharging)
+	{
+		// M_CharacterPBR의 0번(출현·퇴장)은 유지한다. 마지막 프레임에는 반드시 0으로 돌린다.
+		if (USkeletalMeshComponent* Body = GetSkelMeshComponent())
+		{
+			Body->SetCustomPrimitiveDataFloat(1, Amount);
+		}
+		bCharging = Amount > 0.f;
+	}
+}
+
+void UMmoAnimInstance::NativeUninitializeAnimation()
+{
+	SetCharge(0.f);
+	Super::NativeUninitializeAnimation();
 }
 
 void UMmoAnimInstance::StopAction()
@@ -60,6 +114,16 @@ void UMmoAnimInstance::StandUp()
 void UMmoAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
+	if (bAreaAction && !DeathMontage && ActionMontage && Montage_IsPlaying(ActionMontage))
+	{
+		// 양팔이 올라간 뒤 밝아졌다가 지면의 균열에 빛을 넘긴다. 평타로 전환되면 바로 끈다.
+		const float T = Montage_GetPosition(ActionMontage) / ActionMontage->GetPlayLength();
+		SetCharge(FMath::SmoothStep(.035f, .32f, T) * (1.f - FMath::SmoothStep(.475f, .595f, T)));
+	}
+	else if (bCharging)
+	{
+		SetCharge(0.f);
+	}
 	if (DeathMontage && Montage_IsPlaying(DeathMontage) && Montage_GetPosition(DeathMontage) >= DeathMontage->GetPlayLength() - HoldBeforeEnd)
 	{
 		Montage_Pause(DeathMontage);

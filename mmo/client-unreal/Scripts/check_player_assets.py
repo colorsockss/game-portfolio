@@ -33,7 +33,21 @@ def check_materials(mesh, folder, slug):
                 if str(node.get_editor_property("parameter_name")) != "ORM" or str(output) != orm[channel]:
                     raise RuntimeError(f"{slug}: incorrect ORM binding on {channel}")
         if name == "M_Celestial":
+            style = materials.get_material_instance_scalar_parameter_value(instance, "Engraving")
+            if style != {"knight": 0., "mage": 1., "archer": 2.}[slug]:
+                raise RuntimeError(f"{slug}: incorrect weapon engraving")
+            for channel, output in (("ROUGHNESS", "MicroRoughness"), ("METALLIC", "MetalAmount"),
+                                    ("AMBIENT_OCCLUSION", "Occluded"), ("EMISSIVE_COLOR", "Radiance"),
+                                    ("NORMAL", "Relief")):
+                prop = getattr(props, "MP_" + channel)
+                if str(materials.get_material_property_input_node_output_name(parent, prop)) != output:
+                    raise RuntimeError(f"Incorrect weapon material output: {channel}")
             continue
+        eyes = materials.get_material_instance_static_switch_parameter_value(instance, "Eyelids")
+        overrides = instance.get_editor_property("base_property_overrides")
+        motion = overrides.get_editor_property("override_b_has_pixel_animation") and overrides.get_editor_property("has_pixel_animation")
+        if eyes != (slug in ("mage", "archer")) or eyes != motion:
+            raise RuntimeError(f"{slug}: incorrect portrait switch")
         normal = materials.get_material_property_input_node(parent, props.MP_NORMAL)
         if not normal or str(normal.get_editor_property("parameter_name")) != "Normal":
             raise RuntimeError(f"{slug}: missing normal map input")
@@ -50,6 +64,14 @@ def check_materials(mesh, folder, slug):
                 raise RuntimeError(f"{key}: invalid texture settings")
             if (compression == unreal.TextureCompressionSettings.TC_NORMALMAP) != (param == "Normal"):
                 raise RuntimeError(f"{key}: unexpected compression {compression}")
+            if param != "Normal" and compression != unreal.TextureCompressionSettings.TC_BC7:
+                raise RuntimeError(f"{key}: expected BC7")
+            if param == "ORM":
+                normals = materials.get_material_instance_texture_parameter_value(instance, "Normal")
+                if (texture.get_editor_property("composite_texture") != normals
+                        or texture.get_editor_property("composite_texture_mode") != unreal.CompositeTextureMode.CTM_NORMAL_ROUGHNESS_TO_GREEN
+                        or not 0.0 < texture.get_editor_property("composite_power") <= 1.0):
+                    raise RuntimeError(f"{key}: missing normal variance on green roughness")
             unreal.log(f"PBR_CHECK {key} {size} sRGB={srgb} flip={flip} {compression}")
     if expected:
         raise RuntimeError(f"{slug}: missing materials {expected}")
@@ -59,6 +81,10 @@ def check_motion(mesh, folder, slug):
     clips = ["SelectionIdle", "Idle", "Walk", "Run", "Attack", "Skill", "Hit", "Gather", "Death"]
     if slug != "knight":
         clips.append("Cast")
+    if slug == "knight":
+        clips.extend(["Bash", "Whirl", "Aegis", "Fury"])
+    if slug == "archer":
+        clips.extend(["Rain", "Hawk"])
     if slug == "mage":
         clips.extend(["Bolt", "Meteor", "Heal", "Frost", "Pyro", "Spirit"])
     options = unreal.AnimPoseEvaluationOptions()
@@ -89,9 +115,17 @@ def check_motion(mesh, folder, slug):
         unreal.log(f"MOTION_CHECK {slug} {clip} {frames + 1} samples, end displacement {delta:.3f} mm")
 
 
+# 커맨드렛에서도 사용할 수 있는 기본 객체로 장비와 UV 경계까지 포함해 센다.
+reduction = unreal.get_default_object(unreal.SkeletalMeshEditorSubsystem)
 for hero in ("Knight", "Archer", "Mage"):
     directory = f"/Game/Characters/{hero}"
     body = unreal.load_asset(f"{directory}/{hero.lower()}")
+    if not body or reduction.get_lod_count(body) != 3:
+        raise RuntimeError(f"{hero}: expected a skeletal mesh with 3 LODs")
+    vertices = reduction.get_num_verts(body, 0)
+    if not 0 < vertices <= 10000:
+        raise RuntimeError(f"{hero}: invalid vertex count {vertices} including equipment")
+    unreal.log(f"MESH_CHECK {hero} LOD0 {vertices} vertices")
     check_materials(body, directory, hero.lower())
     check_motion(body, directory, hero.lower())
 unreal.log("PBR_CHECK all player assets passed")

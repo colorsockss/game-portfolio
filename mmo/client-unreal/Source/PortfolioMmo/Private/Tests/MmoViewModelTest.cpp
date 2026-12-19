@@ -2,6 +2,7 @@
 // 뷰모델이 값이 달라진 필드만 알리는지, 위젯의 Bind가 실제로 위젯에 값을 넣는지(이름으로 찾는 위젯이 블루프린트에 있는지도 여기서 걸린다).
 // 에디터 타깃을 빌드하고 위젯을 생성한 뒤 `UnrealEditor-Cmd … -ExecCmds="Automation RunTests Mmo; Quit"`로 돌린다(mmo/MANUAL.md의 명령 표).
 #include "Misc/AutomationTest.h"
+#include "Misc/App.h"
 #include "Screen/MmoScreens.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -9,7 +10,9 @@
 #include "Blueprint/UserWidget.h"
 #include "CommonInputSettings.h"
 #include "ICommonInputModule.h"
+#include "Components/Border.h"
 #include "Components/TextBlock.h"
+#include "Engine/Texture2D.h"
 #include "Components/TileView.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -19,6 +22,7 @@
 #include "UI/MmoItemDetailWidget.h"
 #include "UI/MmoItemSlotWidget.h"
 #include "UI/MmoUiPaths.h"
+#include "UI/ViewModels/MmoFrontViewModels.h"
 #include "UI/ViewModels/MmoInventoryViewModel.h"
 #include "UI/ViewModels/MmoItemDetailViewModel.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
@@ -66,6 +70,31 @@ namespace
 			return true;
 		});
 	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoRosterTest, "Mmo.ViewModel.Roster", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMmoRosterTest::RunTest(const FString& Parameters)
+{
+	// 직업 표시는 번역한 문자열을 해석하지 않고 목록에서 직접 받는다.
+	UMmoCharacterSlotViewModel* Slot = NewObject<UMmoCharacterSlotViewModel>();
+	int32 Count = 0;
+	CountNotifications(*Slot, Count);
+	const FText Name = FText::FromString(TEXT("Test"));
+	const FText Detail = FText::FromString(TEXT("Detail"));
+	Slot->Set(Name, Detail, true, true, portfolio::mmo::CHARACTER_CLASS_MAGE);
+	Count = 0;
+	Slot->Set(Name, Detail, true, true, portfolio::mmo::CHARACTER_CLASS_MAGE);
+	TestEqual(TEXT("Same slot does not redraw the badge"), Count, 0);
+	Slot->Set(Name, Detail, true, true, portfolio::mmo::CHARACTER_CLASS_ARCHER);
+	TestEqual(TEXT("Only the class changed"), Count, 1);
+	TestEqual(TEXT("Shows archer"), Slot->CharacterClass, int32(portfolio::mmo::CHARACTER_CLASS_ARCHER));
+	Slot->Set(Name, Detail, true, false, portfolio::mmo::CHARACTER_CLASS_ARCHER);
+	TestEqual(TEXT("Selection change notifies once"), Count, 2);
+	Slot->Set(FText::GetEmpty(), FText::GetEmpty(), false, false, 0);
+	TestEqual(TEXT("Empty slot clears the crest"), Slot->CharacterClass, 0);
+	TestFalse(TEXT("No highlight on an empty slot"), Slot->bSelected);
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoInventoryViewModelTest, "Mmo.ViewModel.Inventory", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -120,6 +149,28 @@ bool FMmoInventoryViewModelTest::RunTest(const FString& Parameters)
 		TArray<TSharedRef<SWidget>> Slate;
 		if (UUserWidget* Widget = CreateBound<UMmoItemSlotWidget>(*this, *Game, MmoUiPaths::ItemSlot, *First, Slate))
 		{
+			const UBorder* Inner = Cast<UBorder>(Widget->GetWidgetFromName(TEXT("Inner")));
+			const UTexture2D* Lining = Inner ? Cast<UTexture2D>(Inner->Background.GetResourceObject()) : nullptr;
+			if (TestNotNull(TEXT("slot uses a baked lining under the icon"), Lining))
+			{
+				TestTrue(TEXT("slot lining uses the shared UI asset"), Lining->GetName() == TEXT("T_ItemRecess")
+					&& Lining->LODGroup == TEXTUREGROUP_UI && Lining->Filter == TF_Trilinear);
+#if WITH_EDITORONLY_DATA
+				TestTrue(TEXT("slot source bakes the lining with mips"), Lining->Source.GetSizeX() == 128
+					&& Lining->Source.GetSizeY() == 128 && Lining->MipGenSettings == TMGS_SimpleAverage);
+#endif
+				// NullRHI는 플랫폼 데이터를 만들지 않는다. 렌더러가 있을 때는 빌드를 기다린 뒤 실제 밉까지 검사한다.
+				if (FApp::CanEverRender())
+				{
+					const FTexturePlatformData* Built = Lining->GetPlatformData();
+					if (TestNotNull(TEXT("slot lining has render data"), Built))
+					{
+						TestEqual(TEXT("slot lining width"), Built->SizeX, 128);
+						TestEqual(TEXT("slot lining height"), Built->SizeY, 128);
+						TestEqual(TEXT("slot lining renders all eight levels"), Built->Mips.Num(), 8);
+					}
+				}
+			}
 			const UTextBlock* CountText = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("CountText")));
 			if (TestNotNull(TEXT("the slot widget has a count text"), CountText))
 			{

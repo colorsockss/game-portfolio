@@ -91,10 +91,11 @@ void UMmoLoginViewModel::HandleClosed(const FString& Reason)
 	UI_SET(bLogInWaiting, false);
 }
 
-void UMmoCharacterSlotViewModel::Set(const FText& InTitle, const FText& InDetail, bool bInAllowed, bool bInSelected)
+void UMmoCharacterSlotViewModel::Set(const FText& InTitle, const FText& InDetail, bool bInAllowed, bool bInSelected, int32 InCharacterClass)
 {
 	UI_SET_TEXT(Title, InTitle);
 	UI_SET_TEXT(Detail, InDetail);
+	UI_SET(CharacterClass, InCharacterClass);
 	UI_SET(bAllowed, bInAllowed);
 	UI_SET(bSelected, bInSelected);
 }
@@ -190,11 +191,11 @@ void UMmoCharacterSelectViewModel::Show()
 			const TCHAR* ClassKey = MmoText::ClassKey(Character.character_class());
 			Slots[Index]->Set(FText::FromString(UTF8_TO_TCHAR(Character.name().c_str())),
 				MmoText::Format(&Net, TEXT("hud.level"), { MmoText::Get(&Net, ClassKey).ToString(), FString::FromInt(Character.level()) }),
-				!bEntering, Index == Selected);
+				!bEntering, Index == Selected, Character.character_class());
 		}
 		else
 		{
-			Slots[Index]->Set(MmoText::Get(&Net, TEXT("select.emptySlot")), FText::GetEmpty(), false, Index == Selected);
+			Slots[Index]->Set(MmoText::Get(&Net, TEXT("select.emptySlot")), FText::GetEmpty(), false, Index == Selected, 0);
 		}
 	}
 	UI_SET(bEnterAllowed, Selected != INDEX_NONE && !bEntering);

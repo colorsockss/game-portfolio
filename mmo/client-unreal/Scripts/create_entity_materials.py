@@ -5,7 +5,13 @@
 #
 #   "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/mmo/client-unreal/PortfolioMmo.uproject" \
 #     -run=pythonscript -script="$PWD/mmo/client-unreal/Scripts/create_entity_materials.py" -unattended -nosplash -nullrhi
+import sys
+from pathlib import Path
+
 import unreal
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mmo_surface import connect_blink, connect_embers, connect_markings, engrave
 
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
@@ -108,7 +114,6 @@ pbr_tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 
 pbr_tinted = materials.create_material_expression(character_pbr, unreal.MaterialExpressionMultiply, -400, -200)
 materials.connect_material_expressions(pbr_color, "RGB", pbr_tinted, "A")
 materials.connect_material_expressions(pbr_tint, "", pbr_tinted, "B")
-materials.connect_material_property(pbr_tinted, "", unreal.MaterialProperty.MP_BASE_COLOR)
 pbr_normal = materials.create_material_expression(character_pbr, unreal.MaterialExpressionTextureSampleParameter2D, -700, 250)
 pbr_normal.set_editor_property("parameter_name", "Normal")
 pbr_normal.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
@@ -118,17 +123,37 @@ pbr_orm = materials.create_material_expression(character_pbr, unreal.MaterialExp
 pbr_orm.set_editor_property("parameter_name", "ORM")
 pbr_orm.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
 pbr_orm.set_editor_property("texture", unreal.load_asset("/Engine/EngineMaterials/T_Default_Material_Grid_M.T_Default_Material_Grid_M"))
+painted = connect_markings(character_pbr, pbr_tinted, pbr_orm, pbr_color)
+painted = connect_blink(character_pbr, painted, pbr_color, pbr_orm)
+materials.connect_material_property(painted, "", unreal.MaterialProperty.MP_BASE_COLOR)
 materials.connect_material_property(pbr_orm, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
 materials.connect_material_property(pbr_orm, "G", unreal.MaterialProperty.MP_ROUGHNESS)
 materials.connect_material_property(pbr_orm, "B", unreal.MaterialProperty.MP_METALLIC)
-# 먼 카메라에서 금속 모서리에 푸른 하늘의 반사광을 보탠다. 천과 가죽은 ORM의 금속성으로 제외한다.
+# 금속의 날과 천·가죽의 윤곽을 분리한다. 아래를 향한 면과 접촉부의 광량은 줄인다.
 fresnel = materials.create_material_expression(character_pbr, unreal.MaterialExpressionFresnel, -700, 820)
 fresnel.set_editor_property("exponent", 3.0)
 fresnel.set_editor_property("base_reflect_fraction", 0.0)
 edge = materials.create_material_expression(character_pbr, unreal.MaterialExpressionCustom, -320, 830)
-edge.set_editor_property("code", "return float3(.56,.80,1.) * Grazing * Metal * (1.2 - Roughness) * Cavity * 1.65;")
+up = materials.create_material_expression(character_pbr, unreal.MaterialExpressionPixelNormalWS, -700, 1040)
+# 캐릭터의 0번은 출현·퇴장, 1번은 광역기를 쓸 때 청록빛 수정에 모이는 빛이다.
+charge = materials.create_material_expression(character_pbr, unreal.MaterialExpressionScalarParameter, -720, 1220)
+charge.set_editor_property("parameter_name", "CrystalCharge")
+charge.set_editor_property("use_custom_primitive_data", True)
+charge.set_editor_property("primitive_data_index", 1)
+charge.set_editor_property("default_value", 0.)
+edge.set_editor_property("code", """
+float sky = smoothstep(-.48,.66,WorldN.z);
+float3 pigment = sqrt(saturate(Paint));
+float3 steel = lerp(float3(.56,.76,1.),pigment,.24) * (1.2 - Roughness) * 1.72;
+float3 fiber = (.085 + .27*pigment) * lerp(.64,1.,Roughness);
+float3 fill = lerp(fiber,steel,Metal) * (.34 + .66*sky);
+float aqua = smoothstep(.013,.125,min(Paint.g,Paint.b)-Paint.r*1.56);
+float3 facets = float3(.14,1.38,2.42) * (1.38*Paint.g+.39*Grazing+.18*sky);
+return (fill * Grazing + Charge * aqua * facets) * Cavity;
+""")
 edge.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-links = [("Grazing", fresnel, ""), ("Metal", pbr_orm, "B"), ("Roughness", pbr_orm, "G"), ("Cavity", pbr_orm, "R")]
+links = [("Grazing", fresnel, ""), ("Metal", pbr_orm, "B"), ("Roughness", pbr_orm, "G"), ("Cavity", pbr_orm, "R"),
+         ("Paint", painted, ""), ("WorldN", up, ""), ("Charge", charge, "")]
 pins = []
 for key, _, _ in links:
     pin = unreal.CustomInput()
@@ -138,8 +163,7 @@ edge.set_editor_property("inputs", pins)
 for key, src, port in links:
     if not materials.connect_material_expressions(src, port, edge, key):
         raise RuntimeError(f"Missing edge lighting input: {key}")
-if not materials.connect_material_property(edge, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
-    raise RuntimeError("Missing edge lighting output")
+connect_embers(character_pbr, edge, pbr_orm)
 fade(character_pbr, CHARACTER_FADE_INDEX)
 save(character_pbr)
 
@@ -171,30 +195,53 @@ def palette_output(target, uv, columns, prop, code, y, scalar=False):
     materials.connect_material_property(node, "", prop)
 
 
-palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_BASE_COLOR, """
-float3 C = float3(0.042, 0.077, 0.148);
-if (Band == 1) C = float3(0.30, 0.51, 0.69);
-if (Band == 2) C = float3(0.82, 0.92, 1.00);
-if (Band == 3) C = float3(0.90, 0.46, 0.10);
-if (Band == 4) C = float3(0.99, 0.76, 0.33);
-if (Band == 5) C = float3(0.19, 0.009, 0.031);
-if (Band >= 6) C = float3(0.008, 0.48, 0.8);
-return C * (0.70 + 0.45 * Coord.y);
-""", -400)
-palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_METALLIC, "return Band < 1 ? 0.64 : (Band < 3 ? 0.86 : (Band < 5 ? 0.91 : 0.0));", -200, True)
-# 청색 바탕, 은색, 금색, 가죽, 수정의 반사 폭을 나누고 음영이 깊은 부분을 거칠게 한다.
-palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_ROUGHNESS, """
-float R = Band < 1 ? 0.39 : (Band < 3 ? 0.23 : (Band < 5 ? 0.29 : (Band < 6 ? 0.68 : 0.16)));
-return R + 0.09 * (1.0 - saturate(Coord.y));
-""", 0, True)
-palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_AMBIENT_OCCLUSION,
-               "return lerp(0.78, 1.0, saturate(Coord.y));", 400, True)
-palette_output(equipment, uv, 8, unreal.MaterialProperty.MP_EMISSIVE_COLOR, """
-float3 Glow = Band > 6 ? float3(0.16, 2.65, 4.2) : float3(0.012, 0.55, 1.2);
-return Glow * step(5.5, Band) * (0.5 + saturate(Coord.y));
-""", 200)
+# 기본 자세로 옮긴 좌표는 검, 활과 지팡이를 움직일 때도 표면에 고정된다.
+local = materials.create_material_expression(equipment, unreal.MaterialExpressionPreSkinnedPosition, -1340, -300)
+position = materials.create_material_expression(equipment, unreal.MaterialExpressionVertexInterpolator, -1010, -300)
+if not materials.connect_material_expressions(local, "", position, ""):
+    raise RuntimeError("Missing equipment coordinates")
+style = materials.create_material_expression(equipment, unreal.MaterialExpressionScalarParameter, -830, 225)
+style.set_editor_property("parameter_name", "Engraving")
+tooling = materials.create_material_expression(equipment, unreal.MaterialExpressionCustom, -436, -250)
+# 노멀을 출력하는 같은 노드에서 프레넬을 구하므로 픽셀 노멀을 다시 읽지 않는다.
+sight = materials.create_material_expression(equipment, unreal.MaterialExpressionCameraVectorWS, -830, 490)
+position_ws = materials.create_material_expression(equipment, unreal.MaterialExpressionWorldPosition, -830, 710)
+slots = [("Rest", position), ("Coord", uv), ("Style", style), ("Sight", sight), ("World", position_ws)]
+pins = []
+for key, source in slots:
+    pin = unreal.CustomInput()
+    pin.set_editor_property("input_name", key)
+    pins.append(pin)
+tooling.set_editor_property("inputs", pins)
+types = unreal.CustomMaterialOutputType
+prop = unreal.MaterialProperty
+outputs = [("MicroRoughness", prop.MP_ROUGHNESS), ("MetalAmount", prop.MP_METALLIC),
+           ("Occluded", prop.MP_AMBIENT_OCCLUSION), ("Radiance", prop.MP_EMISSIVE_COLOR), ("Relief", prop.MP_NORMAL)]
+channels = []
+for label, dest in outputs:
+    channel = unreal.CustomOutput()
+    channel.set_editor_property("output_name", label)
+    channel.set_editor_property("output_type", types.CMOT_FLOAT3 if dest in (prop.MP_EMISSIVE_COLOR, prop.MP_NORMAL) else types.CMOT_FLOAT1)
+    channels.append(channel)
+tooling.set_editor_property("additional_outputs", channels)
+tooling.set_editor_property("output_type", types.CMOT_FLOAT3)
+tooling.set_editor_property("code", Path(__file__).with_name("Celestial.ush").read_text(encoding="utf-8"))
+for key, source in slots:
+    if not materials.connect_material_expressions(source, "", tooling, key):
+        raise RuntimeError(f"Missing equipment material input: {key}")
+for label, dest in [("", prop.MP_BASE_COLOR), *outputs]:
+    if not materials.connect_material_property(tooling, label, dest):
+        raise RuntimeError(f"Missing equipment material output: {dest}")
 fade(equipment, CHARACTER_FADE_INDEX)
 save(equipment)
+
+for hero in ("Knight", "Archer", "Mage"):
+    path = f"/Game/Characters/{hero}/MI_{hero}_Weapon"
+    if assets.does_asset_exist(path):
+        instance = unreal.load_asset(path)
+        engrave(instance, hero)
+        if not assets.save_loaded_asset(instance, only_if_is_dirty=False):
+            raise RuntimeError(f"Could not save {path}")
 
 # 주민의 옷감, 가죽, 금속, 보석. 열 번호는 art/models/townsfolk/build.py에서 지정한다.
 folk = fresh("/Game/Characters/M_Townsfolk")

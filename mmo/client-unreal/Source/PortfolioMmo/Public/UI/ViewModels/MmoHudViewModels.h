@@ -64,6 +64,8 @@ public:
 
 	/** 대상 칸의 개체의 이름(귓속말을 걸 이름. 41). 대상이 사라졌으면 빈 글. */
 	FString WhisperName() const;
+	uint32 VisibleTarget() const { return TargetVisibility == ESlateVisibility::SelfHitTestInvisible ? ShownTarget : 0; }
+	uint32 VisibleBoss() const { return BossVisibility == ESlateVisibility::HitTestInvisible ? ShownBoss : 0; }
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)

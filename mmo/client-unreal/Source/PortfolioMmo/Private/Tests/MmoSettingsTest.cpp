@@ -23,7 +23,7 @@ bool FMmoSettingsQualityTest::RunTest(const FString& Parameters)
 	const FExpected Expected[3] = {
 		{ 70.0f, 0.72f, 0.0f, 0.0f, 3.0f, 0.51f, 1.0f },
 		{ 85.0f, 0.87f, 1.0f, 1.0f, 4.0f, 0.51f, 0.0f },
-		{ 100.0f, 1.0f, 3.0f, 2.0f, 4.0f, 0.29f, 0.0f },
+		{ 100.0f, 1.0f, 5.0f, 2.0f, 4.0f, 0.29f, 0.0f },
 	};
 	// 높음에서 낮음으로 내려갔다가 다시 올라가, 앞 단계의 값이 남는 키가 없는지도 본다.
 	for (const int32 Level : { 2, 0, 1, 2 })

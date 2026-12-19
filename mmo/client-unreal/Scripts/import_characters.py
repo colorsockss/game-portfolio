@@ -7,8 +7,12 @@
 #     -EnablePlugins=SkeletalReduction -run=pythonscript -script="$PWD/mmo/client-unreal/Scripts/import_characters.py" -unattended -nosplash -nullrhi
 # 대기·달리기 블렌드 스페이스와 애니메이션 블루프린트, 표현 표의 줄은 그 뒤에 에디터 모듈의 MmoCreateCharacterAssets 커맨드렛이 만든다.
 import os
+import sys
 
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mmo_surface import engrave, finish_surface, portrait_motion
 
 ART = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/characters"))
 CHARACTER = "/Game/Characters/M_Character"
@@ -21,6 +25,11 @@ CLASSES = {"Knight": "knight", "Mage": "mage", "Archer": "archer"}
 only = os.environ.get("MMO_CHARACTER")
 if only:
     CLASSES = {only: CLASSES[only]}
+# 에셋을 삭제하는 전체 가져오기와 저장된 PBR의 압축·밉맵만 바꾸는 작업을 구분한다.
+mode = os.environ.get("MMO_PLAYER_TEXTURES_ONLY", "0")
+if mode not in ("0", "1", "refresh"):
+    raise RuntimeError("Expected MMO_PLAYER_TEXTURES_ONLY=0, 1 or refresh")
+textures_only = mode != "0"
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -72,6 +81,21 @@ def import_texture(path, folder, srgb=True, compression=None, flip_green=False):
     return texture
 
 
+def normal_power(slug):
+    # 전신 금속 갑옷은 축소했을 때 문양의 반짝임이 크다.
+    return .55 if slug == "knight" else .26
+
+
+def load_set(slot_name, folder):
+    pbr = os.path.join(ART, "textures", f"{slot_name}_basecolor.png")
+    color = import_texture(pbr, folder)
+    # Blender의 노멀 맵은 OpenGL 방식(초록 = 위)이라 Unreal(DirectX 방식)에 맞게 초록을 뒤집는다.
+    normal = import_texture(os.path.join(ART, "textures", f"{slot_name}_normal.png"), folder, False, unreal.TextureCompressionSettings.TC_NORMALMAP, True)
+    orm = import_texture(os.path.join(ART, "textures", f"{slot_name}_orm.png"), folder, False, unreal.TextureCompressionSettings.TC_DEFAULT)
+    finish_surface(save, color, normal, orm, normal_power=normal_power(slot_name))
+    return color, normal, orm
+
+
 def slot_material(class_name, folder, slot_name):
     """칸 이름이 텍스처의 이름이면 그 텍스처를 끼운 M_Character의 인스턴스, PBR 셋(<칸>_basecolor, _normal, _orm)이 있으면 M_CharacterPBR의
     인스턴스, 무기면 M_Celestial의 인스턴스."""
@@ -79,12 +103,11 @@ def slot_material(class_name, folder, slot_name):
     if slot_name.startswith("Weapon_"):
         # 게임이 무기 칸을 머티리얼 이름(Weapon)으로 찾는다(MmoCharacterLook::ShowWeapon).
         created = instance(f"MI_{class_name}_Weapon", folder, EQUIPMENT)
+        engrave(created, class_name)
     elif os.path.isfile(pbr):
         created = instance(f"MI_{slot_name}", folder, CHARACTER_PBR)
-        color = import_texture(pbr, folder)
-        # Blender의 노멀 맵은 OpenGL 방식(초록 = 위)이라 Unreal(DirectX 방식)에 맞게 초록을 뒤집는다.
-        normal = import_texture(os.path.join(ART, "textures", f"{slot_name}_normal.png"), folder, False, unreal.TextureCompressionSettings.TC_NORMALMAP, True)
-        orm = import_texture(os.path.join(ART, "textures", f"{slot_name}_orm.png"), folder, False, unreal.TextureCompressionSettings.TC_DEFAULT)
+        portrait_motion(created, slot_name)
+        color, normal, orm = load_set(slot_name, folder)
         for parameter, texture in (("BaseColor", color), ("Normal", normal), ("ORM", orm)):
             # UE 5.8의 설정 함수는 성공해도 false를 돌려주므로 실제 연결을 읽는다.
             materials.set_material_instance_texture_parameter_value(created, parameter, texture)
@@ -98,7 +121,27 @@ def slot_material(class_name, folder, slot_name):
     return created
 
 
+if mode == "refresh":
+    for slug in CLASSES.values():
+        for kind in ("basecolor", "normal", "orm"):
+            name = f"{slug}_{kind}.png"
+            if not os.path.isfile(os.path.join(ART, "textures", name)):
+                raise RuntimeError(f"Missing player image: {name}")
+
 for class_name, source_name in CLASSES.items():
+    if mode == "refresh":
+        load_set(source_name, f"/Game/Characters/{class_name}")
+        body = unreal.load_asset(f"/Game/Characters/{class_name}/MI_{source_name}")
+        portrait_motion(body, source_name)
+        save(body)
+        unreal.log(f"Refreshed PBR textures for {class_name}")
+        continue
+    if textures_only:
+        prefix = f"/Game/Characters/{class_name}/Textures/{source_name}_"
+        finish_surface(save, *(unreal.load_asset(prefix + suffix) for suffix in ("basecolor", "normal", "orm")),
+                       normal_power=normal_power(source_name))
+        unreal.log(f"Updated PBR mip settings for {class_name}")
+        continue
     # 누락된 파일이 있으면 기존 에셋을 바꾸기 전에 중단한다.
     required = [f"{source_name}.fbx"]
     required.extend(f"textures/{source_name}_{kind}.png" for kind in ("basecolor", "normal", "orm"))
@@ -137,9 +180,11 @@ for class_name, source_name in CLASSES.items():
     save(mesh)
 
 # 가져오기 작업은 돌려준 에셋(메시)만 저장하므로, 함께 만든 스켈레톤과 애니메이션을 여기서 저장한다.
-if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(save_map_packages=False, save_content_packages=True):
+if not textures_only and not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(save_map_packages=False, save_content_packages=True):
     raise RuntimeError("Could not save the imported packages")
 for class_name, source_name in CLASSES.items():
+    if textures_only:
+        continue
     folder = f"/Game/Characters/{class_name}"
     mesh = unreal.load_asset(f"{folder}/{source_name}")
     bounds = mesh.get_bounds()

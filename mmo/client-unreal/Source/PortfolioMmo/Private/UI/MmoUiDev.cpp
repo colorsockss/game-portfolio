@@ -10,6 +10,8 @@
 #include "Net/MmoSession.h"
 #include "ProfilingDebugging/CsvProfiler.h"
 #include "TimerManager.h"
+#include "UI/MmoChatWidget.h"
+#include "UI/MmoHudWidget.h"
 #include "UI/MmoText.h"
 #include "UiScreenManager.h"
 #include "UnrealClient.h"
@@ -44,6 +46,14 @@ void UMmoUiFlow::OpenFromCommandLine()
 		else if (Screen == TEXT("ItemDetail"))
 		{
 			ShowItemDetail(0);
+		}
+		else if (Screen == TEXT("Whisper"))
+		{
+			// 귓속말의 네 칸을 언어와 화면 크기별로 확인한다. 받는 사람은 비워 두고 보내지 않는다.
+			if (UMmoHudWidget* Hud = Cast<UMmoHudWidget>(Ui->Widget(EScreen::Hud)); Hud && Hud->Chat())
+			{
+				Hud->Chat()->StartWhisper(FString());
+			}
 		}
 		else if (Screen == TEXT("Notice"))
 		{

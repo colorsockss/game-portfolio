@@ -1,19 +1,23 @@
 #include "UI/MmoCharacterSelectWidget.h"
 #include "Screen/MmoScreens.h"
+#include "UI/MmoStage.h"
+#include "UI/MmoFrontTrim.h"
 
 #include "Components/TextBlock.h"
 #include "UI/MmoButtonWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Net/MmoSession.h"
+#include "UI/MmoUiFlow.h"
 #include "UiScreenManager.h"
 #include "UI/ViewModels/MmoFrontViewModels.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
-#include "Camera/CameraActor.h"
+#include "UI/MmoStageCamera.h"
 #include "Camera/CameraComponent.h"
 #include "Components/Image.h"
 #include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -24,6 +28,7 @@
 #include "Game/MmoCueSubsystem.h"
 #include "Game/MmoEntityVisuals.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
@@ -86,7 +91,15 @@ bool UMmoCharacterSelectWidget::EnsurePreviewCamera() const
 		Controller->SetViewTarget(PreviewCamera.Get());
 		return false;
 	}
-	// 에디터에서 첫 셰이더를 컴파일하는 동안 기본 체크무늬가 드러나지 않게 한다.
+#if WITH_EDITOR
+	for (const auto& Pending : PendingMaterials)
+	{
+		if (const UMaterialInterface* Surface = Pending.Get(); Surface && Surface->IsCompiling())
+		{
+			return false;
+		}
+	}
+#endif
 	return !GalleryMaterial->IsCompiling();
 }
 
@@ -104,6 +117,9 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	}
 	Preview.Reset();
 	PreviewWeapon = nullptr;
+#if WITH_EDITOR
+	PendingMaterials.Reset();
+#endif
 	EmptyGallery->SetVisibility(ESlateVisibility::HitTestInvisible);
 	const UMmoEntityVisuals* Visuals = CharacterClass != 0 ? LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path) : nullptr;
 	const FMmoEntityVisual* Row = Visuals ? Visuals->Find(UMmoEntityVisuals::PlayerKind(), static_cast<int32>(CharacterClass)) : nullptr;
@@ -126,7 +142,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (!PreviewCamera.IsValid())
 	{
-		PreviewCamera = GetWorld()->SpawnActor<ACameraActor>(Stage + FVector(-320.0, 82.0, 103.0), FRotator(-4.0, 0.0, 0.0), Spawn);
+		PreviewCamera = GetWorld()->SpawnActor<AMmoStageCamera>(Stage + MmoStage::CameraOffset, FRotator(-4.0, 0.0, 0.0), Spawn);
 		if (!PreviewCamera.IsValid())
 		{
 			return;
@@ -164,28 +180,42 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Gallery->SetRelativeScale3D(FVector(24.));
 		Gallery->RegisterComponent();
 
-		// 회랑의 노을 쪽은 따뜻하게, 반대편은 차가운 반사광으로 윤곽을 밝힌다.
-		const auto Illuminate = [&](FVector Offset, FLinearColor Color, float Power, float Radius)
+		// 왼쪽 회랑에서 들어오는 빛은 넓게, 성벽 쪽의 차가운 빛은 갑옷 옆선을 따라 세로로 길게 둔다.
+		const bool bArea = GetWorld()->GetFeatureLevel() >= ERHIFeatureLevel::SM5;
+		const auto Illuminate = [&](FVector Offset, FLinearColor Color, float Power, float Width, float Height, bool bKey)
 		{
-			UPointLightComponent* Light = NewObject<UPointLightComponent>(PreviewCamera.Get());
+			ULocalLightComponent* Light;
+			if (bArea)
+			{
+				URectLightComponent* Panel = NewObject<URectLightComponent>(PreviewCamera.Get());
+				Panel->SetSourceWidth(Width);
+				Panel->SetSourceHeight(Height);
+				Light = Panel;
+			}
+			else
+			{
+				UPointLightComponent* Bulb = NewObject<UPointLightComponent>(PreviewCamera.Get());
+				Bulb->SetSourceRadius(Width * .5f);
+				Light = Bulb;
+			}
 			Light->SetMobility(EComponentMobility::Movable);
 			Light->SetIntensityUnits(ELightUnits::Candelas);
-			Light->SetIntensity(Power);
+			Light->SetIntensity(bArea ? Power : Power * 2.6f);
 			Light->SetLightColor(Color);
-			Light->SetSourceRadius(Radius);
-			Light->SetAttenuationRadius(465.f);
-			Light->SetCastShadows(false);
+			Light->SetAttenuationRadius(405.f);
+			Light->SetCastShadows(bKey && bArea);
 			Light->SetupAttachment(Camera);
 			Light->RegisterComponent();
-			Light->SetWorldLocation(Stage + Offset);
+			Light->SetWorldLocationAndRotation(Stage + Offset, (FVector(0., 0., 126.) - Offset).Rotation());
 		};
-		Illuminate(FVector(-168., 85., 196.), FLinearColor(1.f, .83f, .66f), 93.f, 65.f);
-		Illuminate(FVector(74., -100., 176.), FLinearColor(1.f, .41f, .14f), 155.f, 48.f);
-		Illuminate(FVector(66., 143., 127.), FLinearColor(.33f, .57f, 1.f), 97.f, 55.f);
+		Illuminate(FVector(-143., -64., 208.), FLinearColor(1.f, .884f, .775f), 36.f, 114.f, 94.f, true);
+		Illuminate(FVector(76., -117., 175.), FLinearColor(1.f, .446f, .172f), 46.f, 42.f, 127.f, false);
+		Illuminate(FVector(18., 144., 160.), FLinearColor(.48f, .658f, 1.f), 22.f, 47.f, 136.f, false);
 	}
 	EmptyGallery->SetVisibility(ESlateVisibility::Collapsed);
+	PreviewCamera->FrameHero(Row->Key, GalleryMaterial.Get());
 	Controller->SetViewTarget(PreviewCamera.Get());
-	ASkeletalMeshActor* Actor = GetWorld()->SpawnActor<ASkeletalMeshActor>(Stage, FRotator(0.0, 65.0, 0.0), Spawn);
+	ASkeletalMeshActor* Actor = GetWorld()->SpawnActor<ASkeletalMeshActor>(Stage, MmoStage::Facing(Row->Key), Spawn);
 	USkeletalMeshComponent* Mesh = Actor->GetSkeletalMeshComponent();
 	Mesh->SetMobility(EComponentMobility::Movable);
 	Mesh->SetSkeletalMesh(Row->Mesh.LoadSynchronous());
@@ -193,7 +223,10 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	// 새 직업을 고를 때만 색조와 회전이 바뀐다. 광원은 미리보기 액터와 함께 없어진다.
 	const bool bMage = Row->Key == UMmoEntityVisuals::MageKey();
 	const bool bArcher = Row->Key == UMmoEntityVisuals::ArcherKey();
-	Actor->SetActorRotation(FRotator(0., bArcher ? 76. : bMage ? 72. : 65., 0.));
+	if (bMage || bArcher)
+	{
+		Mesh->SetCustomPrimitiveDataFloat(MmoCharacterLook::BlinkStartIndex, GetWorld()->GetTimeSeconds() + (bMage ? 3.72f : 3.43f));
+	}
 	UPointLightComponent* Accent = NewObject<UPointLightComponent>(Actor);
 	Accent->SetupAttachment(Mesh);
 	Accent->SetMobility(EComponentMobility::Movable);
@@ -204,10 +237,12 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	if (GalleryMaterial.IsValid())
 	{
 		GalleryMaterial->SetVectorParameterValue(TEXT("AuraColor"), Glow);
+		GalleryMaterial->SetVectorParameterValue(TEXT("FootChannel"), MmoStage::Channel(Row->Key));
 		GalleryMaterial->SetScalarParameterValue(TEXT("EnteredAt"), GetWorld()->GetTimeSeconds());
 	}
-	Accent->SetIntensity(36.f);
-	Accent->SetSourceRadius(32.f);
+	// 피부에 직업 색이 넓게 번지지 않도록 후광을 머리 뒤로 빼고 금속의 반사만 좁게 남긴다.
+	Accent->SetIntensity(bMage ? 16.f : bArcher ? 21.f : 19.f);
+	Accent->SetSourceRadius(23.f);
 	Accent->SetAttenuationRadius(220.f);
 	Accent->RegisterComponent();
 	if (UAnimSequence* SelectionIdle = Row->SelectionIdle.LoadSynchronous())
@@ -220,7 +255,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Mesh->SetAnimInstanceClass(Row->Animation.LoadSynchronous());
 	}
 	Mesh->SetWorldScale3D(FVector(Row->Scale));
-	Accent->SetWorldLocation(Stage + FVector(38., bArcher ? -72. : 72., 149.));
+	Accent->SetWorldLocation(Stage + FVector(58., bArcher ? -72. : 72., 162.));
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Preview = Actor;
 
@@ -233,13 +268,42 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	// 목록의 입은 무기(38)를 든다.
 	MmoCharacterLook::ShowWeapon(*Mesh, PreviewWeapon, GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Item(WeaponItemId), Visuals, HiddenWeapon);
 #if WITH_EDITOR
-	// 새로 가져온 장비가 첫 선택 때 회색 기본 재질로 보이지 않도록 단상의 재질만 준비한다.
-	for (UMaterialInterface* Material : Mesh->GetMaterials())
+	// 일반 인스턴스는 부모가 컴파일 중이어도 준비됐다고 답한다. 실제로 올린 본체와 장비의
+	// 부모, 정적 변형만 확인한다. 전환 중이면 게임 스레드를 멈추지 않고 로딩 화면을 유지한다.
+	const bool bLoading = GetOwningLocalPlayer()->GetSubsystem<UMmoUiFlow>()->IsLoading(MmoScreen::EScreen::CharacterSelect);
+	const auto Prepare = [this, bLoading](UMaterialInterface* Surface)
 	{
-		if (Material && !Material->IsComplete())
+		if (!Surface || Surface->IsComplete() || PendingMaterials.Contains(Surface))
 		{
-			Material->EnsureIsComplete();
+			return;
 		}
+		if (!bLoading)
+		{
+			// 전환이 끝난 뒤 직접 슬롯을 바꾸는 경우에는 가릴 화면이 없다.
+			Surface->EnsureIsComplete();
+			return;
+		}
+		if (!Surface->IsCompiling())
+		{
+			Surface->CacheShaders();
+		}
+		PendingMaterials.Add(Surface);
+	};
+	const auto PrepareMesh = [&Prepare](UMeshComponent& Component)
+	{
+		for (UMaterialInterface* Surface : Component.GetMaterials())
+		{
+			if (Surface)
+			{
+				Prepare(Surface->GetMaterial());
+				Prepare(Surface);
+			}
+		}
+	};
+	PrepareMesh(*Mesh);
+	if (PreviewWeapon && PreviewWeapon->IsVisible())
+	{
+		PrepareMesh(*PreviewWeapon);
 	}
 #endif
 }
@@ -255,6 +319,9 @@ void UMmoCharacterSelectWidget::Bind(UMmoCharacterSelectViewModel& Model)
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSlotViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	UMmoFrontTrim* Badge = UiBind::Find<UMmoFrontTrim>(*this, *FString::Printf(TEXT("Badge%d"), Index));
+	UI_BIND(Model, CharacterClass, Badge, SetCharacterClass);
+	UI_BIND(Model, bSelected, Badge, SetPicked);
 	UI_BIND(Model, Title, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowTitle);
 	UI_BIND(Model, Detail, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowDetail);
 	UI_BIND(Model, bAllowed, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetAllowed);

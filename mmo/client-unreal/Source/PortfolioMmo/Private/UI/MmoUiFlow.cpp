@@ -4,7 +4,18 @@
 
 #include <utility>
 
+#include "Blueprint/WidgetTree.h"
+#include "Brushes/SlateNoResource.h"
+#include "Components/Border.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
+#include "Components/SizeBox.h"
+#include "Components/TextBlock.h"
 #include "Engine/AssetManager.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#endif
+#include "UI/MmoHudTrim.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -61,6 +72,7 @@ void UMmoUiFlow::Initialize(FSubsystemCollectionBase& Collection)
 	Ui->OnRootCreated.AddUObject(this, &UMmoUiFlow::HandleRootCreated);
 	Ui->OnRefreshed.AddUObject(this, &UMmoUiFlow::HandleRefreshed);
 	Ui->OnInputModeChanged.AddUObject(this, &UMmoUiFlow::HandleInputMode);
+	Ui->OnScreenCreated.AddUObject(this, &UMmoUiFlow::HandleScreenCreated);
 	Ui->OnScreenShown.AddUObject(this, &UMmoUiFlow::HandleScreenShown);
 	Ui->OnScreenClosed.AddUObject(this, &UMmoUiFlow::HandleScreenClosed);
 	Ui->OnScreenMissing.AddUObject(this, &UMmoUiFlow::HandleScreenMissing);
@@ -90,6 +102,7 @@ void UMmoUiFlow::Deinitialize()
 		Ui->OnRootCreated.RemoveAll(this);
 		Ui->OnRefreshed.RemoveAll(this);
 		Ui->OnInputModeChanged.RemoveAll(this);
+		Ui->OnScreenCreated.RemoveAll(this);
 		Ui->OnScreenShown.RemoveAll(this);
 		Ui->OnScreenClosed.RemoveAll(this);
 		Ui->OnScreenMissing.RemoveAll(this);
@@ -105,7 +118,7 @@ void UMmoUiFlow::Deinitialize()
 void UMmoUiFlow::HandleRootCreated()
 {
 	// 이름표와 피해 숫자는 화면들 아래, 월드 위에 그린다.
-	Ui->GetRoot()->AddBelowScreens(UMmoNameTagLayer::StaticClass());
+	NameTags = CastChecked<UMmoNameTagLayer>(Ui->GetRoot()->AddBelowScreens(UMmoNameTagLayer::StaticClass()));
 	// 컨트롤러가 처음 생기면 로그인 화면을 연다.
 	BeginLoading(EScreen::Login, TEXT("login.logIn"));
 	Ui->Open(EScreen::Login);
@@ -128,6 +141,47 @@ void UMmoUiFlow::HandleInputMode()
 	if (AMmoPlayerController* Mmo = Cast<AMmoPlayerController>(PlayerController()))
 	{
 		Mmo->SetManualMoveBlocked(Ui->InputMode() != UiCore::EInputMode::Game);
+	}
+}
+
+void UMmoUiFlow::HandleScreenCreated(UiCore::FScreenId Screen, UUserWidget& Widget)
+{
+	if (Screen == EScreen::Hud)
+	{
+		NameTags->SetHud(Widget);
+	}
+	// 생성기의 공통 창만 꾸민다. 각 화면의 배치·포커스·버튼 입력은 기존 위젯이 맡는다.
+	USizeBox* Box = Widget.WidgetTree->FindWidget<USizeBox>(TEXT("PanelSize"));
+	UBorder* Panel = Box ? Cast<UBorder>(Box->GetContent()) : nullptr;
+	if (!Panel)
+	{
+		return;
+	}
+	// 표지는 글자 뒤에서, 모서리와 보석은 기존처럼 맨 위에서 그린다.
+	Panel->SetBrush(FSlateNoResource());
+	UMmoHudTrim* Back = Widget.WidgetTree->ConstructWidget<UMmoHudTrim>();
+	Back->Kind = EMmoTrim::WindowBack;
+	Back->SetVisibility(ESlateVisibility::HitTestInvisible);
+	UOverlay* Frame = Widget.WidgetTree->ConstructWidget<UOverlay>();
+	Box->SetContent(Frame);
+	UMmoHudTrim* Edge = Widget.WidgetTree->ConstructWidget<UMmoHudTrim>();
+	Edge->Kind = EMmoTrim::Window;
+	Edge->SetVisibility(ESlateVisibility::HitTestInvisible);
+	for (UWidget* Child : {static_cast<UWidget*>(Back), static_cast<UWidget*>(Panel), static_cast<UWidget*>(Edge)})
+	{
+		UOverlaySlot* Layer = Frame->AddChildToOverlay(Child);
+		Layer->SetHorizontalAlignment(HAlign_Fill);
+		Layer->SetVerticalAlignment(VAlign_Fill);
+	}
+
+	if (UTextBlock* Title = Widget.WidgetTree->FindWidget<UTextBlock>(TEXT("Title")))
+	{
+		FSlateFontInfo Font = Title->GetFont();
+		Font.LetterSpacing = 62;
+		Title->SetFont(Font);
+		Title->SetColorAndOpacity(FLinearColor(1.f, .80f, .48f));
+		Title->SetShadowOffset(FVector2D(0, 2));
+		Title->SetShadowColorAndOpacity(FLinearColor::Black);
 	}
 }
 
@@ -233,7 +287,7 @@ void UMmoUiFlow::ShowEvents()
 	// 실패한 요청의 이유를 알림 층에 띄운다(93의 알림 틀). 요청 번호가 있는 요청의 실패와 얻은 것(32)도 같다.
 	for (const portfolio::mmo::FailReason Reason : Net.Combat().TakeNotices())
 	{
-		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Reason))));
+		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Reason))), EMmoNoticeTone::Warning);
 	}
 	if (Net.Combat().TakeForceNotice())
 	{
@@ -241,7 +295,7 @@ void UMmoUiFlow::ShowEvents()
 	}
 	for (const MmoWorld::FRequestFailure& Failure : Net.Inventory().TakeFailures())
 	{
-		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Failure.Reason))));
+		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Failure.Reason))), EMmoNoticeTone::Warning);
 	}
 	if (Net.World().TakeRevivedOnEnter())
 	{
@@ -260,7 +314,7 @@ void UMmoUiFlow::ShowEvents()
 	for (const uint32_t Skill : Net.Skills().TakeLearned())
 	{
 		const portfolio::mmo::data::SkillsRow* Row = Net.Data().Skill(Skill);
-		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? MmoText::Get(&Net, Row->name_key()).ToString() : FString() }));
+		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? MmoText::Get(&Net, Row->name_key()).ToString() : FString() }), EMmoNoticeTone::Reward);
 	}
 	for (const MmoWorld::FItemGain& Gain : Net.Inventory().TakeGains())
 	{
@@ -271,7 +325,7 @@ void UMmoUiFlow::ShowEvents()
 		const portfolio::mmo::data::ItemsRow* Item = Net.Data().Item(Gain.ItemId);
 		ShowNotice(Item
 			? MmoText::Format(&Net, TEXT("notice.gainItem"), { MmoText::Get(&Net, Item->name_key()).ToString(), FString::FromInt(Gain.Count) })
-			: MmoText::Format(&Net, TEXT("notice.gainGold"), { FText::AsNumber(static_cast<uint64>(Gain.Gold)).ToString() }));
+			: MmoText::Format(&Net, TEXT("notice.gainGold"), { FText::AsNumber(static_cast<uint64>(Gain.Gold)).ToString() }), EMmoNoticeTone::Reward);
 	}
 }
 
@@ -311,6 +365,14 @@ void UMmoUiFlow::TickLoading(float DeltaTime)
 		const UMmoEntitySubsystem* Entities = GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoEntitySubsystem>();
 		bFieldReady = World.SelfEntity() && Entities && Entities->EntryReady() && PC && PC->GetPawn()
 			&& PC->GetPawn() == Entities->FindActor(World.SelfId()) && PC->GetViewTarget() == PC->GetPawn();
+#if WITH_EDITOR
+		// -game의 첫 실행에서는 메시가 있어도 가림용 셰이더가 아직 기본 머티리얼일 수 있다.
+		// 에디터의 다른 월드와 패키지 실행은 기다리지 않는다. 기존 전환 제한 시간은 유지한다.
+		if (bFieldReady && !GIsEditor && GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+		{
+			bFieldReady = false;
+		}
+#endif
 	}
 	const double Opacity = Transition.Advance(DeltaTime, bScreenReady, bFieldReady);
 	if (Transition.Active())
@@ -352,15 +414,15 @@ void UMmoUiFlow::RefreshTexts()
 	}
 }
 
-void UMmoUiFlow::ShowNotice(const FText& Message)
+void UMmoUiFlow::ShowNotice(const FText& Message, EMmoNoticeTone Tone)
 {
 	if (Notice)
 	{
-		Notice->Show(Message);
+		Notice->Show(Message, Tone);
 		return;
 	}
 	const FSoftClassPath Path = MmoUiPaths::ClassOf(MmoUiPaths::Notice);
-	UAssetManager::GetStreamableManager().RequestAsyncLoad(Path, FStreamableDelegate::CreateWeakLambda(this, [this, Path, Message]
+	UAssetManager::GetStreamableManager().RequestAsyncLoad(Path, FStreamableDelegate::CreateWeakLambda(this, [this, Path, Message, Tone]
 	{
 		if (!Ui->GetRoot())
 		{
@@ -370,8 +432,9 @@ void UMmoUiFlow::ShowNotice(const FText& Message)
 		{
 			Notice = CreateWidget<UMmoNoticeWidget>(PlayerController(), Path.ResolveClass());
 			Ui->GetRoot()->AddAboveScreens(*Notice);
+			NameTags->SetNotices(*Notice);
 		}
-		Notice->Show(Message);
+		Notice->Show(Message, Tone);
 	}));
 }
 

@@ -1,0 +1,38 @@
+// 높이와 반경은 가마 로컬 cm 단위다. 벽돌이나 금속 띠를 쇳물로 판정하지 않는다.
+float R = length(P.xy);
+float Red = smoothstep(.36,.74,Original.r);
+float Hot = Red*smoothstep(.092,.3,Original.g)*(1.-smoothstep(.165,.321,Original.b));
+float Pool = smoothstep(415.,432.,P.z)*(1.-smoothstep(463.,473.,P.z))*(1.-smoothstep(126.,146.,R));
+float Fill = Pool*saturate(Hot+1.-smoothstep(114.,133.,R));
+float Phase = frac(dot(Center.xy,float2(.00871,.00121)))*6.28318;
+float t = Seconds + Phase*5.;
+float2 Size = fwidth(P.xy);
+float Mip = max(0.,log2(max(.01,max(Size.x,Size.y)*1.44)));
+float3 Light = 0.;
+[branch]
+if (Fill>.001) {
+    float2 Q = P.xy*.01;
+    float2 Jet = .39*float2(cos(t*.84+Phase),sin(t*.76));
+    float L = length(Q-Jet);
+    float a = t*.205+.466*cos(L*2.4-t*.75);
+    float b = -t*.33+.16*cos(t+Q.x);
+    float2 Slow = mul(float2x2(cos(a),sin(a),-sin(a),cos(a)),Q);
+    float2 Fast = mul(float2x2(cos(b),sin(b),-sin(b),cos(b)),Q-Jet*.53);
+    float4 Skin = Texture2DSampleLevel(Pattern,PatternSampler,Slow/4.68+Phase,Mip);
+    float4 Core = Texture2DSampleLevel(Pattern,PatternSampler,Fast/3.17+Skin.ba*.042,Mip+.57);
+    float Rim = smoothstep(77.,139.,R+19.*Skin.g);
+    float Burst = max(0.,cos(L*12.-4.61*t+2.4*Core.g))*(1.-smoothstep(.05,.69,L));
+    float Temp = .29+.45*Skin.g+.286*Core.g+.43*Skin.r+.142*Core.r+.18*Burst;
+    float Heat = saturate(Temp-.347*Rim);
+    float H = Heat*Heat;
+    Light = H*float3(3.4,.964*H,.13*H*H)+float3(.16,.012,.001);
+    Light *= 1.-.39*Rim;
+    Light += float3(1.18,.52,.089)*Burst;
+}
+float Glow = .82+.226*sin(t*3.37)+.119*cos(t*5.31+.056*P.y)+.09*sin(t*9.42+P.z*.09);
+float Opening = Hot*smoothstep(47.,72.,P.z)*(1.-smoothstep(195.,218.,P.z));
+float Lip = smoothstep(414.,458.,P.z)*(1.-smoothstep(134.,168.,R));
+Lip *= (.96-.79*smoothstep(462.,489.,P.z))*(.36+1.53*Original.r);
+float3 ReturnLight = Lip*float3(.386,.085,.014)*(.87+.188*Glow);
+ReturnLight += Opening*Original*float3(3.12,2.27,1.91)*Glow;
+return float4(lerp(ReturnLight,Light,Fill),Fill);

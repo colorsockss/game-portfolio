@@ -13,6 +13,7 @@ OUT=ART/"characters/cast"
 sys.dont_write_bytecode = True
 sys.path.insert(0,str(HERE))
 from forms import design, heroes, people
+import familiars
 from bake import bake, faces, sheets
 sys.path.insert(0,str(HERE/"tripo"))
 from monster_motion import CLIPS
@@ -24,18 +25,26 @@ sources={n:ART/"characters"/(n.lower()+".fbx") for n in heroes}
 sources.update({n:ART/"characters/townsfolk"/(n+".fbx") for n in people})
 for folder,files in {
     "monster-pack":{"Slime":"Slime","Skeleton":"Skeleton"},
-    "ultimate-monsters":{"Mushroom":"Mushnub","Orc":"Orc","Cat":"Cat","Owl":"Birb"},
+    "ultimate-monsters":{"Mushroom":"Mushnub","Orc":"Orc"},
     "ultimate-animals":{"Boar":"Bull","Wolf":"Wolf"},
-    "cute-monsters":{"Troll":"Cyclops","StoneGiant":"Yeti","Spirit":"Ghost"},
+    "cute-monsters":{"Troll":"Cyclops","StoneGiant":"Yeti"},
     "character-pack":{"Goblin":"Goblin_Male","GoblinArcher":"Goblin_Female"},
 }.items():
     for name,stem in files.items():
-        sources[name]=next((packs/folder).rglob(stem+".fbx"))
+        # 원본 팩은 이 골격을 실제로 불러올 때만 찾는다.
+        sources[name]=(folder,stem)
+sources.update(dict.fromkeys(familiars.catalog))
 
 
 def rig(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=str(sources[name]),use_anim=False)
+    if name in familiars.catalog:
+        return familiars.rig(name),[]
+    source=sources[name]
+    if isinstance(source,tuple):
+        folder,stem=source
+        source=next((packs/folder).rglob(stem+".fbx"))
+    bpy.ops.import_scene.fbx(filepath=str(source),use_anim=False)
     arm=next(o for o in bpy.context.scene.objects if o.type=="ARMATURE")
     equipment=[]
     for obj in list(bpy.context.scene.objects):
@@ -247,6 +256,8 @@ def build(name):
     layer.data.foreach_set("uv",np.concatenate(coords+caps).astype(np.float32).ravel())
     for bone,indices in groups.items():
         game.vertex_groups.new(name=bone).add(indices,1,"REPLACE")
+    if name in familiars.catalog:
+        familiars.catalog[name].skin(game)
     # 로브 밑단의 앞뒤와 옆선이 허벅지 및 정강이를 따라 움직이게 한다.
     start=0
     for part,g in zip(parts,low):
@@ -270,6 +281,8 @@ def build(name):
         apply_scale_options="FBX_SCALE_ALL" if name in heroes else "FBX_SCALE_NONE",
         mesh_smooth_type="FACE",add_leaf_bones=False,bake_anim=False,path_mode="STRIP")
     os.replace(tmp,folder/(name+".fbx"))
+    if name in familiars.catalog:
+        familiars.animate(name,game,arm,folder)
     bpy.context.preferences.filepaths.save_version=0
     for image in bpy.data.images:
         if image.source=="FILE" and image.filepath:
@@ -284,10 +297,11 @@ def build(name):
     return info
 
 
-patterns=sheets(HERE/"sheets")
+roles=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else list(sources)
+patterns={} if all(name in familiars.catalog for name in roles) else sheets(HERE/"sheets")
 summary=HERE/"triangles.json"
 stats=json.loads(summary.read_text()) if summary.exists() else {}
-for name in (sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else sources):
+for name in roles:
     stats[name]=build(name)
     temp=summary.with_suffix(".tmp")
     temp.write_text(json.dumps(stats,indent=2,sort_keys=True)+"\n")

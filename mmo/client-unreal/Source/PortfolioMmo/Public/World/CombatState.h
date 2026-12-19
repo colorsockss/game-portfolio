@@ -49,6 +49,8 @@ namespace MmoWorld
 		bool bMine = false;
 		/** Skill, ProgressStart의 번호. */
 		uint32_t Skill = 0;
+		/** 내 시전 예측이 보낸 대상. Progress에는 이 번호가 없어 다른 시전의 대상은 추측하지 않는다. */
+		uint32_t CastTarget = 0;
 	};
 
 	/** 누른 스킬을 지금 할 일. Approach면 Goal(대상의 자리)까지 걷고, Fire면 FireSkill로 보낸다. */

@@ -35,6 +35,22 @@ def extract(path):
         base, normal, mr, ao = [image.resize((2048, 2048), Image.Resampling.LANCZOS)
                                 for image in (base, normal, mr, ao)]
     orm = Image.merge('RGB', [ao, mr.getchannel('G'), mr.getchannel('B')])
+    if path.stem == "Cherry":
+        sys.dont_write_bytecode = True
+        from cherry_atlas import atlas
+        base, normal, orm = atlas(base,normal,orm)
+    if path.stem == "Fir":
+        sys.dont_write_bytecode = True
+        from fir_atlas import atlas
+        base, normal, orm = atlas(base, normal, orm)
+    if path.stem == "Willow":
+        sys.dont_write_bytecode = True
+        from willow_atlas import atlas
+        base,normal,orm = atlas(base,normal,orm)
+    if path.stem == "Rails":
+        sys.dont_write_bytecode = True
+        from railway import channels
+        base, normal, orm = channels()
     if path.stem == "MinePortal":
         # 뒷면의 젖은 암석이 광택 금속처럼 보이지 않게 거칠기에 하한을 둔다.
         orm = Image.merge('RGB', (ao, mr.getchannel('G').point(lambda x: max(153, x)),
@@ -48,7 +64,7 @@ def extract(path):
         tmp = out / (name + '.tmp')
         image.save(tmp, format='PNG', compress_level=2)
         tmp.replace(out / (name + '.png'))
-    print(path.stem, base.size, normal.size, mr.size, flush=True)
+    print(path.stem, base.size, normal.size, orm.size, flush=True)
 
 
 for source in sys.argv[1:]:

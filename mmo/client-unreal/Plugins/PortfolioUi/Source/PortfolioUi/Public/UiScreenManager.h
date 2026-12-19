@@ -34,6 +34,7 @@ public:
 	using FOnShown = TFunction<void(UUserWidget&)>;
 
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnScreen, UiCore::FScreenId);
+	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnScreenWidget, UiCore::FScreenId, UUserWidget&);
 	DECLARE_DELEGATE_RetVal_OneParam(bool, FOnBack, std::optional<UiCore::FScreenId>);
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
@@ -112,6 +113,9 @@ public:
 
 	/** 입력 모드를 다시 적용했다(화면을 열거나 닫을 때, 덮개가 바뀔 때). */
 	FSimpleMulticastDelegate OnInputModeChanged;
+
+	/** 화면의 위젯을 처음 만들었다(층에 놓기 전, 화면마다 한 번). 게임이 그 위젯을 꾸미거나 다른 위젯에 알리는 자리다. */
+	FOnScreenWidget OnScreenCreated;
 
 	/** 화면이 층에 놓였다. */
 	FOnScreen OnScreenShown;
