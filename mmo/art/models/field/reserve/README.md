@@ -44,7 +44,7 @@
 - Tripo HD v3.5 Detailed로 생성했습니다. 새 몬스터 9종과 헛간·사슴뿔 제단·폐광 입구·조수 등대는 4K 원본을 보관하고 게임에는 2K를 사용합니다. 각 항목의 `request`와 `exportSettings`가 공통값보다 우선합니다. 기본색은 sRGB이고 노멀과 ORM은 선형입니다.
 - 압축을 풀고 단위 법선을 복원합니다. `rebake`가 설정된 9종은 [새 UV](unwrap.py)를 펴고 [원본에서 기본색·접선 노멀·거칠기·금속도를 다시 굽습니다](rebake.py). 나머지는 기존 UV를 유지합니다. 배경의 표 수치는 보관용 경량 GLB 기준이며 실제 FBX는 일반 GLB에서 [삼각형 상한](landmarks.json)에 맞춰 만듭니다.
 - 표의 정점 수는 GLB의 POSITION 접근자 기준이며 UV 경계의 중복을 포함합니다. 장비와 공격 잔상을 포함한 언리얼 LOD 0의 몬스터 렌더 정점은 7,835–9,439개입니다. [장비 합산 1만 정점 상한](../../cast/tripo/README.md#몬스터-정점-수)은 `import_cast.py`에서 검사합니다.
-- [리깅 설정](rig/cast.json)의 `id`는 몬스터 번호, `base`는 최초 능력치 설정에 참고한 몬스터 번호입니다. `height`는 높이(m), `speed`는 이동 속도(m/s), `frames`는 한 걸음 주기의 프레임 수입니다. 구조물은 [배치 규격](landmarks.json)을 사용합니다.
+- [리깅 설정](rig/cast.json)의 `id`는 몬스터 번호, `base`는 최초 능력치 설정에 참고한 몬스터 번호입니다. `height`는 높이(m), `speed`는 이동 속도(m/s), `frames`는 한 걸음 주기의 프레임 수입니다. 구조물은 [배치 규격](landmarks.json)을 사용합니다. 나루는 블렌더에서 중앙 판자 윗면이 원점 위 약 1.45 m로 측정되어, 표면을 정리한 뒤 `belowGroundMeters`에 지정한 1.37 m만큼 전체를 내립니다. UV와 판자 간격은 유지합니다. 내보낸 뒤 `MmoBuildMap -Waterline`으로 물가 경계를 다시 구하고 늪지의 가림·수련·갈대를 함께 갱신합니다.
 - [골격](rig/anatomy.py)과 [동작](rig/motion.py)은 인간형, 네발짐승, 곤충과 갑각류의 체형에 맞춰 만듭니다. 대기·이동·공격·피격·사망을 30fps로 저장합니다. 이동은 제자리에서 재생하며 서버가 위치를 정합니다. 검수 이미지의 일곱 칸은 대기, 이동 두 자세, 공격 준비와 타격, 피격, 사망 순입니다.
 
 ## 무기와 잔상
@@ -100,8 +100,18 @@ for model in "$out"/optimized/*.glb; do
     if [ -d "mmo/art/field_props/SM_Battle$key" ]; then model="$out/standard/$key.glb"; fi
     python3 "$src/../battle/textures.py" "$model"
 done
+blender --disable-autoexec --background --factory-startup --python-exit-code 1 --python "$src/rig/occlusion.py" -- "$PWD/mmo/art/characters/cast"
+# 위에서 꺼낸 기본색과 노멀, 가림을 구운 ORM을 사용한다. 원본을 덮기 전에 임시 폴더에서 확인한다.
+blender --disable-autoexec --background --factory-startup --python-exit-code 1 --python "$src/rig/coat.py" -- "$PWD/mmo/art/characters/cast" "$out/coat"
+cp -R "$out/coat/" mmo/art/characters/cast/
 blender --disable-autoexec --background --factory-startup --python-exit-code 1 --python "$src/../battle/prepare.py" -- "$out" HayBarn GroveShrine MinePortal TideBeacon RoseCloister FenJetty FrostRampart SunObelisk SmelterWheel AstralArch
 ```
+
+`rig/coat.py`는 `rig/cast.json`에 `coat`가 있는 열두 종을 처리합니다. 천구의 파수자는 갑옷의 남색 칠보와 은빛 모서리, 흉갑의 금테와 보석을 나눕니다. 털과 뿔은 길이 방향으로 이어지게, 얼음과 갑옷은 털과 다른 광택이 나게 설정합니다. 별 문양은 추적견의 앞다리 보호판과 등 위에 굽습니다. 왕릉의 자칼은 어두운 털과 청록색 견갑을 구분하고 쇠똥구리의 등에는 청금석의 결 위에 좌우로 나뉜 태양 무늬를 넣습니다. 용광로의 두 몬스터는 흑철판과 황동 상감, 타는 부분을 구분하고 `ember`가 켜진 본체만 ORM의 알파에 열기를 굽습니다. 풍차길 도적은 두건과 누비옷, 이끼숲 척후병은 잎과 껍질, 구리광맥 파쇄자는 금속과 앞치마를 구별합니다. 파쇄자의 이마등도 `ember`를 켜고 빛나는 부분을 알파에 넣습니다. 다시 실행할 때는 위에서 추출한 무늬 없는 파일에 가림을 구운 상태를 입력으로 사용합니다. 결과를 입력으로 쓰면 무늬가 중첩됩니다. `MMO_CAST_SURFACE=coat`로 `Scripts/import_cast.py`를 실행하면 골격과 모션은 유지하고 세 맵과 재질만 갱신합니다.
+
+`rig/armament.py`는 기존 UV의 날, 장식, 보석, 가죽, 빛과 자루 위치에 맞춰 무기 전용 기본색·노멀·ORM을 만듭니다. `build.py`에서도 같은 함수를 씁니다. 재질만 따로 만들려면 `blender --disable-autoexec --background --factory-startup --python-exit-code 1 --python "$src/rig/armament.py" -- "$out/armament"`를 실행합니다. 끝에 `CinderGolem`처럼 역할 키를 붙이면 해당 무기만 만듭니다. 결과를 `art/characters/cast`의 같은 배역 폴더에 옮기고 `MMO_CAST_SURFACE=armament`로 가져옵니다. 장비의 노멀 참조와 본체 참조는 각각 확인합니다.
+
+제작 순서에서 `textures.py`로 ORM을 새로 꺼낼 때는 이어서 `rig/occlusion.py`를 실행합니다. 이 스크립트는 저장소의 게임용 FBX와 ORM을 읽습니다. 인수는 결과를 둘 디렉터리와 선택 사항인 몬스터 키 목록입니다. 먼저 임시 디렉터리에 써서 검수해도 됩니다. 게임용 메시의 무기 면은 작업 장면에서 제외하고, 높이의 6.8%를 가림 거리로 정해 32샘플과 여백 7픽셀로 본체의 AO를 굽습니다. R에만 기록하며 저장 파일을 다시 읽어 G와 B가 같을 때만 교체합니다. ORM을 다시 가져오는 경우에만 `MMO_CAST_SURFACE=regional`로 1번의 FBX, 골격과 동작 임포트를 건너뛸 수 있습니다.
 
 1. [언리얼 명령](../../../../MANUAL.md#전투-맵)에서 `Scripts/import_cast.py`에 `MMO_CHARACTER`로 모델 키를 쉼표로 구분해 전달합니다. 대상 20종은 `python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))))' "$src/rig/cast.json"`으로 구합니다.
 2. `MmoCreateCharacterAssets -RegionalOnly`로 지역 몬스터의 애니메이션 블루프린트와 이동 블렌드 스페이스, 전체 표현 표를 저장합니다. 같은 대상에 `MMO_CAST_VERIFY=1`로 다시 실행한 `import_cast.py`가 골격과 클립, PBR 연결, 렌더 정점을 확인합니다.

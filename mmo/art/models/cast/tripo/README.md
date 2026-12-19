@@ -135,6 +135,50 @@ mv "$dir/$name.tmp.blend" "$dir/$name.blend" &&
 2. `MMO_CHARACTER=Troll,StoneGiant`로 `import_cast.py`를 실행해 메시와 확장 골격을 먼저 저장하고 동작을 가져옵니다.
 3. 같은 명령에 `MMO_CAST_VERIFY=1`을 추가해 걷기 반복 경계, 손발 이동량, 타격 시점의 손과 발 위치를 검사합니다. 표현 표와 삼각형 수는 위 명령으로 갱신하고 확인합니다.
 
+### 기존 몬스터의 표면
+
+[표면 목록](finishes.json) 중 멧돼지와 늑대는 [bestiary.py](../../field/reserve/rig/bestiary.py)를 사용합니다. 기존 골격에 맞춘 크기 그대로 재질 경계를 찾고, 표면에서 이웃 텍셀까지의 거리를 비교할 때만 모델의 긴 축을 최대 2m로 맞춰 UV 경계를 구별합니다. 멧돼지의 갈기와 엄니, 늑대의 겉털과 뺨에는 서로 다른 결을 냅니다. 발굽·코·눈은 따로 거칠기를 지정합니다.
+
+`$original`의 이름별 폴더에 가림을 구운 2K 원본 세 장을 둡니다. 아래 명령은 작업 폴더에 새 맵을 남깁니다. 출력 세 장의 형태와 가림 채널을 대조한 다음 `mmo/art/characters/cast` 아래 각 폴더에 적용합니다. 언리얼에서 `MMO_CAST_SURFACE=coat MMO_CHARACTER=Boar,Wolf`로 `import_cast.py`를 실행합니다.
+
+```sh
+blender --disable-autoexec --background --factory-startup --python-exit-code 1 --python mmo/art/models/field/reserve/rig/coat.py -- "$original" "$output" Boar Wolf
+```
+
+슬라임은 점액과 청록색 수정의 거칠기를 다르게 하고 작은 기포를 노멀과 색에 굽습니다. 버섯은 붉은 갓, 흰 비늘, 방사형 주름살, 자루의 결을 구분합니다. `Slime Mushroom` 순서로 베이크하고, `MMO_CAST_SURFACE=coat MMO_CHARACTER=Slime,Mushroom`로 재질만 불러옵니다.
+
+고블린은 왼쪽 가죽 견갑에 인장을, 고블린 궁수는 녹색 후드 앞에 마름모와 두 가닥 금실을 넣었습니다. 피부와 손목에 두른 가죽의 거칠기를 분리했습니다. `Goblin GoblinArcher` 순서로 베이크하고, `MMO_CAST_SURFACE=coat MMO_CHARACTER=Goblin,GoblinArcher`로 재질만 불러옵니다.
+
+오크와 해골은 견갑에 드러난 강철, 산화 자국과 긁힘을 노멀·거칠기·금속도에 함께 기록합니다. 오크의 장화는 가죽, 해골 몸체는 무광에 가까운 뼈입니다. `Orc Skeleton` 순서로 베이크하고, `MMO_CAST_SURFACE=coat MMO_CHARACTER=Orc,Skeleton`로 재질만 불러옵니다.
+
+트롤은 가죽 보호대와 천, 피부, 엄니, 주황색 홍채의 거칠기를 분리합니다. 등과 어깨의 각질은 미세 노멀과 함께 굽고, 동공은 원래 색을 보존합니다. 본체의 금속도는 0입니다. `Troll` 순서로 베이크하고, `MMO_CAST_SURFACE=coat MMO_CHARACTER=Troll`로 재질만 불러옵니다.
+
+### 버섯의 갓
+
+아래 바위 거인 절차에서 이름을 `Mushroom`으로 지정합니다. `coat.py`는 ORM 알파에 흰 비늘을 제외한 갓의 범위, 기본색 알파에 닳은 가장자리의 양을 굽습니다. 그래프가 바뀌면 `create_entity_materials.py`로 갱신한 뒤 `MMO_CAST_SURFACE=coat MMO_CHARACTER=Mushroom`으로 `import_cast.py`를 실행합니다. `SporeCap`이 켜진 재질은 트롤과 같은 `HideVariation` 값을 사용합니다. 발광, 전투 문양과 갓은 같은 재질에서 중복으로 켤 수 없습니다.
+
+### 트롤의 전투 문양
+
+아래 바위 거인과 같은 절차에서 이름을 `Troll`로 지정합니다. 원본 세 장을 `coat.py`로 가공하면 트롤은 ORM 알파에 큰 문양, 기본색 알파에 이마와 팔의 보조 띠를 담습니다. 재질 그래프를 바꾼 경우 `create_entity_materials.py`를 먼저 실행한 뒤 `MMO_CAST_SURFACE=coat MMO_CHARACTER=Troll`로 `import_cast.py`를 실행합니다. `HideMarkings`를 켠 본체만 개체별 `HideVariation` 값(커스텀 프리미티브 데이터 2번)을 읽습니다. 같은 슬롯을 발광에 쓰는 모델과 문양을 쓰는 모델은 겹치지 않아야 합니다.
+
+### 바위 거인의 암석과 심장석
+
+[표면 설정](finishes.json)은 본체와 장비를 따로 내보낸 모델용입니다. 준비 단계에서 만든 원본 FBX와 가림이 들어 있는 2K 맵을 씁니다. [coat.py](../../field/reserve/rig/coat.py)에 이름을 지정해야 하며 이미 가공한 맵을 입력으로 쓰지 않습니다.
+
+```sh
+blender --disable-autoexec --background --factory-startup --python-exit-code 1 --python mmo/art/models/field/reserve/rig/coat.py -- "$original" "$output" StoneGiant
+```
+
+원본은 `$original/StoneGiant` 아래의 기본색·노멀·ORM입니다. 출력 세 장을 확인해 `mmo/art/characters/cast/StoneGiant`에 넣고 `MMO_CAST_SURFACE=coat MMO_CHARACTER=StoneGiant`로 `import_cast.py`를 실행합니다. 암석은 층리와 황철석, 이끼는 섬유결을 넣고 심장석은 청록 계열의 채도를 유지해 공격 예고 때 빛나게 합니다. 가림 채널은 보존합니다. 건틀릿은 별도 재질이며 기존 원본으로 BC7·BC5·BC7 압축과 축소 단계의 거칠기 보정을 적용합니다. 본체나 건틀릿의 메시와 동작을 다시 가져오지 않습니다.
+
+### 바위 거인의 광역기
+
+일반 공격과 별개로 스킬 901에는 양팔을 머리 위로 들어 찍는 `Quake`를 씁니다. 서버 예고 1.5초 중 마지막 0.8초에 준비 동작을 재생하며, 1.6초짜리 동작의 중간에 양쪽 건틀릿이 동시에 지면에 닿습니다.
+
+1. 기존 `StoneGiant.blend`에서 `blender --background --factory-startup --python-exit-code 1 --python mmo/art/models/cast/tripo/giants.py`로 이 동작만 내보냅니다. 30 fps 기준 0~48 프레임의 손 간격과 바닥 높이, 복귀 자세를 검사하고 60 fps로 FBX에 굽습니다.
+2. `MMO_CHARACTER=StoneGiant MMO_CAST_QUAKE_ONLY=1`로 `import_cast.py`를 실행해 기존 골격에 동작 한 개만 가져옵니다. `MMO_CHARACTER=StoneGiant MMO_CAST_VERIFY=1`로 저장된 클립을 평가합니다. 거인 전체를 가져올 때도 이 FBX가 있어야 합니다.
+3. `MmoCreateCharacterAssets -QuakeOnly`로 기존 표현 표의 바위 거인에 901을 연결합니다. `MmoCreateEffectAssets -QuakeOnly`는 착지 효과만 갱신합니다.
+
 ## 동작 범위
 
 안내인은 소매와 망토가 연결되어 있어 팔이 망토 전체를 끌어당기지 않도록 팔의 영향을 줄였습니다. 망토·천과 개별 손가락용 동작은 별도로 만들지 않았습니다.

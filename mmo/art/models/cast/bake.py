@@ -140,6 +140,9 @@ def sculpt(part,pages,index):
         relief*=.36
         rgb*=.72
         rough+=.14
+    if part.paint:
+        # 몸통의 줄무늬와 털의 결은 조형과 색·거칠기 양쪽에 같은 좌표로 새긴다.
+        part.paint(g,u,v,rgb,relief,rough,shine,strength)
     g+=n*(size*relief*np.sin(v*np.pi)**.63)[...,None]
     maps=np.dstack((rgb*strength[...,None],.96+relief*2,rough,shine))
     return g.astype(np.float32),unit(maps).astype(np.float32)

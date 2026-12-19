@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "cast/tripo"))
 import gear
 import trails
+from armament import BLADES, paint
 
 WEAPONS = json.loads((HERE/"weapons.json").read_text())
 
@@ -29,7 +30,6 @@ PALM = {
     "CinderGolem": ((-37.8,-5.7,36.9),(-.08,-.29,-1)),
     "ZenithWarden": ((-43.2,-2,66.8),(-1,-.12,-.32))
 }
-BLADES = {"MillBandit","MossRanger","DrownedCorsair","JackalGuard","ZenithWarden"}
 CASTERS = {"PetalWidow","MireOracle"}
 
 
@@ -159,12 +159,10 @@ def forge(key, strip):
 
 def assemble(key, arm, mesh, folder, scale):
     spec = WEAPONS[key]
-    colors = [tuple(bytes.fromhex(t)) for t in
-              (spec['metal'],spec['trim'],spec['gem'],"58301e","edf6ff","59423a")]
     point, basis = grip(key)
     # 무기 전체에 손 본의 가중치 1을 부여한다. 손목에서 한 번만 변환한다.
     obj = gear.equip(arm,scale,folder,spec["name"],("Hand_R",),point,basis,
-                     lambda strip: forge(key,strip),colors)
+                     lambda strip: forge(key,strip),layers=paint(key,spec))
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     mesh.select_set(True)

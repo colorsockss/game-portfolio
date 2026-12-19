@@ -6,7 +6,7 @@ import numpy as np
 from mathutils import Vector as V, Matrix
 
 
-def pigment(folder, name, palette=None):
+def stock(palette):
     # 목재, 황동, 청록 보석, 가죽, 빛줄기, 뿔 장식을 한 장에 모은다.
     n = 256
     y, x = np.mgrid[:n, :n] / n
@@ -40,6 +40,14 @@ def pigment(folder, name, palette=None):
     dy, dx = np.gradient(shade)
     normal = np.stack([-dx,-dy,np.ones_like(dx)],axis=-1)
     normal = .5+.5*normal/np.linalg.norm(normal,axis=-1,keepdims=True)
+    return rgb, normal, orm
+
+
+def pigment(folder, name, palette=None, *, layers=None):
+    rgb, normal, orm = stock(palette) if layers is None else layers
+    n = rgb.shape[0]
+    if not all(plane.shape == (n,n,3) and np.isfinite(plane).all() for plane in (rgb,normal,orm)):
+        raise ValueError(f"Unexpected weapon texture dimensions or values for {name}")
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
@@ -52,9 +60,11 @@ def pigment(folder, name, palette=None):
         pixels = np.ones((n,n,4),'f')
         pixels[:,:,:3] = values.clip(0,1)
         image.pixels.foreach_set(pixels.ravel())
-        image.filepath_raw = str(path)
+        temp = path.with_suffix(".tmp.png")
+        image.filepath_raw = str(temp)
         image.file_format = 'PNG'
         image.save()
+        temp.replace(path)
         bpy.data.images.remove(image)
         image = bpy.data.images.load(str(path),check_existing=False)
         if key!='BaseColor':
@@ -78,7 +88,7 @@ def pigment(folder, name, palette=None):
     return mat
 
 
-def equip(arm, height, folder, name, keys, anchor, carry, design, palette=None, spark_origin=None, mirror=None):
+def equip(arm, height, folder, name, keys, anchor, carry, design, palette=None, spark_origin=None, mirror=None, *, layers=None):
     verts, faces, uvs, groups = [], [], [], {}
     world = arm.matrix_world
     bones = {}
@@ -142,5 +152,5 @@ def equip(arm, height, folder, name, keys, anchor, carry, design, palette=None, 
     obj.parent = arm
     obj.matrix_parent_inverse = world.inverted()
     obj.modifiers.new('Rig','ARMATURE').object = arm
-    data.materials.append(pigment(folder,name,palette))
+    data.materials.append(pigment(folder,name,palette,layers=layers))
     return obj

@@ -20,6 +20,7 @@ class Surface:
     region: tuple|None
     trim: str
     resolution: tuple
+    paint: Callable | None = None
 
 def add(b,m,fn,r,c,*,weight=1,region=None,trim="",fine=1):
     # 고해상도 표면은 게임용 삼각형 예산을 적용하기 전에 평가한다.
@@ -579,4 +580,6 @@ def cast(name):
     elif name=="Skeleton":undead()
     elif name in {"Troll","StoneGiant"}:giant(name)
     elif name in {"Wolf","Boar"}:wild(name)
-    else:other(name)
+    else:
+        from familiars import catalog
+        catalog[name].shape()

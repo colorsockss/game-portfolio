@@ -44,6 +44,7 @@
     ]
   },
   "FenJetty": {
+    "belowGroundMeters": 1.37,
     "bounds": [
       3,
       6,

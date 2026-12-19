@@ -1,5 +1,6 @@
 """트롤과 바위 거인용 골격 및 제자리 동작. 위치 단위는 원본 키의 배수다."""
 import math
+from pathlib import Path
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -205,6 +206,29 @@ def pose(bones, rock, clip, t, duration):
                         .065-.773*wind-.26*drive,-.065+.27*wind+.714*drive-.05*trail,
                         .53*wind-.019*drive-.276*trail,.077*drive)
             arms['_L']=(-.054-.62*wind+.54*drive,.065+.39*drive,.065-.5*wind-.2*drive,-.065,0.,0.)
+    elif clip=='Quake':
+        # 한 번 낮게 디뎠다가 등을 세운다. 팔이 정점을 지나기 전에 무게중심이 앞으로 내려간다.
+        assert rock
+        press = smooth(t/.19)-smooth((t-.19)/.27)
+        lift = smooth((t-.092)/.411)-smooth((t-.48)/.297)
+        drive = smooth((t-.492)/.283)-smooth((t-.89)/.61)
+        recoil = smooth((t-.79)/.099)-smooth((t-.89)/.27)
+        dz = -.066*press+.022*lift-.158*drive+.014*recoil
+        dy = .046*press+.021*lift-.073*drive
+        lean = .20*press-.19*lift+.820*drive-.046*recoil
+        nod = -.11*press+.096*lift-.43*drive-.024*recoil
+        hipturn = .054*press-.036*lift
+        twist = -.12*lift+.037*drive
+        for sign,s in SIDES:
+            # 두 손을 들어올릴 때만 왼쪽에 미세한 지연을 준다. 바닥에 닿는 시각은 양쪽 모두 24프레임이다.
+            airy = smooth((t-.075-sign*.022)/.466)
+            crush = smooth((t-.562)/.238)
+            rise = airy-crush
+            hold = crush-smooth((t-.92)/.638)
+            spread = smooth((t-.02)/.32)-smooth((t-.40)/.397)
+            arms[s]=(-.069+.19*press-2.22*rise-1.08*hold+.082*recoil,
+                     .065+.12*spread+.115*rise-.074*hold,.07-.49*rise-.16*hold,
+                     -.065-.19*rise-.305*hold,-.126*hold,.136*rise+.131*hold)
     elif clip=='HitRecieve':
         w=smooth(t/.106)-smooth((t-.106)/(duration-.106))
         dz=-.052*w
@@ -300,11 +324,11 @@ def build(role, game, arm, height):
     return animate(arm,rock,bones,height)
 
 
-def animate(arm,rock,bones,height):
+def animate(arm,rock,bones,height,clips=None):
     scene=bpy.context.scene
     arm.animation_data_create()
     actions={}
-    for clip,count in [('Idle',90),('Walk',30 if rock else 22),('Bite_InPlace',36 if rock else 28),('HitRecieve',13),('Death',37)]:
+    for clip,count in clips or [('Idle',90),('Walk',30 if rock else 22),('Bite_InPlace',36 if rock else 28),('HitRecieve',13),('Death',37)]:
         action=bpy.data.actions.new(clip)
         action.use_fake_user=True
         arm.animation_data.action=action
@@ -332,6 +356,63 @@ def animate(arm,rock,bones,height):
     for bone in arm.pose.bones:
         bone.matrix_basis.identity()
     scene.frame_start=0
-    scene.frame_end=int(actions["Walk"].frame_range[1])
+    scene.frame_end=int(actions["Walk" if "Walk" in actions else clip].frame_range[1])
     bpy.context.view_layer.update()
     return actions
+
+
+def export_quake():
+    """기존 게임 골격과 건틀릿으로 901만 굽는다. 원본 블렌드와 평타는 다시 저장하지 않는다."""
+    root = Path(__file__).resolve().parent.parent
+    bpy.ops.wm.open_mainfile(filepath=str(root/'StoneGiant.blend'), load_ui=False)
+    scene = bpy.context.scene
+    body = bpy.data.objects['Low_StoneGiant']
+    gear = bpy.data.objects['Geode']
+    arm = body.find_armature()
+    bones = anatomy(True)
+    height = arm.data.bones['Pelvis'].head_local.z / bones['Pelvis'][1].z
+    scene.render.fps = FPS
+    scene.render.fps_base = 1.
+    clip = animate(arm, True, bones, height, [('Quake', 48)])['Quake']
+    anim = arm.animation_data_create()
+    anim.action = clip
+    anim.action_slot = clip.slots[0]
+
+    def evaluated(obj):
+        current = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return np.array([current.matrix_world @ v.co for v in current.data.vertices]) * (4.5/height)
+
+    # 양손은 원본 정점의 좌우로 나눈다. 서로 교차해 반대로 넘어간 경우도 검사한다.
+    scene.frame_set(0)
+    start = evaluated(gear)
+    initial = evaluated(body)
+    right = start[:, 0] < 0
+    floor = initial[:, 2].min()
+    closest = []
+    for frame in range(49):
+        scene.frame_set(frame)
+        obj = evaluated(gear)
+        skin = evaluated(body)
+        assert obj[right, 0].max() + .03 < obj[~right, 0].min(), frame
+        assert abs(skin[:, 2].min() - floor) < .005, frame
+        closest.append(obj[:, 2].min() - floor)
+    assert np.allclose(obj, start) and np.allclose(skin, initial)
+    assert np.argmin(closest) == 24 and 0 <= min(closest) < .025
+    assert min(closest[14:18]) > 4.5
+    print("Quake impact", closest[24], "frame", np.argmin(closest))
+
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    scene.frame_set(0)
+    path = root.parents[1]/'characters/cast/StoneGiant'/f'Yeti_Anim_{arm.name}_Quake.fbx'
+    staged = path.with_suffix('.tmp.fbx')
+    bpy.ops.export_scene.fbx(filepath=str(staged), use_selection=True, object_types={"ARMATURE"},
+                             apply_scale_options="FBX_SCALE_NONE", add_leaf_bones=False, bake_anim=True,
+                             bake_anim_use_all_bones=True, bake_anim_use_all_actions=False,
+                             bake_anim_use_nla_strips=False, bake_anim_simplify_factor=0., bake_anim_step=.5)
+    staged.replace(path)
+
+
+if __name__ == "__main__":
+    export_quake()

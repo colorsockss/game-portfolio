@@ -12,11 +12,23 @@ from mathutils.bvhtree import BVHTree
 ROOT=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(ROOT))
-from forms import design
+from forms import design, SHRUBS
+from outcrops import ROCKS
 from surfaces import NAMES, SIZE, ATLAS, TILE, mesh_grid, bake
 
 DEST=ROOT.parents[1]/'environment'
 model_list=design()
+targets = set()
+if '--loot' in sys.argv:
+    targets.update(('entities/ground_item','entities/SM_GoldPile'))
+if '--harvest' in sys.argv:
+    targets.add('hay')
+if '--market' in sys.argv:
+    targets.update(('market_stand','market_stall'))
+if '--shrubs' in sys.argv:
+    targets.update('foliage/'+key for key in SHRUBS)
+if '--rocks' in sys.argv:
+    targets.update(ROCKS)
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/'Reliefs.blend'),load_ui=False)
 bpy.context.preferences.filepaths.save_version=0
 fields={}
@@ -176,6 +188,41 @@ def export(key,geometry,i):
     mesh.from_pydata(p,[],f)
     mesh.update()
     check_planes(mesh)
+    if key in ROCKS or key in ('hay','market_stand','market_stall'):
+        # UV가 나뉜 같은 점의 기울기도 맞춘다. 깊은 틈과 날카로운 단차는 섞지 않는다.
+        by_point = {}
+        normals = [None]*len(mesh.vertices)
+        for face in mesh.polygons:
+            direction = face.normal.copy()
+            for j in face.vertices:
+                by_point.setdefault(tuple(mesh.vertices[j].co),[]).append((j,direction))
+        for adjacent in by_point.values():
+            for j,n in adjacent:
+                blend = sum((v*max(.0,v.dot(n)-.56) for _,v in adjacent),Vector())
+                normals[j] = n.lerp(blend.normalized(),.74).normalized()
+        mesh.polygons.foreach_set("use_smooth",np.ones(len(mesh.polygons),dtype=bool))
+        mesh.normals_split_custom_set_from_vertices(normals)
+    if name in SHRUBS:
+        # 여러 면으로 접은 잎의 경계가 광원 아래에서 잘려 보이지 않도록 수관의 바깥 방향과 섞는다.
+        normals = [None]*len(mesh.vertices)
+        fruit = {}
+        for face in mesh.polygons:
+            direction = face.normal.copy()
+            for j in face.vertices:
+                n = direction
+                if 5. < st[j][1]*8. < 7.:
+                    x,y,z = mesh.vertices[j].co
+                    outward = Vector((x*.76,y*.76,.34+z*.66)).normalized()
+                    n = direction.lerp(outward,.72).normalized()
+                if 3. < st[j][1]*8. < 4.:
+                    fruit.setdefault(tuple(mesh.vertices[j].co),[]).append(j)
+                normals[j] = n
+        for ring in fruit.values():
+            direction = sum((normals[j] for j in ring),Vector()).normalized()
+            for j in ring:
+                normals[j] = direction
+        mesh.polygons.foreach_set("use_smooth",np.ones(len(mesh.polygons),dtype=bool))
+        mesh.normals_split_custom_set_from_vertices(normals)
     layer=mesh.uv_layers.new(name='UVMap')
     layer.data.foreach_set('uv',np.asarray(st,dtype='f').ravel())
     pigment=mesh.color_attributes.new(name='Occlusion',domain='CORNER',type='BYTE_COLOR')
@@ -194,55 +241,83 @@ def export(key,geometry,i):
     return len(mesh.loop_triangles)
 
 
+def reopen(level):
+    """기존 배경의 조각과 공용 텍스처는 유지하고 요청한 메시만 교체한다."""
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT/f'{level}.blend'),load_ui=False)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.object.select_all(action='DESELECT')
+    for key in targets:
+        name=key.replace('/','_') if level=='High' else key.split('/')[-1]
+        obj=bpy.data.objects.get(name)
+        if obj:
+            data=obj.data
+            bpy.data.objects.remove(obj,do_unlink=True)
+            if not data.users:
+                bpy.data.meshes.remove(data)
+
+
 high={}
+if targets:
+    reopen('High')
 for i,(name,patches) in enumerate(model_list.items()):
+    if targets and name not in targets:
+        continue
     high[name]=detailed(name,patches)
     high[name][0].location=position(i)
     print('Sculpt',name,len(high[name][0].data.polygons),flush=True)
-bake(DEST/'textures')
-for name in NAMES:
-    bpy.data.objects.remove(bpy.data.objects[name],do_unlink=True)
+if not targets:
+    bake(DEST/'textures')
+    for name in NAMES:
+        bpy.data.objects.remove(bpy.data.objects[name],do_unlink=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'High.blend'),compress=True)
-stats={}
+stats=json.loads((ROOT/'triangles.json').read_text()) if targets else {}
 low={}
 for name,(obj,indices,uv) in high.items():
     low[name]=simplify(obj,indices,uv)
     stats[name]={'high':len(obj.data.polygons)*2}
     print('Reduce',name,flush=True)
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version=0
-export_slot=bpy.data.materials.new('Surface')
-mat=bpy.data.materials.new('Frontier')
-mat.use_nodes=True
-nodes=mat.node_tree.nodes
-links=mat.node_tree.links
-bsdf=nodes.get('Principled BSDF')
-for channel in ('BaseColor','Normal','ORME'):
-    node=nodes.new('ShaderNodeTexImage')
-    node.image=bpy.data.images.load(str(DEST/'textures'/f'T_Frontier_{channel}.png'))
-    if channel!='BaseColor':node.image.colorspace_settings.name='Non-Color'
-    if channel=='BaseColor':
-        node.location=(-800,280)
-        links.new(node.outputs[0],bsdf.inputs['Base Color'])
-        links.new(node.outputs[1],bsdf.inputs['Alpha'])
-    elif channel=='Normal':
-        node.location=(-800,0)
-        normal=nodes.new('ShaderNodeNormalMap')
-        normal.location=(-460,0)
-        links.new(node.outputs[0],normal.inputs['Color'])
-        links.new(normal.outputs[0],bsdf.inputs['Normal'])
-    else:
-        node.location=(-800,-340)
-        split=nodes.new('ShaderNodeSeparateColor')
-        split.location=(-460,-340)
-        links.new(node.outputs[0],split.inputs[0])
-        links.new(split.outputs[1],bsdf.inputs['Roughness'])
-        links.new(split.outputs[2],bsdf.inputs['Metallic'])
-for i,(name,data) in enumerate(low.items()):
-    stats[name]['low']=export(name,data,i)
+if targets:
+    reopen('Low')
+    mat=bpy.data.materials['Frontier']
+    export_slot=bpy.data.materials.get('Surface') or bpy.data.materials.new('Surface')
+else:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.filepaths.save_version=0
+    export_slot=bpy.data.materials.new('Surface')
+    mat=bpy.data.materials.new('Frontier')
+    mat.use_nodes=True
+    nodes=mat.node_tree.nodes
+    links=mat.node_tree.links
+    bsdf=nodes.get('Principled BSDF')
+    for channel in ('BaseColor','Normal','ORME'):
+        node=nodes.new('ShaderNodeTexImage')
+        node.image=bpy.data.images.load(str(DEST/'textures'/f'T_Frontier_{channel}.png'))
+        if channel!='BaseColor':node.image.colorspace_settings.name='Non-Color'
+        if channel=='BaseColor':
+            node.location=(-800,280)
+            links.new(node.outputs[0],bsdf.inputs['Base Color'])
+            links.new(node.outputs[1],bsdf.inputs['Alpha'])
+        elif channel=='Normal':
+            node.location=(-800,0)
+            normal=nodes.new('ShaderNodeNormalMap')
+            normal.location=(-460,0)
+            links.new(node.outputs[0],normal.inputs['Color'])
+            links.new(normal.outputs[0],bsdf.inputs['Normal'])
+        else:
+            node.location=(-800,-340)
+            split=nodes.new('ShaderNodeSeparateColor')
+            split.location=(-460,-340)
+            links.new(node.outputs[0],split.inputs[0])
+            links.new(split.outputs[1],bsdf.inputs['Roughness'])
+            links.new(split.outputs[2],bsdf.inputs['Metallic'])
+for name,data in low.items():
+    stats[name]['low']=export(name,data,list(model_list).index(name))
     if stats[name]['high']<=stats[name]['low']:raise RuntimeError(name)
 for im in bpy.data.images:
-    if im.filepath:im.pack()
+    if im.filepath and not im.packed_file:im.pack()
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'Low.blend'),compress=True)
-(ROOT/'triangles.json').write_text(json.dumps(stats,indent=2)+'\n')
+stats={key:stats[key] for key in model_list}
+temp=ROOT/'triangles.tmp'
+temp.write_text(json.dumps(stats,indent=2)+'\n')
+temp.replace(ROOT/'triangles.json')
 print('Finished',len(stats),sum(s['high'] for s in stats.values()),sum(s['low'] for s in stats.values()))

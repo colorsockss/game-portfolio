@@ -16,12 +16,12 @@
     "low": 882
   },
   "market_stand": {
-    "high": 65234,
-    "low": 2086
+    "high": 104150,
+    "low": 4688
   },
   "market_stall": {
-    "high": 53348,
-    "low": 1742
+    "high": 89980,
+    "low": 4968
   },
   "barrel": {
     "high": 3960,
@@ -44,8 +44,8 @@
     "low": 108
   },
   "hay": {
-    "high": 9504,
-    "low": 108
+    "high": 59860,
+    "low": 1801
   },
   "bags": {
     "high": 4064,
@@ -124,36 +124,36 @@
     "low": 1170
   },
   "rock": {
-    "high": 12320,
-    "low": 576
+    "high": 15052,
+    "low": 725
   },
   "rock_2": {
-    "high": 13432,
-    "low": 576
+    "high": 14706,
+    "low": 725
   },
   "rock_3": {
-    "high": 14808,
-    "low": 576
+    "high": 11320,
+    "low": 725
   },
   "rock_4": {
-    "high": 13652,
-    "low": 576
+    "high": 14406,
+    "low": 725
   },
   "rock_5": {
-    "high": 12670,
-    "low": 576
+    "high": 15372,
+    "low": 725
   },
   "rock_large": {
-    "high": 11236,
-    "low": 576
+    "high": 21162,
+    "low": 1224
   },
   "rock_large_2": {
     "high": 13258,
     "low": 576
   },
   "rock_large_3": {
-    "high": 14584,
-    "low": 576
+    "high": 22640,
+    "low": 1224
   },
   "rock_large_4": {
     "high": 11944,
@@ -180,12 +180,12 @@
     "low": 26
   },
   "foliage/bush_1": {
-    "high": 24336,
-    "low": 120
+    "high": 39282,
+    "low": 240
   },
   "foliage/bush_2": {
-    "high": 22792,
-    "low": 120
+    "high": 40422,
+    "low": 264
   },
   "foliage/plant_1": {
     "high": 6992,
@@ -208,8 +208,8 @@
     "low": 26
   },
   "foliage/berries": {
-    "high": 25840,
-    "low": 264
+    "high": 43714,
+    "low": 618
   },
   "flower_planter": {
     "high": 11664,
@@ -256,8 +256,12 @@
     "low": 46
   },
   "entities/ground_item": {
-    "high": 2962,
-    "low": 138
+    "high": 17286,
+    "low": 1620
+  },
+  "entities/SM_GoldPile": {
+    "high": 11880,
+    "low": 1250
   },
   "Rotunda": {
     "high": 598412,

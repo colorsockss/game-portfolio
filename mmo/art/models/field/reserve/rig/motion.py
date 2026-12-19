@@ -29,6 +29,18 @@ def step(phase):
     return .225+.55*u-ease(u), sin(u*tau/2)**2
 
 
+def trot(t, duration):
+    # 대각선 한 쌍이 지면을 딛는 동안 월드 이동량을 상쇄한다.
+    # 발끝은 밀어낼 때 아래로, 회수 후 착지하기 전에는 위로 돌린다.
+    if t < duration:
+        return t-duration*.5, 0., 0.
+    u = (t-duration)/(1-duration)
+    lift = sin(u*tau/2)**2
+    # 발을 뗀 직후와 착지 직전의 관성을 짧게 잡아 같은 쪽 앞뒤 발이 서로 지나치지 않게 한다.
+    carry = ease(u) + 5*u*u*(1-u)**2*(1-2*u)
+    return t-duration*.5-carry, lift, 19*sin(tau*u)*lift
+
+
 def ik(start, goal, pole, upper, lower):
     a,b = upper.length, lower.length
     axis = (goal-start).normalized()
@@ -54,7 +66,22 @@ def strike(style, s, follow):
     return ((-.8,.4,-.37),(-.26,-.63,.79),(.07,-1,.16),(.16+follow*.35,-1,.14),1)
 
 
-def posture(key, bones, legs, clip, i, count, speed, scale):
+def scuttle(key, leg, home, hip, travel, lift, roll, toe):
+    # 여섯 다리 중 세 발을 번갈아 딛는다. 좌우 길이와 발톱이 향한 각도가 달라 착지점을 따로 잡는다.
+    if key == "CopperCrawler":
+        side = 1 if home.x > 0 else -1
+        dx = -side*(5., 1., 7.7)[leg]
+        dy = (9., -2.6, -.5)[leg] if side > 0 else (4., -.4, -2.)[leg]
+    elif key == "ScarabDrone":
+        dx = (hip.x - home.x)*.24
+        dy = (5., -2.5, -3.)[leg]
+    else:
+        dx = (hip.x - home.x)*.21
+        dy = (hip.y - home.y)*.27
+    return home + Vector((dx, dy + travel, 5.*lift - toe)), .36*roll
+
+
+def posture(key, bones, legs, clip, i, count, speed, scale, stance=None, tips=None):
     t=i/count
     phase=t*tau
     walking=clip=="Walk"
@@ -74,6 +101,12 @@ def posture(key, bones, legs, clip, i, count, speed, scale):
     offset=Vector((.95*swing,3*wind-5*impact+2.7*hit,-.3+.42*breathe-1.2*wind-1.2*impact-2*hit-6*buckle))
     if walking:
         offset.z=-(3.3 if humanoid else 2.2)+1.22*bounce
+    if walking and stance:
+        # 발을 내딛은 뒤 무게가 실릴 때 몸통이 내려가고 좌우 앞다리와 뒷다리가 엇갈린다.
+        bounce = -cos(2*tau*(t-stance*.5))
+        swing = sin(phase - tau*stance*.5)
+        offset.z = -4.6+.86*bounce
+        offset.x = .42*sin(phase)
     if humanoid:
         style=PEOPLE[key][-1]
         twist=0 if style in ("slam","curse","nova") else -18*wind+18*impact+6*follow
@@ -119,10 +152,18 @@ def posture(key, bones, legs, clip, i, count, speed, scale):
                "Head":rot(2*breathe-2*bounce+(25 if horned else -21)*wind+(33 if horned else 10)*impact-10*follow-18*hit+15*fall,0,5*breathe+3*swing+8*hit),
                "Tail":rot(5*breathe+10*impact+9*swing,0,9*breathe+12*swing),
                "Tip":rot(10*breathe-6*impact+12*swing,0,15*breathe+20*swing)}
+        if walking and stance:
+            poses["Pelvis"]=rot(0,1.2*swing,-5*swing)
+            poses["Spine"]=rot(-.6*bounce,-1.2*swing,5*swing)
         if key=="BogDrake":
             offset*=.6
     else:
         offset*=.66
+        if walking and stance:
+            # 굴착충의 배가 발끝보다 먼저 땅에 닿지 않게 하고, 집게왕은 다리에 무게를 싣는다.
+            center, amplitude = {"CopperCrawler": (.48, .49), "ReefCrusher": (-4., 1.15),
+                                 "ScarabDrone": (-6.8, 1.15)}[key]
+            offset.z = center + amplitude*bounce
         poses={"Body":rot(1.8*breathe+8*lean-12*hit,3*swing,3*swing),
                "Face":rot(2*breathe+15*lean-16*hit,2*swing,-5*lean)}
         for s,side in SIDES:
@@ -140,13 +181,25 @@ def posture(key, bones, legs, clip, i, count, speed, scale):
             continue
         starts[name]=head+offset if name==root else starts[parent]+parents[parent]@(head-bones[parent][1])
         parents[name]=poses.get(name,parents[parent])
-    for a,b,c,pole,delay in legs:
+    for i_leg,(a,b,c,pole,delay) in enumerate(legs):
         h,k,f=bones[a][1],bones[b][1],bones[c][1]
-        advance,lift=step((t+delay)%1) if walking else (0,0)
         stride=speed*count/30/scale
-        if not humanoid:
-            stride=min(stride, 41 if beast else 29)
-        goal=f+Vector((0,advance*stride,(7 if humanoid else 5)*lift))
+        if walking and stance:
+            advance,lift,roll=trot((t+delay)%1,stance)
+            # 각 발목의 앞뒤 편차를 줄여 접지 구간을 다리의 도달 범위에 맞춘다.
+            if beast:
+                front = a.startswith("UpperFront")
+                span = .94 if front else .62
+                height = 6.1 if front else 4.95
+                goal=f+Vector((0,span*(h.y-f.y)+advance*stride,height*lift))
+            else:
+                goal,roll = scuttle(key, i_leg//2, f, h, stride*advance, lift, roll, tips[c])
+        else:
+            advance,lift=step((t+delay)%1) if walking else (0,0)
+            if not humanoid:
+                stride=min(stride, 41 if beast else 29)
+            goal=f+Vector((0,advance*stride,(7 if humanoid else 5)*lift))
+            roll=-17*lift if humanoid else -7*lift
         qa,qb=ik(starts[a],goal,pole,k-h,f-k)
         side=1 if a.endswith("_L") else -1
         if humanoid:
@@ -159,7 +212,7 @@ def posture(key, bones, legs, clip, i, count, speed, scale):
             folded=(rot(0,52*side),rot(0,89*side),rot(0,120*side))
         poses[a]=qa.slerp(folded[0],fall)
         poses[b]=qb.slerp(folded[1],fall)
-        poses[c]=rot(-17*lift if humanoid else -7*lift).slerp(folded[2],fall)
+        poses[c]=rot(roll).slerp(folded[2],fall)
     if fall:
         if humanoid:
             down=rot(-88*fall,4*fall)
