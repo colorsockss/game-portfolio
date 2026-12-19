@@ -30,3 +30,10 @@ AMmoEntityActor::AMmoEntityActor()
 	// 루트가 지면이라 원기둥의 가운데는 0.9 m 위다.
 	MmoCharacterLook::SetUpPlaceholder(*Placeholder, FVector(0.0, 0.0, 90.0));
 }
+
+void AMmoEntityActor::FitLootPick()
+{
+	// 낮은 전리품의 선택 영역이 뒤쪽 캐릭터나 이웃 주머니의 중심까지 덮지 않게 한다.
+	Pick->SetCapsuleSize(32.f, 32.f, false);
+	Pick->SetRelativeLocation(FVector(0., 0., 27.));
+}

@@ -7,6 +7,9 @@
 #include "Game/MmoCoordinates.h"
 #include "Game/MmoEntitySubsystem.h"
 #include "Game/MmoFxActor.h"
+#include "Game/MmoEntityVisuals.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "HAL/PlatformTime.h"
 #include "Net/MmoConnection.h"
 #include "Kismet/GameplayStatics.h"
@@ -44,6 +47,15 @@ UMaterialInterface* UMmoCueSubsystem::HitFlashMaterial()
 	return Cues ? Cues->HitFlash.Get() : nullptr;
 }
 
+UStaticMesh* UMmoCueSubsystem::SwordRibbon()
+{
+	if (!Cues)
+	{
+		Cues = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
+	}
+	return Cues ? Cues->SwordWake.Get() : nullptr;
+}
+
 const FMmoCueRow* UMmoCueSubsystem::Row(EMmoCue Cue, int32 Kind, int32 Key)
 {
 	if (!Cues)
@@ -53,6 +65,10 @@ const FMmoCueRow* UMmoCueSubsystem::Row(EMmoCue Cue, int32 Kind, int32 Key)
 		{
 			return nullptr;
 		}
+	}
+	// 선택 화면에서 HitFlashMaterial이 표만 먼저 읽었어도 첫 연출에 필요한 메시를 준비한다.
+	if (Requested.IsEmpty())
+	{
 		// 104: 배경음 말고 모든 줄의 에셋을 미리 불러온다(처음 쓰는 스킬의 연출이 불러오는 동안 빠지지 않게. 이펙트 그림과 효과음뿐이라 작음).
 		TArray<FSoftObjectPath> All;
 		for (const FMmoCueRow& Each : Cues->Rows)
@@ -71,7 +87,50 @@ const FMmoCueRow* UMmoCueSubsystem::Row(EMmoCue Cue, int32 Kind, int32 Key)
 		}
 		All.RemoveAll([this](const FSoftObjectPath& Path) { return Path.IsNull() || Requested.Contains(Path); });
 		Requested.Append(All);
-		Loads.Add(Streamable.RequestAsyncLoad(All));
+		FStreamableDelegate Ready;
+#if WITH_EDITOR
+		// -game에서는 첫 표시 때에야 개별 셰이더를 요청할 수 있다. 짧은 타격이 끝나기 전에 준비하도록
+		// 연출 겹과 무기 잔상의 재질을 모아 비동기 컴파일을 앞당긴다. 패키지와 에디터 월드는 그대로 둔다.
+		if (!GIsEditor)
+		{
+			Ready = FStreamableDelegate::CreateWeakLambda(this, [this]()
+			{
+				TSet<UMaterialInterface*> Prepared;
+				const auto Prepare = [&Prepared](UMaterialInterface* Surface)
+				{
+					if (Surface && !Prepared.Contains(Surface))
+					{
+						Surface->CacheShaders();
+						Prepared.Add(Surface);
+					}
+				};
+				for (const FMmoCueRow& Entry : Cues->Rows)
+				{
+					for (const FMmoFxLayer& Layer : Entry.Layers)
+					{
+						Prepare(Layer.Material.Get());
+					}
+				}
+				// 검과 화살은 연출 겹을 거치지 않고 메시의 재질을 직접 사용한다.
+				if (Cues->SwordWake)
+				{
+					Prepare(Cues->SwordWake->GetMaterial(0));
+				}
+				if (const auto* Looks = FindObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path))
+				{
+					for (const FMmoEntityVisual& Look : Looks->Rows)
+					{
+						if (Look.ArrowTrail)
+						{
+							Prepare(Look.ArrowTrail->GetMaterial(0));
+						}
+					}
+				}
+				UE_LOG(LogMmoNet, Verbose, TEXT("Prepared %d effect materials"), Prepared.Num());
+			});
+		}
+#endif
+		Loads.Add(Streamable.RequestAsyncLoad(All, MoveTemp(Ready)));
 	}
 	const FMmoCueRow* Found = Cues->Find(Cue, Kind, Key);
 	if (!Found)
@@ -148,7 +207,7 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 	{
 		return nullptr;
 	}
-	Shape->Start(Found->Layers, Hold, Found->Light);
+	Shape->Start(Found->Layers, Hold, Found->Light, Cue == EMmoCue::SkillApproach);
 	if (!IsValid(Shape))
 	{
 		// 겹의 에셋을 아직 불러오지 않아 그릴 것이 없었다.
@@ -158,42 +217,37 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 	return Shape;
 }
 
-AMmoFxActor* UMmoCueSubsystem::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FVector& Location)
+AMmoFxActor* UMmoCueSubsystem::StartProjectile(int32 Kind, int32 Key, const FMmoEntityVisual* Look, const FVector& Location)
 {
-	if (!Arrow || !Trail || ActiveEffects() >= MaxActiveEffects)
+	if (ActiveEffects() >= MaxActiveEffects)
 	{
 		return nullptr;
+	}
+	const bool bArrow = Look && Look->Arrow && Look->ArrowTrail;
+	const FMmoFxLayer* Bolt = nullptr;
+	if (!bArrow)
+	{
+		const FMmoCueRow* Shot = Row(EMmoCue::Projectile, Kind, Key);
+		if (!Shot || Shot->Layers.IsEmpty() || !Shot->Layers[0].Mesh.IsValid() || !Shot->Layers[0].Material.IsValid())
+		{
+			return nullptr;
+		}
+		Bolt = &Shot->Layers[0];
 	}
 	AMmoFxActor* Shape = GetWorld()->SpawnActor<AMmoFxActor>(Location, FRotator::ZeroRotator);
 	if (Shape)
 	{
-		Shape->StartArrow(Arrow, Trail);
+		if (bArrow)
+		{
+			Shape->StartArrow(Look->Arrow, Look->ArrowTrail);
+		}
+		else
+		{
+			Shape->StartBolt(*Bolt);
+		}
 		Shapes.Add(Shape);
 	}
 	return Shape;
-}
-
-UNiagaraComponent* UMmoCueSubsystem::StartLoop(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location)
-{
-	const FMmoCueRow* Found = Row(Cue, Kind, Key);
-	UNiagaraSystem* System = Found ? Found->Effect.Get() : nullptr;
-	if (!System || ActiveEffects() >= MaxActiveEffects)
-	{
-		return nullptr;
-	}
-	UNiagaraComponent* Effect = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), System, Location, FRotator::ZeroRotator, FVector::OneVector, false, true, ENCPoolMethod::ManualRelease);
-	Active.Add(Effect);
-	return Effect;
-}
-
-void UMmoCueSubsystem::StopLoop(UNiagaraComponent* Effect)
-{
-	if (IsValid(Effect))
-	{
-		// 끝까지 그린 뒤 풀로 돌아간다(남은 입자가 한꺼번에 사라지지 않음).
-		Effect->Deactivate();
-		Effect->ReleaseToPool();
-	}
 }
 
 void UMmoCueSubsystem::PlayUi(EMmoCue Cue)

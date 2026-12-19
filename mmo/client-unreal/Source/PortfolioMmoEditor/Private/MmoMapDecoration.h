@@ -43,4 +43,13 @@ namespace MmoMapDecoration
 
 	/** 땅의 마스크와 바닥·땅의 머티리얼, 풀과 덤불(땅 높이에 놓음)을 다시 만든다. 실패하면 까닭을 남기고 false. */
 	bool Decorate(UWorld& World, const FMmoFieldLayout& Layout, const TArray<FTreeSpot>& Trees, AMmoTerrain& Terrain);
+
+	/** 기존 필드의 전체 가림과 길 자국을 보존하고 광장 주변의 접점만 갱신한다. */
+	bool RefreshTownContacts(UWorld& World, const FMmoFieldLayout& Layout);
+
+	/** 저장한 필드 배치는 유지하면서 바뀐 메시의 지면 가림을 다시 굽는다. */
+	bool RefreshFieldContacts(UWorld& World, const FMmoFieldLayout& Layout);
+
+	/** 필드의 접지 그림자와 광장의 접점을 유지한 채 전투 지역의 바깥 흙만 갱신한다. */
+	bool RefreshZoneSoil(const FMmoFieldLayout& Layout);
 }

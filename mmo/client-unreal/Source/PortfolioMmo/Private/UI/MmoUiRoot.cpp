@@ -18,12 +18,17 @@ void UMmoUiRoot::AddToLayer(MmoScreen::ELayer Layer, UUserWidget& Widget)
 {
 	Widget.RemoveFromParent();
 	Fill(*Layers[static_cast<int32>(Layer)]->AddChildToOverlay(&Widget));
+	if (Layer == MmoScreen::ELayer::Hud)
+	{
+		NameTags->SetHud(Widget);
+	}
 }
 
 void UMmoUiRoot::AddNotice(UUserWidget& Widget)
 {
 	Widget.RemoveFromParent();
 	Fill(*Notices->AddChildToOverlay(&Widget));
+	NameTags->SetNotices(Widget);
 }
 
 TSharedRef<SWidget> UMmoUiRoot::RebuildWidget()

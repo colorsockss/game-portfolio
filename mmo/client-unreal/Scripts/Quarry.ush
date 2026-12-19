@@ -1,0 +1,39 @@
+// 구리 광맥과 산화철 줄무늬는 채석장의 암벽과 광차에서 사용한다. P는 월드 좌표(cm)다.
+float3 q = P*.01;
+float albedoLight = dot(Albedo.rgb, float3(.2126,.7152,.0722));
+float grit = saturate((albedoLight-.062)*4.);
+float wear = saturate(.34*grit + .66*Dust);
+float shift = .19*sin(q.y*3.46 - q.x*1.82 + q.z*.46) + .073*sin(q.x*7.2+q.z*3.89);
+float h = q.z - q.x*.12 + q.y*.08 + .78*shift + .12*wear;
+float shelf = sin(h*6.7 + sin(h*11.43)*.67);
+float bed = smoothstep(.48,.99,shelf) * smoothstep(.02,.52,wear);
+float trace = .14+.64*grit+.33*Dust;
+float grain = frac(8.2*h+.159*trace);
+float stripe = 1.-smoothstep(.057,.267,abs(grain-.5));
+float aa = 1.-smoothstep(.055,.362,8.2*fwidth(h));
+float cavity = saturate(1.84*(1.-Occlusion)+.37*(1.-grit));
+
+// 암석이 끊기는 곳에 짧은 광맥과 산화된 가장자리를 노출한다.
+float lode = q.z*.682 + q.x*.25 + q.y*.11 + .71*shift + .35*trace;
+float edge = abs(frac(lode)-.5);
+float width = clamp(fwidth(lode)*.5,.002,.058);
+float spot = sin(1.84*q.x-.56*q.y+2.45*q.z)+.77*sin(q.z*4.13+.97*q.y);
+float vein = (1.-smoothstep(.03-width,.058+width,edge))*smoothstep(-.19,.87,spot);
+float flakes = smoothstep(.14,.74,grit + Dust*.48 + shift*.43);
+float ore = saturate(vein*(.19+.77*flakes)+smoothstep(.58,.92,Original.r));
+float oxide = (1.-smoothstep(.07,.158,edge))*smoothstep(.29,1.55,spot)*(1.-ore)*(.22+.45*grit);
+float ledge = smoothstep(.48,.94,N.z);
+float iron = saturate(.46+.27*sin(h*2.483)+.25*shift+.21*bed-.34*ledge);
+float brightness = (.87+.39*grit+.23*bed-.21*cavity - .11*stripe*aa);
+// 부서진 면은 더 짧은 규모로 끊는다. 금속 반사는 원석 안의 얇은 층과 알갱이에만 남긴다.
+if (Load > .5) {
+    float fissure = q.x*3.47+q.y*1.67+q.z*6.93+1.62*shift+.51*grit;
+    float dist = abs(frac(fissure)-.5);
+    float coverage = 1.-smoothstep(.18,.47,fwidth(fissure));
+    float seam = (1.-smoothstep(.021,.148,dist))*coverage;
+    float inclusion = smoothstep(.41,.69,grit+Dust*.76+.18*sin(h*26.));
+    ore = saturate(seam*(.72+inclusion*.21)+inclusion*.85);
+    brightness *= .76+.37*wear+.14*sin(h*17.+grit);
+    oxide = .75*(1.-ore)*smoothstep(.32,.7,shift+grit);
+}
+return float4(brightness,iron,ore,oxide);

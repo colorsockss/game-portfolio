@@ -1,0 +1,27 @@
+// 물과 같은 투영 좌표에서 수로의 긴 쪽을 따라 흑피와 그 아래 쇳물을 서로 다른 속도로 보낸다.
+float2 P = (TexCoord-.5)*float2(60.,-60.);
+float Across = (P.x-P.y)*.70710678;
+float Along = (P.x+P.y)*.70710678;
+float2 Units = fwidth(P);
+[branch]
+if (Biome != 9. || LightMask < .019) return 0.;
+float Footprint = max(Units.x,Units.y);
+float Mip = max(0.,log2(max(.25,Footprint*84.)));
+float Width = smoothstep(.31,.79,LightMask);
+float Channel = round(Across/12.-.5)*12.+6.;
+float Outflow = Channel<0. ? 1. : -1.;
+float Offset = Across-Channel;
+float Slow = Along*Outflow - Seconds*.289;
+float Twist = .091*sin(Offset*4.+Slow*1.99+Channel)+.063*sin(Slow*3.1);
+float2 Shell = float2(Across+Twist,Slow+.21*Offset*Offset)/float2(4.74,6.73);
+float4 Crust = Texture2DSampleLevel(FlowTex,FlowTexSampler,Shell,Mip);
+float2 Stream = float2(Across*.827+Twist,Along*Outflow-Seconds*.671)/float2(2.88,4.55);
+float4 Liquid = Texture2DSampleLevel(FlowTex,FlowTexSampler,Stream+Crust.ba*.061,Mip+.63);
+float Strength = .39*Crust.g+.24*Liquid.g+.24*Liquid.r+.23*Crust.r;
+float Vein = smoothstep(.18,.79,Crust.r+.18*Liquid.r);
+float Split = saturate(Vein*(.68+.41*Liquid.g)+.32*smoothstep(.36,.63,Strength));
+float Glow = saturate(.058+.58*smoothstep(.209,.57,Strength)+.524*Split);
+Glow *= .55+.45*Width;
+float2 Bump = ((Crust.ba-.5)*.46+(Liquid.ba-.5)*.24)*Width;
+Bump.y *= Outflow;
+return float4(.70710678*float2(Bump.x+Bump.y,Bump.x-Bump.y),Glow,Split);

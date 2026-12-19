@@ -1,0 +1,21 @@
+// P는 등대 밑면 중심 기준 cm다. 측정한 등실 구간에서 노란 유리와 세로 창살을 나눈다.
+float height = smoothstep(610.,621.,P.z) * (1.-smoothstep(697.,704.,P.z));
+float r = length(P.xy);
+// 등실의 중심과 가로 3단, 세로 14칸은 임포트된 메시를 따른다. 원본 유리의 얼룩이 금속으로 번지지 않게 한다.
+float2 offset = P.xy - Center;
+float az = atan2(offset.y,offset.x);
+float pitch = 26.;
+float dh = abs(P.z-654.);
+float hoop = min(dh,abs(dh-pitch));
+float spoke = abs(sin(7.*az-1.26))*8.3;
+float sill = min(spoke,hoop);
+float aa = clamp(fwidth(P.z)*.51,.32,1.2);
+float edge = .82 + .61*(1.-smoothstep(.15,.41,Paint.g));
+float glass = height * smoothstep(edge-aa,edge+aa,sill);
+float casing = height * (1.-glass);
+float red = smoothstep(.09,.181,Paint.r-Paint.g) * smoothstep(693.,708.,P.z);
+float crown = max(smoothstep(747.,750.,P.z),1.-smoothstep(703.,705.,P.z));
+float rail = smoothstep(96.,103.,r) * smoothstep(527.,539.,P.z) * (1.-smoothstep(582.,595.,P.z));
+float metal = saturate(max(rail,casing)+red*crown);
+float3 area = float3(glass,red*(1.-crown),metal);
+return float4(area, saturate(.87*metal+.17*area.y));

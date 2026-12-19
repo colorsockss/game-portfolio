@@ -1,0 +1,23 @@
+// 다른 구역과 물 밖에서는 물결 텍스처를 읽지 않는다. 분기 전에 한 픽셀이 덮는 범위를 미터로 구한다.
+float2 p = (TexCoord-.5)*60.;
+float pixel = max(length(ddx(p)),length(ddy(p)));
+[branch] if (Liquid < .5 || DepthMask < .42) return 0.;
+float sea = Biome == 4. ? 1. : 0.;
+float t = Seconds * lerp(.245,1.,sea);
+float lod = log2(max(.001, pixel * 512. / 8.13));
+float2 dir = float2(.8*p.x-.6*p.y,.6*p.x+.8*p.y);
+float4 a = Texture2DSampleLevel(Waves,WavesSampler,(p + float2(.39,-.16)*t)/8.13, max(0.,lod));
+float4 b = Texture2DSampleLevel(Waves,WavesSampler,(dir + float2(-.21,.17)*t)/5.37 + .069*(a.rg-.5),max(0.,lod+.67));
+float2 drift = (.21*b.gr-.16*a.rg) + t*float2(.053,-.039);
+float4 c = Texture2DSampleLevel(Waves,WavesSampler,float2(-p.y,p.x)/2.68+drift, max(0.,lod+1.74));
+// 2차와 3차 기울기는 처음의 축으로 되돌린다. 거친 물결은 여울에, 더 완만한 물결은 늪에 남긴다.
+float2 first = a.rg-.5;
+float2 second = mul(float2x2(.8,.6,-.6,.8), b.rg-.5);
+float2 third = float2(c.g-.5,.5-c.r);
+// 주기보다 큰 너울의 방향을 따라 잔파와 반짝임이 잠시씩 모인다.
+float2 swell = float2(sin(dir.x*1.89 + t*1.71 + .45*sin(dir.y*1.93+t*.33)),
+                      cos(dir.y*2.46 - t*1.47 + .84*sin(dir.x*1.13)));
+float2 slope = (.078*swell - first*.51 - second*.36 - third*.215)*lerp(.66,1.,sea);
+float focus = .64*a.b + .36*b.b;
+float froth = .25*a.a + .31*b.a + .44*c.a;
+return float4(slope, focus, froth);

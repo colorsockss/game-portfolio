@@ -1,6 +1,8 @@
 #include "MmoMapCommandlets.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Components/BoxComponent.h"
+#include "Components/PostProcessComponent.h"
 #include "MmoBattleLighting.h"
 #include "Game/MmoFieldLayout.h"
 #include "Editor.h"
@@ -17,6 +19,7 @@
 #include "Engine/SphereReflectionCapture.h"
 #include "Engine/StaticMesh.h"
 #include "FileHelpers.h"
+#include "HAL/FileManager.h"
 #include "MeshDescription.h"
 #include "Game/MmoMapObject.h"
 #include "Game/MmoTerrain.h"
@@ -24,6 +27,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "MmoMapDecoration.h"
+#include "MmoMapChart.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMmoMap, Log, All);
 
@@ -69,19 +73,7 @@ namespace
 		return FString::Printf(TEXT("kind\t%d\t%d\t%d\t%d\t%d\t%s"), Kind.Id, Kind.Width, Kind.Depth, Kind.bBlocks ? 1 : 0, Kind.bBlocksCamera ? 1 : 0, *Kind.MeshKey);
 	}
 
-	struct FPlaced
-	{
-		int32 Kind = 0;
-		int32 X = 0;
-		int32 Z = 0;
-		int32 Rotation = 0;
-
-		/** 내보내는 차례: 종류, z, x, 방향. */
-		bool operator<(const FPlaced& Other) const
-		{
-			return Kind != Other.Kind ? Kind < Other.Kind : Z != Other.Z ? Z < Other.Z : X != Other.X ? X < Other.X : Rotation < Other.Rotation;
-		}
-	};
+	using MmoMapChart::FPlaced;
 
 	/** Map.tsv를 읽는다. 종류는 번호로, 놓인 줄은 파일의 차례로. */
 	bool ReadMapList(TMap<int32, FMmoMapObjectKind>& Kinds, TArray<FPlaced>& Objects)
@@ -129,7 +121,7 @@ namespace
 		}
 		const FVector Center = Object.GetActorLocation();
 		const bool bTree = Key == TEXT("tree");
-		if (!bTree && Key != TEXT("mountain"))
+		if (!bTree && Key != TEXT("mountain") && Key != TEXT("hay"))
 		{
 			const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, Terrain.NormalAt(Center.X, Center.Y));
 			Component.SetWorldRotation(Tilt * Component.GetComponentQuat());
@@ -189,8 +181,15 @@ namespace
 				// 정사각형 발자국은 아무 방향, 길쭉하면 뒤집기와 조금만(메시가 발자국을 크게 벗어나지 않음). 산은 높이를 더 흔든다.
 				const double Roll = (MmoMapDecoration::Hash(Placed.X, Placed.Z, 2) & 0xFFFF) / 65536.0;
 				const double Yaw = Kind.Width == Kind.Depth ? Roll * 360.0 : ((Value >> 16) & 1) * 180.0 + (Roll - 0.5) * 16.0;
-				const double Scale = 0.88 + 0.27 * ((MmoMapDecoration::Hash(Placed.X, Placed.Z, 3) & 0xFFFF) / 65536.0);
+				const double Seed = (MmoMapDecoration::Hash(Placed.X, Placed.Z, 3) & 0xFFFF) / 65536.0;
+				// 건초는 세 단이 이웃하는 자리에서도 한 칸 밖으로 밑동을 내밀지 않는다.
+				const bool bSheaf = Kind.MeshKey == TEXT("hay");
+				const double Scale = bSheaf ? .92 + .12 * Seed : .88 + .27 * Seed;
 				Height = Kind.MeshKey == TEXT("mountain") ? 0.75 + 0.7 * Roll : Scale;
+				if (bSheaf)
+				{
+					Height = .79 + .27 * Roll;
+				}
 				if (Kind.MeshKey == TEXT("rock_large"))
 				{
 					// 길쭉한 바위는 방향에 제약이 있어 높이도 독립적으로 바꾼다.
@@ -314,6 +313,132 @@ namespace
 		return Count > 0;
 	}
 
+	// 지면을 굽는 도구에는 배치와 스케일을 적용한 뒤 수면에서 12 cm 이내인 밑면만 넘긴다.
+	// 같은 바위도 높이, 기울기, 방향이 달라 레벨의 실제 변환을 읽는다.
+	bool Waterline(UWorld& World, const FMmoFieldLayout::FZone& Area, const FString& Directory)
+	{
+		const FVector2D Center((Area.Rect.Min.X + Area.Rect.Max.X) * .5, (Area.Rect.Min.Y + Area.Rect.Max.Y) * .5);
+		int32 Count = 0;
+		TArray<FVector2f> Points;
+		for (TActorIterator<AMmoMapObject> It(&World); It; ++It)
+		{
+			const UStaticMeshComponent& Component = It->Mesh();
+			const FTransform& Transform = Component.GetComponentTransform();
+			const FVector Origin = Transform.GetLocation();
+			if (!Area.Rect.Contains(FIntPoint(FMath::FloorToInt32(Origin.Y * .01), FMath::FloorToInt32(Origin.X * .01))))
+			{
+				continue;
+			}
+			const UStaticMesh* Asset = Component.GetStaticMesh();
+			const FMeshDescription* Mesh = Asset ? Asset->GetMeshDescription(0) : nullptr;
+			if (!Mesh)
+			{
+				UE_LOG(LogMmoMap, Error, TEXT("Missing waterline mesh: %s"), *It->GetName());
+				return false;
+			}
+			++Count;
+			constexpr double Cut = 13.;
+			for (const FTriangleID Id : Mesh->Triangles().GetElementIDs())
+			{
+				const auto Indices = Mesh->GetTriangleVertices(Id);
+				FVector Prev = Transform.TransformPosition(FVector(Mesh->GetVertexPosition(Indices[2])));
+				TArray<FVector, TInlineAllocator<4>> Clipped;
+				for (FVertexID Vertex : Indices)
+				{
+					const FVector P = Transform.TransformPosition(FVector(Mesh->GetVertexPosition(Vertex)));
+					if ((P.Z <= Cut) != (Prev.Z <= Cut))
+					{
+						Clipped.Add(FMath::Lerp(Prev, P, (Cut - Prev.Z) / (P.Z - Prev.Z)));
+					}
+					if (P.Z <= Cut)
+					{
+						Clipped.Add(P);
+					}
+					Prev = P;
+				}
+				for (int32 I = 2; I < Clipped.Num(); ++I)
+				{
+					for (int32 K : { 0, I - 1, I })
+					{
+						const FVector& P = Clipped[K];
+						Points.Emplace(P.Y * .01 - Center.X, Center.Y - P.X * .01);
+					}
+				}
+			}
+		}
+		const FString Folder = Directory / FString::Printf(TEXT("%02d"), Area.Battle);
+		const FString Path = Folder / TEXT("water.bin");
+		const FString Temp = FPaths::CreateTempFilename(*Folder, TEXT("Shore_"));
+		const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(Points.GetData()), Points.Num() * sizeof(FVector2f));
+		if (Points.IsEmpty() || !IFileManager::Get().MakeDirectory(*Folder, true)
+			|| !FFileHelper::SaveArrayToFile(Bytes, *Temp) || !IFileManager::Get().Move(*Path, *Temp, true))
+		{
+			UE_LOG(LogMmoMap, Error, TEXT("Could not write waterline data: %s"), *Path);
+			return false;
+		}
+		UE_LOG(LogMmoMap, Display, TEXT("Waterline %02d: %d objects, %d triangles."), Area.Battle, Count, Points.Num() / 3);
+		return true;
+	}
+
+	/** 기존 배치와 반사 캡처는 유지하고 구역별 후처리만 검사하거나 다시 저장한다. */
+	bool CheckBattleGrades(UWorld& World, bool bUpdate)
+	{
+		TSet<ULevel*> Levels;
+		for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
+		{
+			UPostProcessComponent* Grade = It->FindComponentByClass<UPostProcessComponent>();
+			if (!Grade || Grade->GetFName() != TEXT("FieldGrade"))
+			{
+				continue;
+			}
+			UBoxComponent* Box = Cast<UBoxComponent>(Grade->GetAttachParent());
+			ULevel* Sub = It->GetLevel();
+			const FString Name = FPackageName::GetShortName(Sub->GetOutermost());
+			const int32 Index = FCString::Atoi(*Name.Right(2));
+			if (!Box || Index < 1 || Index > 10 || Name != FString::Printf(TEXT("Battle%02d"), Index) || Levels.Contains(Sub))
+			{
+				UE_LOG(LogMmoMap, Error, TEXT("Unexpected grade parent or level: %s"), *Name);
+				return false;
+			}
+			if (bUpdate)
+			{
+				MmoBattleLighting::ConfigureGrade(*Grade, *Box, Index);
+			}
+			const FVector Center = It->GetActorLocation() + FVector(0., 0., 2100.);
+			float Middle = -1.f;
+			float Edge = -1.f;
+			Grade->EncompassesPoint(Center, 0.f, &Middle);
+			Grade->EncompassesPoint(Center + FVector(Box->GetScaledBoxExtent().X + Grade->BlendRadius * .5, 0., 0.), 0.f, &Edge);
+			UE_LOG(LogMmoMap, Display, TEXT("%s grade distances: center %.1f, transition %.1f cm"), *Name, Middle, Edge);
+			if (Box->GetCollisionEnabled() != ECollisionEnabled::QueryOnly || Box->GetGenerateOverlapEvents() ||
+				Box->GetCollisionResponseToChannels() != FCollisionResponseContainer(ECR_Ignore) ||
+				!Grade->bEnabled || Grade->bUnbound || Grade->BlendWeight != 1.f || Grade->BlendRadius <= 0.f ||
+				!FMath::IsNearlyZero(Middle) || !FMath::IsNearlyEqual(Edge, Grade->BlendRadius * .5f, 1.f))
+			{
+				UE_LOG(LogMmoMap, Error, TEXT("Invalid post process volume: %s"), *Name);
+				return false;
+			}
+			Levels.Add(Sub);
+		}
+		if (Levels.Num() != 10)
+		{
+			UE_LOG(LogMmoMap, Error, TEXT("Expected 10 battle grades, found %d"), Levels.Num());
+			return false;
+		}
+		if (bUpdate)
+		{
+			for (ULevel* Sub : Levels)
+			{
+				if (!FEditorFileUtils::SaveLevel(Sub))
+				{
+					UE_LOG(LogMmoMap, Error, TEXT("Could not save %s"), *Sub->GetPathName());
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	UWorld* LoadField()
 	{
 		UWorld* World = UEditorLoadingAndSavingUtils::LoadMap(Level);
@@ -336,6 +461,108 @@ UMmoBuildMapCommandlet::UMmoBuildMapCommandlet()
 
 int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 {
+	// 같은 종류의 장식만 다시 맞출 때도 맵 전체 생성과 같은 해시와 접지 규칙을 거친다.
+	FString Variant;
+	if (FParse::Value(*Params, TEXT("RefreshVariant="), Variant))
+	{
+		const auto Layout = FMmoFieldLayout::Load();
+		UWorld* World = LoadField();
+		if (!Layout || !World || !MmoMapDecoration::Jitters(Variant))
+		{
+			return 1;
+		}
+		TActorIterator<AMmoTerrain> Terrain(World);
+		if (!Terrain)
+		{
+			return 1;
+		}
+		TSet<ULevel*> Levels;
+		int32 Updated = 0;
+		for (TActorIterator<AMmoMapObject> It(World); It; ++It)
+		{
+			if (It->Kind().MeshKey != Variant)
+			{
+				continue;
+			}
+			FPlaced Item;
+			FString Error;
+			if (!It->ReadPlacement(Item.X, Item.Z, Item.Rotation, Error))
+			{
+				UE_LOG(LogMmoMap, Error, TEXT("Invalid placement of %s: %s"), *It->GetActorLabel(), *Error);
+				return 1;
+			}
+			Item.Kind = It->Kind().Id;
+			It->Mesh().SetRelativeLocation(FVector::ZeroVector);
+			ApplyMesh(**It, nullptr, *Layout, Item);
+			UStaticMesh* Asset = It->Mesh().GetStaticMesh();
+			if (!Asset || !Asset->GetPathName().StartsWith(TEXT("/Game/Environment/")))
+			{
+				return 1;
+			}
+			SeatMesh(**It, **Terrain);
+			It->MarkPackageDirty();
+			Levels.Add(It->GetLevel());
+			++Updated;
+		}
+		for (ULevel* Part : Levels)
+		{
+			if (!FEditorFileUtils::SaveLevel(Part))
+			{
+				return 1;
+			}
+		}
+		UE_LOG(LogMmoMap, Display, TEXT("Refreshed %d %s actors in %d levels"), Updated, *Variant, Levels.Num());
+		return Updated > 0 ? 0 : 1;
+	}
+	const bool bGradeOnly = FParse::Param(*Params, TEXT("GradeOnly"));
+	if (bGradeOnly || FParse::Param(*Params, TEXT("CheckGrades")))
+	{
+		UWorld* World = LoadField();
+		return World && CheckBattleGrades(*World, bGradeOnly) ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("ZoneSoilOnly")))
+	{
+		const auto Map = FMmoFieldLayout::Load();
+		return Map && MmoMapDecoration::RefreshZoneSoil(*Map) ? 0 : 1;
+	}
+	const bool bFieldContacts = FParse::Param(*Params, TEXT("FieldContactsOnly"));
+	if (bFieldContacts || FParse::Param(*Params, TEXT("TownContactsOnly")))
+	{
+		UWorld* World = LoadField();
+		const auto Map = FMmoFieldLayout::Load();
+		return World && Map && (bFieldContacts ? MmoMapDecoration::RefreshFieldContacts(*World, *Map)
+			: MmoMapDecoration::RefreshTownContacts(*World, *Map)) ? 0 : 1;
+	}
+	FString WaterDirectory;
+	if (FParse::Value(*Params, TEXT("Waterline="), WaterDirectory))
+	{
+		UWorld* World = LoadField();
+		const auto Map = FMmoFieldLayout::Load();
+		if (!Map || !World || WaterDirectory.IsEmpty())
+		{
+			return 1;
+		}
+		int32 Written = 0;
+		for (const auto& Area : Map->Zones)
+		{
+			if (Area.Battle == 4 || Area.Battle == 6)
+			{
+				if (!Waterline(*World, Area, WaterDirectory))
+				{
+					return 1;
+				}
+				++Written;
+			}
+		}
+		return Written == 2 ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("ChartOnly")))
+	{
+		const auto Map = FMmoFieldLayout::Load();
+		TMap<int32, FMmoMapObjectKind> ChartKinds;
+		TArray<FPlaced> ChartObjects;
+		return Map && ReadMapList(ChartKinds, ChartObjects) && MmoMapChart::Bake(*Map, ChartKinds, ChartObjects) ? 0 : 1;
+	}
 	if (!IsAllowCommandletRendering() || !FApp::CanEverRender() || !GIsClient)
 	{
 		UE_LOG(LogMmoMap, Error, TEXT("MmoBuildMap needs -AllowCommandletRendering without -nullrhi for reflection captures."));
@@ -412,7 +639,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		}
 	}
 	AMmoTerrain* Terrain = MmoMapDecoration::BuildTerrain(*World, *Layout, Natural);
-	if (!Terrain)
+	if (!Terrain || !MmoMapChart::Bake(*Layout, Kinds, Objects))
 	{
 		return 1;
 	}

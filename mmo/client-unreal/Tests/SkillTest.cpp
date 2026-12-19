@@ -269,7 +269,9 @@ namespace
 		Expect(Events.size() == 2 && Events[0].Kind == ECombatEventKind::Skill && Events[0].Attacker == Me && Events[0].bMine && Events[1].Attacker == 0,
 			"my skill starts once and others' skills come in");
 
-		Scene.Fire(205, Map);
+		const auto Sent = Scene.Fire(205, Map);
+		Expect(!Sent.Packets.empty() && Sent.Packets.back().use_skill().target_id() == Monster, "cast request holds the selected target");
+		Scene.Combat.SetTarget(0);
 		Scene.Apply(Cast(Me, 205, Start + 40));
 		Scene.Apply(Cast(Monster, 205, Start + 40));
 		Packet Cancelled;
@@ -278,7 +280,7 @@ namespace
 		Scene.Apply(Cancelled);
 		Events = Scene.Combat.TakeEvents();
 		Expect(Events.size() == 3 && Events[0].Kind == ECombatEventKind::ProgressStart && Events[0].Target == Me && Events[1].Kind == ECombatEventKind::ProgressStart
-				&& Events[1].Target == Monster
+				&& Events[1].Target == Monster && Events[0].CastTarget == Monster && Events[1].CastTarget == 0
 				&& Events[2].Kind == ECombatEventKind::Interrupt && Events[2].Target == Me,
 			"my cast starts once, others' casts and cancels come in");
 		Expect(!Scene.World.SelfEntity()->Info.has_progress() && Scene.World.Entities().at(Monster).Info.has_progress(), "ProgressCancelled clears my cast");

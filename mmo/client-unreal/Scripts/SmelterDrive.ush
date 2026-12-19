@@ -1,0 +1,84 @@
+// 플라이휠과 뒤쪽 두 기어의 회전 전 위치. 흠집, 볼트와 기름 자국은 표면에 고정한다.
+// 정점 색은 smelter.py의 강체와 재질 구분을 쓴다. 수평 회전축만 가져오고 받침대는 그대로 둔다.
+float2 axis = P.yz-float2(R.z,288.);
+float r = length(axis);
+float angle = atan2(axis.y,axis.x+.0001);
+float custom = step(.015,Drive.b);
+float brass = smoothstep(.53,.68,Drive.b);
+float rotor = step(.5,Drive.r)*(1.-custom);
+float spinning = step(.5,Drive.r+Drive.g);
+float2 current = axis*R.x+float2(-axis.y,axis.x)*R.y;
+float outer = smoothstep(162.,180.,r)*rotor;
+float spokes = smoothstep(67.,87.,r)*(1.-smoothstep(157.,175.,r))*rotor;
+float hub = custom*(1.-step(.5,spinning))*(1.-step(-94.,P.x));
+float rear = custom*spinning*step(32.,P.x);
+float rough = smoothstep(.067,.26,Grain);
+float3 dx = ddx(World);
+float3 dy = ddy(World);
+float px = max(length(dx),length(dy));
+float fine = 1.-smoothstep(1.26,4.38,px);
+float pad = .49+.38*min(px,6.);
+float patina = saturate(rough+.18*sin(P.x*.173+angle*8.+r*.21)+.14*sin(5.*angle+.38*r));
+
+// 앞쪽 바깥 띠의 압연흔, 단면의 닳은 모서리와 리벳. 회전판과 고정 축의 금속성은 다르다.
+float run = P.x+.87*sin(7.*angle)+.26*sin(17.*angle);
+float groove = min(abs(run+73.),abs(run+45.));
+float stripe = 1.-smoothstep(2.83,4.36+pad,groove);
+float rim = smoothstep(208.,219.,r)*outer;
+float rimTrack = min(abs(r-184.6),abs(r-202.1));
+float face = smoothstep(73.,86.,-P.x)*outer;
+float border = face*(1.-smoothstep(1.12,2.63+pad,rimTrack));
+float sector = abs(frac(angle*3.8197186+.5)-.5);
+float seam = (1.-smoothstep(.006,.036+.017*pad,sector))*rim;
+float rivetD = length(float2(52.*sector,run+58.6));
+float rivet = rim*(1.-smoothstep(2.59,4.78+pad,rivetD));
+float recess = rim*(1.-smoothstep(.81,1.62+pad,abs(rivetD-5.)));
+float striation = .5+.5*sin(3.12*run+.71*sin(21.*angle));
+float grind = .58+.27*sin(angle*6.-.19*run)+.15*sin(angle*13.+.067*run);
+float roll = rim*saturate(stripe*(.65+.35*grind)+.21*striation*fine);
+float teeth = smoothstep(184.,194.,r)*outer*(1.-rim);
+float scuff = smoothstep(.32,.89,patina);
+float tip = smoothstep(71.,88.,-P.x)*teeth;
+float clampEdge = min(abs(r-83.),abs(r-155.));
+float bands = (1.-smoothstep(2.84,4.42+pad,clampEdge))*spokes;
+float brush = smoothstep(.62,.978,cos(r*1.05))*fine;
+float hubRing = (1.-smoothstep(.89,1.89+pad,min(abs(r-66.1),abs(r-45.1))))*hub;
+float teethR = lerp(84.375,50.625,step(.5,Drive.g));
+float cog = smoothstep(teethR-6.,teethR+3.,r)*rear;
+float rubbed = saturate(roll*.92+.94*border+.53*tip+.67*cog+.8*hubRing+.41*bands+.23*spokes*scuff)*(.57+.43*patina);
+float bronze = saturate(hubRing+.84*rivet+.78*bands+brass*custom);
+float trough = saturate(.32*brush*custom+.59*recess+.61*seam+.26*border);
+float grease = saturate((.63*hub+.27*teeth+.49*rear)*(1.-rough)+.48*trough);
+
+float3 metal = lerp(float3(.124,.092,.079),float3(.55,.226,.063),brass)*(.64+.48*patina);
+float3 oxide = lerp(float3(.058,.035,.031),float3(.218,.076,.027),patina);
+float3 base = lerp(Surface.rgb,metal,custom);
+base = lerp(base,oxide,.53*rim+.36*spokes);
+base = lerp(base,float3(.313,.332,.367)*(.62+.47*rough),rubbed);
+base = lerp(base,float3(.678,.343,.089)*(.63+.41*patina),bronze*.87);
+base *= 1.-.61*grease;
+float wear = saturate(max(cog,max(rubbed,bronze)));
+float finish = lerp(Surface.a,.427+.068*rough,custom);
+finish = lerp(finish,.209+.139*(1.-patina),wear);
+finish = lerp(finish,.195+.094*rough,grease);
+Highlight = saturate(lerp(lerp(Packed.b,.857,custom),.933,wear)-.32*grease);
+Cavity = saturate(lerp(Packed.r,.88,custom)*(1.-.48*trough));
+
+// 축 변환이 끝난 노멀에 표면의 압연 홈과 리벳의 기울기를 더한다.
+float relief = (1.97*rivet-1.02*trough-.36*stripe*rim+.48*hubRing-.11*brush*custom)*(.24+.76*fine);
+float3 normal = normalize(N);
+float3 mx = cross(dy,normal);
+float3 my = cross(normal,dx);
+float det = dot(dx,mx);
+float3 slope = (mx*ddx(relief)+my*ddy(relief))*sign(det)/max(abs(det),.00001);
+Relief = normalize(normal-slope*min(1.,.47/max(.001,length(slope))));
+
+// 마찰 자국만 바퀴와 함께 돌아간다. 하단 용탕과 왼쪽 용광로의 반사 위치는 회전하지 않는다.
+float3 mirror = reflect(-normalize(Sight),Relief);
+float angleLight = saturate(.35-.59*mirror.z+.23*mirror.x);
+float lower = 1.-smoothstep(-188.,-32.,current.y);
+float opening = saturate(.54+current.x*.0019+current.y*.00173);
+float heat = lower*(.17+1.32*pow(angleLight,4.))+.107*opening;
+Bounce = .078*sqrt(saturate(base))*float3(1.,.73,.54);
+Bounce += float3(.79,.218,.046)*heat*(.19+.23*rough+.47*rubbed)*saturate(.21*custom+.57*rotor);
+return float4(saturate(base),clamp(finish,.151,.9));

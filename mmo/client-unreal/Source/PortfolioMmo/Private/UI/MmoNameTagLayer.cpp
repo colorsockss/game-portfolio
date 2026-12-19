@@ -14,19 +14,17 @@
 #include "Engine/World.h"
 #include "Game/MmoEntitySubsystem.h"
 #include "Game/MmoTerrain.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoNameTagWidget.h"
+#include "UI/MmoHudWidget.h"
 #include "UI/MmoUiPaths.h"
 
 namespace
 {
-	/** 바닥 아이템의 이름표 높이(33). */
-	constexpr double GroundTagHeight = 60.0;
-
-	/** 피해 숫자가 떠 있는 시간(초)과 그동안 오르는 거리(화면 픽셀). */
+	/** 피해 숫자가 떠 있는 시간(초). */
 	constexpr float NumberLife = 1.0f;
-	constexpr float NumberRise = 60.0f;
 	/** 말풍선이 떠 있는 시간(초. 41). */
 	constexpr double BubbleSeconds = 5.0;
 	/** 이 층의 화면 밖으로 이만큼(위젯 단위) 넘은 자리의 이름표와 피해 숫자는 그리지 않고 풀로 돌린다(60). 이름표의 너비와 높이를 덮는다. */
@@ -68,6 +66,8 @@ namespace
 void UMmoNameTagLayer::NativeConstruct()
 {
 	Super::NativeConstruct();
+	ShotClearance = {};
+	ShotTarget = 0;
 	if (UMmoEntitySubsystem* Entities = GetWorld()->GetSubsystem<UMmoEntitySubsystem>())
 	{
 		CombatHandle = Entities->OnCombatEvent.AddUObject(this, &UMmoNameTagLayer::HandleCombatEvent);
@@ -85,6 +85,11 @@ void UMmoNameTagLayer::NativeDestruct()
 
 void UMmoNameTagLayer::HandleCombatEvent(const MmoWorld::FCombatEvent& Event)
 {
+	if ((Event.Kind == MmoWorld::ECombatEventKind::Swing || Event.Kind == MmoWorld::ECombatEventKind::Skill) &&
+		Event.Attacker == GetGameInstance()->GetSubsystem<UMmoSession>()->World().SelfId())
+	{
+		ShotTarget = Event.Target;
+	}
 	if (Event.Kind != MmoWorld::ECombatEventKind::Damage || !Event.bMine || !Canvas)
 	{
 		return;
@@ -97,21 +102,28 @@ void UMmoNameTagLayer::HandleCombatEvent(const MmoWorld::FCombatEvent& Event)
 		Slot->SetAutoSize(true);
 		Slot->SetAlignment(FVector2D(0.5, 1.0));
 		Slot->SetZOrder(1);
+		Text->SetRenderTransformPivot(FVector2D(.5, 1.));
 		Text->SetShadowOffset(FVector2D(1.0, 1.0));
 		Text->SetShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));
 	}
 	const bool bReceived = Event.Target == GetGameInstance()->GetSubsystem<UMmoSession>()->World().SelfId();
 	FSlateFontInfo Font = Text->GetFont();
-	Font.Size = Event.bCritical ? 30 : 20;
+	Font.Size = Event.bCritical ? 32 : 22;
+	Font.OutlineSettings.OutlineSize = 2;
+	Font.OutlineSettings.OutlineColor = FLinearColor(.008f, .004f, .006f, .96f);
 	Text->SetFont(Font);
-	Text->SetColorAndOpacity(FSlateColor(Event.bCritical ? CriticalColor : bReceived ? ReceivedColor : FLinearColor::White));
-	Text->SetText(FText::AsNumber(Event.Damage));
+	Text->SetColorAndOpacity(FSlateColor(bReceived ? ReceivedColor : Event.bCritical ? CriticalColor : FLinearColor(1.f, .95f, .84f)));
+	const int64 Amount = Event.Damage;
+	Text->SetText(FText::AsNumber(bReceived ? -Amount : Amount));
 	Text->SetRenderOpacity(1.0f);
 	Text->SetVisibility(ESlateVisibility::Hidden);
-	Numbers.Add({ Text, Event.Target, 0.0f });
+	// 같은 대상에 붙어 있는 앞 타격의 반대편을 택한다. 다른 적의 타격은 방향에 영향을 주지 않는다.
+	const int32 Last = Numbers.FindLastByPredicate([&](const FNumber& N) { return N.Target == Event.Target; });
+	const bool bLeft = Last == INDEX_NONE ? bReceived : !Numbers[Last].bLeft;
+	Numbers.Add({ Text, Event.Target, Event.Attacker, 0.0f, bLeft });
 }
 
-void UMmoNameTagLayer::UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& Layout)
+void UMmoNameTagLayer::UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& Layout, uint32 HeaderBoss)
 {
 	APlayerController* Controller = GetOwningPlayer();
 	// 이름표는 이미 이번 프레임의 카메라와 개체별 키를 반영했다.
@@ -129,11 +141,19 @@ void UMmoNameTagLayer::UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& 
 		}
 		const float Progress = Number.Age / NumberLife;
 		FVector2D Position = CastChecked<UCanvasPanelSlot>(Tag->Slot)->GetPosition();
-		Position.Y -= FMath::Max(42., Tag->GetDesiredSize().Y + 6.) + NumberRise * Progress;
-		const FVector2D Size = Number.Text->GetDesiredSize();
-		const auto Box = Layout.Place({ Position.X, Position.Y, FMath::Max(Size.X, 46.), FMath::Max(Size.Y, 27.) }, true);
+		const bool bBoss = HeaderBoss != 0 && HeaderBoss == Number.Target;
+		// 거인이 몸을 숙이면 내 이름표 위로 얼굴이 온다. 내가 받은 숫자도 어깨 바깥으로 띄운다.
+		const bool bBossFight = bBoss || (HeaderBoss != 0 && HeaderBoss == Number.Attacker);
+		Position.Y -= bBoss ? 7. : FMath::Max(42., Tag->GetDesiredSize().Y + 6.);
+		const float Pulse = FMath::Max(0.f, 1.f - 4.f * Progress);
+		const float Scale = 1.f + .14f * Pulse * Pulse;
+		// 1프레임째의 확대 폭도 배치에 포함한다.
+		const FVector2D Size = Number.Text->GetDesiredSize() * Scale;
+		const auto Box = Layout.PlaceNumber({ Position.X, Position.Y, FMath::Max(Size.X, 46.), FMath::Max(Size.Y, 27.) },
+			Progress, Number.bLeft, bBossFight);
 		CastChecked<UCanvasPanelSlot>(Number.Text->Slot)->SetPosition(FVector2D(Box.X, Box.Y));
-		Number.Text->SetRenderOpacity(1.0f - Progress * Progress);
+		Number.Text->SetRenderScale(FVector2D(Scale, Scale));
+		Number.Text->SetRenderOpacity(1.f - FMath::SmoothStep(.45f, 1.f, Progress));
 		Number.Text->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 }
@@ -146,7 +166,7 @@ TSharedRef<SWidget> UMmoNameTagLayer::RebuildWidget()
 		Canvas->SetVisibility(ESlateVisibility::HitTestInvisible);
 		WidgetTree->RootWidget = Canvas;
 	}
-	return Super::RebuildWidget();
+	return WithLootBackground(Super::RebuildWidget());
 }
 
 void UMmoNameTagLayer::NativeOnInitialized()
@@ -156,9 +176,30 @@ void UMmoNameTagLayer::NativeOnInitialized()
 	TagClass = MmoUiPaths::ClassOf(MmoUiPaths::NameTag).TryLoadClass<UMmoNameTagWidget>();
 }
 
+void UMmoNameTagLayer::SetNotices(UUserWidget& Widget)
+{
+	Notices = Widget.GetWidgetFromName(TEXT("Lines"));
+}
+
+void UMmoNameTagLayer::SetHud(UUserWidget& Hud)
+{
+	HudScreen = Cast<UMmoHudWidget>(&Hud);
+	TargetHeader = Hud.GetWidgetFromName(TEXT("TopCenter"));
+	Menu = Hud.GetWidgetFromName(TEXT("TopRight"));
+	HudPanels.Reset();
+	// 왼쪽 위는 큰 사각형 하나로 잡으면 지도 오른쪽의 빈 곳까지 가린다.
+	for (const TCHAR* Name : { TEXT("Vitals"), TEXT("Compass"), TEXT("ZoneText"), TEXT("SafeZoneText"),
+		TEXT("EffectIcons"), TEXT("EffectsText"), TEXT("Party"), TEXT("TopRight"), TEXT("Actions"),
+		TEXT("ActionClusterSize"), TEXT("ChatBox"), TEXT("Joystick") })
+	{
+		HudPanels.Add(Hud.GetWidgetFromName(Name));
+	}
+}
+
 void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 {
 	Super::NativeTick(Geometry, DeltaTime);
+	LootPlates.Reset();
 	APlayerController* Controller = GetOwningPlayer();
 	const UMmoEntitySubsystem* Actors = GetWorld()->GetSubsystem<UMmoEntitySubsystem>();
 	if (!TagClass || !Controller || !Actors)
@@ -190,9 +231,17 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		UMmoNameTagWidget* Tag;
 		FVector2D Position;
 		int32 Priority;
+		bool bPeripheral;
+		bool bRepeat;
+		FLinearColor Plate;
 	};
+	MmoScreen::FCombatLabels Layout;
 	TArray<FPendingTag, TInlineAllocator<32>> Pending;
 	TSet<uint32> Shown;
+	const uint32 HeaderTarget = HudScreen.IsValid() ? HudScreen->DisplayedTarget() : 0;
+	const uint32 AimAt = ShotTarget;
+	ShotTarget = 0;
+	const uint32 HeaderBoss = HudScreen.IsValid() ? HudScreen->DisplayedBoss() : 0;
 	for (const auto& [Id, Entity] : World.Entities())
 	{
 		const AActor* Actor = Actors->FindActor(Id);
@@ -205,16 +254,35 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		FVector2D Position;
 		// 바닥 아이템의 이름은 바닥 가까이에 둔다(33).
 		const double Floor = Id == World.SelfId() ? AMmoTerrain::GroundZ(Location.X, Location.Y) : Location.Z;
-		const double Height = Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_GROUND_ITEM ? GroundTagHeight : Actors->BodyHeight(Id) + 38.0;
+		const portfolio::mmo::EntityEnter& Info = Entity.Info;
+		const bool bDrop = Info.kind() == portfolio::mmo::ENTITY_KIND_GROUND_ITEM;
+		const auto* Item = bDrop ? Session->Data().Item(Info.item_id()) : nullptr;
+		const bool bGold = Item && Item->kind() == portfolio::mmo::data::ITEM_KIND_GOLD;
+		// 대기 중에도 내 마법사가 든 지팡이 수정이 체력 바 위로 올라오지 않게 한다.
+		const bool bStaff = Id == World.SelfId() && Info.character_class() == portfolio::mmo::CHARACTER_CLASS_MAGE;
+		const double Height = bDrop ? (bGold ? 38. : 63.) : Actors->BodyHeight(Id) + (bStaff ? 95. : 38.);
 		if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, FVector(Location.X, Location.Y, Floor + Height), Position, false) || Offscreen(Position, Geometry.GetLocalSize()))
 		{
 			continue;
 		}
+		if (Id == World.SelfId())
+		{
+			FVector2D Foot;
+			if (UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, FVector(Location.X, Location.Y, Floor), Foot, false))
+			{
+				Layout.ReservePlayer(Position.X, Position.Y, Foot.X, Foot.Y);
+			}
+		}
 		UMmoNameTagWidget& Tag = Acquire(Id);
-		const portfolio::mmo::EntityEnter& Info = Entity.Info;
+		FLinearColor Plate = FLinearColor::Transparent;
 		float Hp = -1.0f;
 		float Mp = -1.0f;
-		if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER)
+		const bool bInHeader = Id == HeaderBoss && Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER;
+		if (bInHeader)
+		{
+			Tag.SetName(FString(), FLinearColor::White);
+		}
+		else if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER)
 		{
 			const portfolio::mmo::data::MonstersRow* Row = Session->Data().Monster(Info.template_id());
 			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString(), FString::FromInt(Row->level()) }).ToString() : FString(),
@@ -261,11 +329,9 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString(), FString::FromInt(Row->level()) }).ToString()
 				: FString(), Color);
 		}
-		else if (Info.kind() == portfolio::mmo::ENTITY_KIND_GROUND_ITEM)
+		else if (bDrop)
 		{
 			// 이름(골드는 금액, 겹친 것은 수)과 등급의 색. 내가 아직 주울 수 없는 것은 흐리게(33).
-			const portfolio::mmo::data::ItemsRow* Item = Session->Data().Item(Info.item_id());
-			const bool bGold = Item && Item->kind() == portfolio::mmo::data::ITEM_KIND_GOLD;
 			FString Name = !Item ? FString() : bGold ? MmoText::Format(this, TEXT("inventory.gold"), { FText::AsNumber(Info.count()).ToString() }).ToString()
 				: MmoText::Get(this, UTF8_TO_TCHAR(Item->name_key().c_str())).ToString();
 			if (Item && !bGold && Info.count() > 1)
@@ -278,6 +344,14 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 				: FLinearColor(1.f, .91f, .7f);
 			Color.A = MmoWorld::FInteraction::CanPickUp(Info, World.SelfId(), World.Clock().Now(FPlatformTime::Seconds()), Session->Party().Id()) ? 1.0f : 0.45f;
 			Tag.SetName(Name, Color);
+			Plate = Color;
+			FVector2D Foot;
+			if (UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, Location, Foot, false))
+			{
+				// 바닥과 이름표 사이를 기준으로 줌과 창 크기에 맞춰 예상 너비를 잡는다.
+				const double Span = FMath::Max(12., (Foot.Y - Position.Y) * (bGold ? 2.1 : 1.45));
+				Layout.ReserveDrop({ Foot.X, Foot.Y + Span * .3, Span, Foot.Y - Position.Y + Span * .3 - 4. });
+			}
 		}
 		else
 		{
@@ -298,8 +372,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 				Hp = Max > 0 ? static_cast<float>(Value) / Max : -1.0f;
 			}
 		}
-		Tag.SetHp(Hp);
-		Tag.SetMp(Mp);
+		Tag.SetVitals(Hp, Mp, Id == World.SelfId(), Id == Session->Combat().Target(), DeltaTime);
 		// 상태 이상은 효과 목록에서, 진행 바는 진행 중인 일에서 그린다(끝나는 틱이 지난 것은 월드가 이미 뺐다).
 		FString Status;
 		for (const portfolio::mmo::EffectState& Effect : Info.effects())
@@ -319,8 +392,48 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		Tag.SetProgress(Progress ? static_cast<float>(*Progress) : -1.0f);
 		const TPair<FString, double>* Bubble = Bubbles.Find(Id);
 		Tag.SetBubble(Bubble ? Bubble->Key : FString());
+		const bool bRepeat = HeaderTarget == Id && Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER &&
+			Status.IsEmpty() && !Progress && !Bubble;
+		if (Id == World.SelfId())
+		{
+			const bool bRanged = bStaff || Info.character_class() == portfolio::mmo::CHARACTER_CLASS_ARCHER;
+			const bool bCanFade = bRanged && Status.IsEmpty() && !Progress && !Bubble && HudScreen.IsValid() &&
+				HudScreen->GetParent() && HudScreen->IsVisible() && Info.name_color() == portfolio::mmo::NAME_COLOR_NORMAL;
+			if (bCanFade && AimAt != 0 && AimAt != Id)
+			{
+				// 공격을 시작할 때 한 번만 투영한다. 시전 중 적이 움직여도 이름표가 깜빡이지 않는다.
+				if (const AActor* Target = Actors->FindActor(AimAt))
+				{
+					const FVector Other = Target->GetActorLocation();
+					// 머리 위로 치켜드는 수정과 어깨까지 당기는 화살의 출발 높이를 구분한다.
+					const double LaunchZ = Floor + (bStaff ? 198. : 145.);
+					FVector2D From, To;
+					if (UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, FVector(Location.X, Location.Y, LaunchZ), From, false) &&
+						UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, FVector(Other.X, Other.Y, LaunchZ), To, false))
+					{
+						ShotClearance.Start(Now, To.X - From.X, To.Y - From.Y, From.Y - Position.Y, Tag.GetDesiredSize().X);
+					}
+				}
+			}
+			Tag.SetRenderOpacity(ShotClearance.Update(Now, bCanFade, Hp, Mp));
+		}
+		else if (Tag.GetRenderOpacity() != 1.f && !bRepeat)
+		{
+			Tag.SetRenderOpacity(1.f);
+		}
+		if (bInHeader && Status.IsEmpty() && !Progress && !Bubble)
+		{
+			// 상단에 이미 표시된 보스만 생략한다. 투영 위치는 피해 숫자가 계속 사용한다.
+			CastChecked<UCanvasPanelSlot>(Tag.Slot)->SetPosition(Position);
+			Tag.SetVisibility(ESlateVisibility::Hidden);
+			Shown.Add(Id);
+			continue;
+		}
 		const int32 Priority = Id == World.SelfId() ? 0 : Id == Session->Combat().Target() ? 1 : Info.kind() == portfolio::mmo::ENTITY_KIND_GROUND_ITEM ? 3 : 2;
-		Pending.Add(FPendingTag{ Id, &Tag, Position, Priority });
+		// 외곽 여유 구간은 풀을 유지하기 위한 것이다. 화면 밖의 개체를 모서리에 모으지 않는다.
+		const bool bOutside = Position.X < 0. || Position.Y < 0. || Position.X > Geometry.GetLocalSize().X || Position.Y > Geometry.GetLocalSize().Y;
+		const bool bPeripheral = Priority >= 2 && (bOutside || (!Bubble && Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER));
+		Pending.Add(FPendingTag{ Id, &Tag, Position, Priority, bPeripheral, bRepeat, Plate });
 		Shown.Add(Id);
 	}
 
@@ -339,14 +452,86 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 	{
 		return L.Priority == R.Priority ? L.Id < R.Id : L.Priority < R.Priority;
 	});
-	MmoScreen::FCombatLabels Layout;
+	Layout.SetViewport(Geometry.GetLocalSize().X, Geometry.GetLocalSize().Y);
+	for (const auto& Panel : HudPanels)
+	{
+		const UWidget* Widget = Panel.Get();
+		if (!Widget || !Widget->IsVisible())
+		{
+			continue;
+		}
+		const FGeometry& Area = Widget->GetCachedGeometry();
+		const FVector2D Start = Geometry.AbsoluteToLocal(Area.LocalToAbsolute(FVector2D::ZeroVector));
+		const FVector2D End = Geometry.AbsoluteToLocal(Area.LocalToAbsolute(Area.GetLocalSize()));
+		Layout.ReservePanel({ (Start.X + End.X) * .5, End.Y, End.X - Start.X, End.Y - Start.Y });
+	}
+	// HUD와 알림은 서로 다른 층에 있다. 표시 중인 메뉴·퀘스트 높이만큼 내리고 피해 숫자도 이 공간을 피한다.
+	if (UWidget* Column = Notices.Get(); Column && Column->GetDesiredSize().Y > 0.)
+	{
+		UWidget* Anchor = Menu.Get();
+		const double Height = HudScreen.IsValid() && HudScreen->GetParent() && Anchor && Anchor->IsVisible() ? Anchor->GetDesiredSize().Y : 0.;
+		const double Before = Column->GetRenderTransform().Translation.Y;
+		if (!FMath::IsNearlyEqual(Height, Before, .01))
+		{
+			Column->SetRenderTranslation(FVector2D(0., Height));
+		}
+		const FGeometry& Area = Column->GetCachedGeometry();
+		const FVector2D TopRight = Geometry.AbsoluteToLocal(Area.LocalToAbsolute(FVector2D(Area.GetLocalSize().X, 0.)));
+		const FVector2D Extent = Column->GetDesiredSize();
+		Layout.ReservePanel({ TopRight.X - Extent.X * .5, TopRight.Y + Height - Before + Extent.Y, Extent.X, Extent.Y });
+	}
+	if (UWidget* Header = TargetHeader.Get(); Header && Header->IsVisible() && Header->GetDesiredSize().Y > 0.)
+	{
+		// 실제로 보이는 대상·보스 줄과 양끝 장식을 피한다. 접힌 줄에는 공간을 남기지 않는다.
+		const FGeometry& Panel = Header->GetCachedGeometry();
+		const FVector2D Origin = Geometry.AbsoluteToLocal(Panel.LocalToAbsolute(FVector2D::ZeroVector));
+		const FVector2D End = Geometry.AbsoluteToLocal(Panel.LocalToAbsolute(Panel.GetLocalSize()));
+		Layout.ReserveHeader({ (Origin.X + End.X) * .5, End.Y + 8., End.X - Origin.X + (HeaderBoss ? 86. : 46.), End.Y + 8. });
+	}
 	for (const FPendingTag& Entry : Pending)
 	{
 		const FVector2D Size = Entry.Tag->GetDesiredSize();
-		const auto Box = Layout.Place({ Entry.Position.X, Entry.Position.Y, FMath::Max(Size.X, 88.), FMath::Max(Size.Y, 30.) }, false, Entry.Priority == 3);
+		const bool bDrop = Entry.Plate.A > 0.f;
+		const double Width = bDrop ? FMath::Max(Size.X, 80.) + 20. : FMath::Max(Size.X, Entry.Tag->Vitals().Health >= 0.f ? 102. : 88.);
+		const MmoScreen::FLabelRect Anchor{ Entry.Position.X, Entry.Position.Y, Width, FMath::Max(Size.Y, 30.) };
+		const bool bHidden = !Entry.Tag->IsVisible();
+		if (Entry.bRepeat && (Layout.HeaderDisplaces(Anchor, bHidden) || Layout.CoversPlayer(Anchor, bHidden)))
+		{
+			// 사라진 이름표도 피해 숫자의 기준점은 투영 위치에 남긴다.
+			CastChecked<UCanvasPanelSlot>(Entry.Tag->Slot)->SetPosition(Entry.Position);
+			Entry.Tag->SetVisibility(ESlateVisibility::Hidden);
+			continue;
+		}
+		const auto Box = Layout.Place(Anchor, false, bDrop, Entry.bPeripheral);
+		if (Entry.bRepeat)
+		{
+			// 자리 자체를 빼면 이웃 이름표와 피해 숫자가 잠시 그 자리로 뛰어든다.
+			float Opacity = 1.f;
+			FVector WorldCenter;
+			double Radius;
+			if (Actors->IncomingSpell(Entry.Id, WorldCenter, Radius))
+			{
+				FVector Eye;
+				FRotator View;
+				Controller->GetPlayerViewPoint(Eye, View);
+				const FVector WorldEdge = WorldCenter + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * Radius;
+				FVector2D Center, Edge;
+				if (UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, WorldCenter, Center, false) &&
+					UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, WorldEdge, Edge, false))
+				{
+					Opacity = Box.OpacityNear(Center.X, Center.Y, FVector2D::Distance(Center, Edge));
+				}
+			}
+			Entry.Tag->SetRenderOpacity(Opacity);
+		}
+		if (bDrop && Box.Width > 0. && Size.Y > 6.)
+		{
+			LootPlates.Add({ FVector2D(Box.X, Box.Y), Entry.Position, FVector2D(Width, Size.Y), Entry.Plate });
+		}
+		Entry.Tag->SetVisibility(Box.Width > 0. ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
 		CastChecked<UCanvasPanelSlot>(Entry.Tag->Slot)->SetPosition(FVector2D(Box.X, Box.Y));
 	}
-	UpdateNumbers(DeltaTime, Layout);
+	UpdateNumbers(DeltaTime, Layout, HeaderBoss);
 }
 
 UMmoNameTagWidget& UMmoNameTagLayer::Acquire(uint32 Id)
@@ -365,6 +550,7 @@ UMmoNameTagWidget& UMmoNameTagLayer::Acquire(uint32 Id)
 		Slot->SetAlignment(FVector2D(0.5, 1.0));
 	}
 	Tag->SetVisibility(ESlateVisibility::HitTestInvisible);
+	Tag->ResetVitals();
 	Active.Add(Id, Tag);
 	return *Tag;
 }

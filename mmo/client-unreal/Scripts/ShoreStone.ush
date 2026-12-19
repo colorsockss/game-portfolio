@@ -1,0 +1,17 @@
+// 등대 아래 석벽에서 수면과 가까운 돌, 물보라가 닿는 층, 말라붙은 염분을 나눈다.
+float sand = smoothstep(.061,.221,Dust);
+float relief = smoothstep(.049,.276,dot(Rock,float3(.213,.715,.072)));
+float chipped = saturate((.82-Mineral.x)*2.3 + (1.-relief)*.43);
+float spray = 7.*sin(P.y*.133+P.x*.052)+4.5*cos(P.x*.21-.13*P.y);
+float level = P.z+spray+(sand-.5)*15.+(relief-.5)*12.;
+float wet = Water*(1.-smoothstep(16.,51.,level));
+float band = Water*(1.-smoothstep(4.,22.,abs(level-28.)));
+float bloom = (1.-smoothstep(5.,33.,abs(level-62.)))*smoothstep(.24,.68,chipped+.19*sand);
+float algae = saturate(.26+.49*sand+.19*sin(P.y*.22-P.x*.074+P.z*.053));
+float3 tint = Original.rgb * (.795+.434*relief) * (1.-.19*chipped);
+tint *= lerp(float3(.754,.737,.657),float3(1.09,1.02,.961),smoothstep(31.,145.,level));
+tint = lerp(tint,float3(.314,.331,.282)*(.61+relief*.39),bloom*.47);
+tint = lerp(tint,float3(.021,.038,.036)*(.45+.88*relief),band*.59);
+tint = lerp(tint,float3(.049,.063,.023)*(.56+.60*relief),wet*algae*.65);
+float rough = clamp(.56*Original.w+.435*Mineral.y+.092*bloom,.43,.94);
+return float4(tint,lerp(rough,.22+.17*relief+.17*algae,wet));

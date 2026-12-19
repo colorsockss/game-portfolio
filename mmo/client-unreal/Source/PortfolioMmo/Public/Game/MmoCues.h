@@ -47,6 +47,13 @@ enum class EMmoCue : uint8
 	UiBossAppeared,
 	/** 시전 시간이 있는 스킬의 시전이 시작됨(시전자에 붙고, 시전이 끝나거나 끊기면 사라짐). 키는 스킬 번호. 104. */
 	SkillCharge,
+	/** 지팡이 끝으로 모이는 빛. 키는 발사체와 같은 공격자. */
+	SpellFocus,
+	/** 시전이 끝날 때 대상에 도달하는 모습. 타격의 소리와 빛은 서버 확인 뒤 SkillHit에서만 낸다. */
+	SkillApproach,
+	/** 서버가 확인한 감속과 기절. 표시 시간은 해당 효과의 남은 시간이다. */
+	Snared,
+	Dazed,
 };
 
 /**
@@ -201,6 +208,10 @@ public:
 	/** 맞은 개체에 0.1초 덮는 머티리얼(오버레이). 스칼라 파라미터 Flash(0–1)가 불투명도다. */
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<UMaterialInterface> HitFlash;
+
+	/** 기사 검의 최근 위치를 잇는 띠와 재질. */
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<UStaticMesh> SwordWake;
 
 	UPROPERTY(EditAnywhere)
 	TArray<FMmoCueRow> Rows;

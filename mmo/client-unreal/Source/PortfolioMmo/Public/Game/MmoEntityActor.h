@@ -21,6 +21,7 @@ class AMmoEntityActor : public AActor
 
 public:
 	AMmoEntityActor();
+	void FitLootPick();
 
 	USkeletalMeshComponent& Mesh() const { return *Body; }
 
@@ -33,7 +34,7 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USkeletalMeshComponent> Body;
 
-	/** 커서와 터치의 누르기만 받는 캡슐(지름 0.8 m, 높이 1.8 m). */
+	/** 커서와 터치의 누르기만 받는 캡슐(캐릭터는 지름 0.8 m, 높이 1.8 m). */
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UCapsuleComponent> Pick;
 

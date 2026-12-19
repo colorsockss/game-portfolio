@@ -1,5 +1,10 @@
 #include "MmoCreateWidgetsCommandlet.h"
 
+#include "Materials/MaterialExpressionCameraVectorWS.h"
+#include "MmoStageShadows.h"
+#include "MmoItemRecess.h"
+#include "UI/MmoStage.h"
+
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Blueprint/WidgetTree.h"
@@ -23,6 +28,7 @@
 #include "Components/ScaleBoxSlot.h"
 #include "Components/SafeZoneSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/Spacer.h"
 #include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Components/UniformGridPanel.h"
@@ -43,6 +49,7 @@
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "UObject/SavePackage.h"
 #include "UI/MmoButtonWidget.h"
@@ -132,7 +139,6 @@ namespace
 		FLinearColor TextDim{ 0.68f, 0.65f, 0.6f, 1.0f };
 		/** HUD의 원형 행동 버튼과 미니맵·칸의 바탕. */
 		FLinearColor RoundFill{ 0.02f, 0.02f, 0.025f, 0.6f };
-		FLinearColor SlotFill{ 0.012f, 0.012f, 0.014f, 1.0f };
 		/** 체력·마나 바의 채움과 바탕. */
 		FLinearColor Hp{ 0.75f, 0.12f, 0.10f, 1.0f };
 		FLinearColor Mp{ 0.15f, 0.35f, 0.85f, 1.0f };
@@ -150,7 +156,7 @@ namespace
 		FLinearColor ChatWorld{ 1.0f, 0.75f, 0.45f, 1.0f };
 		FLinearColor ChatWhisper{ 1.0f, 0.55f, 0.9f, 1.0f };
 		FLinearColor ChatSystem{ 0.95f, 0.85f, 0.3f, 1.0f };
-		FLinearColor ChatBack{ 0.0f, 0.0f, 0.0f, 0.12f };
+		FLinearColor ChatBack{ .004f, .008f, .014f, .67f };
 
 		int32 TitleSize = 22;
 		int32 BodySize = 17;
@@ -200,14 +206,11 @@ namespace
 		float TagBarHeight = 6.0f;
 		/** 퀵슬롯 한 칸(정사각형)의 변. */
 		float SlotWidth = 76.0f;
-		float NoticeTop = 80.0f;
-		/** 채팅창의 폭, 줄 목록의 높이, 받는 사람 칸의 폭(41). 말풍선의 가장 넓은 폭. */
+		/** 채팅창의 폭, 줄 목록의 높이(41). 말풍선의 가장 넓은 폭. */
 		float ChatWidth = 420.0f;
 		float ChatLinesHeight = 120.0f;
-		float ChatToWidth = 110.0f;
 		float BubbleWidth = 240.0f;
-		/** HUD의 파티 칸이 왼쪽 위에서 내려오는 거리(구역 표시 아래)와 파티원 칸의 폭(42). */
-		float PartyTop = 470.0f;
+		/** 미니맵·구역 아래에 이어지는 파티원 칸의 폭(42). */
 		float PartySlotWidth = 180.0f;
 		/** HUD의 보스 체력 바가 위에서 내려오는 거리(대상 정보 아래)와 바의 폭(43). */
 		float BossBarWidth = 520.0f;
@@ -215,7 +218,7 @@ namespace
 
 	const FMmoStyle Style;
 
-	/** mmo/art/<Folder>/<Name>.png를 Destination/<Name>의 UI 텍스처(압축은 UI용, 밉 없음, 늘 메모리에)로 가져온다. 실패하면 nullptr. */
+	/** mmo/art/<Folder>/<Name>.png를 Destination/<Name>의 UI 텍스처(UI 전용, 메뉴·행동·스킬·아이템에 밉맵 사용, 늘 메모리에)로 가져온다. 실패하면 nullptr. */
 	UTexture2D* ImportTexture(const TCHAR* Folder, const TCHAR* Destination, const FString& Name)
 	{
 		const FString Source = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../art") / Folder / (Name + TEXT(".png")));
@@ -238,7 +241,21 @@ namespace
 		}
 		Texture->CompressionSettings = TC_EditorIcon;
 		Texture->LODGroup = TEXTUREGROUP_UI;
-		Texture->MipGenSettings = TMGS_NoMipmaps;
+		// 작은 금속 테두리와 칼날의 가는 선이 튀지 않도록 메뉴와 퀵슬롯은 축소 단계 사이를 보간한다.
+		const bool bIcon = FCString::Strcmp(Folder, TEXT("icons")) == 0;
+		const bool bMenu = bIcon && (Name.StartsWith(TEXT("menu_")) || Name.StartsWith(TEXT("action_")));
+		const bool bSlot = bIcon && (Name.StartsWith(TEXT("skill_")) || Name.StartsWith(TEXT("item_potion_")));
+		const bool bItem = bIcon && (Name.StartsWith(TEXT("family_")) || Name.StartsWith(TEXT("item_")));
+		// 물약은 퀵슬롯에도 보인다. 나머지 장비와 소모품은 작은 칸에서 금속 윤곽을 조금 더 살린다.
+		Texture->MipGenSettings = bMenu ? TMGS_Sharpen5 : bSlot ? TMGS_Sharpen3 : bItem ? TMGS_Sharpen6 : TMGS_NoMipmaps;
+		if (bItem)
+		{
+			Texture->MaxTextureSize = 128;
+		}
+		if (bMenu || bSlot || bItem)
+		{
+			Texture->Filter = TF_Trilinear;
+		}
 		Texture->NeverStream = true;
 		Texture->PostEditChange();
 		FSavePackageArgs Args;
@@ -249,12 +266,20 @@ namespace
 	/** mmo/art/icons/<Name>.png를 /Game/UI/Icons/<Name>으로 가져온다(아이콘 표와 메뉴 버튼). */
 	UTexture2D* ImportIcon(const FString& Name)
 	{
+		// HUD 배치만 다시 만들 때는 기존 메뉴와 행동 버튼 그림을 그대로 쓴다.
+		if (FParse::Param(FCommandLine::Get(), TEXT("ReuseArt")))
+		{
+			if (UTexture2D* Icon = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/Icons/%s.%s"), *Name, *Name)))
+			{
+				return Icon;
+			}
+		}
 		return ImportTexture(TEXT("icons"), TEXT("/Game/UI/Icons"), Name);
 	}
 
 	/**
 	 * UI 그림(99): Codex image_gen으로 만든 그림(mmo/art/ui/. 프롬프트와 후처리는 mmo/art/ui/source/). 바의 광택 채움(밝기만이라 색을 곱함)과 조이스틱.
-	 * Main이 맨 먼저 가져온다. 창 판, 버튼, 바의 바탕, 칸은 101에서 그림 대신 둥근 상자에 1.5 px 선(LineBox)으로 바꿨다.
+	 * Main이 맨 먼저 가져온다. 창 판, 버튼, 바의 바탕에는 둥근 상자와 선을 쓰고 아이템 칸은 따로 굽는다.
 	 */
 	struct FMmoArt
 	{
@@ -280,6 +305,16 @@ namespace
 				return false;
 			}
 
+			return BuildGallery(Gallery);
+		}
+
+		static bool BuildGallery(UTexture2D* Hall)
+		{
+			UTexture2D* Contacts = Hall ? BakeStageShadows() : nullptr;
+			if (!Contacts)
+			{
+				return false;
+			}
 			const FString Path = TEXT("/Game/UI/Art/M_SelectionGallery");
 			const FString Filename = FPackageName::LongPackageNameToFilename(Path, FPackageName::GetAssetPackageExtension());
 			UPackage* Package = CreatePackage(*Path);
@@ -295,18 +330,30 @@ namespace
 			Material->TwoSided = true;
 			auto* Art = NewObject<UMaterialExpressionTextureObjectParameter>(Material);
 			Art->ParameterName = TEXT("Gallery");
-			Art->Texture = Gallery;
+			Art->Texture = Hall;
+			auto* Feet = NewObject<UMaterialExpressionTextureObjectParameter>(Material);
+			Feet->ParameterName = TEXT("StageShadows");
+			Feet->Texture = Contacts;
+			Feet->SamplerType = SAMPLERTYPE_LinearColor;
+			auto* Channel = NewObject<UMaterialExpressionVectorParameter>(Material);
+			Channel->ParameterName = TEXT("FootChannel");
+			Channel->DefaultValue = FLinearColor::Black;
+			auto* Eye = NewObject<UMaterialExpressionVectorParameter>(Material);
+			Eye->ParameterName = TEXT("StageEye");
+			const FVector Origin = MmoStage::CameraOffset / MmoStage::Width;
+			Eye->DefaultValue = FLinearColor(Origin.X, Origin.Y, Origin.Z);
 			auto* Paint = NewObject<UMaterialExpressionCustom>(Material);
 			Paint->OutputType = CMOT_Float3;
-			// 원화의 해 문양 중심은 (0.328, 0.784)다. 단상에 닿는 부드러운 그림자도 같은 좌표계를 쓴다.
+			// 원화의 해 문양 중심은 (0.328, 0.784)다. 발밑은 카메라 광선과 무대 바닥의 교점에서 읽는다.
 			Paint->Code = TEXT(
 				"float Ratio = Pixels.x / Pixels.y;\n"
-				"float2 P = (UV.xy - float2(.5,.795)) * float2(Ratio,1.) + float2(.31,0.);\n"
-				"float Scale = max(1., (Ratio*.5-.31)/.581);\n"
+				"float2 P = (UV.xy - float2(.5,.795)) * float2(Ratio,1.) + float2(.31-Shift,0.);\n"
+				"float Scale = max(1., (Ratio*.5-.31+Shift)/.581);\n"
 				"float2 ST = float2(.328,.784) + P / (float2(1.777,1.)*Scale);\n"
-				"float2 D = P * float2(5.,27.);\n"
-				"float2 Foot = (abs(P.xy)-float2(.072,.009))*float2(19.,74.);\n"
-				"float Shadow = (1.-.75*exp(-dot(D,D)))*(1.-.65*exp(-dot(Foot,Foot)));\n"
+				"float2 D = (P - float2(.012,.005)) * float2(5.,26.);\n"
+				"float2 Ground = EyePos.xy - Ray.xy * (EyePos.z / max(Ray.z, .001));\n"
+				"float3 Maps = Texture2DSample(Feet,FeetSampler,saturate(Ground+.5)).rgb;\n"
+				"float Shadow = (1.-.54*exp(-dot(D,D)))*(1.-dot(Maps,Mask.rgb));\n"
 				"float3 Hall = Texture2DSample(Gallery,GallerySampler,clamp(ST,.001,.999)).rgb*Shadow*3.7;\n"
 				"float Age = max(0., ClockSec - StartSec);\n"
 				"float2 Local = P*float2(1.,5.8);\n"
@@ -333,10 +380,17 @@ namespace
 			Tint->DefaultValue = FLinearColor(1.f, .6f, .18f);
 			auto* Start = NewObject<UMaterialExpressionScalarParameter>(Material);
 			Start->ParameterName = TEXT("EnteredAt");
+			auto* Shift = NewObject<UMaterialExpressionScalarParameter>(Material);
+			Shift->ParameterName = TEXT("PlinthShift");
+			Input(TEXT("Shift"), Shift);
 			Input(TEXT("StartSec"), Start);
 			Input(TEXT("Aura"), Tint);
 			Input(TEXT("ClockSec"), NewObject<UMaterialExpressionTime>(Material));
 			Input(TEXT("Gallery"), Art);
+			Input(TEXT("Feet"), Feet);
+			Input(TEXT("Mask"), Channel);
+			Input(TEXT("EyePos"), Eye);
+			Input(TEXT("Ray"), NewObject<UMaterialExpressionCameraVectorWS>(Material));
 			Input(TEXT("UV"), NewObject<UMaterialExpressionScreenPosition>(Material));
 			Input(TEXT("Pixels"), NewObject<UMaterialExpressionViewSize>(Material));
 			Material->GetExpressionCollection().AddExpression(Paint);
@@ -380,9 +434,9 @@ namespace
 
 	/**
 	 * 버튼의 바탕(FButtonStyle) → CommonUI의 버튼 스타일 에셋(UI/Styles/BS_<Name>). 버튼은 이 클래스를 스타일로 받는다(UMmoButtonWidget::SetLook).
-	 * 고른 버튼의 바탕은 같은 바탕에 SelectedTint를 곱한 것이다. 같은 이름은 한 실행에 한 번만 만든다.
+	 * 고른 버튼은 전용 양식이 있으면 그것을 쓰고 없으면 같은 바탕에 SelectedTint를 곱한다. 같은 이름은 한 실행에 한 번만 만든다.
 	 */
-	TSubclassOf<UCommonButtonStyle> ButtonLook(const FString& Name, const FButtonStyle& Look, const FLinearColor& SelectedTint)
+	TSubclassOf<UCommonButtonStyle> ButtonLook(const FString& Name, const FButtonStyle& Look, const FLinearColor& SelectedTint, const FButtonStyle* Active = nullptr)
 	{
 		static TMap<FString, TSubclassOf<UCommonButtonStyle>> Made;
 		if (const TSubclassOf<UCommonButtonStyle>* Found = Made.Find(Name))
@@ -390,6 +444,14 @@ namespace
 			return *Found;
 		}
 		const FString PackageName = FString::Printf(TEXT("/Game/UI/Styles/BS_%s"), *Name);
+		if (FParse::Param(FCommandLine::Get(), TEXT("ReuseStyles")) && !(Active && FParse::Param(FCommandLine::Get(), TEXT("RebuildActions"))))
+		{
+			if (UClass* Existing = LoadClass<UCommonButtonStyle>(nullptr, *(PackageName + TEXT(".") + FPackageName::GetShortName(PackageName) + TEXT("_C"))))
+			{
+				Made.Add(Name, Existing);
+				return Existing;
+			}
+		}
 		const FString Filename = FPackageName::LongPackageNameToFilename(PackageName, FPackageName::GetAssetPackageExtension());
 		IFileManager::Get().Delete(*Filename, false, true, true);
 		UPackage* Package = CreatePackage(*PackageName);
@@ -413,9 +475,9 @@ namespace
 		Values->NormalHovered = Look.Hovered;
 		Values->NormalPressed = Look.Pressed;
 		Values->Disabled = Look.Disabled;
-		Values->SelectedBase = Tinted(Look.Normal);
-		Values->SelectedHovered = Tinted(Look.Hovered);
-		Values->SelectedPressed = Tinted(Look.Pressed);
+		Values->SelectedBase = Active ? Active->Normal : Tinted(Look.Normal);
+		Values->SelectedHovered = Active ? Active->Hovered : Tinted(Look.Hovered);
+		Values->SelectedPressed = Active ? Active->Pressed : Tinted(Look.Pressed);
 		Values->ButtonPadding = FMargin(0.0f);
 		Values->CustomPadding = FMargin(0.0f);
 		Values->MinWidth = 0;
@@ -937,7 +999,7 @@ namespace
 	}
 
 	/** 체력·마나 바 하나: 둥근 바탕 위의 채움(<Name>Bar)과 가운데의 "지금 / 최대"(<Name>Text). 값은 뷰모델의 바인딩이 넣는다. Text가 거짓이면 글 없이 바만. */
-	UWidget* Bar(FWidgetBlueprintBuilder& Builder, const TCHAR* Name, const FLinearColor& Fill, float Width = Style.BarWidth, float Height = Style.BarHeight, bool bText = true)
+	USizeBox* Bar(FWidgetBlueprintBuilder& Builder, const TCHAR* Name, const FLinearColor& Fill, float Width = Style.BarWidth, float Height = Style.BarHeight, bool bText = true, bool bBoss = false)
 	{
 		USizeBox* Size = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sBarSize"), Name));
 		Size->SetWidthOverride(Width);
@@ -969,6 +1031,17 @@ namespace
 			BarStyle.BackgroundImage = FSlateRoundedBoxBrush(Style.BarBack, Style.ButtonRadius);
 			BarStyle.FillImage = FSlateRoundedBoxBrush(FLinearColor::White, Style.ButtonRadius);
 		}
+		if (bBoss)
+		{
+			UProgressBar* Trail = Builder.Add<UProgressBar>(TEXT("BossWound"));
+			Trail->SetWidgetStyle(BarStyle);
+			Trail->SetFillColorAndOpacity(FLinearColor(1.f, .56f, .16f));
+			Trail->SetPercent(0.f);
+			UOverlaySlot* Back = Stack->AddChildToOverlay(Trail);
+			Back->SetHorizontalAlignment(HAlign_Fill);
+			Back->SetVerticalAlignment(VAlign_Fill);
+			Back->SetPadding(FMargin(Style.BarInset));
+		}
 		Progress->SetWidgetStyle(BarStyle);
 		Progress->SetFillColorAndOpacity(Fill);
 		Progress->SetPercent(1.0f);
@@ -988,6 +1061,27 @@ namespace
 		return Size;
 	}
 
+	// 글자 길이는 공용 버튼에서 정하고 얇은 금속판은 그 뒤를 채운다. 누름과 호버는 버튼이 그린다.
+	UOverlay* HudPlaque(FWidgetBlueprintBuilder& Builder, UMmoButtonWidget* Button, EMmoTrim Kind)
+	{
+		FButtonStyle Look;
+		Look.SetNormal(FSlateNoResource());
+		Look.SetHovered(FSlateRoundedBoxBrush(FLinearColor(1.f, .74f, .32f, .14f), 6.f));
+		Look.SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.f, 0.f, 0.f, .38f), 6.f));
+		Button->SetLook(ButtonLook(TEXT("HudPlaque"), Look, Style.Selected));
+		Button->MinHeightTouch = Style.ButtonHeightCompact;
+		Button->CaptionSize = Style.BodySize;
+		const FString Prefix = Button->GetName();
+		UOverlay* Stack = Builder.Add<UOverlay>(*(Prefix + TEXT("Stack")));
+		Stack->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		UMmoHudTrim* Plate = Builder.Add<UMmoHudTrim>(*(Prefix + TEXT("Plate")));
+		Plate->Kind = Kind;
+		Plate->SetVisibility(ESlateVisibility::HitTestInvisible);
+		FillFront(*Stack, Plate);
+		FillFront(*Stack, Button);
+		return Stack;
+	}
+
 	/**
 	 * 채팅창(41): 반투명한 바탕 위에 줄 목록(스크롤)과 그 아래 채널 버튼, 받는 사람 칸(귓속말만), 입력 칸, 보내기 버튼. HUD가 담는다.
 	 * 줄의 색과 크기는 HUD가 놓을 때 정한다(UMmoChatWidget의 KindColors, LineSize).
@@ -998,37 +1092,40 @@ namespace
 		USizeBox* Size = Builder.Add<USizeBox>(TEXT("Size"));
 		Size->SetWidthOverride(Style.ChatWidth);
 		Builder.SetRoot(Size);
-		UBorder* Back = Builder.Add<UBorder>(TEXT("Back"));
+		UVerticalBox* Column = Builder.Add<UVerticalBox>(TEXT("Column"));
+		Size->SetContent(Column);
+		UBorder* Back = Builder.Add<UBorder>(TEXT("Back"), true);
 		Back->SetBrush(FSlateRoundedBoxBrush(Style.ChatBack, 4.0f));
 		Back->SetPadding(FMargin(Style.Gap));
-		Size->SetContent(Back);
-		UVerticalBox* Column = Builder.Add<UVerticalBox>(TEXT("Column"));
-		Back->SetContent(Column);
 		USizeBox* LinesSize = Builder.Add<USizeBox>(TEXT("LinesSize"));
-		LinesSize->SetHeightOverride(Style.ChatLinesHeight);
+		LinesSize->SetMaxDesiredHeight(Style.ChatLinesHeight);
 		LinesSize->SetContent(Builder.Add<UScrollBox>(TEXT("LinesBox"), true));
-		AddWithGap(*Column, LinesSize);
+		Back->SetContent(LinesSize);
+		AddWithGap(*Column, Back, Style.Gap * .5f);
 		UHorizontalBox* Input = Builder.Add<UHorizontalBox>(TEXT("Input"));
 		UMmoButtonWidget* Channel = Builder.Button(TEXT("ChannelButton"), FText::GetEmpty());
-		Channel->MinHeightTouch = Style.ButtonHeightCompact;
-		Input->AddChildToHorizontalBox(Channel);
-		USizeBox* ToSize = Builder.Add<USizeBox>(TEXT("ToSize"));
-		ToSize->SetWidthOverride(Style.ChatToWidth);
+		Input->AddChildToHorizontalBox(HudPlaque(Builder, Channel, EMmoTrim::Channel));
 		UEditableTextBox* To = Builder.Add<UEditableTextBox>(TEXT("ToBox"), true);
 		To->SetHintText(FText::FromString(TEXT("chat.to")));
-		ToSize->SetContent(To);
-		UHorizontalBoxSlot* ToSlot = Input->AddChildToHorizontalBox(ToSize);
-		ToSlot->SetPadding(FMargin(Style.Gap * 0.5f, 0.0f, 0.0f, 0.0f));
-		ToSlot->SetVerticalAlignment(VAlign_Center);
+		// 긴 이름이 입력줄과 폭을 나눠 쓰지 않도록 귓속말에서만 그 위에 한 줄을 펼친다.
+		Column->AddChildToVerticalBox(To)->SetPadding(FMargin(0.f, 0.f, 0.f, Style.Gap * .5f));
 		UEditableTextBox* Line = Builder.Add<UEditableTextBox>(TEXT("InputBox"), true);
 		Line->SetHintText(FText::FromString(TEXT("chat.hint")));
+		for (UEditableTextBox* Field : {To, Line})
+		{
+			FEditableTextBoxStyle Ink = Field->GetWidgetStyle();
+			const FLinearColor Base(.005f, .009f, .016f, .92f);
+			Ink.SetBackgroundImageNormal(FSlateRoundedBoxBrush(Base, 5.f, FLinearColor(.27f, .14f, .04f), 1.5f));
+			Ink.SetBackgroundImageHovered(FSlateRoundedBoxBrush(Base, 5.f, Style.Line, 1.5f));
+			Ink.SetBackgroundImageFocused(FSlateRoundedBoxBrush(Base, 5.f, Style.FrontGold, 2.f));
+			Field->SetWidgetStyle(Ink);
+		}
 		UHorizontalBoxSlot* LineSlot = Input->AddChildToHorizontalBox(Line);
 		LineSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		LineSlot->SetPadding(FMargin(Style.Gap * 0.5f, 0.0f));
 		LineSlot->SetVerticalAlignment(VAlign_Center);
 		UMmoButtonWidget* Send = Builder.Button(TEXT("SendButton"), TEXT("chat.send"));
-		Send->MinHeightTouch = Style.ButtonHeightCompact;
-		Input->AddChildToHorizontalBox(Send);
+		Input->AddChildToHorizontalBox(HudPlaque(Builder, Send, EMmoTrim::Send));
 		Column->AddChildToVerticalBox(Input);
 		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
 	}
@@ -1045,16 +1142,35 @@ namespace
 		Result->MinHeightTouch = Size;
 		Result->MinHeightPointer = Size;
 		FButtonStyle Round;
-		Round.SetNormal(CircleBrush(Style.RoundFill, Outline, 2.0f));
-		Round.SetHovered(CircleBrush(Style.ButtonHovered, Outline, 2.0f));
-		Round.SetPressed(CircleBrush(Style.ButtonPressed, Outline, 2.0f));
-		Round.SetDisabled(CircleBrush(Style.RoundFill, Style.LineDim, 2.0f));
-		// 테두리 색은 둘이다: 보통(금빛 선)과 공격(붉은 선).
-		Result->SetLook(ButtonLook(Outline == Style.Line ? TEXT("Round") : TEXT("RoundAttack"), Round, Style.Selected));
+		Round.SetNormal(CircleBrush(FLinearColor(.012f, .018f, .026f, .32f), Outline, 1.f));
+		Round.SetHovered(CircleBrush(FLinearColor(.25f, .15f, .04f, .25f), Style.FrontGold, 2.f));
+		Round.SetPressed(CircleBrush(FLinearColor(0.f, 0.f, 0.f, .5f), Style.FrontGold, 3.f));
+		Round.SetDisabled(CircleBrush(FLinearColor(.01f, .012f, .02f, .58f), Style.LineDim, 1.f));
+		// 자동 사냥은 청록, 강제 공격은 주홍으로 켜고 두꺼운 고리로도 상태를 구분한다.
+		const bool bAttack = Outline != Style.Line;
+		const auto On = [bAttack](float Light, float Width)
+		{
+			const FLinearColor Glow = bAttack ? FLinearColor(.98f,.19f,.037f) : FLinearColor(.12f,.75f,.47f);
+			const FLinearColor Disc = bAttack ? FLinearColor(.39f,.018f,.004f,.42f) : FLinearColor(.004f,.22f,.123f,.43f);
+			return CircleBrush(Disc * FLinearColor(Light, Light, Light, 1.f), Glow, Width);
+		};
+		FButtonStyle Active;
+		Active.SetNormal(On(1.f, 4.f));
+		Active.SetHovered(On(1.35f, 5.f));
+		Active.SetPressed(On(.54f, 5.f));
+		Result->SetLook(ButtonLook(bAttack ? TEXT("RoundAttack") : TEXT("Round"), Round, Style.Selected, &Active));
 		USizeBox* Box = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sSize"), Name));
 		Box->SetWidthOverride(Size);
 		Box->SetHeightOverride(Size);
-		Box->SetContent(Result);
+		UOverlay* Disc = Builder.Add<UOverlay>(*FString::Printf(TEXT("%sDisc"), Name));
+		Disc->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		UMmoHudTrim* Rim = Builder.Add<UMmoHudTrim>(*FString::Printf(TEXT("%sRim"), Name));
+		Rim->Kind = !bTouchOnly ? EMmoTrim::Hunt : (bAttack ? EMmoTrim::Attack : EMmoTrim::Action);
+		Rim->SetVisibility(ESlateVisibility::HitTestInvisible);
+		FillFront(*Disc, Rim);
+		FillFront(*Disc, Result);
+		Box->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		Box->SetContent(Disc);
 		UCanvasPanelSlot* Slot = Cluster.AddChildToCanvas(Box);
 		Slot->SetPosition(Center - FVector2D(Size * 0.5, Size * 0.5));
 		Slot->SetSize(FVector2D(Size, Size));
@@ -1062,7 +1178,7 @@ namespace
 	}
 
 	/**
-	 * HUD(101: 리니지 라이크 배치). 필드에는 판을 거의 두지 않고 글과 아이콘에 그림자만 준다. 틀은 미니맵과 칸뿐이다.
+	 * HUD(101: 리니지 라이크 배치). 전투 시야는 열어 두고 가장자리 버튼과 체력 바에 금속 장식을 붙인다.
 	 *   왼쪽 위: 체력·마나 바, 걸린 효과, 미니맵, 구역, 그 아래 파티. 오른쪽 위: 메뉴 아이콘 줄과 그 아래 퀘스트 추적.
 	 *   위 가운데: 대상과 보스. 아래 가운데: 시전 바와 정사각형 퀵슬롯 8칸. 맨 아래: 전체 폭의 얇은 경험치 바(왼쪽 아래에 %).
 	 *   오른쪽 아래: 큰 원형 공격 버튼과 그 둘레(왼쪽 위로 원호)의 자동 사냥·대상·상호작용·강제 공격. 왼쪽 아래: 조이스틱(터치)과 그 위 채팅.
@@ -1093,8 +1209,9 @@ namespace
 		ExpText->SetVisibility(ESlateVisibility::HitTestInvisible);
 		Corner(*Root, ExpText, ECorner::BottomLeft, FVector2D(Style.HudMargin, Bottom + 2.0f));
 
-		// 채팅창(41)은 왼쪽 아래, 터치 기기에서는 조이스틱 위다(PC에서는 UMmoHudWidget이 조이스틱 자리로 내림).
+		// 채팅창(41)은 왼쪽 아래, 터치 기기에서는 조이스틱 위다(PC에서는 UMmoHudWidget이 퀵슬롯 바로 위로 내림).
 		UMmoChatWidget* Chat = Builder.Add<UMmoChatWidget>(ChatClass, TEXT("ChatBox"), true);
+		Chat->ChatPointerInset = Bottom + Style.SlotWidth + Style.Gap * 4.f;
 		Chat->KindColors = { Style.ChatNearby, Style.ChatParty, Style.ChatWorld, Style.ChatWhisper, Style.ChatSystem };
 		Chat->LineSize = Style.SmallSize;
 		Corner(*Root, Chat, ECorner::BottomLeft, FVector2D(Style.HudMargin, Style.HudMargin * 2.5 + Style.JoystickSize + Style.Gap + Bottom));
@@ -1169,7 +1286,9 @@ namespace
 		UOverlaySlot* DotsSlot = MinimapStack->AddChildToOverlay(MinimapDots);
 		DotsSlot->SetHorizontalAlignment(HAlign_Fill);
 		DotsSlot->SetVerticalAlignment(VAlign_Fill);
-		UTextBlock* Arrow = Builder.Text(TEXT("MinimapArrow"), FText::AsCultureInvariant(TEXT("▲")), Style.BodySize, true, Style.Cast);
+		UMmoHudTrim* Arrow = Builder.Add<UMmoHudTrim>(TEXT("MinimapArrow"), true);
+		Arrow->Kind = EMmoTrim::Bearing;
+		Arrow->SetVisibility(ESlateVisibility::HitTestInvisible);
 		Arrow->SetRenderTransformPivot(FVector2D(0.5, 0.5));
 		UOverlaySlot* ArrowSlot = MinimapStack->AddChildToOverlay(Arrow);
 		ArrowSlot->SetHorizontalAlignment(HAlign_Center);
@@ -1188,13 +1307,43 @@ namespace
 		// 써서 알림과 피해 숫자가 보스 바를 덮지 않는다. 보이는지는 UMmoTargetViewModel이 정한다.
 		UVerticalBox* TopCenter = Builder.Add<UVerticalBox>(TEXT("TopCenter"));
 		TopCenter->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-		Corner(*Root, TopCenter, ECorner::TopCenter, FVector2D(0.0, Style.Gap * 2.0f));
+		// 안전 영역 폭의 가운데 부분만 쓴다. 5:4에서도 양쪽 HUD와 보스 장식 사이에 여백이 남는다.
+		const float Guard = Style.HudMargin + FMath::Max(Style.BarWidth, 5.f * Style.MenuIcon + 4.f * Style.Gap) + Style.Gap * 6.f;
+		UCanvasPanelSlot* Middle = Root->AddChildToCanvas(TopCenter);
+		Middle->SetAnchors(FAnchors(0.f, 0.f, 1.f, 0.f));
+		Middle->SetOffsets(FMargin(Guard, Style.Gap * 2.f, Guard, 0.f));
+		Middle->SetAutoSize(true);
 		UVerticalBox* Target = Builder.Add<UVerticalBox>(TEXT("TargetPanel"));
 		Target->SetVisibility(ESlateVisibility::Collapsed);
 		TopCenter->AddChildToVerticalBox(Target)->SetHorizontalAlignment(HAlign_Center);
-		UTextBlock* TargetName = Builder.Text(TEXT("TargetNameText"), FText::GetEmpty(), Style.BodySize, true);
-		Target->AddChildToVerticalBox(TargetName)->SetHorizontalAlignment(HAlign_Center);
-		Target->AddChildToVerticalBox(Bar(Builder, TEXT("TargetHp"), Style.Hp, Style.BarWidth, 16.0f))->SetPadding(FMargin(0.0f, 4.0f, 0.0f, 0.0f));
+		const auto AddTargetBar = [&](UVerticalBox& Panel, EMmoTrim Kind)
+		{
+			const bool bBoss = Kind == EMmoTrim::Boss;
+			UTextBlock* Title = Builder.Text(bBoss ? TEXT("BossNameText") : TEXT("TargetNameText"),
+				FText::GetEmpty(), Style.BodySize, true, bBoss ? FLinearColor(1.f, .7f, .32f) : FLinearColor(1.f, .93f, .77f));
+			FSlateFontInfo Font = Title->GetFont();
+			Font.OutlineSettings.OutlineSize = 2;
+			Font.OutlineSettings.OutlineColor = FLinearColor(.009f, .004f, .002f, .95f);
+			Title->SetFont(Font);
+			if (bBoss)
+			{
+				UOverlay* Legend = Builder.Add<UOverlay>(TEXT("BossLegend"));
+				Trim(*Legend, TEXT("BossTitleTrim"), EMmoTrim::BossTitle);
+				UOverlaySlot* Label = Legend->AddChildToOverlay(Title);
+				Label->SetHorizontalAlignment(HAlign_Center);
+				Label->SetVerticalAlignment(VAlign_Center);
+				Panel.AddChildToVerticalBox(Legend)->SetHorizontalAlignment(HAlign_Fill);
+			}
+			else
+			{
+				Panel.AddChildToVerticalBox(Title)->SetHorizontalAlignment(HAlign_Center);
+			}
+			USizeBox* Hp = Bar(Builder, bBoss ? TEXT("BossHp") : TEXT("TargetHp"), Style.Hp,
+				bBoss ? Style.BossBarWidth : Style.BarWidth, bBoss ? 22.f : 18.f, true, bBoss);
+			Trim(*CastChecked<UOverlay>(Hp->GetContent()), bBoss ? TEXT("BossTrim") : TEXT("TargetTrim"), Kind);
+			Panel.AddChildToVerticalBox(Hp)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		};
+		AddTargetBar(*Target, EMmoTrim::Target);
 		// 대상이 다른 플레이어면 귓속말 버튼(41)과 파티 초대 버튼(42).
 		UMmoButtonWidget* Whisper = Builder.Button(TEXT("WhisperButton"), TEXT("target.whisper"));
 		Whisper->SetVisibility(ESlateVisibility::Collapsed);
@@ -1205,18 +1354,28 @@ namespace
 		// 보스 체력 바(시야 안에 보스가 있을 때만. 43).
 		UVerticalBox* Boss = Builder.Add<UVerticalBox>(TEXT("BossPanel"));
 		Boss->SetVisibility(ESlateVisibility::Collapsed);
-		TopCenter->AddChildToVerticalBox(Boss)->SetPadding(FMargin(0.0f, Style.Gap, 0.0f, 0.0f));
-		Cast<UVerticalBoxSlot>(Boss->Slot)->SetHorizontalAlignment(HAlign_Center);
-		Boss->AddChildToVerticalBox(Builder.Text(TEXT("BossNameText"), FText::GetEmpty(), Style.BodySize, true, Style.Negative))->SetHorizontalAlignment(HAlign_Center);
-		Boss->AddChildToVerticalBox(Bar(Builder, TEXT("BossHp"), Style.Hp, Style.BossBarWidth, 18.0f))->SetPadding(FMargin(0.0f, 4.0f, 0.0f, 0.0f));
+		UScaleBox* BossFit = Builder.Add<UScaleBox>(TEXT("BossFit"));
+		BossFit->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		// 폭만 맞추는 방식은 슬롯 밖의 날개와 보석을 자르므로 양축의 비율을 함께 유지한다.
+		BossFit->SetStretch(EStretch::ScaleToFit);
+		BossFit->SetStretchDirection(EStretchDirection::DownOnly);
+		UScaleBoxSlot* BossSlot = CastChecked<UScaleBoxSlot>(BossFit->SetContent(Boss));
+		BossSlot->SetHorizontalAlignment(HAlign_Center);
+		BossSlot->SetVerticalAlignment(VAlign_Top);
+		TopCenter->AddChildToVerticalBox(BossFit)->SetPadding(FMargin(0.f, Style.Gap, 0.f, 0.f));
+		AddTargetBar(*Boss, EMmoTrim::Boss);
 
 		// 왼쪽, 미니맵과 구역 아래에 파티 버튼과 파티원 칸(42. 칸마다 이름 버튼과 작은 체력 바. 파티원이 없는 칸은 UMmoPartyViewModel이 감춤).
 		UVerticalBox* Party = Builder.Add<UVerticalBox>(TEXT("Party"));
 		Party->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-		Corner(*Root, Party, ECorner::TopLeft, FVector2D(Style.HudMargin, Style.PartyTop));
+		UVerticalBoxSlot* Roster = Zone->AddChildToVerticalBox(Party);
+		Roster->SetPadding(FMargin(0.f, Style.Gap, 0.f, 0.f));
+		Roster->SetHorizontalAlignment(HAlign_Left);
 		UMmoButtonWidget* PartyButton = Builder.Button(TEXT("PartyButton"), TEXT("party.button"));
-		PartyButton->MinHeightTouch = Style.ButtonHeightCompact;
-		AddWithGap(*Party, PartyButton);
+		USizeBox* Seal = Builder.Add<USizeBox>(TEXT("PartySeal"));
+		Seal->SetMinDesiredWidth(128.f);
+		Seal->SetContent(HudPlaque(Builder, PartyButton, EMmoTrim::Party));
+		AddWithGap(*Party, Seal);
 		Cast<UVerticalBoxSlot>(Party->GetChildAt(0)->Slot)->SetHorizontalAlignment(HAlign_Left);
 		for (int32 Index = 0; Index < UMmoHudWidget::PartySlotCount(); ++Index)
 		{
@@ -1241,7 +1400,16 @@ namespace
 		CastPanel->AddChildToVerticalBox(Bar(Builder, TEXT("Cast"), Style.Cast));
 		Actions->AddChildToVerticalBox(CastPanel)->SetHorizontalAlignment(HAlign_Center);
 		UHorizontalBox* Slots = Builder.Add<UHorizontalBox>(TEXT("Slots"));
-		Actions->AddChildToVerticalBox(Slots)->SetPadding(FMargin(0.0f, Style.Gap, 0.0f, 0.0f));
+		UOverlay* Belt = Builder.Add<UOverlay>(TEXT("Belt"));
+		Belt->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		Trim(*Belt, TEXT("BeltTrim"), EMmoTrim::Belt);
+		FillFront(*Belt, Slots);
+		Actions->AddChildToVerticalBox(Belt)->SetPadding(FMargin(0.f, Style.Gap * 2.f, 0.f, 0.f));
+		FButtonStyle Well;
+		Well.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.008f, .012f, .02f), 6.f, FLinearColor(.22f,.12f,.05f), 2.f));
+		Well.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.07f, .046f, .018f), 6.f, Style.FrontGold, 3.f));
+		Well.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.01f, .022f, .03f), 6.f, FLinearColor(.48f,.81f,.94f), 3.f));
+		Well.SetDisabled(Well.Normal);
 		for (int32 Index = 0; Index < UMmoHudWidget::QuickslotCount(); ++Index)
 		{
 			USizeBox* Size = Builder.Add<USizeBox>(*FString::Printf(TEXT("Slot%dSize"), Index));
@@ -1250,6 +1418,7 @@ namespace
 			UOverlay* Stack = Builder.Add<UOverlay>(*FString::Printf(TEXT("Slot%dStack"), Index));
 			Size->SetContent(Stack);
 			UMmoButtonWidget* SlotButton = Builder.Button(*FString::Printf(TEXT("Slot%d"), Index), FText::GetEmpty());
+			SlotButton->SetLook(ButtonLook(TEXT("HudSocket"), Well, Style.Selected));
 			SlotButton->MinHeightTouch = Style.SlotWidth;
 			SlotButton->MinHeightPointer = Style.SlotWidth;
 			UOverlaySlot* ButtonSlot = Stack->AddChildToOverlay(SlotButton);
@@ -1295,7 +1464,7 @@ namespace
 		RoundButton(Builder, *Cluster, TEXT("ForceButton"), TEXT("hud.forceAttack"), TEXT("action_force"), true, Style.RoundSize, Around(85.0), Red);
 		Corner(*Root, ClusterSize, ECorner::BottomRight, FVector2D(Style.HudMargin, Bottom + Style.Gap * 2.0f));
 
-		// 오른쪽 위에 바탕 없는 메뉴 아이콘 줄(PC와 터치 기기 모두. 키 표시와 누를 수 있는지는 UMmoHudWidget이 정함), 그 아래 퀘스트 추적과 시연 표시.
+		// 오른쪽 위에 청동 테두리의 메뉴 아이콘 줄(PC와 터치 기기 모두. 키 표시와 누를 수 있는지는 UMmoHudWidget이 정함), 그 아래 퀘스트 추적과 시연 표시.
 		UVerticalBox* TopRight = Builder.Add<UVerticalBox>(TEXT("TopRight"));
 		TopRight->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		Corner(*Root, TopRight, ECorner::TopRight, FVector2D(Style.HudMargin, Style.Gap * 2.0f));
@@ -1310,7 +1479,14 @@ namespace
 			Plain.SetHovered(CircleBrush(FLinearColor(1.0f, 0.9f, 0.6f, 0.12f), FLinearColor::Transparent, 0.0f));
 			Plain.SetPressed(CircleBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.3f), FLinearColor::Transparent, 0.0f));
 			Result->SetLook(ButtonLook(TEXT("MenuIcon"), Plain, Style.Selected));
-			return Result;
+			UOverlay* Stack = Builder.Add<UOverlay>(*FString::Printf(TEXT("%sStack"), Name));
+			Stack->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+			UMmoHudTrim* Rim = Builder.Add<UMmoHudTrim>(*FString::Printf(TEXT("%sRim"), Name));
+			Rim->Kind = EMmoTrim::Menu;
+			Rim->SetVisibility(ESlateVisibility::HitTestInvisible);
+			FillFront(*Stack, Rim);
+			FillFront(*Stack, Result);
+			return Stack;
 		};
 		TopRight->AddChildToVerticalBox(Row(Builder, TEXT("MenuButtons"), {
 			MenuButton(TEXT("BagButton"), TEXT("menu.bag"), TEXT("menu_bag")),
@@ -1343,7 +1519,7 @@ namespace
 		return Builder.Save();
 	}
 
-	/** 알림: 위 가운데에 줄 넷(새 줄이 아래). 줄은 UMmoNoticeWidget이 보이고 감춘다. */
+	/** 알림은 메뉴와 퀘스트 아래에 네 줄까지 쌓는다. 줄은 UMmoNoticeWidget이 보이고 감춘다. */
 	bool CreateNotice()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Notice, UMmoNoticeWidget::StaticClass());
@@ -1352,17 +1528,27 @@ namespace
 		Builder.SetRoot(Safe);
 		UVerticalBox* Lines = Builder.Add<UVerticalBox>(TEXT("Lines"));
 		USafeZoneSlot* LinesSlot = Cast<USafeZoneSlot>(Safe->AddChild(Lines));
-		LinesSlot->SetHorizontalAlignment(HAlign_Center);
+		LinesSlot->SetHorizontalAlignment(HAlign_Right);
 		LinesSlot->SetVerticalAlignment(VAlign_Top);
-		LinesSlot->SetPadding(FMargin(0.0f, Style.NoticeTop, 0.0f, 0.0f));
+		LinesSlot->SetPadding(FMargin(0.f, 4.f * Style.Gap, Style.HudMargin, 0.f));
 		for (int32 Index = 0; Index < UMmoNoticeWidget::MaxLines; ++Index)
 		{
-			UBorder* Line = Builder.Add<UBorder>(*FString::Printf(TEXT("Line%d"), Index), true);
-			Line->SetBrush(FSlateRoundedBoxBrush(Style.NoticeBack, Style.ButtonRadius));
-			Line->SetPadding(FMargin(16.0f, 8.0f));
-			Line->SetContent(Builder.Text(*FString::Printf(TEXT("Line%dText"), Index), FText::GetEmpty(), Style.BodySize, true));
+			UOverlay* Line = Builder.Add<UOverlay>(*FString::Printf(TEXT("Line%d"), Index), true);
+			UMmoHudTrim* Trim = Builder.Add<UMmoHudTrim>(*FString::Printf(TEXT("Trim%d"), Index));
+			Trim->Kind = EMmoTrim::Notice;
+			Trim->SetVisibility(ESlateVisibility::HitTestInvisible);
+			UOverlaySlot* Plate = Line->AddChildToOverlay(Trim);
+			Plate->SetHorizontalAlignment(HAlign_Fill);
+			Plate->SetVerticalAlignment(VAlign_Fill);
+			UTextBlock* Label = Builder.Text(*FString::Printf(TEXT("Line%dText"), Index), FText::GetEmpty(), Style.BodySize, true);
+			Label->SetMinDesiredWidth(125.f);
+			Label->SetWrapTextAt(378.f);
+			Label->SetJustification(ETextJustify::Right);
+			UOverlaySlot* Body = Line->AddChildToOverlay(Label);
+			Body->SetPadding(FMargin(47.f, 6.f, 32.f, 6.f));
+			Body->SetHorizontalAlignment(HAlign_Right);
 			UVerticalBoxSlot* LineSlot = Lines->AddChildToVerticalBox(Line);
-			LineSlot->SetHorizontalAlignment(HAlign_Center);
+			LineSlot->SetHorizontalAlignment(HAlign_Right);
 			LineSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, Style.Gap * 0.5f));
 		}
 		return Builder.Save();
@@ -1390,15 +1576,23 @@ namespace
 		Status->SetVisibility(ESlateVisibility::Collapsed);
 		Column->AddChildToVerticalBox(Status)->SetHorizontalAlignment(HAlign_Center);
 		UTextBlock* Name = Builder.Text(TEXT("NameText"), FText::GetEmpty(), Style.SmallSize, true);
-		FSlateFontInfo Font = Name->GetFont();
-		Font.OutlineSettings.OutlineSize = 1;
-		Font.OutlineSettings.OutlineColor = FLinearColor(.01f, .006f, .004f, .92f);
-		Name->SetFont(Font);
+		// 눈과 밝은 석재 위에서도 작은 글씨 획이 남도록 한다. 테두리 안에 들어가는 그림자는 따로 그리지 않는다.
+		for (UTextBlock* Label : { Name, Status })
+		{
+			FSlateFontInfo Font = Label->GetFont();
+			Font.OutlineSettings.OutlineSize = 2;
+			Font.OutlineSettings.OutlineColor = FLinearColor(.009f, .005f, .006f, .98f);
+			Label->SetFont(Font);
+			Label->SetShadowOffset(FVector2D::ZeroVector);
+		}
 		Column->AddChildToVerticalBox(Name)->SetHorizontalAlignment(HAlign_Center);
-		Column->AddChildToVerticalBox(Bar(Builder, TEXT("Hp"), Style.Hp, Style.TagBarWidth, Style.TagBarHeight, false))->SetHorizontalAlignment(HAlign_Center);
-		Column->AddChildToVerticalBox(Bar(Builder, TEXT("Mp"), Style.Mp, Style.TagBarWidth, 4.f, false))->SetHorizontalAlignment(HAlign_Center);
 		// 진행 바는 진행 중일 때만 보인다(UMmoNameTagWidget이 첫 프레임에 감춤).
-		Column->AddChildToVerticalBox(Bar(Builder, TEXT("Progress"), Style.Cast, Style.TagBarWidth, Style.TagBarHeight, false))->SetHorizontalAlignment(HAlign_Center);
+		USizeBox* Progress = Bar(Builder, TEXT("Progress"), Style.Cast, Style.TagBarWidth, Style.TagBarHeight, false);
+		Progress->bIsVariable = true;
+		Column->AddChildToVerticalBox(Progress)->SetHorizontalAlignment(HAlign_Center);
+		// 이름표 아래 가운데를 기준으로 한 번에 그리므로 이 여백은 항상 마지막에 놓는다.
+		USpacer* Space = Builder.Add<USpacer>(TEXT("VitalsSpace"), true);
+		Column->AddChildToVerticalBox(Space)->SetHorizontalAlignment(HAlign_Center);
 		return Builder.Save();
 	}
 
@@ -1419,7 +1613,8 @@ namespace
 	bool CreateSettings()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Settings, UMmoSettingsWidget::StaticClass());
-		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.Dim);
+		// 그래픽 품질과 카메라 흔들림의 값까지 한 줄에 담는다.
+		UVerticalBox* Column = Builder.Window(Style.WindowWide + 112.f, Style.Dim);
 		Header(Builder, *Column, TEXT("settings.title"), true);
 		// 기기에 남기는 설정의 줄(77)과 시연 표시(30)를 두 칸씩. 글(지금 값)은 뷰모델이 채운다.
 		const auto Pair = [&](const TCHAR* Name, const TCHAR* Left, const TCHAR* Right)
@@ -1453,6 +1648,11 @@ namespace
 	 */
 	UClass* CreateItemSlot()
 	{
+		UTexture2D* Lining = BakeItemRecess();
+		if (!Lining)
+		{
+			return nullptr;
+		}
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::ItemSlot, UMmoItemSlotWidget::StaticClass());
 		USizeBox* Size = Builder.Add<USizeBox>(TEXT("Size"));
 		Size->SetWidthOverride(Style.ItemSlot);
@@ -1464,7 +1664,7 @@ namespace
 		Grade->SetPadding(FMargin(1.5f));
 		Size->SetContent(Grade);
 		UBorder* Inner = Builder.Add<UBorder>(TEXT("Inner"));
-		Inner->SetBrush(FSlateRoundedBoxBrush(Style.SlotFill, 2.0f));
+		Inner->SetBrushFromTexture(Lining);
 		Inner->SetPadding(FMargin(3.0f));
 		Grade->SetContent(Inner);
 		UOverlay* Stack = Builder.Add<UOverlay>(TEXT("Stack"));
@@ -1670,7 +1870,9 @@ namespace
 		UOverlaySlot* DotsSlot = Stack->AddChildToOverlay(Dots);
 		DotsSlot->SetHorizontalAlignment(HAlign_Fill);
 		DotsSlot->SetVerticalAlignment(VAlign_Fill);
-		UTextBlock* Arrow = Builder.Text(TEXT("SelfArrow"), FText::AsCultureInvariant(TEXT("▲")), Style.BodySize, true, Style.Cast);
+		UMmoHudTrim* Arrow = Builder.Add<UMmoHudTrim>(TEXT("SelfArrow"), true);
+		Arrow->Kind = EMmoTrim::Bearing;
+		Arrow->SetVisibility(ESlateVisibility::HitTestInvisible);
 		Arrow->SetRenderTransformPivot(FVector2D(0.5, 0.5));
 		UCanvasPanelSlot* ArrowSlot = Dots->AddChildToCanvas(Arrow);
 		ArrowSlot->SetAutoSize(true);
@@ -1807,9 +2009,7 @@ namespace
 			UMmoFrontTrim* Badge = Builder.Add<UMmoFrontTrim>(*FString::Printf(TEXT("Badge%d"), Index));
 			Badge->Kind = EMmoFrontTrim::Badge;
 			Badge->SetVisibility(ESlateVisibility::HitTestInvisible);
-			UOverlaySlot* Frame = RowBox->AddChildToOverlay(Badge);
-			Frame->SetVerticalAlignment(VAlign_Center);
-			Frame->SetPadding(FMargin(18.f, 0.f, 0.f, 0.f));
+			FillFront(*RowBox, Badge);
 			UTextBlock* Number = Builder.Text(*FString::Printf(TEXT("Order%d"), Index), FText::AsCultureInvariant(Order[Index]), 16, false, Style.FrontGold);
 			Number->SetJustification(ETextJustify::Center);
 			Number->SetMinDesiredWidth(60.f);
@@ -1935,7 +2135,7 @@ UMmoCreateWidgetsCommandlet::UMmoCreateWidgetsCommandlet()
 
 namespace
 {
-	/** mmo/art/icons/<Name>.png를 /Game/UI/Icons/<Name>으로 가져온다(UI용: 압축하지 않고 밉맵 없음). */
+	/** mmo/art/icons/<Name>.png를 /Game/UI/Icons/<Name>으로 가져온다(UI용, 메뉴·행동·스킬·물약에 밉맵 사용). */
 
 	/**
 	 * 아이콘 표(73): Codex image_gen으로 만든 mmo/art/icons/의 그림(100. 프롬프트와 후처리는 mmo/art/icons/source/, 출처는 docs/art.md).
@@ -2024,6 +2224,21 @@ int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
 		return FWidgetBlueprintBuilder::ButtonClass && CreateCharacterCreate() && CreateIcons() ? 0 : 1;
 	}
+	if (FParse::Param(*Params, TEXT("SlotOnly")))
+	{
+		return CreateItemSlot() ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("GalleryOnly")))
+	{
+		return FMmoArt::BuildGallery(LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/select_gallery.select_gallery"))) ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("SelectionOnly")))
+	{
+		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
+		Art.Action = LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/front_action.front_action"));
+		Art.Gallery = LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/select_gallery.select_gallery"));
+		return FWidgetBlueprintBuilder::ButtonClass && Art.Action && Art.Gallery && CreateCharacterSelect() ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("FrontOnly")))
 	{
 		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
@@ -2039,6 +2254,10 @@ int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 	{
 		return FMmoArt::ImportLoading() ? 0 : 1;
 	}
+	if (FParse::Param(*Params, TEXT("NoticeOnly")))
+	{
+		return CreateNotice() ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("NameTagOnly")))
 	{
 		return CreateNameTag() ? 0 : 1;
@@ -2050,12 +2269,32 @@ int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 		UClass* Slot = FWidgetBlueprintBuilder::ButtonClass && QuickslotBar ? CreateItemSlot() : nullptr;
 		return Slot && CreateInventory(Slot) && CreateItemDetail(QuickslotBar) ? 0 : 1;
 	}
+	if (FParse::Param(*Params, TEXT("SettingsOnly")))
+	{
+		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
+		return FWidgetBlueprintBuilder::ButtonClass && CreateSettings() ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("MapOnly")))
+	{
+		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
+		return FWidgetBlueprintBuilder::ButtonClass && CreateMap() ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("HudOnly")))
 	{
 		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
 		UClass* Joystick = MmoUiPaths::ClassOf(MmoUiPaths::Joystick).TryLoadClass<UUserWidget>();
-		UClass* Chat = MmoUiPaths::ClassOf(MmoUiPaths::Chat).TryLoadClass<UMmoChatWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && Joystick && Chat && Art.Import() && CreateHud(Joystick, Chat) ? 0 : 1;
+		UClass* Chat = FWidgetBlueprintBuilder::ButtonClass && FParse::Param(*Params, TEXT("RebuildChat"))
+			? CreateChat() : MmoUiPaths::ClassOf(MmoUiPaths::Chat).TryLoadClass<UMmoChatWidget>();
+		// HUD 배치만 조정할 때 로그인·선택·로딩 화면의 텍스처를 다시 저장하지 않는다.
+		if (FParse::Param(*Params, TEXT("ReuseArt")))
+		{
+			Art.BarFill = LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/bar_fill.bar_fill"));
+		}
+		else if (!Art.Import())
+		{
+			return 1;
+		}
+		return FWidgetBlueprintBuilder::ButtonClass && Joystick && Chat && Art.BarFill && CreateHud(Joystick, Chat) ? 0 : 1;
 	}
 	// 창들(MVVM 3단계의 범위)과 그 창을 넣어 쓰는 HUD·아이템 상세만 다시 만든다. UI 그림도 다시 들여온다(HUD가 씀).
 	if (FParse::Param(*Params, TEXT("WindowsOnly")))

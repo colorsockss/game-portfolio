@@ -19,6 +19,9 @@
 #include "UI/MmoText.h"
 #include "Blueprint/UserWidget.h"
 #include "Engine/AssetManager.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#endif
 #include "InputKeyEventArgs.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/GameInstance.h"
@@ -200,7 +203,7 @@ void UMmoUiManager::ShowEvents()
 	// 실패한 요청의 이유를 알림 층에 띄운다(93의 알림 틀). 요청 번호가 있는 요청의 실패와 얻은 것(32)도 같다.
 	for (const portfolio::mmo::FailReason Reason : Net.Combat().TakeNotices())
 	{
-		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Reason))));
+		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Reason))), EMmoNoticeTone::Warning);
 	}
 	if (Net.Combat().TakeForceNotice())
 	{
@@ -208,7 +211,7 @@ void UMmoUiManager::ShowEvents()
 	}
 	for (const MmoWorld::FRequestFailure& Failure : Net.Inventory().TakeFailures())
 	{
-		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Failure.Reason))));
+		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Failure.Reason))), EMmoNoticeTone::Warning);
 	}
 	if (Net.World().TakeRevivedOnEnter())
 	{
@@ -227,7 +230,7 @@ void UMmoUiManager::ShowEvents()
 	for (const uint32_t Skill : Net.Skills().TakeLearned())
 	{
 		const portfolio::mmo::data::SkillsRow* Row = Net.Data().Skill(Skill);
-		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? Name(Row->name_key()) : FString() }));
+		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? Name(Row->name_key()) : FString() }), EMmoNoticeTone::Reward);
 	}
 	for (const MmoWorld::FItemGain& Gain : Net.Inventory().TakeGains())
 	{
@@ -238,7 +241,7 @@ void UMmoUiManager::ShowEvents()
 		const portfolio::mmo::data::ItemsRow* Item = Net.Data().Item(Gain.ItemId);
 		ShowNotice(Item
 			? MmoText::Format(&Net, TEXT("notice.gainItem"), { Name(Item->name_key()), FString::FromInt(Gain.Count) })
-			: MmoText::Format(&Net, TEXT("notice.gainGold"), { FText::AsNumber(static_cast<uint64>(Gain.Gold)).ToString() }));
+			: MmoText::Format(&Net, TEXT("notice.gainGold"), { FText::AsNumber(static_cast<uint64>(Gain.Gold)).ToString() }), EMmoNoticeTone::Reward);
 	}
 }
 
@@ -312,6 +315,14 @@ void UMmoUiManager::TickLoading(float DeltaTime)
 		const UMmoEntitySubsystem* Entities = GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoEntitySubsystem>();
 		bFieldReady = World.SelfEntity() && Entities && Entities->EntryReady() && PC && PC->GetPawn()
 			&& PC->GetPawn() == Entities->FindActor(World.SelfId()) && PC->GetViewTarget() == PC->GetPawn();
+#if WITH_EDITOR
+		// -game의 첫 실행에서는 메시가 있어도 가림용 셰이더가 아직 기본 머티리얼일 수 있다.
+		// 에디터의 다른 월드와 패키지 실행은 기다리지 않는다. 기존 전환 제한 시간은 유지한다.
+		if (bFieldReady && !GIsEditor && GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+		{
+			bFieldReady = false;
+		}
+#endif
 	}
 	const double Opacity = Transition.Advance(DeltaTime, bScreenReady, bFieldReady);
 	if (Transition.Active())
@@ -483,15 +494,15 @@ void UMmoUiManager::ToggleHidden()
 	}
 }
 
-void UMmoUiManager::ShowNotice(const FText& Message)
+void UMmoUiManager::ShowNotice(const FText& Message, EMmoNoticeTone Tone)
 {
 	if (Notice)
 	{
-		Notice->Show(Message);
+		Notice->Show(Message, Tone);
 		return;
 	}
 	const FSoftClassPath Path = MmoUiPaths::ClassOf(MmoUiPaths::Notice);
-	UAssetManager::GetStreamableManager().RequestAsyncLoad(Path, FStreamableDelegate::CreateWeakLambda(this, [this, Path, Message]
+	UAssetManager::GetStreamableManager().RequestAsyncLoad(Path, FStreamableDelegate::CreateWeakLambda(this, [this, Path, Message, Tone]
 	{
 		if (!Root)
 		{
@@ -502,7 +513,7 @@ void UMmoUiManager::ShowNotice(const FText& Message)
 			Notice = CreateWidget<UMmoNoticeWidget>(PlayerController(), Path.ResolveClass());
 			Root->AddNotice(*Notice);
 		}
-		Notice->Show(Message);
+		Notice->Show(Message, Tone);
 	}));
 }
 
@@ -902,7 +913,7 @@ void UMmoUiManager::OpenFromCommandLine()
 		}), 4.0f, false);
 	}
 #endif
-	// 개발용: -MmoOpen=Settings|Character|Skills|Inventory|Confirm|Quantity|Notice면 처음 월드에 들어간 뒤 한 번 그 화면을 연다(화면 크기마다의 배치를 클릭 없이 봄).
+	// 개발용: -MmoOpen=Settings|Character|Skills|Inventory|Confirm|Quantity|Notice|Whisper면 처음 월드에 들어간 뒤 한 번 그 화면을 연다(화면 크기마다의 배치를 클릭 없이 봄).
 	static bool bOpened = false;
 	FString Screen;
 	if (bOpened || !MmoDev::Value(TEXT("MmoOpen="), Screen))
@@ -978,6 +989,14 @@ void UMmoUiManager::OpenFromCommandLine()
 	else if (Screen == TEXT("Party"))
 	{
 		TogglePartyWindow();
+	}
+	else if (Screen == TEXT("Whisper"))
+	{
+		// 귓속말의 네 칸을 언어와 화면 크기별로 확인한다. 받는 사람은 비워 두고 보내지 않는다.
+		if (UMmoHudWidget* Hud = Cast<UMmoHudWidget>(Widgets.FindRef(Key(EScreen::Hud))); Hud && Hud->Chat())
+		{
+			Hud->Chat()->StartWhisper(FString());
+		}
 	}
 	else if (Screen == TEXT("Notice"))
 	{

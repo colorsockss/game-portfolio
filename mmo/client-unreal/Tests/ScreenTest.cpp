@@ -3,6 +3,8 @@
 #include <cstdlib>
 
 #include "Screen/CombatLabels.h"
+#include "Screen/LootLayout.h"
+#include "Screen/OverheadVitals.h"
 #include "Screen/ScreenStack.h"
 #include "Screen/ScreenTransition.h"
 #include "Screen/TouchGestures.h"
@@ -24,8 +26,197 @@ namespace
 	using MmoScreen::EInputMode;
 	using MmoScreen::EScreen;
 
+	void ImpactClearsOnlyTheProjectedDisc()
+	{
+		const MmoScreen::FLabelRect Box{ 300., 210., 100., 30. };
+		Expect(Box.OpacityNear(300., 160., 20.) == 0.f && Box.OpacityNear(300., 230., 20.) == 0.f, "top and bottom tangency clear the label");
+		Expect(Box.OpacityNear(370., 230., 20.) > 0.f && Box.OpacityNear(365., 220., 20.) == 0.f, "distance follows the rounded corner");
+		Expect(Box.OpacityNear(300., 152., 20.) == .5f, "soft edge halfway between visible and hidden");
+		Expect(Box.OpacityNear(400., 200., 20.) == 1.f && Box.OpacityNear(300., 200., 0.) == 1.f, "remote or missing particle does not fade a label");
+	}
+
+	void ClearanceOnlyFadesRedundantVitals()
+	{
+		MmoScreen::FShotClearance Shot;
+		Shot.Start(0., 170., -70., 40., 102.);
+		Shot.Start(0., 0., 90., 40., 102.);
+		Shot.Start(0., 0., -10., 40., 102.);
+		Expect(Shot.Update(.2f, true, 1.f, 1.f) == 1.f, "side, downward and short shots keep the name");
+		Shot.Start(.2, 100., -170., 40., 102.);
+		Expect(Shot.Update(.4, true, 1.f, 1.f) == 0.f, "overhead shot opens a clear line");
+		for (int Pass = 0; Pass < 50; ++Pass)
+		{
+			Expect(Shot.Update(.91, true, 1.f, 1.f) == 0.f, "extra UI draws do not end the opening");
+		}
+		Shot.Start(.92, 0., -170., 40., 102.);
+		Expect(Shot.Update(.95, true, 1.f, 1.f) == 0.f, "repeated shots stay clear");
+		Expect(Shot.Update(2.3, true, 1.f, 1.f) == 1.f, "name returns after release");
+		for (int Reason = 0; Reason < 3; ++Reason)
+		{
+			Shot.Start(3. + Reason, 0., -130., 40., 102.);
+			Shot.Update(3.3 + Reason, true, 1.f, 1.f);
+			Expect(Shot.Update(3.4 + Reason, Reason != 0, Reason == 1 ? .3f : 1.f, Reason == 2 ? .1f : 1.f) == 1.f,
+				"show low vitals or unique status without delay");
+		}
+	}
+
+	void HealthTrailTracksTheCurrentEntity()
+	{
+		MmoScreen::FOverheadVitals Bar;
+		Bar.Update(.9f, .7f, true, true, .01f);
+		Expect(Bar.Trail == .9f && Bar.bSelf && !Bar.bTarget, "no flash on spawn");
+		Bar.Update(.4f, .5f, true, false, .02f);
+		Bar.Update(.4f, .5f, true, false, .08f);
+		Expect(Bar.Health == .4f && Bar.Mana == .5f && Bar.Trail == .9f, "immediate loss and short hold");
+		Bar.Update(.4f, .5f, true, false, .20f);
+		Expect(Bar.Trail > .6f && Bar.Trail < .7f, "damage trail recedes");
+		Bar.Update(.3f, .5f, true, false, .05f);
+		Expect(Bar.Trail > .6f, "repeated damage keeps prior trail");
+		Bar.Update(.35f, .5f, true, false, .05f);
+		Expect(Bar.Trail == .35f, "healing clears trail");
+		Bar = {};
+		Bar.Update(.2f, -1.f, false, true, .02f);
+		Expect(Bar.Trail == .2f && Bar.Mana < 0.f && Bar.bTarget, "reused tag starts clean");
+		Bar.Update(.1f, -1.f, false, true, .01f);
+		Bar.Update(.1f, -1.f, false, true, 1.f);
+		Expect(Bar.Trail == .1f, "target trail expires");
+		Bar.Update(.01f, -1.f, false, false, .01f);
+		Expect(Bar.Trail == .01f, "bystanders have no trail");
+	}
+
+	void LootStaysNearItsPickupPoint()
+	{
+		using FLayout = MmoScreen::FLootLayout;
+		using FSpot = FLayout::FSpot;
+		const FSpot Origin{ -340, -70 };
+		const auto Squared = [](FSpot A, FSpot B)
+		{
+			return (A.X - B.X) * (A.X - B.X) + (A.Z - B.Z) * (A.Z - B.Z);
+		};
+		const int Gap = MmoWorld::Units::FromMeters(.65);
+		const int Radius = MmoWorld::Units::FromMeters(.75);
+		FLayout Layout;
+		std::vector<FSpot> Placed;
+		int Traces = 0;
+		for (int Index = 0; Index < 7; ++Index)
+		{
+			const FSpot Next = Layout.Place(Origin, [&](FSpot) { ++Traces; return true; });
+			if (!Index)
+			{
+				Expect(Squared(Next, Origin) == 0 && Traces == 0, "an isolated drop needs no trace or shift");
+			}
+			Expect(Squared(Next, Origin) <= Radius * Radius, "a drop stays inside its visual radius");
+			for (const auto& Previous : Placed)
+			{
+				Expect(Squared(Next, Previous) >= Gap * Gap, "seven drops can share one pickup point without clipping");
+			}
+			Placed.push_back(Next);
+		}
+		FLayout ByWall;
+		ByWall.Reserve(Origin);
+		const auto Visible = [&](FSpot Spot) { return Spot.X < Origin.X; };
+		const FSpot Next = ByWall.Place(Origin, Visible);
+		Expect(Visible(Next) && Squared(Next, Origin) >= Gap * Gap, "an incoming drop avoids both old loot and walls");
+		const auto Trapped = ByWall.Place(Origin, [](FSpot) { return false; });
+		Expect(Squared(Trapped, Origin) == 0, "an enclosed drop stays at its actual location");
+	}
+
+	void NumbersSeparateOverTheBoss()
+	{
+		const MmoScreen::FLabelRect Header{ 640., 92., 606., 92. };
+		const MmoScreen::FLabelRect Head{ 640., 59., 76., 38. };
+		double PreviousY = 720.;
+		for (int Frame = 0; Frame <= 30; ++Frame)
+		{
+			MmoScreen::FCombatLabels Layout;
+			Layout.SetViewport(1280., 720.);
+			Layout.ReserveHeader(Header);
+			const auto Left = Layout.PlaceNumber(Head, Frame / 30., true, true);
+			const auto Right = Layout.PlaceNumber(Head, Frame / 30., false, true);
+			Expect(!Header.Overlaps(Left) && !Header.Overlaps(Right) && !Left.Overlaps(Right), "boss numbers clear each other and the banner");
+			Expect(Left.X + Left.Width * .5 < Head.X - 64. && Right.X - Right.Width * .5 > Head.X + 64., "both directions leave a clear center");
+			Expect(Left.Y < PreviousY && Left.Y == Right.Y, "numbers keep rising below banner");
+			PreviousY = Left.Y;
+		}
+		MmoScreen::FCombatLabels Notices;
+		Notices.SetViewport(1280., 720.);
+		Notices.ReserveHeader(Header);
+		const MmoScreen::FLabelRect Feed{ 1056., 261., 405., 154. };
+		Notices.ReservePanel(Feed);
+		const auto Target = Notices.Place({ 1031., 191., 114., 35. });
+		const auto Hit = Notices.PlaceNumber({ 1097., 211., 63., 26. }, .46, true, true);
+		Expect(!Target.Overlaps(Feed) && !Target.Overlaps(Header), "target label avoids a four-line notice feed");
+		Expect(!Hit.Overlaps(Feed) && !Hit.Overlaps(Header), "combat numbers avoid both notices and the boss");
+		MmoScreen::FCombatLabels Edge;
+		Edge.SetViewport(1280., 720.);
+		Expect(Edge.PlaceNumber({ 11., 310., 70., 32. }, .25, true, false).X > 40., "left edge sends numbers inward");
+		Expect(Edge.PlaceNumber({ 1269., 310., 70., 32. }, .25, false, false).X < 1240., "right edge sends numbers inward");
+	}
+
+	void CombatLabelsRespectFixedControls()
+	{
+		MmoScreen::FCombatLabels Layout;
+		Layout.SetViewport(1280., 720.);
+		const MmoScreen::FLabelRect Bars{ 208., 70., 385., 58. };
+		const MmoScreen::FLabelRect Map{ 115., 282., 190., 190. };
+		const MmoScreen::FLabelRect Slots{ 640., 712., 535., 80. };
+		Layout.ReservePanel(Bars);
+		Layout.ReservePanel(Map);
+		Layout.ReservePanel(Slots);
+		const auto UnderMap = Layout.Place({ 82., 230., 140., 35. }, false, false, true);
+		Expect(UnderMap.Width == 0., "ambient tags hidden behind the minimap");
+		const auto Beside = Layout.Place({ 330., 204., 122., 35. }, false, false, true);
+		Expect(Beside.X == 330. && Beside.Y == 204., "keep the usable space beside the minimap");
+		const auto Corner = Layout.Place({ 70., 42., 126., 35. }, false, false, true);
+		Expect(!Corner.Width || !Corner.Overlaps(Bars), "no partial ambient tags across the player bars");
+		const auto Outside = Layout.Place({ -4., 344., 108., 37. }, false, false, true);
+		Expect(Outside.Width == 0., "offscreen monsters are not pulled into the viewport");
+		const auto Right = Layout.Place({ 1278., 10., 120., 37. });
+		Expect(Right.X + 60. <= 1280. && Right.Y >= 37., "target stays within the screen");
+		const auto Above = Layout.Place({ 604., 694., 86., 32. }, true);
+		Expect(!Slots.Overlaps(Above), "damage avoids skill slots");
+		const auto Focus = Layout.Place({ 112., 229., 115., 35. });
+		Expect(Focus.Width == 115. && !Focus.Overlaps(Map), "the selected target moves clear of the minimap");
+	}
+
+	void CombatLabelsAvoidThePlayer()
+	{
+		MmoScreen::FCombatLabels Combat;
+		Combat.SetViewport(1280., 720.);
+		const MmoScreen::FLabelRect Name{ 640., 260., 110., 34. };
+		const MmoScreen::FLabelRect Enemy{ 645., 340., 148., 32. };
+		Expect(!Combat.CoversPlayer(Enemy, false), "no silhouette without a projected player");
+		Combat.ReservePlayer(640., 260., 640., 460.);
+		Expect(!Combat.CoversPlayer(Name, true), "self name stays above the head");
+		Expect(Combat.Place(Name).Y == Name.Y, "player name remains at the projected position");
+		Expect(Combat.CoversPlayer(Enemy, false), "a duplicate enemy name across the torso can be hidden");
+		const MmoScreen::FLabelRect Edge{ 773., 340., 148., 32. };
+		Expect(!Combat.CoversPlayer(Edge, false) && Combat.CoversPlayer(Edge, true), "return margin prevents flicker");
+		const auto Status = Combat.Place(Enemy);
+		Expect(Status.Width > 0. && !Combat.CoversPlayer(Status, false), "a status label can move beside the torso");
+		const auto Hit = Combat.PlaceNumber(Enemy, .2, true, false);
+		Expect(!Combat.CoversPlayer(Hit, false), "damage avoids the torso");
+		const auto Loot = Combat.Place(Enemy, false, true);
+		Expect(!Combat.CoversPlayer(Loot, false), "loot plates clear the hero");
+	}
+
 	void CombatLabelsKeepTheTargetReadable()
 	{
+		MmoScreen::FCombatLabels AtTop;
+		const MmoScreen::FLabelRect Header{ 600., 76., 430., 76. };
+		Expect(!AtTop.HeaderDisplaces({ 600., 48., 140., 32. }, true), "no stale suppression without a header");
+		AtTop.ReserveHeader(Header);
+		Expect(AtTop.HeaderDisplaces({ 600., 83., 140., 32. }, false), "duplicate name would move onto torso");
+		Expect(AtTop.HeaderDisplaces({ 600., -8., 140., 32. }, false), "offscreen duplicate stays offscreen");
+		Expect(!AtTop.HeaderDisplaces({ 245., 66., 115., 32. }, false), "side tags have space");
+		Expect(!AtTop.HeaderDisplaces({ 600., 117., 140., 32. }, false), "visible tag can approach banner");
+		Expect(AtTop.HeaderDisplaces({ 600., 117., 140., 32. }, true), "hidden tag tolerates camera shake");
+		Expect(!AtTop.HeaderDisplaces({ 600., 124., 140., 32. }, true), "hidden tag returns when space opens");
+		const auto Name = AtTop.Place({ 600., 83., 140., 32. });
+		const auto Damage = AtTop.Place({ 600., 29., 54., 30. }, true);
+		Expect(!Name.Overlaps(Header) && !Damage.Overlaps(Header) && !Damage.Overlaps(Name), "combat text clears the target HUD");
+		Expect(AtTop.Place({ 245., 66., 115., 32. }).Y == 66., "labels outside the target HUD retain their height");
+
 		MmoScreen::FCombatLabels Layout;
 		const auto Self = Layout.Place({ 600., 410., 100., 34. });
 		const auto Target = Layout.Place({ 587., 409., 110., 32. });
@@ -38,6 +229,12 @@ namespace
 		Expect(!Hit.Overlaps(Self) && !Hit.Overlaps(Target) && !Hit.Overlaps(Nearby), "damage avoids the occupied labels");
 		Expect(!Layout.Place(Hit, true).Overlaps(Hit), "simultaneous hits use separate positions");
 
+		MmoScreen::FCombatLabels Road;
+		Road.SetViewport(1280., 720.);
+		const MmoScreen::FLabelRect Purse{ 405., 310., 62., 35. };
+		Road.ReserveDrop(Purse);
+		const auto Coin = Road.Place({ 400., 300., 105., 30. }, false, true);
+		Expect(!Coin.Overlaps(Purse) && Coin.X == 400. && Coin.Y == 265., "loot stacks upward instead of hiding the next purse");
 		MmoScreen::FCombatLabels Loot;
 		const auto Actor = Loot.Place({ 400., 300., 105., 40. });
 		std::vector<MmoScreen::FLabelRect> Drops{ Actor };
@@ -274,7 +471,14 @@ namespace
 
 int main()
 {
+	ImpactClearsOnlyTheProjectedDisc();
+	ClearanceOnlyFadesRedundantVitals();
+	HealthTrailTracksTheCurrentEntity();
+	LootStaysNearItsPickupPoint();
+	NumbersSeparateOverTheBoss();
+	CombatLabelsRespectFixedControls();
 	CombatLabelsKeepTheTargetReadable();
+	CombatLabelsAvoidThePlayer();
 	LoadingWaitsForTheDestination();
 	LoginThenGame();
 	BackClosesTheTopFirst();

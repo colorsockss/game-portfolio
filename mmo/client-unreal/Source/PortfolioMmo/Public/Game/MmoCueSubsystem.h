@@ -10,6 +10,7 @@
 class AMmoFxActor;
 class UAudioComponent;
 class UNiagaraComponent;
+struct FMmoEntityVisual;
 class USoundConcurrency;
 class USoundMix;
 
@@ -55,12 +56,8 @@ public:
 	 */
 	AMmoFxActor* Play(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location, const FRotator& Facing = FRotator::ZeroRotator, float Hold = 0.0f);
 
-	/** 비행 중인 화살과 잔상도 연출 상한에 한 개로 센다. */
-	AMmoFxActor* StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FVector& Location);
-
-	/** 되풀이하는 이펙트(발사체)를 켠다. 아직 불러오지 않았거나 상한이면 nullptr. 끝나면 StopLoop로 돌려놓는다. */
-	UNiagaraComponent* StartLoop(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location);
-	void StopLoop(UNiagaraComponent* Effect);
+	/** 화살 또는 발광탄을 하나 생성한다. 잔상을 포함해 연출 상한에 한 개로 센다. */
+	AMmoFxActor* StartProjectile(int32 Kind, int32 Key, const FMmoEntityVisual* Look, const FVector& Location);
 
 	/** UI의 소리(2D)를 튼다. */
 	void PlayUi(EMmoCue Cue);
@@ -76,6 +73,7 @@ public:
 
 	/** 피격 번쩍임의 머티리얼(연출 표의 HitFlash). 표가 없으면 nullptr. */
 	UMaterialInterface* HitFlashMaterial();
+	UStaticMesh* SwordRibbon();
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;

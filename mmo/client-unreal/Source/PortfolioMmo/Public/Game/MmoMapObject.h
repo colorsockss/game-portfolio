@@ -8,6 +8,15 @@
 class UBoxComponent;
 class UStaticMeshComponent;
 
+/** 머티리얼이 시야를 열 때 남길 윤곽을 구분한다. */
+enum class EMmoOccluderShape : uint8
+{
+	Local = 0,
+	Canopy = 1,
+	Column = 2,
+	Awning = 3
+};
+
 /** 맵에 놓인 것의 종류 한 줄(MapObjectKinds. 맵 생성기가 낸 Map.tsv의 kind 줄). 놓을 때 읽은 값을 액터가 그대로 가진다. */
 USTRUCT()
 struct PORTFOLIOMMO_API FMmoMapObjectKind
@@ -29,20 +38,25 @@ struct PORTFOLIOMMO_API FMmoMapObjectKind
 	UPROPERTY(VisibleAnywhere)
 	bool bBlocks = false;
 
-	/** 카메라를 막는지(건물과 테두리의 산). */
+	/** 카메라를 막는지. 통행을 허용하는 문도 시야는 가릴 수 있다. */
 	UPROPERTY(VisibleAnywhere)
 	bool bBlocksCamera = false;
 
 	/** 메시를 고르는 키. /Game/Environment/<키>의 스태틱 메시이고, 없으면 에디터 도구가 자리 표시 도형을 입힌다. */
 	UPROPERTY(VisibleAnywhere)
 	FString MeshKey;
+
+	EMmoOccluderShape OccluderShape() const;
+
+	/** 이동을 막는지와 시야를 막는지를 독립적으로 적용한다. */
+	void SetBlocking(UBoxComponent& Box) const;
 };
 
 /**
  * 맵에 놓인 것 하나(건물, 나무, 바위, 울타리, 산, 장식). 에디터 모듈의 MmoBuildMap이 놓인 것의 목록(Map.tsv)에서 Field 레벨에 놓고,
  * 에디터에서 옮긴 배치는 MmoExportMap이 원본(mmo/data/MapObjects.tsv)으로 내보낸다. 액터의 자리는 차지하는 사각형의 가운데이고
- * yaw가 방향(0·90·180·270도)이다. 막는 종류만 차지하는 칸의 경계 그대로인 충돌 상자를 가지고(서버의 막힌 칸과 같음. 캡슐의 중심이
- * 반지름만큼 떨어져 서버보다 엄격함), 메시 자체의 충돌은 끈다. 상자는 폰을 막고, 카메라를 막는 종류만 카메라(스프링 암)를 막는다.
+ * yaw가 방향(0·90·180·270도)이다. 막는 종류는 차지하는 칸의 경계 그대로인 충돌 상자를 가지고(서버의 막힌 칸과 같음. 캡슐의 중심이
+ * 반지름만큼 떨어져 서버보다 엄격함), 메시 자체의 충돌은 끈다. 시야만 가리는 장식의 상자는 카메라 질의에만 응답한다.
  */
 UCLASS()
 class PORTFOLIOMMO_API AMmoMapObject : public AActor
@@ -51,6 +65,7 @@ class PORTFOLIOMMO_API AMmoMapObject : public AActor
 
 public:
 	AMmoMapObject();
+	virtual void BeginPlay() override;
 
 	/** 종류와 놓인 줄(작은 모서리 x, z(m), 방향(도))로 자리, 방향, 충돌 상자를 맞춘다. 메시는 부르는 쪽이 고르고 SetHeight로 상자의 높이를 맞춘다. */
 	void Place(const FMmoMapObjectKind& InKind, int32 X, int32 Z, int32 Rotation);

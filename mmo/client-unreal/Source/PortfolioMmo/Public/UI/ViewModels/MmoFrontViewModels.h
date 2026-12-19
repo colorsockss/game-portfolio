@@ -61,7 +61,7 @@ class PORTFOLIOMMO_API UMmoCharacterSlotViewModel : public UMmoViewModel
 	GENERATED_BODY()
 
 public:
-	void Set(const FText& InTitle, const FText& InDetail, bool bInAllowed, bool bInSelected);
+	void Set(const FText& InTitle, const FText& InDetail, bool bInAllowed, bool bInSelected, int32 InCharacterClass);
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -69,6 +69,9 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Detail;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	int32 CharacterClass = 0;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bAllowed = false;

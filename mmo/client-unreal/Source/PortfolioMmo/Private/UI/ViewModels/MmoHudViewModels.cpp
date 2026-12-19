@@ -108,7 +108,8 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 		ShownBossHp = MAX_uint64;
 		MMO_SET(BossVisibility, Shown(Now.Boss != 0, ESlateVisibility::HitTestInvisible));
 		const portfolio::mmo::data::MonstersRow* Row = Now.Boss != 0 ? InSession.Data().Monster(Entities.at(Now.Boss).Info.template_id()) : nullptr;
-		MMO_SET_TEXT(BossName, Row ? NameOf(InSession, Row->name_key()) : FText::GetEmpty());
+		MMO_SET_TEXT(BossName, Row ? MmoText::Format(&InSession, TEXT("hud.level"),
+			{ NameOf(InSession, Row->name_key()).ToString(), FString::FromInt(Row->level()) }) : FText::GetEmpty());
 	}
 	if (Now.Boss != 0)
 	{

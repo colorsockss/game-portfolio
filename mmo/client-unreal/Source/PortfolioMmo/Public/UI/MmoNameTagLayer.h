@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "World/CombatState.h"
+#include "Screen/OverheadVitals.h"
 
 #include "MmoNameTagLayer.generated.h"
 
 class UCanvasPanel;
+class UMmoHudWidget;
 class UMmoNameTagWidget;
 class UTextBlock;
 namespace MmoScreen { class FCombatLabels; }
@@ -23,35 +25,64 @@ class UMmoNameTagLayer : public UUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	void SetHud(UUserWidget& Hud);
+	void SetNotices(UUserWidget& Widget);
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Clip,
+		FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;
 
 private:
+	TWeakObjectPtr<UMmoHudWidget> HudScreen;
+	TWeakObjectPtr<UWidget> TargetHeader;
+	TWeakObjectPtr<UWidget> Menu;
+	TWeakObjectPtr<UWidget> Notices;
+	TArray<TWeakObjectPtr<UWidget>> HudPanels;
+
 	UMmoNameTagWidget& Acquire(uint32 Id);
 
 	/** 내가 주거나 받은 피해면 숫자를 띄운다. */
 	void HandleCombatEvent(const MmoWorld::FCombatEvent& Event);
 
 	/** 떠 있는 숫자들을 옮기고, 다 산 숫자는 풀로 돌린다. */
-	void UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& Layout);
+	void UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& Layout, uint32 HeaderBoss);
 
 	/** 떠 있는 피해 숫자 하나. 글 위젯은 캔버스의 자식이라 GC가 지킨다. */
 	struct FNumber
 	{
 		UTextBlock* Text = nullptr;
 		uint32 Target = 0;
+		uint32 Attacker = 0;
 		float Age = 0.0f;
+		bool bLeft = false;
 	};
 	TArray<FNumber> Numbers;
+
+	/** 전리품 이름 뒤에 한 번에 그릴 받침과 등급색. */
+	struct FLootPlate
+	{
+		FVector2D Bottom;
+		FVector2D Anchor;
+		FVector2D Size;
+		FLinearColor Tint;
+	};
+	TArray<FLootPlate> LootPlates;
+	class SLootBackground;
+	TSharedRef<SWidget> WithLootBackground(TSharedRef<SWidget> Content);
+	void PaintMarks(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 DrawLayer, const FWidgetStyle& Style, bool bBackground) const;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTextBlock>> NumberPool;
 
 	FDelegateHandle CombatHandle;
+	MmoScreen::FShotClearance ShotClearance;
+	uint32 ShotTarget = 0;
 
 	/** 떠 있는 말풍선(개체 번호 → 글과 지우는 때). */
 	TMap<uint32, TPair<FString, double>> Bubbles;

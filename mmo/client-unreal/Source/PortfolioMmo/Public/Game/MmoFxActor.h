@@ -21,15 +21,22 @@ class PORTFOLIOMMO_API AMmoFxActor : public AActor
 public:
 	AMmoFxActor();
 
-	/** 겹과 빛을 펴고 시작한다. 메시와 머티리얼을 아직 불러오지 않은 겹은 건너뛴다. Hold는 bHold인 겹이 남는 시간(초)이다. */
-	void Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight);
+	/** 겹과 빛을 펴고 시작한다. 메시와 머티리얼을 아직 불러오지 않은 겹은 건너뛴다. Hold는 bHold인 겹이 남는 시간(초)이다. bEndAtHold면 Hold에 맞춰 나타나고 서버 확인까지 두 틱 더 이어진다. */
+	void Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight, bool bEndAtHold);
 
-	/** 화살은 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
+	/** 발사체는 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
 	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail);
-	void MoveArrow(const FVector& Position, const FVector& Target, double Travel);
+	void StartBolt(const FMmoFxLayer& Bolt);
+	void MoveHoming(const FVector& Position, const FVector& Target, double Travel);
+	void SetLaunchOffset(const FVector& Offset);
+	const TOptional<FVector>& GetLaunchOffset() const { return LaunchOffset; }
+	void MoveLine(const FVector& Position, const FVector& Direction, double Travel);
 
 	/** 남은 겹을 FinishSeconds 동안 흐리고 끝낸다(시전이 끝나거나 끊김). */
 	void Finish();
+
+	/** 낙하 효과에서 꼬리와 불티를 뺀 첫 번째 겹의 현재 외곽. */
+	bool LeadingSphere(FVector& Center, double& Radius) const;
 
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -55,6 +62,15 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> ArrowTrail;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> BoltBody;
+
+	UStaticMeshComponent* AttachShot(UStaticMesh* Mesh);
+	void MoveFlight(const FVector& Position, const FVector& Direction, double Travel, bool bLine);
+
+	/** 발사 순간의 기준점에서 수정 또는 화살촉까지의 벡터. 이후 손의 움직임을 따라가지 않는다. */
+	TOptional<FVector> LaunchOffset;
 
 	float Age = 0.0f;
 	/** Finish가 불린 때의 Age(아니면 음수). */

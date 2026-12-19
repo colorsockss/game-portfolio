@@ -6,6 +6,8 @@
 #   "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/mmo/client-unreal/PortfolioMmo.uproject" \
 #     -run=pythonscript -script="$PWD/mmo/client-unreal/Scripts/create_content.py" -unattended -nosplash -nullrhi
 import os
+import runpy
+from pathlib import Path
 
 import unreal
 
@@ -26,7 +28,7 @@ MAP_SIZE_METERS = 2048
 
 # 땅(103): MmoBuildMap이 구운 마스크(R 흙, G 돌길, B 그을린 땅, A 숲 바닥. 필드의 작은 모서리가 텍스처 (0, 0)이고 u가 x, v가 z)로
 # 풀밭 위에 네 땅을 섞는다. 마스크의 가장자리는 노이즈로 들쭉날쭉하게 자르고, 풀과 흙은 돌린 두 크기를 섞어 되풀이를 감추며,
-# 큰 노이즈로 밝기와 색을 얼룩지게 하고 느리게 흐르는 구름 그림자를 얹는다. 월드의 X가 패킷의 z, Y가 x다.
+# 큰 노이즈로 밝기와 색을 얼룩지게 한다. 구름은 field_sun.py가 태양에 한 번만 얹는다. 월드의 X가 패킷의 z, Y가 x다.
 GROUND_WEIGHTS = """
 float2 Meters = WorldPos.xy / 100.0;
 float2 FieldUV = (Meters.yx - FieldMin) / FieldSize;
@@ -38,7 +40,11 @@ float2 Sweep = sin(float2(dot(Meters,float2(.13,.084)),dot(Meters,float2(-.07,.1
 float3 Drift = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 18.7 + Big.bg * .68 + Sweep * .12).rgb;
 float2 Warp = (Drift.rg - .5) * .88 + (Big.gb - .5) * .74;
 float3 Grain = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 3.7 + Warp * .46 + Sweep * .26).rgb;
-float3 Gravel = Texture2DSample(TexNoise, TexNoiseSampler, Meters * 1.37 + Warp + Grain.gr * .22).rgb;
+// 자갈이 카메라에서 같은 간격으로 찍히지 않도록 큰 결에 따라 두 크기의 위상과 비중을 바꾼다.
+float2 Across = float2(.894*Meters.x-.448*Meters.y, .448*Meters.x+.894*Meters.y);
+float3 Specks = Texture2DSample(TexNoise, TexNoiseSampler, Meters*1.37 + Warp + Grain.gr*.79).rgb;
+float3 Scree = Texture2DSample(TexNoise, TexNoiseSampler, Across*.857 + Sweep*.31 - Grain.bg*.87).gbr;
+float3 Gravel = saturate(.5 + 1.22*(lerp(Specks,Scree,.19+.66*smoothstep(.23,.71,Drift.b))-.5));
 float Jag = dot(float3(Drift.b,Grain.r,Gravel.g)-.5,float3(.21,.28,.18));
 float Forest = smoothstep(.13,.84,Mask.a + Jag*.7);
 float Dirt = smoothstep(.13,.87,Mask.r + Jag);
@@ -83,10 +89,28 @@ Slope = lerp(Slope, float2(-Axis.y, Axis.x)*Slope.x + Axis*Slope.y, Curb);
 float Slabs = max(Curb, smoothstep(.70, .98, Road + (Chips.g - .5) * .20));
 return float4(Shade, Slope * .74 + (Seed - .5) * .065, Slabs);
 """
+PLAZA = """
+// 도시에만 쓰는 지름 11.7 m의 상감. 광장을 벗어나면 아틀라스를 읽지 않는다.
+float2 Local = WorldPos.yx * .01 - Plaza.yx;
+float2 TileUV = Local / 12. + .5;
+float2 U = ddx(TileUV), V = ddy(TileUV);
+if (dot(Local, Local) >= 36.) return float4(.5, .5, .0, .0);
+return Texture2DSampleGrad(Stone, StoneSampler, TileUV, U, V);
+"""
 GROUND_COMMON = GROUND_WEIGHTS + """
 // 1차 타일과 돌아간 2차 타일은 색, 법선, 거칠기에서 같은 좌표를 쓴다.
 // 먼 거리에는 지면 결을 따라 서로 다른 방향으로 위상을 흩어 같은 잔디 무늬가 줄지어 보이지 않게 한다.
 float2 UV = (Meters + Warp * .94 + Sweep * 1.52) / 4.8;
+// 전투 지역의 포장이 끊긴 자리부터 공용 식생이 시작되는 곳까지 흙의 성분을 이어 준다.
+// R은 원래 접지값, G는 22 간격으로 저장한 구역 번호, B는 모퉁이를 둥글린 경계까지의 거리다.
+float3 Land = Texture2DSample(TexOcclusion, TexOcclusionSampler, FieldUV).rgb;
+float Biome = round(Land.g * (255. / 22.));
+float Verge = smoothstep(.13,.59,Land.b + Jag*1.42 + (Big.g-.48)*.31) * smoothstep(.045,.14,Land.b);
+Verge *= 1. - smoothstep(.485,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
+float GravelEdge = smoothstep(.32,.71,Gravel.b*.52+Grain.r*.48);
+float Scattered = smoothstep(.16,.76,.54*Drift.r+.28*Grain.r+.18*GravelEdge+.48*(Big.b-.48));
+float Snow = Biome == 7. ? smoothstep(.39,.69,Land.b+.84*Jag+.27*(Big.r-.46)) : 0.;
+float AshWeight = Biome == 9. || Biome == 10. ? 1. : 0.;
 float Wear = Drift.g*.51 + Grain.b*.23 + Gravel.b*.14 + Big.b*.12;
 float Trample = smoothstep(.52,.79,Wear) * (1. - Cobble) * (1. - Scorch);
 Dirt = max(Dirt,Trample * lerp(.51,.21,Forest));
@@ -98,6 +122,11 @@ float OuterBand = abs(length(Mosaic) - (Plaza.z - 1.13));
 float Rim = 1.-smoothstep(.38,.43,OuterBand);
 Cobble = max(Cobble,Rim);
 float DistanceToCenter = length(Mosaic);
+// 황동과 이음매의 마모는 색상과 금속도, 표면 기울기에서 같은 위치에 둔다.
+float Medallion = 1. - smoothstep(5.8, 5.89, DistanceToCenter + (Gravel.g - .5) * .046);
+float Abraded = smoothstep(.46,.77,Grain.b*.43 + Gravel.r*.35 + Drift.g*.22);
+float LeafGold = saturate(Setting.a * (1.18 - .62 * Abraded));
+float Tessera = Setting.b;
 float Radius = abs(DistanceToCenter - 9.35);
 float Band = abs(Radius-2.27);
 float Border = 1.-smoothstep(.34,.39,Band);
@@ -121,8 +150,19 @@ float Fracture = abs(frac(Sector + step(7.7,R)*.5 + Jag*.09) - .5);
 float Broken = (1.-smoothstep(.008,.034,Fracture)) * Ring;
 float Bevel = smoothstep(.34,.47,Seam) * Ring;
 float Carving = (1.-smoothstep(.018,.051,abs(Seam-.29))) * Ring;
-float InlayMask = Gold * Border * Cobble * (1.-Scorch) * smoothstep(.21,.68,Paving.x);
+// 바깥쪽의 옛 금실은 통행이 많은 곳과 줄눈에서 끊긴다.
+float WornRim = lerp(.47,1.,smoothstep(8.,11.,DistanceToCenter)) * (1.-.77*Abraded);
+float InlayMask = Gold * Border * Cobble * (1.-Scorch) * smoothstep(.21,.68,Paving.x) * WornRim;
 """
+GROUND_CONTACT = """
+float2 Mosaic = WorldPos.xy / 100.0 - Plaza.xy;
+// 같은 지도의 알파에는 광장 중심 80 m의 국소 가림을 담는다. 가장자리는 기존 가림과 섞는다.
+float2 ContactUV = Mosaic.yx / 80.0 + .5;
+float LocalAO = Texture2DSample(TexOcclusion, TexOcclusionSampler, ContactUV).a;
+float NearTown = 1. - smoothstep(36.,39.,max(abs(Mosaic.x),abs(Mosaic.y)));
+return (1. - LocalAO) * NearTown;
+"""
+ZONE_SOIL = Path(__file__).with_name("ZoneSoil.ush").read_text(encoding="utf-8")
 GROUND_CODE = GROUND_COMMON + """
 float3 Grass = lerp(Texture2DSample(TexGrass, TexGrassSampler, UV).rgb, Texture2DSample(TexGrass, TexGrassSampler, Turned).rgb, .17+.61*Cover);
 Grass = lerp(Grass, dot(Grass, float3(0.3, 0.59, 0.11)).xxx, 0.47) * float3(0.62, 0.79, 0.82) * lerp(0.56, 0.84, Big.g);
@@ -178,9 +218,27 @@ float3 Relic = float3(.22,.177,.137) * (.44 + .64 * Grain.g + .4 * Gravel.r);
 Color = lerp(Color, Relic, Ring * .83);
 Color *= 1. - .65 * max(Broken, Bevel * .64);
 Color = lerp(Color, float3(.55,.276,.078), Carving * .76);
-float Cloud = smoothstep(0.39, 0.66, Texture2DSample(TexNoise, TexNoiseSampler, Meters / 106.0 + Time * float2(0.0035, 0.002)).r);
 Color = lerp(Color, float3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
-return Color * lerp(1.0, 0.56, Cloud) * lerp(.55,1.,Surface.w);
+if (Medallion > 0.) {
+    float3 BlueSlate = float3(.063,.088,.108);
+    float3 LightStone = float3(.348,.275,.192);
+    float3 Piece = lerp(BlueSlate, LightStone, smoothstep(.287,.783,Tessera));
+    Piece *= lerp(.23, 1.05, smoothstep(.055,.334,Tessera));
+    Piece = lerp(Piece, float3(.646,.329,.085), LeafGold);
+    Piece *= .56+.39*Grain.g+.32*Gravel.r+.12*Tessera;
+    Piece = lerp(Piece, DirtColor, .234 * Abraded);
+    Color = lerp(Color, Piece, Medallion);
+}
+// 노면의 밝기 분포는 아래에 남겨 둔다. 눈과 잔해, 젖은 흙은 넓이와 입자가 다르다.
+if (Verge > 0.) {
+""" + ZONE_SOIL + """
+    float3 Parent = lerp(DirtColor,ScorchColor*1.36,AshWeight*.53);
+    float Lum = dot(Parent,float3(.24,.64,.12));
+    float SoilDetail = lerp(clamp(.53+Lum*3.7,.66,1.44),.98,Snow*.78);
+    float CoverAmount = (Biome==1. ? .58 : .96) * (1.-.42*Cobble);
+    Color = lerp(Color, SoilTint*SoilDetail*(.77+.34*Grain.g+.14*GravelEdge),Verge*CoverAmount);
+}
+return Color * lerp(.55,1.,Surface.w) * (1. - .52 * Contact);
 """
 # 표면의 XY 기울기, 거칠기, 가림을 색상과 동일한 좌표와 가중치로 합성한다.
 GROUND_SURFACE = GROUND_COMMON + """
@@ -212,10 +270,21 @@ MaterialData.z = lerp(MaterialData.z,.52, Ring);
 MaterialData.xy += Heading * sign(R - (R < 7.7 ? 6.9 : 8.45)) * Bevel * .13;
 MaterialData.w *= 1. - .64 * Broken;
 MaterialData.z = lerp(MaterialData.z,.29,max(InlayMask,Carving));
+if (Medallion > 0.) {
+    float2 Tilt = Setting.rg + .49 * (Soil.xy - .5) + .13 * (Pavers.xy - .5);
+    float Finish = lerp(.725 - .24*Tessera, .335, LeafGold) + .112*(Grain.g-.5) + .14*Abraded;
+    float Occlusion = lerp(.48,.99,smoothstep(.02,.284,Tessera))*Soil.w;
+    MaterialData = lerp(MaterialData, float4(Tilt, Finish, Occlusion), Medallion);
+}
 // 광원과 무관한 물체 아래의 가림은 흙과 포장에만 한 번 곱한다.
-float Occluded = Texture2DSample(TexOcclusion, TexOcclusionSampler, FieldUV).r;
+float Occluded = Land.r;
 Occluded *= 1. - smoothstep(.495,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
+float4 BorderData = lerp(Soil, Ash, AshWeight);
+BorderData.xy = lerp(BorderData.xy,.5,Snow*.72);
+BorderData.z = lerp(BorderData.z, Biome == 6. ? .44 : .81,.58);
+MaterialData = lerp(MaterialData,BorderData,Verge*(1.-.64*Cobble)*.8);
 MaterialData.w *= 1. - Occluded;
+MaterialData.w *= 1. - Contact;
 return MaterialData;
 """
 # 이전 버전의 풀과 나무의 바람(103): 바닥(높이 0)은 그대로이고 높이의 제곱만큼 흔든다. Wind는 메시마다 꼭대기가 흔들리는 cm / 높이(m)²다.
@@ -295,7 +364,11 @@ def import_ground_texture(name, kind):
     texture = unreal.load_asset(f"{GROUND_TEXTURES}/{name}")
     if texture is None:
         raise RuntimeError(f"Could not import {name}.png from {GROUND_ART}")
-    if kind == "surface":
+    if kind == "inlay":
+        texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+        texture.set_editor_property("srgb", False)
+        texture.set_editor_property("compression_no_alpha", False)
+    elif kind == "surface":
         texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
         texture.set_editor_property("srgb", False)
     elif kind == "linear":
@@ -340,6 +413,7 @@ MASKS = unreal.MaterialSamplerType.SAMPLERTYPE_MASKS
 layers = ("grass", "forest", "dirt", "cobble", "scorched")
 ground_textures = {name: import_ground_texture(name, "color") for name in layers}
 ground_textures["noise"] = import_ground_texture("noise", "linear")
+ground_textures["plaza"] = import_ground_texture("plaza", "inlay")
 ground_surfaces = {name: import_ground_texture(name + "_surface", "surface") for name in layers}
 
 ground = fresh(GROUND)
@@ -364,17 +438,24 @@ weight_inputs.append(("Plaza", center))
 paving = custom_inputs(ground, PAVING, weight_inputs, -660, -140)
 paving.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 weight_inputs.append(("Paving", paving))
+inlay = custom_inputs(ground, PLAZA, [("WorldPos", ground_position), ("Plaza", center),
+    ("Stone", texture_object(ground, ground_textures["plaza"], LINEAR, -1200, -760))], -670, -740)
+inlay.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+weight_inputs.append(("Setting", inlay))
 arena = materials.create_material_expression(ground, unreal.MaterialExpressionVectorParameter, -900, -690)
 arena.set_editor_property("parameter_name", "ArenaCenter")
-weight_inputs.append(("Arena", arena))
-surface = custom_inputs(ground, GROUND_SURFACE, weight_inputs + [("TexOcclusion", ground_ao)] + [
+weight_inputs.extend([("Arena", arena), ("TexOcclusion", ground_ao)])
+contact = custom_inputs(ground, GROUND_CONTACT, [
+    ("WorldPos", ground_position), ("Plaza", center), ("TexOcclusion", ground_ao),
+], -660, 1360)
+contact.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+surface = custom_inputs(ground, GROUND_SURFACE, weight_inputs + [("Contact", contact)] + [
     (name.capitalize() + "Data", texture_object(ground, ground_surfaces[name], MASKS, -900, 700 + index * 100))
     for index, name in enumerate(layers)
 ], -470, 440)
 surface.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 ground_color = custom_inputs(ground, GROUND_CODE, weight_inputs + [
-    ("Surface", surface),
-    ("Time", materials.create_material_expression(ground, unreal.MaterialExpressionTime, -900, 100)),
+    ("Surface", surface), ("Contact", contact),
     ("TexGrass", texture_object(ground, ground_textures["grass"], COLOR, -900, 200)),
     ("TexForest", texture_object(ground, ground_textures["forest"], COLOR, -900, 300)),
     ("TexDirt", texture_object(ground, ground_textures["dirt"], COLOR, -900, 400)),
@@ -389,7 +470,7 @@ def ground_channel(code, y, vector=False):
     return expr
 
 
-metal = custom_inputs(ground, GROUND_COMMON + "return .84 * max(InlayMask, Carving);", weight_inputs, -220, 750)
+metal = custom_inputs(ground, GROUND_COMMON + "return .84 * lerp(max(InlayMask, Carving), LeafGold, Medallion);", weight_inputs, -220, 750)
 metal.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
 for expr, output in (
     (ground_color, unreal.MaterialProperty.MP_BASE_COLOR),
@@ -511,6 +592,7 @@ sun.light_component.set_editor_property("dynamic_shadow_distance_movable_light",
 sun.light_component.set_editor_property("contact_shadow_length_in_ws", True)
 sun.light_component.set_editor_property("contact_shadow_length", 32.0)
 sun.light_component.set_editor_property("contact_shadow_casting_intensity", 0.83)
+runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "field_sun.py"))["apply"](sun)
 
 spawn(unreal.SkyAtmosphere, "Sky")
 

@@ -22,6 +22,9 @@ struct PORTFOLIOMMO_API FMmoFieldLayout
 	int32 Min = 0;
 	int32 Size = 0;
 
+	/** 미니맵이 쓰는 구역·벽 격자. 북쪽 줄부터 담는다. */
+	TArray<uint8> MapPixels;
+
 	/** Zones의 줄(차례 그대로. 겹치면 뒤 줄이 이김). */
 	TArray<FZone> Zones;
 

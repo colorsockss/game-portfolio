@@ -40,8 +40,16 @@ public:
 	/** 동작 하나를 한 번 튼다(bLoop면 StopAction까지 되풀이. 시전, 채집). 트는 중인 동작은 끊는다. 서 있으면 온몸, 움직이면 상체에 튼다. */
 	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false);
 
+	/** 범위기의 적중은 전용 클립의 중간이다. 남은 시간에 따라 준비 자세부터 한 번만 튼다. */
+	void PrepareAreaStrike(UAnimSequenceBase* Sequence, float Remaining);
+
+	/** 내려찍기 직후까지 일반 공격이 양팔을 되감지 않게 한다. */
+	bool IsStrikingArea() const;
+
 	/** 트는 동작을 끊고 이동 동작으로 돌아간다(시전의 끝과 취소). 쓰러진 자세는 건드리지 않는다. */
 	void StopAction();
+	/** 현재 동작의 재생 위치(초). 이미 다른 동작으로 바뀌었으면 -1이다. */
+	float ActionTime(const UAnimSequenceBase* Sequence) const;
 
 	/** 쓰러지는 동작을 틀고 마지막 자세로 멈춘다. bAlreadyDown이면 처음부터 쓰러진 자세다(죽은 채 시야에 들어옴). */
 	void PlayDeath(UAnimSequenceBase* Sequence, bool bAlreadyDown);
@@ -51,6 +59,7 @@ public:
 
 protected:
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
+	virtual void NativeUninitializeAnimation() override;
 
 private:
 	/** 쓰러진 자세를 붙잡는 몽타주. */
@@ -66,4 +75,7 @@ private:
 
 	bool bActionFullBody = false;
 	bool bActionLoop = false;
+	bool bAreaAction = false;
+	bool bCharging = false;
+	void SetCharge(float Amount);
 };

@@ -1,0 +1,75 @@
+// 왕릉의 사암 기둥. 지름 2 m인 주두의 갈라진 판석과 몸통의 새김은 원본을 쓴다.
+// 배치 좌표를 양자화해 문양의 갈래 수, 남은 안료와 금박의 마모 정도를 정한다.
+float2 cell = round(OriginWS.xy*.01);
+float salt = frac(.75487767*cell.x+.5698403*cell.y);
+float season = frac(13.15*salt+.79);
+float turn = frac(3.917*salt+.734);
+float3 N = normalize(Parameters.TangentToWorld[2].xyz);
+float3 dx = ddx(World);
+float3 dy = ddy(World);
+float px = min(8.,max(length(dx),length(dy)));
+float soft = .52 + .43*px;
+float fine = 1.-smoothstep(1.35,4.42,px);
+float z = P.z;
+float radius = length(P.xy);
+float face = smoothstep(391.,401.5,z)*smoothstep(.24,.77,N.z);
+float grain = smoothstep(.056,.267,Grit);
+float wave = sin(.052*P.x+.027*P.y+.097*z+.67*sin(.173*P.y+.019*z)+31.*salt);
+float chips = saturate(.41+.76*(grain-.42)+.21*wave+.51*(season-.5));
+float age = smoothstep(.072,.56,chips)*smoothstep(.23,.64,Packed.r);
+float bleach = .29+.67*smoothstep(.078,.48,season+.21*wave);
+float theta = atan2(P.y,P.x+.001)+turn*6.2831853;
+float petals = 10.+2.*floor(3.*salt);
+float arc = theta*petals*.15915494;
+float ray = abs(frac(arc+.5)-.5);
+float width = radius*6.2831853/petals;
+float fan = abs(saturate((radius-17.)/55.)*2.-1.);
+float leaf = (.37*sqrt(saturate(1.-fan*fan))-ray)*width;
+float plane = smoothstep(16.,21.,radius)*(1.-smoothstep(67.,73.,radius));
+float tile = smoothstep(-soft,soft,leaf)*plane;
+float vein = 1.-smoothstep(.52,1.61+soft,abs(leaf));
+float stem = 1.-smoothstep(.51,1.13+soft,ray*width);
+float teeth = smoothstep(.23,.72,cos(2.*petals*theta))*(1.-smoothstep(2.68,4.66,abs(radius-77.8)));
+float groove = min(abs(radius-21.),min(abs(radius-69.2),abs(radius-83.)));
+float rings = 1.-smoothstep(1.09,2.17+soft,groove);
+float seal = 1.-smoothstep(11.7,14.6+soft,radius);
+float cap = face*age*bleach;
+float sunGold = cap*saturate(seal+.85*rings+.48*teeth+(.88*vein+.66*stem*fine)*plane);
+float sunBlue = cap*tile*(1.-sunGold)*(.82+.18*wave);
+float chisel = max(1.-smoothstep(.36,1.11+soft,abs(groove-3.25)),.64*vein*plane)*face;
+
+// 상형문자는 덮지 않고 밑동과 목의 테만 덧칠한다.
+float cuff = min(abs(z-44.),abs(z-323.));
+float remnants = age*lerp(.68,.31,step(130.,z))*smoothstep(.23,.71,Packed.r);
+float twin = 1.-smoothstep(1.21,2.21+soft,abs(cuff-6.6));
+float lozenge = abs(frac(18.*theta*.15915494)-.5)*21.+cuff;
+float bead = 1.-smoothstep(3.21,5.02+soft,lozenge);
+float collar = 1.-smoothstep(5.55,7.12+soft,cuff);
+float lapis = smoothstep(.037,.158,Surface.b-Surface.r);
+float gilded = smoothstep(.093,.37,Surface.g-Surface.b)*smoothstep(.093,.39,Surface.r-Surface.g);
+float original = saturate(gilded*(.48+.52*age)+Packed.b);
+float gold = saturate(.91*sunGold+remnants*(twin+.77*bead));
+float blue = saturate(sunBlue+collar*remnants*(1.-.84*bead));
+float foot = 1.-smoothstep(3.,47.+32.*grain,z);
+float3 mineral = lerp(float3(.012,.033,.088),float3(.019,.079,.211),.35*grain+.35*turn+.25*wave+.13);
+float3 foil = lerp(float3(.38,.157,.034),float3(.89,.55,.146),.27+.55*age+.124*wave);
+float3 sand = Surface.rgb*(.93+.15*season+.072*wave+.097*(grain-.54));
+sand *= (1.-.28*lapis*age)*(1.-.18*chisel)*(1.-.34*foot);
+sand = lerp(sand,float3(.267,.135,.064),.21*foot*grain);
+float3 color = lerp(sand,mineral,.911*blue);
+color = lerp(color,foil,gold);
+float rough = lerp(Surface.a,.46+.118*grain,saturate(blue+.7*lapis));
+rough = lerp(rough,.265+.107*grain+.073*(1.-age),saturate(gold+original));
+Highlight = saturate(max(.91*gold,original*(1.-.96*blue)));
+Cavity = saturate(Packed.r*(1.-.11*chisel)*(1.-.21*foot));
+Bounce = .089*sqrt(max(0.,color))*float3(1.,.88,.69);
+
+// 기존 접선 공간 노멀에 금박과 음각의 기울기만 더한다.
+float depth = (.52*gold-.49*chisel-.38*blue+.18*grain)*(.42+.58*fine);
+float3 xAxis = cross(dy,N);
+float3 yAxis = cross(N,dx);
+float det = dot(dx,xAxis);
+float3 slope = (xAxis*ddx(depth)+yAxis*ddy(depth))*sign(det)/max(abs(det),.0001);
+float3 correction = mul((float3x3)Parameters.TangentToWorld,slope);
+Relief = normalize(Source-correction*min(1.,.33/max(length(correction),.0001)));
+return float4(saturate(color),clamp(rough,.17,.94));

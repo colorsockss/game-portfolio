@@ -1,0 +1,346 @@
+// 기본 자세의 좌표를 따라 새긴 문양과 금속의 결. UV의 가로 여덟 구역이 부품의 재질을 정한다.
+float band = floor(Coord.x * 8.);
+float patina = saturate(Coord.y);
+float3 P = Rest;
+float3 pigment = float3(.027, .048, .094);
+float width = .47;
+if (band == 1.) { pigment = float3(.26,.395,.51); width = .33; }
+if (band == 2.) { pigment = float3(.68,.84,.93); width = .24; }
+if (band == 3.) { pigment = float3(.68,.299,.067); width = .36; }
+if (band == 4.) { pigment = float3(.89,.545,.17); width = .30; }
+if (band == 5.) { pigment = float3(.112,.013,.024); width = .62; }
+if (band >= 6.) { pigment = float3(.006,.24,.48); width = .17; }
+
+// 기본 자세에서의 중심선은 검, 지팡이, 활, 등 뒤 화살통 순이다. 무기는 실제 키의 1/1.8 축척으로 저장한다.
+float sword = dot(P - float3(-24.169,4.891,49.783), float3(.09579,.97677,.19169));
+float rod = dot(P - float3(-24.338,18.899,46.323), float3(-.17663,.92815,-.32761));
+float span = P.z - 51.278;
+float caseY = dot(P - float3(-9.361,-8.667,68.306), float3(-.28691,-.00558,.95794));
+float3 across = float3(.95794,0.,.28691);
+float caseX = dot(P - float3(-9.361,-8.667,68.306), across);
+float strap = abs(caseY);
+float isCase = Style > 1.5 && P.x < 0. ? 1. : 0.;
+float along = Style < .5 ? sword : (Style < 1.5 ? rod : lerp(span,caseY,isCase));
+float2 radial = Style < .5 ? P.xz - float2(-24.169,49.783) - sword*float2(.09579,.19169)
+    : (Style < 1.5 ? P.xz - float2(-24.338,46.323) - rod*float2(-.17663,-.32761)
+    : lerp(P.xy - float2(20.694,5.215),float2(caseX,P.y+8.667),isCase));
+float spread = max(length(ddx(P)),length(ddy(P)));
+float nearView = 1.-smoothstep(.145,.57,spread);
+float fine = 1.-smoothstep(.04,.18,spread);
+float2 v = radial*rsqrt(max(.0001,dot(radial,radial)));
+float2 w = float2(v.x*v.x - v.y*v.y,2.*v.x*v.y);
+float flutes = w.x*w.x - w.y*w.y;
+float grain = sin(15.81*radial.x+9.3*radial.y+.26*along+1.52*sin(3.6*along));
+float facets = sin(7.31*radial.y+8.08*radial.x-3.96*along+.68*grain);
+float wear = (.54*grain+.46*facets)*fine;
+float bloom = sin(2.82*along+1.35*flutes)*nearView;
+float gilding = 0.;
+float recess = 0.;
+if (band < .5) {
+    if (isCase > .5) {
+        // 진녹색 가죽 위에 쌍줄 테를 두르고 겹잎 창과 가는 잎맥을 압인한다.
+        pigment = float3(.025,.068,.052);
+        float ribs = .5+.5*flutes;
+        float inlay = abs(strap*.145-ribs);
+        float panel = 1.-smoothstep(.023,.094,inlay);
+        float needle = 1.-smoothstep(.78,.98,ribs);
+        float rings = min(abs(strap-7.23),abs(strap-8.39));
+        float brass = 1.-smoothstep(.09,.21,rings);
+        float spine = smoothstep(.928,.994,ribs) * (1.-smoothstep(5.24,5.98,strap));
+        float barbs = 1.-smoothstep(.025,.13,abs(frac(.53*caseY-.78*ribs)-.5));
+        float plume = smoothstep(.23,.37,ribs) * smoothstep(.04,.13,ribs-strap*.145);
+        float jewel = 1.-smoothstep(.058,.191,abs((1.-ribs)+.32*abs(caseY)-.39));
+        float needlework = .31*barbs*plume + smoothstep(.29,.37,ribs)*panel*.23;
+        gilding = saturate(.93*brass+.68*panel+.44*spine+.87*jewel+needlework);
+        recess = .23*needle + .35*smoothstep(7.5,7.74,strap)+.12*grain*fine;
+    } else if (Style > .5) {
+        // 활에는 손잡이 바깥에 겹테를 두르고 지팡이에는 세로 홈과 나선 금실을 새긴다.
+        float runLength = Style < 1.5 ? along : abs(along);
+        float ring = abs(frac((runLength + .75) / 6.2)-.5)*6.2;
+        float wind = .5 + .5*(w.x*cos(1.76*runLength)+w.y*sin(1.76*runLength));
+        float coils = smoothstep(.928,.995,wind);
+        float rim = 1.-smoothstep(.15,.25,abs(ring-.49));
+        float handle = Style < 1.5 ? (1.-smoothstep(2.9,3.6,abs(along-2.9))) : (1.-smoothstep(3.8,4.15,abs(span)));
+        gilding = saturate(.85*rim+.57*coils)*(1.-handle);
+        pigment = lerp(Style < 1.5 ? float3(.026,.049,.102) : float3(.016,.060,.044),float3(.067,.023,.012),handle);
+        recess = .26+.17*flutes+.26*handle*sin(8.36*along);
+    }
+} else if (band == 5.) {
+    // 와인색 가죽을 감은 방향과 반대로 가는 황동선을 꼬아 넣는다.
+    float2 coil = float2(cos(6.48*sword),sin(6.48*sword));
+    float ridges = dot(v,coil);
+    float braid = dot(v,coil*float2(1.,-1.));
+    float seamGold = smoothstep(.902,.996,braid);
+    recess = .093+.33*smoothstep(.53,.99,ridges)+.058*grain*fine;
+    gilding = .71*seamGold*(1.-.54*smoothstep(.61,.91,ridges));
+    pigment = lerp(float3(.064,.009,.014),float3(.17,.032,.027),.48-.32*ridges+.18*grain);
+    width = .568-.077*ridges;
+} else if (band < 5.) {
+    float etching = smoothstep(.69,.96,cos(along*3.6+3.*flutes));
+    recess = band < 3. ? .09*etching : .28*etching + .16*(1.-flutes);
+}
+// 태양검의 날과 홈은 UV의 삼각형 경계를 넘어서 하나로 이어진다.
+// 블렌더에서 길이별로 잰 반폭과 칼등의 단면을 써서 끝까지 양쪽 선이 모이게 한다.
+float3 bladeWidth = float3(.844877,.022045,-.534506);
+float blade = 0.;
+float channel = 0.;
+float bevel = 0.;
+float azureLine = 0.;
+float wing = 0.;
+float polish = 0.;
+float guard = 0., acrossEdge = 0.;
+[branch] if (Style < .5)
+{
+    float3 fromGrip = P-float3(-24.169,4.891,49.783);
+    float acrossBlade = dot(fromGrip,bladeWidth);
+    float side = abs(acrossBlade);
+    float thickness = abs(dot(fromGrip,float3(-.526316,.213153,-.823139)));
+    float halfSpan = 2.3+.9*saturate((15.8-sword)/3.8)-.5*saturate((sword-15.8)/17.1)-.4*saturate((sword-32.9)/9.9)-1.4*saturate((sword-42.8)/6.1);
+    float x = side/max(.08,halfSpan);
+    acrossEdge = x;
+    float aa = clamp(.54*spread/max(.3,halfSpan),.021,.22);
+    // 12에서 반폭 3.2인 날이 시작한다. 두께 1.1인 앞뒤 금장과 그 바깥 깃은 제외한다.
+    blade = step(11.99,sword)*(1.-step(halfSpan+.014,side))*(1.-step(1.054,thickness));
+    float taper = 1.-smoothstep(36.2,43.5,sword);
+    float depth = .302*taper;
+    channel = (1.-smoothstep(depth-aa,depth+aa,x))*taper;
+    bevel = smoothstep(.646-aa,.646+aa,x);
+    float edgeLip = smoothstep(.89-aa,.96+aa,x);
+    float edgeLine = 1.-smoothstep(.008,.021+aa,abs(x-.646));
+    float trace = abs(x-.218*taper);
+    float ribs = 1.-smoothstep(.014,.034+aa,trace);
+    float lozenge = abs(.38*abs(sword-16.4)+2.95*x-1.);
+    float jewelLine = 1.-smoothstep(.069,.108+aa*2.,lozenge);
+    float tip = 1.-smoothstep(.017,.042+aa,abs(x-.62+.123*(sword-12.2)));
+    float crestLine = max(jewelLine,tip*smoothstep(10.5,11.4,sword));
+    float foil = max(crestLine,ribs*taper*(1.-smoothstep(19.,38.,sword)));
+    azureLine = (1.-smoothstep(.023,.071+aa,x))*(1.-smoothstep(15.9,33.,sword));
+    float draw = sin(32.46*acrossBlade+.152*sword+.76*sin(sword*.58+12.*acrossBlade));
+    float temper = sin(13.06*side+1.32*sin(sword*.892)+.92*sin(.581*sword+4.*x));
+    polish = .58*draw*fine+.42*temper*nearView;
+    float3 iron = lerp(float3(.351,.472,.587),float3(.73,.802,.86),bevel);
+    iron = lerp(iron,float3(.018,.061,.109),channel);
+    iron = lerp(iron,float3(.95,.97,1.),edgeLip);
+    pigment = lerp(pigment,iron*(1.+.109*polish),blade);
+    gilding = lerp(gilding,foil,blade);
+    recess = lerp(recess,.28*channel+.22*edgeLine+.08*(1.-bevel)+.03*polish,blade);
+    width = lerp(width,.293+.098*channel-.094*bevel+.036*polish,blade);
+
+    // 가드의 깃마다 바깥으로 휘는 가는 금실과 깊은 고랑을 새긴다.
+    guard = (1.-blade)*step(2.5,band)*(1.-step(4.5,band))*step(4.3,sword);
+    float vein = sword-7.49-.573*side+.089*(side-5.)*(side-5.);
+    float arc = abs(sin(vein*2.76+.62*sin(side*1.48)));
+    float barb = smoothstep(.72,.994,cos(side*5.2+vein*4.4));
+    wing = (1.-smoothstep(.13,.46,arc))*smoothstep(2.1,3.3,side);
+    float ray = smoothstep(.78,.999,cos(5.1*side-2.72*vein));
+    recess = lerp(recess,.08+.11*barb+.57*wing,guard);
+    gilding = lerp(gilding,.48*ray+.24*(1.-arc),guard);
+    pigment = lerp(pigment,float3(.78,.405,.121),guard*.68);
+}
+patina = lerp(patina,.81+.12*polish,blade);
+
+// 엘프 활의 양 날개는 뒤로 휘는 중심선을 따라 짙은 녹색 바탕 위에 겹잎이 이어진다.
+// 시위와 화살은 같은 메시의 별도 뼈다. 위치와 소재로 날개에서 제외한다.
+float limb = 0., enamel = 0., veinGold = 0., leafCut = 0., prism = 0.;
+float limbH = abs(span);
+[branch] if (Style > 1.5)
+{
+    float shaft = step(4.27,limbH)*(1.-step(9.,radial.y))*(1.-isCase);
+    limb = shaft*(1.-step(5.5,band))*(1.-step(1.5,band)*(1.-step(2.5,band)));
+    prism = shaft*step(5.5,band)*step(11.,limbH)*(1.-step(18.,limbH));
+    float centerY = -1.60+2.27*saturate((limbH-4.78)/3.94)+1.78*saturate((limbH-8.72)/4.89);
+    centerY += .72*saturate((limbH-13.61)/4.33)-1.22*saturate((limbH-17.94)/5.34);
+    centerY -= 4.89*saturate((limbH-23.28)/5.94)+5.28*saturate((limbH-29.22)/4.56);
+    float2 pole = float2(radial.x,radial.y-centerY);
+    float side = abs(pole.y)*rsqrt(max(.0001,dot(pole,pole)));
+    float pad = .062+.47*spread;
+    float inset = saturate(1.-side*side);
+    float scale = frac((limbH-4.88)/4.58);
+    float bladeWidth = .76*pow(saturate(sin(3.141593*scale)),.81);
+    float leafDist = side-bladeWidth;
+    float leaf = 1.-smoothstep(-pad,pad,leafDist);
+    float edge = 1.-smoothstep(.034,.094+pad,abs(leafDist));
+    float web = 1.-smoothstep(.032,.071+pad,side);
+    float ribs = 1.-smoothstep(.025,.087+pad,abs(leafDist+.25));
+    float fleck = smoothstep(.76,.97,cos(limbH*4.18-8.97*side));
+    float bead = 1.-smoothstep(.07,.21+.5*spread,abs(scale-.05)*5.);
+    float green = 1.-smoothstep(.5,.82,band);
+    float node = max(smoothstep(4.9,5.54,limbH),green)*(1.-smoothstep(32.6,35.2,limbH));
+    enamel = limb*node*leaf*nearView;
+    veinGold = limb*saturate((edge+.73*web+.43*bead+.26*ribs)*node+.29*fleck*leaf)*nearView;
+    leafCut = limb*node*max(edge,.83*fleck*leaf);
+    float3 paint = lerp(float3(.009,.044,.051),float3(.018,.218,.162),.52*inset+.48*fleck);
+    pigment = lerp(pigment,paint,enamel*.93);
+    gilding = lerp(gilding,veinGold,limb*node);
+    recess = lerp(recess,.057+.31*leafCut+.13*enamel,limb*node);
+    width = lerp(width,.237+.059*fleck,enamel);
+}
+
+// 지팡이 장식의 두 갈래 곡선과 작은 마름모를 금속의 음각으로 새긴다.
+float staff = step(.5,Style)*(1.-step(1.5,Style));
+float frame = 0., flourish = 0., h = 0., angle = 0., gap = 0.;
+[branch] if (staff > .5)
+{
+    float3 heart = P-float3(-31.194,54.924,33.607);
+    float3 axis = float3(-.17663,.92815,-.32761);
+    float2 crown = float2(dot(heart,float3(.98237,.18695,0.)),dot(heart,float3(-.06125,.32183,.94481)));
+    h = dot(heart,axis);
+    angle = atan2(crown.y,crown.x+.00001);
+    gap = length(crown);
+    frame = staff*step(2.5,band)*(1.-step(4.5,band))*smoothstep(-9.,-6.,h);
+    float arc = .86*h + 1.44*gap;
+    float vines = .52*sin(arc*.91)+.19*sin(3.*angle);
+    float notch = abs(sin(3.6*gap-1.48*h+vines*3.65));
+    float chip = abs(sin(2.58*h+1.96*gap+4.*angle));
+    float inlaid = 1.-smoothstep(.16,.52,notch);
+    float knot = 1.-smoothstep(.56,.91,notch+.72*chip);
+    float stripe = frame*saturate(.51*inlaid+.42*knot);
+    flourish = frame*smoothstep(.85,.99,cos(arc*2.22+vines*.65));
+    float rib = smoothstep(.7,.99,chip)*frame;
+    float roll = smoothstep(.57,.981,cos(4.*angle+gap*.82))*frame;
+    pigment = lerp(pigment,float3(.817,.463,.141),.68*frame);
+    gilding = saturate(gilding+.44*flourish+.37*roll+.19*rib);
+    recess = lerp(recess,.079+.67*stripe+.15*grain*fine,frame);
+}
+
+// 공통 무기 좌표에 고정된 깊이로 기울기를 구해 접선 공간으로 돌린다. UV는 소재를 나누는 용도다.
+float3 N = normalize(Parameters.TangentToWorld[2].xyz);
+float3 dx = ddx(World);
+float3 dy = ddy(World);
+float3 baseX = cross(dy,N);
+float3 baseY = cross(N,dx);
+float det = dot(dx,baseX);
+float crest = nearView*(.033*gilding-.054*recess+.022*flourish+.012*wear);
+float3 gradient = (baseX*ddx(crest)+baseY*ddy(crest))*sign(det)/max(abs(det),.00001);
+float3 bumped = normalize(N-gradient*min(.96,.35/max(.001,length(gradient))));
+float3 bent = mul((float3x3)Parameters.TangentToWorld,bumped);
+float wrapping = Style < .5 && band == 5. ? 1. : 0.;
+float active = (blade+guard+wrapping+limb+staff*(1.-step(5.5,band)))*nearView*smoothstep(.00001,.00038,abs(det));
+Relief = normalize(lerp(float3(0.,0.,1.),bent,active));
+float3 eye = normalize(Sight);
+float Edge = .01+.99*pow(saturate(1.-dot(eye,N)),2.15);
+
+float gilt = nearView*gilding;
+pigment *= (.61+.53*patina)*(1.+.16*wear+.052*bloom-saturate(recess)*nearView);
+pigment = lerp(pigment,float3(.88,.47,.144)*(.55+.46*patina),gilt);
+float steel = band < 1. ? (Style < .5 ? .78 : .31) : (band < 3. ? .83 : (band < 5. ? .9 : .015));
+MetalAmount = lerp(steel*(1.-.91*isCase*step(band,.5)),.91,gilt);
+MicroRoughness = clamp(lerp(width + .074*(1.-patina) + .077*wear + .108*recess*nearView,.304,gilt),.16,.79);
+Occluded = saturate(.76+.24*patina-.14*recess*nearView);
+
+// 수정 안쪽의 비스듬한 벽과 단면의 경계를 분리하고 비껴 보는 면에 하늘색 빛을 남긴다.
+float cutA = abs(dot(radial,float2(.47,.31)) + .165*along - 6.01);
+float cutB = abs(dot(radial,float2(-.29,.62)) + .091*along - 3.3);
+float split = min(cutA,cutB);
+float crack = (1.-smoothstep(.015,.15,split))*nearView;
+float body = .42+.24*flutes+.26*(1.-smoothstep(.06,1.36,split));
+float core = lerp(.55,body,nearView);
+float3 azure = lerp(float3(.005,.125,.36),float3(.046,.94,1.51),core);
+float3 fire = (band > 6.5 ? 2.3 : .86)*azure*(.44+patina);
+Radiance = step(5.5,band)*(fire + float3(.37,.98,1.43)*(.64*crack+.81*Edge));
+// 검의 삼각형에 남은 소재 번호와 관계없이 날은 강철, 홈 속 중심선만 옅은 청색이다.
+MetalAmount = lerp(MetalAmount,lerp(.954,.81,channel),blade);
+Radiance = lerp(Radiance,float3(.017,.57,.96)*azureLine*(.49+.67*nearView),blade);
+Radiance += blade*float3(.31,.382,.482)*(.32+.71*bevel+.27*Edge)*(1.-.71*channel);
+Radiance += guard*float3(.72,.35,.084)*(.09-.04*wing);
+[branch] if (Style < .5)
+{
+    // 날의 안쪽 경계가 시점에 따라 순서대로 빛을 받는다. 먼 거리에는 한 줄로 합쳐서 남긴다.
+    float polishLine = 1.-smoothstep(.027,.075+.79*spread,abs(acrossEdge-.685));
+    float rollLight = saturate(.5+.5*reflect(-eye,N).z);
+    float cold = smoothstep(.07,.95,rollLight+.31-.018*sword);
+    Radiance += blade*bevel*float3(.19,.394,.64)*(.28+.77*cold);
+    Radiance += blade*float3(.26,.521,.77)*polishLine*(.51+.66*cold);
+    Radiance += guard*float3(.75,.36,.091)*(.32+.33*Edge)*(1.-wing);
+    // 양쪽으로 돌출된 가드 보석에 외곽 테와 안쪽 반사면을 만든다.
+    float2 inset = float2(dot(P-float3(-24.169,4.891,49.783),bladeWidth),sword-8.3);
+    float gem = step(5.5,band)*step(5.,sword)*(1.-step(11.1,sword));
+    float facet = atan2(inset.y,inset.x+.0001)*.95493;
+    float bevelX = abs(frac(facet)-.5);
+    float r = length(inset)*(.681+.424*bevelX*bevelX);
+    float rimGem = 1.-smoothstep(.025,.17,abs(r-.89));
+    float shade = smoothstep(.23,.93,sin(2.68*floor(facet)+1.78*N.z));
+    float lineGem = 1.-smoothstep(.021,.136,abs(.81*inset.x+.33*inset.y+.6*reflect(-eye,N).z));
+    float3 glint = lerp(float3(.003,.048,.205),float3(.014,.433,1.05),saturate(.71*shade+.57*r));
+    glint += float3(.124,.841,1.63)*(.81*rimGem+.94*lineGem+.78*Edge);
+    Radiance = lerp(Radiance,glint*1.58,gem*nearView);
+    pigment = lerp(pigment,float3(.002,.079,.244),gem);
+    MicroRoughness = lerp(MicroRoughness,.145,gem);
+}
+[branch] if (Style > 1.5)
+{
+    // 활대 앞의 다섯 모서리는 끝으로 갈수록 넓어지고 바깥으로 기운다.
+    float2 root = float2(radial.y-2.286,limbH-12.889);
+    float len = dot(root,float2(.483,.8755));
+    float2 section = float2(radial.x,dot(root,float2(.8755,-.483)));
+    float panes = .795775*atan2(section.y,section.x+.00001);
+    float lathe = frac(panes)-.5;
+    float si = .72+.135*len;
+    float3 sky = reflect(-eye,N);
+    float bounce = abs(lathe*si+.07*len-.23+.31*sky.x);
+    float lance = 1.-smoothstep(.017,.17+.19*spread,bounce);
+    float prismRim = 1.-smoothstep(.022,.105+.29*spread,abs(.5-abs(lathe))*si);
+    float shine = smoothstep(.3,.92,cos(3.16*floor(panes)+.74*len+sky.z));
+    float tint = saturate(.064*len+.28*shine+.26*lance);
+    float3 glaze = lerp(float3(.003,.056,.118),float3(.018,.948,1.198),tint);
+    glaze += float3(.264,1.239,1.48)*(.57*prismRim+.63*lance+.59*Edge);
+    // 금장 바로 아래의 어두운 테가 결정의 시작과 끝을 구분한다.
+    float lip = min(len,4.95-len);
+    float socket = 1.-smoothstep(.09,.26,lip);
+    glaze *= (.92+.22*shine)*(1.-.92*socket);
+    Radiance = lerp(Radiance,lerp(float3(.019,.696,.894),glaze*1.51,nearView),prism);
+    // 광택이 사라지는 먼 거리에도 활대와 화살통의 녹색 칠을 남기되 시위와 화살촉은 비운다.
+    float remote = 1.-nearView;
+    float verdant = limb*(1.-step(.5,band));
+    pigment = lerp(pigment,float3(.018,.129,.091),remote*verdant);
+    Radiance += veinGold*float3(.26,.172,.053);
+    Radiance += verdant*float3(.015,.31,.208)*(.16+.46*remote+.55*Edge);
+    Radiance += limb*step(2.5,band)*float3(.672,.39,.134)*(.17+.29*Edge);
+    float collar = 1.-smoothstep(.25,.75,abs(strap-8.1));
+    Radiance += isCase*float3(.487,.281,.084)*collar*.38;
+    pigment = lerp(pigment,lerp(float3(.004,.139,.188),float3(.68,.36,.09),socket),prism);
+    MicroRoughness = lerp(MicroRoughness,.137+.048*shine,prism);
+    MetalAmount = lerp(MetalAmount,.017+.86*socket,prism);
+    MetalAmount = lerp(MetalAmount,.092,enamel*(1.-veinGold));
+}
+// 각인 종류는 머티리얼 인스턴스마다 고정이다. 다른 무기는 지팡이 안쪽의 광택 연산을 건너뛴다.
+[branch] if (Style < .5 || Style >= 1.5)
+{
+    return saturate(pigment);
+}
+// 수정의 일곱 면은 블렌더에서 측정한 중심과 첫 모서리를 기준으로 잡는다.
+// 빛의 방향에 따라 안쪽의 비스듬한 면을 번갈아 드러낸다.
+float pane = (angle-.09634)*1.1140846;
+float face = floor(pane);
+float lateral = (frac(pane)-.5)*gap*.897598;
+float seam = min(abs(h+.90),abs(h-.71));
+float edgeDist = min(seam,(.5-abs(frac(pane)-.5))*gap*.897598);
+float ridgeLight = 1.-smoothstep(.021,.135+spread*.35,edgeDist);
+float3 reflected = reflect(-eye,N);
+float window = saturate(dot(reflected,normalize(float3(-.38,.52,.71))));
+float glaze = pow(window,8.)+.21*pow(saturate(.96-abs(reflected.z+.42)),13.);
+float ribbon = abs(.56*lateral+.39*h+.43*reflected.z+.73*sin(face*3.59+h*.47));
+float sliver = 1.-smoothstep(.022,.204+spread,ribbon);
+float fracture = 1.-smoothstep(.043,.92,abs(lateral+.29*h-.82*reflected.x));
+float starlight = smoothstep(.34,.97,1.-abs(.208*h))*(.28+.72*fracture);
+float cleave = step(.17,sin(3.28*face+1.71*sign(h))) * .18;
+float3 indigo = float3(.004,.023,.168);
+float3 glass = lerp(indigo,float3(.013,.641,1.147),saturate(.20+cleave+.39*starlight+.15*sliver));
+float heartLine = exp2(-4.8*abs(lateral+.21*h+.39*reflected.z)-.82*abs(h));
+float3 flare = float3(.197,.822,1.322)*(.78*sliver+.91*ridgeLight+1.12*starlight);
+flare += float3(.87,1.52,1.80)*heartLine*2.5;
+float3 tint = (.69+.91*patina)*glass + flare + float3(.86,1.08,1.31)*(glaze*1.34+.65*Edge);
+float lens = staff*step(5.5,band);
+Radiance = lerp(Radiance,lerp(float3(.026,.565,1.025),tint*1.64,nearView),lens);
+// 프레임 안쪽에만 수정에서 반사된 청색이 닿고, 금테와 자루에는 온색을 남긴다.
+float bounce = frame*(1.-smoothstep(2.67,5.36,gap))*(1.-smoothstep(2.8,5.76,abs(h)));
+Radiance += frame*(.156+.21*flourish+.26*Edge)*pigment;
+Radiance += bounce*float3(.013,.254,.468)*(.48+.52*Edge);
+Radiance += (1.-frame)*(1.-step(.5,band))*float3(.011,.082,.134)*(.38+.39*Edge);
+Radiance += lens*float3(.026,.291,.77)*(1.-nearView);
+pigment = lerp(pigment,glass*.37,lens);
+MicroRoughness = lerp(MicroRoughness,.13+.093*(1.-starlight),lens);
+MetalAmount = lerp(MetalAmount,.0,lens);
+
+return saturate(pigment);
+

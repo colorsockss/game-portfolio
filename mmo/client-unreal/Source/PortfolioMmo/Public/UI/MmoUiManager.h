@@ -13,6 +13,14 @@ struct FStreamableHandle;
 class IInputProcessor;
 class UMmoLoadingScreen;
 class UMmoNoticeWidget;
+
+enum class EMmoNoticeTone : uint8
+{
+	Info,
+	Reward,
+	Warning,
+};
+
 class UMmoSession;
 class UMmoUiRoot;
 class UMmoViewModel;
@@ -66,6 +74,7 @@ public:
 	/** 로그인, 캐릭터 선택, 월드 입장에만 전체 화면을 덮는다. */
 	void BeginLoading(MmoScreen::EScreen Destination, const TCHAR* MessageKey);
 	void TickLoading(float DeltaTime);
+	bool IsLoading(MmoScreen::EScreen Destination) const { return Transition.To(Destination); }
 
 	/** 뒤로 가기(Esc, Android 뒤로 버튼). 닫을 창이 없고 게임 중이면 설정을 연다. CommonUI가 맨 위 화면(UMmoScreenWidget)에 준 뒤로 가기가 여기로 온다. */
 	void Back();
@@ -117,7 +126,7 @@ public:
 	void SetStatsShown(bool bShown) { bShowStats = bShown; }
 
 	/** 알림 층에 잠깐 글을 띄운다. */
-	void ShowNotice(const FText& Message);
+	void ShowNotice(const FText& Message, EMmoNoticeTone Tone = EMmoNoticeTone::Info);
 
 	/** 예·아니요를 묻는 팝업. 예를 누르면 OnYes를, 아니요를 누르면 OnNo(있으면)를 부른다. 버튼 글은 Strings의 키로 바꿀 수 있다(파티 초대의 수락·거절. 42). */
 	int32 Confirm(const FText& Message, TFunction<void()> OnYes, TFunction<void()> OnNo = nullptr, const TCHAR* YesKey = TEXT("common.yes"), const TCHAR* NoKey = TEXT("common.no"));

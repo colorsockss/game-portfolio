@@ -2,15 +2,21 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/RectLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Game/MmoCharacterLook.h"
 #include "Game/MmoMapObject.h"
+#include "Game/MmoPlayerCover.h"
+#include "GameFramework/PlayerController.h"
 #include "Game/MmoDev.h"
 #include "Game/MmoFieldLayout.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "World/Units.h"
 
 namespace
@@ -21,8 +27,14 @@ namespace
 	constexpr float MaxArmLength = 5000.0f;
 	constexpr float FieldOfView = 36.0f;
 
-	/** 나를 가리는 맵의 것의 사라진 정도(0 다 보임 ~ 1 안 보임. 97). 화면 중심에서만 완전히 걷어 낸다. */
+	/** 나를 가리는 맵의 것의 사라진 정도(0 다 보임 ~ 1 안 보임. 97). 몸이 있는 자리만 완전히 걷어 낸다. */
 	constexpr float OccluderFade = 1.0f;
+	// 가리는 메시의 깊이 대신 화면 가운데에 있는 몸까지의 거리를 전달한다.
+	constexpr int32 OccluderDepthIndex = 4;
+	constexpr int32 CombatOpeningIndex = 5;
+	constexpr int32 BranchOpeningIndex = 9;
+	const FName PlayerBrush(TEXT("PlayerBrush"));
+	const FName TargetBrush(TEXT("TargetBrush"));
 	/** 가리는 것을 찾는 구의 반지름(언리얼 단위). 몸의 가운데에서 몸통만큼. */
 	constexpr float OccluderProbeRadius = 40.0f;
 	/** 한 프레임에 찾는 가리는 것의 수. 카메라를 막는 것은 드물게 놓여 이만큼 겹치지 않는다. */
@@ -64,13 +76,9 @@ AMmoCharacter::AMmoCharacter()
 	Camera->bOverrideAspectRatioAxisConstraint = true;
 	Camera->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
 	Camera->SetFieldOfView(FieldOfView);
-	// 달리면서 바닥과 머리 위 글자가 흐려지지 않도록 필드 카메라만 조정한다.
+	// 달릴 때의 흐림만 끈다. 채도와 비네팅을 여기서 덮으면 지역 볼륨의 차이가 사라진다.
 	Camera->PostProcessSettings.bOverride_MotionBlurAmount = true;
 	Camera->PostProcessSettings.MotionBlurAmount = 0.f;
-	Camera->PostProcessSettings.bOverride_ColorSaturation = true;
-	Camera->PostProcessSettings.ColorSaturation = FVector4(.98, .92, .96, 1.);
-	Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
-	Camera->PostProcessSettings.VignetteIntensity = .53f;
 
 	// 캡슐의 가운데가 원기둥의 가운데다.
 	Placeholder = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Placeholder"));
@@ -85,6 +93,53 @@ namespace
 
 	/** 흔들림의 길이(초). 세기는 Shake가 받는다(기본 12 cm). */
 	constexpr double ShakeSeconds = 0.2;
+}
+
+void AMmoCharacter::UpdateSideLight(bool bHigh, UStaticMeshComponent* Weapon)
+{
+	// 0번 채널의 태양과 지역 광색을 보존하고, 1번 채널에는 플레이어의 메시만 둔다.
+	static const bool bCompare = MmoDev::Has(TEXT("MmoNoSideLight"));
+	const bool bEnabled = bHigh && !bCompare && GetWorld()->GetFeatureLevel() >= ERHIFeatureLevel::SM5 && GetMesh()->IsVisible();
+	GetMesh()->SetLightingChannels(true, bEnabled, false);
+	if (Weapon)
+	{
+		Weapon->SetLightingChannels(true, bEnabled, false);
+	}
+	if (!bEnabled)
+	{
+		if (SideLight && SideLight->IsVisible())
+		{
+			SideLight->SetVisibility(false);
+		}
+		return;
+	}
+	if (!SideLight)
+	{
+		SideLight = NewObject<URectLightComponent>(this);
+		SideLight->SetMobility(EComponentMobility::Movable);
+		SideLight->SetLightingChannels(false, true, false);
+		SideLight->SetCastShadows(false);
+		SideLight->bAffectTranslucentLighting = false;
+		SideLight->SetAffectGlobalIllumination(false);
+		SideLight->SetAffectReflection(false);
+		SideLight->SetVolumetricScatteringIntensity(0.f);
+		SideLight->SetIndirectLightingIntensity(0.f);
+		SideLight->SetIntensityUnits(ELightUnits::Candelas);
+		// 밝은 설원과 어두운 숲 사이에서 반사광의 변화 폭만 완화한다.
+		SideLight->InverseExposureBlend = .3f;
+		SideLight->SetIntensity(18.f);
+		SideLight->SetSourceWidth(64.f);
+		SideLight->SetSourceHeight(147.f);
+		SideLight->SetAttenuationRadius(366.f);
+		SideLight->SetLightColor(FLinearColor(.76f, .87f, 1.f));
+		SideLight->SetupAttachment(GetRootComponent());
+		SideLight->RegisterComponent();
+	}
+	// 캐릭터가 도는 동안 광원까지 함께 돌지 않게 시선의 수평각만 쓴다.
+	const FRotator Heading(0., GetControlRotation().Yaw, 0.);
+	const FVector Offset = Heading.RotateVector(FVector(93., 144., 75.));
+	SideLight->SetWorldLocationAndRotation(GetActorLocation() + Offset, (FVector(0., 0., 34.) - Offset).Rotation());
+	SideLight->SetVisibility(true);
 }
 
 void AMmoCharacter::Shake(float Strength)
@@ -102,6 +157,12 @@ void AMmoCharacter::Shake(float Strength)
 void AMmoCharacter::Zoom(float Amount)
 {
 	WantedArmLength = FMath::Clamp(WantedArmLength - Amount, MinArmLength, MaxArmLength);
+}
+
+void AMmoCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	FieldTouch = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Environment/Battles/MPC_FieldTouch.MPC_FieldTouch"));
 }
 
 void AMmoCharacter::Tick(float DeltaSeconds)
@@ -155,33 +216,169 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 	}
 	CameraArm->TargetArmLength = FMath::Max(Length, 0.0f);
 
+	// 식물마다 충돌을 두지 않는다. 거리가 먼 대상으로 전환하면 이전 자리를 먼저 놓아 준다.
+	if (FieldTouch)
+	{
+		auto* Contact = GetWorld()->GetParameterCollectionInstance(FieldTouch);
+		const FVector Here = GetActorLocation();
+		Contact->SetVectorParameterValue(PlayerBrush, FLinearColor(Here.X, Here.Y, 1.f));
+		const FVector Target = CombatCenter.Get(FVector::ZeroVector);
+		const bool bTouch = CombatCenter.IsSet() && (TargetBend.Z == 0.f ||
+			FVector2D::DistSquared(FVector2D(Target), FVector2D(TargetBend.X, TargetBend.Y)) < 180. * 180.);
+		TargetBend.Z = FMath::FInterpConstantTo(TargetBend.Z, bTouch ? 1.f : 0.f, DeltaSeconds, 6.f);
+		if (bTouch)
+		{
+			TargetBend.X = Target.X;
+			TargetBend.Y = Target.Y;
+		}
+		Contact->SetVectorParameterValue(TargetBrush, FLinearColor(TargetBend.X, TargetBend.Y, TargetBend.Z));
+	}
 	FadeOccluders(DeltaSeconds);
+}
+
+void AMmoCharacter::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// 캐릭터를 바꾸면 이전 카메라가 가린 맵 오브젝트도 원래대로 돌린다.
+	for (const auto& Pair : Occluders)
+	{
+		if (UStaticMeshComponent* Mesh = Pair.Key.Get())
+		{
+			Mesh->SetCustomPrimitiveDataFloat(MmoCharacterLook::PlaceholderFadeIndex, 0.f);
+			Mesh->SetCustomPrimitiveDataVector3f(CombatOpeningIndex, FVector3f::ZeroVector);
+			Mesh->SetCustomPrimitiveDataVector3f(BranchOpeningIndex, FVector3f::ZeroVector);
+		}
+	}
+	Occluders.Reset();
+	if (FieldTouch && !GetWorld()->bIsTearingDown)
+	{
+		auto* Contact = GetWorld()->GetParameterCollectionInstance(FieldTouch);
+		Contact->SetVectorParameterValue(PlayerBrush, FLinearColor::Transparent);
+		Contact->SetVectorParameterValue(TargetBrush, FLinearColor::Transparent);
+	}
+	Super::EndPlay(Reason);
 }
 
 void AMmoCharacter::FadeOccluders(float DeltaSeconds)
 {
-	// 카메라에서 몸의 가운데까지 카메라를 막는 상자(건물과 테두리의 산만 ECC_Camera를 막음)를 찾는다. 막는 채널은 첫 것에서 멈추므로 찾은 것을 빼고 다시 본다.
+	// 채널을 막는 첫 물체에서 멈추므로 찾은 것을 빼고 다시 본다. 두 시선의 제외 목록은 공유하지 않는다.
+	const auto FindBlockers = [this](const FVector& Point, float Radius, TSet<UStaticMeshComponent*>& Out, FCollisionQueryParams& Query)
+	{
+		const FCollisionShape Probe = FCollisionShape::MakeSphere(Radius);
+		FHitResult Hit;
+		for (int32 Index = 0; Index < MaxOccluders && GetWorld()->SweepSingleByChannel(Hit,
+			Camera->GetComponentLocation(), Point, FQuat::Identity, ECC_Camera, Probe, Query); ++Index)
+		{
+			AActor* Actor = Hit.GetActor();
+			if (!Actor)
+			{
+				break;
+			}
+			if (const auto* Object = Cast<AMmoMapObject>(Actor))
+			{
+				const FMmoMapObjectKind& Kind = Object->Kind();
+				if (Kind.OccluderShape() != EMmoOccluderShape::Column ||
+					MmoPlayerCover::ColumnBetween(Point, Camera->GetComponentLocation(), Object->GetActorLocation(),
+						50. * FMath::Min(Kind.Width, Kind.Depth) + Radius))
+				{
+					Out.Add(&Object->Mesh());
+				}
+			}
+			Query.AddIgnoredActor(Actor);
+		}
+	};
 	TSet<UStaticMeshComponent*> Hiding;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(MmoOccluders), false, this);
-	const FCollisionShape Probe = FCollisionShape::MakeSphere(OccluderProbeRadius);
-	FHitResult Hit;
-	for (int32 Index = 0; Index < MaxOccluders && GetWorld()->SweepSingleByChannel(Hit, Camera->GetComponentLocation(), GetActorLocation(), FQuat::Identity, ECC_Camera, Probe, Params); ++Index)
+	FindBlockers(GetActorLocation(), OccluderProbeRadius, Hiding, Params);
+
+	TSet<UStaticMeshComponent*> BlockingTarget;
+	TOptional<FVector2f> Offset;
+	const auto* Player = Cast<APlayerController>(GetController());
+	FVector2D Screen;
+	if (Player && CombatCenter.IsSet() && Player->ProjectWorldLocationToScreen(CombatCenter.GetValue(), Screen))
 	{
-		AActor* Actor = Hit.GetActor();
-		if (!Actor)
+		int32 Width = 0, Height = 0;
+		Player->GetViewportSize(Width, Height);
+		Offset = MmoPlayerCover::ScreenOffset(Screen, Width, Height);
+		if (Offset.IsSet())
 		{
-			break;
+			FCollisionQueryParams ToTarget(SCENE_QUERY_STAT(MmoTargetOccluders), false, this);
+			FindBlockers(CombatCenter.GetValue(), 66.f, BlockingTarget, ToTarget);
 		}
-		if (const AMmoMapObject* Object = Cast<AMmoMapObject>(Actor))
+	}
+
+	// 수관은 카메라 이동을 막지 않는다. 몸에서 렌즈 쪽으로 수관이 닿을 거리까지만 기존 통행 상자를 검사한다.
+	const FVector Body = GetActorLocation();
+	const FVector ToCamera = Camera->GetComponentLocation() - Body;
+	const float PivotDepth = FMath::RoundToFloat(ToCamera.Size());
+	TMap<UStaticMeshComponent*, FVector2f> Branches;
+	const bool bCheckCrowns = Player && !NearbyBodies.IsEmpty();
+	const FVector Limit = Body + ToCamera.GetClampedToMaxSize(1450.);
+	TArray<FHitResult> Nearby;
+	GetWorld()->SweepMultiByObjectType(Nearby, Body, Limit, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic),
+		FCollisionShape::MakeSphere(bCheckCrowns ? 370.f : 130.f), FCollisionQueryParams(SCENE_QUERY_STAT(MmoCanopy), false, this));
+	for (const FHitResult& Candidate : Nearby)
+	{
+		const auto* Tree = Cast<AMmoMapObject>(Candidate.GetActor());
+		if (!Tree)
 		{
-			Hiding.Add(&Object->Mesh());
+			continue;
 		}
-		Params.AddIgnoredActor(Actor);
+		const FMmoMapObjectKind& Kind = Tree->Kind();
+		const auto Shape = Kind.OccluderShape();
+		if (Shape == EMmoOccluderShape::Awning)
+		{
+			// 통행 상자보다 넓게 뻗은 천막도 기존 근거리 검사에 들어온다. 뒤쪽에 서 있을 때만 내 시야를 연다.
+			UStaticMeshComponent& Stall = Tree->Mesh();
+			if (MmoPlayerCover::CrownBetween(Body, Limit, Stall.Bounds.GetBox()))
+			{
+				Hiding.Add(&Stall);
+			}
+			continue;
+		}
+		if (Shape != EMmoOccluderShape::Canopy)
+		{
+			continue;
+		}
+		UStaticMeshComponent& Crown = Tree->Mesh();
+		const FBox Bounds = Crown.Bounds.GetBox();
+		if (Kind.MeshKey == TEXT("tree") && MmoPlayerCover::CrownBetween(Body, Limit, Bounds.ExpandBy(16.)))
+		{
+			Hiding.Add(&Crown);
+		}
+		if (!bCheckCrowns)
+		{
+			continue;
+		}
+		// 수관에 걸린 적의 중심만 모은다. 적마다 월드를 다시 쓸거나 재질을 복제하지 않는다.
+		FVector Sum = FVector::ZeroVector;
+		int32 Count = 0;
+		for (const FVector& Chest : NearbyBodies)
+		{
+			if (MmoPlayerCover::CrownBetween(Chest, Camera->GetComponentLocation(), Bounds))
+			{
+				Sum += Chest;
+				++Count;
+			}
+		}
+		if (Count && Player->ProjectWorldLocationToScreen(Sum / Count, Screen))
+		{
+			int32 Width = 0, Height = 0;
+			Player->GetViewportSize(Width, Height);
+			if (const auto Center = MmoPlayerCover::ScreenOffset(Screen, Width, Height))
+			{
+				Branches.Add(&Crown, Center.GetValue());
+				Occluders.FindOrAdd(&Crown);
+			}
+		}
 	}
 
 	for (UStaticMeshComponent* Mesh : Hiding)
 	{
-		Occluders.FindOrAdd(Mesh, 0.0f);
+		Occluders.FindOrAdd(Mesh);
+	}
+	for (UStaticMeshComponent* Mesh : BlockingTarget)
+	{
+		Occluders.FindOrAdd(Mesh);
 	}
 	for (auto It = Occluders.CreateIterator(); It; ++It)
 	{
@@ -191,15 +388,40 @@ void AMmoCharacter::FadeOccluders(float DeltaSeconds)
 			It.RemoveCurrent();
 			continue;
 		}
-		const float Target = Hiding.Contains(Mesh) ? OccluderFade : 0.0f;
-		const float Next = FMath::FInterpConstantTo(It.Value(), Target, DeltaSeconds, 1.0f / MmoCharacterLook::FadeSeconds);
-		if (Next != It.Value())
+		Mesh->SetCustomPrimitiveDataFloat(OccluderDepthIndex, PivotDepth);
+		auto& State = It.Value();
+		const float Speed = 1.f / MmoCharacterLook::FadeSeconds;
+		const float Next = FMath::FInterpConstantTo(State.Player, Hiding.Contains(Mesh) ? OccluderFade : 0.f, DeltaSeconds, Speed);
+		if (Next != State.Player)
 		{
-			// 산과 건물의 머티리얼은 같은 슬롯에서 가림 정도를 읽는다.
 			Mesh->SetCustomPrimitiveDataFloat(MmoCharacterLook::PlaceholderFadeIndex, Next);
-			It.Value() = Next;
+			State.Player = Next;
 		}
-		if (Next == 0.0f)
+		// 가림이 끝난 메시에서는 마지막으로 보이던 위치에서 닫아 다른 적에게 구멍이 옮겨 가지 않게 한다.
+		const bool bCover = BlockingTarget.Contains(Mesh);
+		const float Amount = FMath::FInterpConstantTo(State.Enemy.Z, bCover ? OccluderFade : 0.f, DeltaSeconds, Speed);
+		const FVector3f Enemy = bCover ? FVector3f(Offset.GetValue().X, Offset.GetValue().Y, Amount)
+			: FVector3f(State.Enemy.X, State.Enemy.Y, Amount);
+		if (Enemy != State.Enemy)
+		{
+			Mesh->SetCustomPrimitiveDataVector3f(CombatOpeningIndex, Enemy);
+			State.Enemy = Enemy;
+		}
+		const auto* Center = Branches.Find(Mesh);
+		const float Open = FMath::FInterpConstantTo(State.Branch.Z, Center ? 1.f : 0.f, DeltaSeconds, Speed);
+		FVector2f Point(State.Branch.X, State.Branch.Y);
+		if (Center)
+		{
+			// 한 마리가 빠졌을 때 구멍이 순간이동하지 않도록 처음 열린 뒤에만 중심을 보간한다.
+			Point = State.Branch.Z == 0.f ? *Center : FMath::Lerp(Point, *Center, FMath::Min(1.f, 15.f * DeltaSeconds));
+		}
+		const FVector3f Branch(Point.X, Point.Y, Open);
+		if (State.Branch != Branch)
+		{
+			Mesh->SetCustomPrimitiveDataVector3f(BranchOpeningIndex, Branch);
+			State.Branch = Branch;
+		}
+		if (Next == 0.f && Amount == 0.f && Open == 0.f)
 		{
 			It.RemoveCurrent();
 		}

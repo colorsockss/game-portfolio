@@ -50,6 +50,44 @@ void UMmoButtonWidget::SetKeyHint(const FText& InKeyHint)
 	KeyText->SetVisibility(KeyHint.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
+void UMmoButtonWidget::SetSlotKey(const FText& Hint)
+{
+	SetKeyHint(Hint);
+	UOverlaySlot* SlotHint = CastChecked<UOverlaySlot>(KeyText->Slot);
+	SlotHint->SetHorizontalAlignment(HAlign_Left);
+	SlotHint->SetVerticalAlignment(VAlign_Top);
+	FSlateFontInfo Font = KeyText->GetFont();
+	Font.OutlineSettings.OutlineColor = FLinearColor(.005f, .003f, .001f);
+	Font.OutlineSettings.OutlineSize = 1;
+	KeyText->SetFont(Font);
+	KeyText->SetColorAndOpacity(FLinearColor(1.f, .82f, .51f));
+}
+
+void UMmoButtonWidget::SetHudSlotKey(const FText& Hint)
+{
+	SetSlotKey(Hint);
+	CastChecked<USizeBoxSlot>(Size->GetContentSlot())->SetPadding(FMargin(6.f));
+	CastChecked<UOverlaySlot>(KeyText->Slot)->SetPadding(FMargin(2.f, 0.f, 0.f, 0.f));
+	FSlateFontInfo Font = KeyText->GetFont();
+	Font.OutlineSettings.OutlineSize = 2;
+	KeyText->SetFont(Font);
+}
+
+void UMmoButtonWidget::SetMenuKey(const FText& Hint)
+{
+	SetKeyHint(Hint);
+	IconImage->SetRenderTranslation(Hint.IsEmpty() ? FVector2D::ZeroVector : FVector2D(0., -5.));
+	UOverlaySlot* Caption = CastChecked<UOverlaySlot>(KeyText->Slot);
+	Caption->SetHorizontalAlignment(HAlign_Center);
+	Caption->SetVerticalAlignment(VAlign_Bottom);
+	KeyText->SetRenderTranslation(FVector2D(0., 12.));
+	FSlateFontInfo Font = KeyText->GetFont();
+	Font.OutlineSettings.OutlineSize = 1;
+	Font.OutlineSettings.OutlineColor = FLinearColor(.004f, .003f, .007f);
+	KeyText->SetFont(Font);
+	KeyText->SetColorAndOpacity(FLinearColor(1.f, .86f, .59f));
+}
+
 void UMmoButtonWidget::SetRowLabel(const FText& Title, const FText& Detail)
 {
 	SetLabel(Title);

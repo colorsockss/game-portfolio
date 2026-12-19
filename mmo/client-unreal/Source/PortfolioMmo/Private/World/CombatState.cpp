@@ -477,7 +477,7 @@ namespace MmoWorld
 		// 시전은 시전 동작(Progress와 같은 사건)을, 나머지는 스킬 동작을 미리 시작한다.
 		if (Skill->cast_ms() > 0)
 		{
-			Events.push_back({ ECombatEventKind::ProgressStart, 0, World.SelfId(), 0, false, true, Skill->id() });
+			Events.push_back({ ECombatEventKind::ProgressStart, 0, World.SelfId(), 0, false, true, Skill->id(), Target });
 		}
 		else
 		{

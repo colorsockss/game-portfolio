@@ -1,6 +1,9 @@
 #include "UI/MmoMapDrawing.h"
 
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
+#include "Misc/Crc.h"
+#include "UI/MmoMapStamp.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Engine/Texture2D.h"
@@ -23,7 +26,6 @@ namespace
 		return Pixel < UE_ARRAY_COUNT(Zones) ? Zones[Pixel] : Zones[0];
 	}
 
-	/** NPC 역할의 점 색. */
 	/** 파티원의 점 색(42). */
 	const FLinearColor MemberColor(0.3f, 0.95f, 0.45f);
 	/** 나와 있는 보스의 점 색(43). */
@@ -31,6 +33,7 @@ namespace
 	/** 퀘스트 목표의 색(50). */
 	const FLinearColor GoalColor(1.0f, 0.9f, 0.2f);
 
+	/** NPC 역할의 점 색. */
 	FLinearColor DotColor(int32 Role)
 	{
 		return Role == portfolio::mmo::data::NPC_ROLE_GUARD ? FLinearColor(0.9f, 0.3f, 0.25f) : FLinearColor(0.35f, 0.6f, 1.0f);
@@ -40,10 +43,21 @@ namespace
 UTexture2D* MmoMapDrawing::MakeTexture(UObject* Outer, const MmoWorld::FFieldMap& Field)
 {
 	const std::vector<uint8_t> Pixels = MmoWorld::FMapView::Pixels(Field);
+	if (UTexture2D* Chart = LoadObject<UTexture2D>(nullptr, UMmoMapStamp::Path, nullptr, LOAD_NoWarn))
+	{
+		const auto* Stamp = Cast<UMmoMapStamp>(Chart->GetAssetUserDataOfClass(UMmoMapStamp::StaticClass()));
+		if (Stamp && Stamp->GridCrc == FCrc::MemCrc32(Pixels.data(), static_cast<int32>(Pixels.size())))
+		{
+			return Chart;
+		}
+	}
+	UE_LOG(LogTemp, Warning, TEXT("Field chart missing or outdated. Using live grid. Run MmoBuildMap -ChartOnly."));
 	const int32 Size = Field.GridSize();
 	const TConstArrayView<int8> Relief = AMmoTerrain::GetMapRelief();
 	UTexture2D* Texture = UTexture2D::CreateTransient(Size, Size, PF_B8G8R8A8);
 	Texture->Filter = TF_Nearest;
+	Texture->AddressX = TA_Clamp;
+	Texture->AddressY = TA_Clamp;
 	Texture->SRGB = true;
 	FTexture2DMipMap& Mip = Texture->GetPlatformData()->Mips[0];
 	FColor* Data = static_cast<FColor*>(Mip.BulkData.Lock(LOCK_READ_WRITE));
@@ -64,9 +78,9 @@ UTexture2D* MmoMapDrawing::MakeTexture(UObject* Outer, const MmoWorld::FFieldMap
 			const int32 Grain = static_cast<int32>((static_cast<uint32>(Index) * 2654435761u) >> 29) - 4;
 			const int32 Land = Relief.Num() == Size * Size ? Relief[Index] : 0;
 			const int32 Light = (bRim ? 29 : bShade ? -17 : 0) + Grain + Land;
-			Color.R += Light;
-			Color.G += Light;
-			Color.B += Light;
+			Color.R = FMath::Clamp(int32(Color.R) + Light, 0, 255);
+			Color.G = FMath::Clamp(int32(Color.G) + Light, 0, 255);
+			Color.B = FMath::Clamp(int32(Color.B) + Light, 0, 255);
 		}
 		Data[Index] = Color;
 	}
@@ -77,7 +91,8 @@ UTexture2D* MmoMapDrawing::MakeTexture(UObject* Outer, const MmoWorld::FFieldMap
 
 void MmoMapDrawing::PlaceDots(UCanvasPanel& Canvas, TArray<TObjectPtr<UBorder>>& Pool, const std::vector<MmoWorld::FMapPoint>& Points, double MinU, double MinV, double Span, float Size)
 {
-	constexpr float DotSize = 8.0f;
+	using EKind = MmoWorld::FMapPoint::EKind;
+	const FLinearColor Ink(0.015f, 0.009f, 0.006f);
 	int32 Used = 0;
 	for (const MmoWorld::FMapPoint& Point : Points)
 	{
@@ -92,15 +107,22 @@ void MmoMapDrawing::PlaceDots(UCanvasPanel& Canvas, TArray<TObjectPtr<UBorder>>&
 			UBorder* Dot = NewObject<UBorder>(&Canvas);
 			Dot->SetVisibility(ESlateVisibility::HitTestInvisible);
 			UCanvasPanelSlot* Slot = Canvas.AddChildToCanvas(Dot);
-			Slot->SetSize(FVector2D(DotSize, DotSize));
 			Slot->SetAlignment(FVector2D(0.5, 0.5));
 			Pool.Add(Dot);
 		}
 		UBorder* Dot = Pool[Used++];
-		Dot->SetBrushColor(Point.Kind == MmoWorld::FMapPoint::EKind::Member ? MemberColor : Point.Kind == MmoWorld::FMapPoint::EKind::Boss ? BossColor
-			: Point.Kind == MmoWorld::FMapPoint::EKind::Goal ? GoalColor : DotColor(Point.Role));
+		const bool bBoss = Point.Kind == EKind::Boss;
+		const bool bGoal = Point.Kind == EKind::Goal;
+		const bool bMember = Point.Kind == EKind::Member;
+		const float Diameter = (bGoal || bBoss ? 13.0f : bMember ? 11.0f : 8.0f) * (Span < 1 ? 0.8f : 1.0f);
+		const FLinearColor Tint = bGoal ? GoalColor : bBoss ? BossColor : bMember ? MemberColor : DotColor(Point.Role);
+		Dot->SetBrush(FSlateRoundedBoxBrush(Tint, bGoal ? 1.0f : Diameter * 0.5f, Ink, bGoal || bBoss ? 2.0f : 1.0f));
+		Dot->SetRenderTransformAngle(bGoal ? 45.0f : 0.0f);
 		Dot->SetVisibility(ESlateVisibility::HitTestInvisible);
-		Cast<UCanvasPanelSlot>(Dot->Slot)->SetPosition(FVector2D(X * Size, Y * Size));
+		UCanvasPanelSlot* Slot = CastChecked<UCanvasPanelSlot>(Dot->Slot);
+		Slot->SetSize(FVector2D(Diameter, Diameter));
+		Slot->SetZOrder(bGoal ? 4 : bBoss ? 3 : bMember ? 2 : 1);
+		Slot->SetPosition(FVector2D(X * Size, Y * Size));
 	}
 	for (int32 Index = Used; Index < Pool.Num(); ++Index)
 	{

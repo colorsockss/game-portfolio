@@ -30,6 +30,12 @@ public:
 
 	void SetLabel(const FText& InLabel);
 	void SetKeyHint(const FText& InKeyHint);
+	/** 퀵슬롯 번호는 아이템 수량의 맞은편에 표시한다. */
+	void SetSlotKey(const FText& Hint);
+	/** 정사각형 HUD 칸에서만 아이콘을 테두리까지 넓힌다. */
+	void SetHudSlotKey(const FText& Hint);
+	/** 위쪽 메뉴의 단축키는 문장 아래의 명판에 둔다. */
+	void SetMenuKey(const FText& Hint);
 
 	/** 왼쪽에 번호 장식이 있는 칸에서 제목과 설명을 위아래로 놓는다. */
 	void SetRowLabel(const FText& Title, const FText& Detail);

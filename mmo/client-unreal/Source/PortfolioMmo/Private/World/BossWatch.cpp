@@ -1,4 +1,5 @@
 #include "World/BossWatch.h"
+#include "World/Units.h"
 
 #include <algorithm>
 
@@ -46,13 +47,28 @@ namespace MmoWorld
 		}
 	}
 
-	void FBossWatch::Expire(double ServerTick, const FWorldState& World)
+	std::vector<FAreaWarning> FBossWatch::Expire(double ServerTick, const FWorldState& World)
 	{
+		std::vector<FAreaWarning> Impacts;
 		std::erase_if(Areas, [&](const FAreaWarning& Area)
 		{
 			const auto Caster = World.Entities().find(Area.CasterId);
-			return ServerTick >= Area.HitTick || Caster == World.Entities().end() || Caster->second.Info.dead();
+			if (Caster == World.Entities().end() || Caster->second.Info.dead())
+			{
+				return true;
+			}
+			if (ServerTick < Area.HitTick)
+			{
+				return false;
+			}
+			// 긴 로딩이나 일시 정지 후 이미 끝난 타격이 뒤늦게 보이지 않게 한다.
+			if (ServerTick - Area.HitTick < Units::TicksFromMilliseconds(300))
+			{
+				Impacts.push_back(Area);
+			}
+			return true;
 		});
+		return Impacts;
 	}
 
 	std::vector<std::pair<int32_t, int32_t>> FBossWatch::Positions() const

@@ -42,8 +42,8 @@ namespace MmoWorld
 		/** AreaWarning과 FieldNotice를 반영한다. 등장과 죽음은 Chat에 시스템 줄(Strings의 글)을 넣는다. 다른 패킷은 무시한다. */
 		void Apply(const portfolio::mmo::Packet& Packet, double ServerTick, FChatLog& Chat, const MmoData::FGameData& Data, const MmoData::FStrings& Strings);
 
-		/** 피해를 주는 틱이 지났거나 쏜 개체가 죽거나 나간 예고를 뺀다. */
-		void Expire(double ServerTick, const FWorldState& World);
+		/** 끝난 예고를 빼고, 시전자가 살아 있어 지금 착지 연출을 틀 수 있는 것만 한 번 돌려준다. */
+		std::vector<FAreaWarning> Expire(double ServerTick, const FWorldState& World);
 
 		const std::vector<FAreaWarning>& Warnings() const { return Areas; }
 		const std::vector<FBossSpot>& Bosses() const { return Spots; }

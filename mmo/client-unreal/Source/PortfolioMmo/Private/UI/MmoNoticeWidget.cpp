@@ -1,6 +1,7 @@
 #include "UI/MmoNoticeWidget.h"
 
 #include "Components/TextBlock.h"
+#include "UI/MmoUiManager.h"
 
 namespace
 {
@@ -13,10 +14,10 @@ void UMmoNoticeWidget::NativeOnInitialized()
 	Refresh();
 }
 
-void UMmoNoticeWidget::Show(const FText& Message)
+void UMmoNoticeWidget::Show(const FText& Message, EMmoNoticeTone Tone)
 {
 	// 연속 처치로 같은 문장이 들어오면 한 줄에 모아 표적과 드롭 이름을 가리지 않는다.
-	if (!Lines.IsEmpty() && Lines.Last().Message.EqualTo(Message))
+	if (!Lines.IsEmpty() && Lines.Last().Tone == Tone && Lines.Last().Message.EqualTo(Message))
 	{
 		++Lines.Last().Count;
 		Lines.Last().RemainingSeconds = ShowSeconds;
@@ -27,7 +28,7 @@ void UMmoNoticeWidget::Show(const FText& Message)
 	{
 		Lines.RemoveAt(0);
 	}
-	Lines.Add({ Message, ShowSeconds });
+	Lines.Add({ Message, ShowSeconds, Tone });
 	Refresh();
 }
 
@@ -44,6 +45,15 @@ void UMmoNoticeWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
 	{
 		Refresh();
 	}
+	UWidget* const Rows[] = { Line0, Line1, Line2, Line3 };
+	for (int32 Index = 0; Index < Lines.Num(); ++Index)
+	{
+		const float Left = Lines[Index].RemainingSeconds;
+		if (Left < .35f)
+		{
+			Rows[Index]->SetRenderOpacity(FMath::SmoothStep(0.f, .35f, Left));
+		}
+	}
 }
 
 void UMmoNoticeWidget::Refresh()
@@ -57,6 +67,11 @@ void UMmoNoticeWidget::Refresh()
 		if (bShown)
 		{
 			const FLine& Line = Lines[Index];
+			// 연속 보상은 황금색으로, 거리가 멀거나 재사용할 수 없는 경우는 주홍색으로 구별한다.
+			const FLinearColor Ink = Line.Tone == EMmoNoticeTone::Reward ? FLinearColor(1.f, .747f, .302f)
+				: Line.Tone == EMmoNoticeTone::Warning ? FLinearColor(1.f, .456f, .324f) : FLinearColor(.963f, .922f, .798f);
+			Rows[Index]->SetRenderOpacity(FMath::SmoothStep(0.f, .35f, Line.RemainingSeconds));
+			Texts[Index]->SetColorAndOpacity(FSlateColor(Ink));
 			Texts[Index]->SetText(Line.Count == 1 ? Line.Message
 				: FText::Format(INVTEXT("{0}  ×{1}"), Line.Message, FText::AsNumber(Line.Count)));
 		}

@@ -1,0 +1,37 @@
+// 별빛을 받는 수정의 뾰족한 면과 안쪽에서 되비치는 빛을 나눈다. 단위는 cm다.
+float3 result = .067 * sqrt(max(.0,Surface.rgb)) * float3(.85,.96,1.12);
+float facing = saturate(dot(N,V));
+float rim = (1.-facing)*(1.-facing);
+float3 reflected = reflect(-V,N);
+float shine = pow(saturate(dot(reflected,float3(.389,-.577,.718))),38.);
+float wave = .76+.24*sin(Seconds*1.48+P.z*.067);
+float3 light = float3(1.29,1.67,2.1) * (.34+.53*wave+.35*rim);
+float3 gold = float3(.86,.52,.18) * (.21+.39*shine);
+result += Z.z*light + Z.w*gold;
+float pixelSpan = min(6.,max(length(ddx(P)),length(ddy(P))));
+if (Z.y > .001) {
+    float2 xy = P.xy + float2(1.75,0.);
+    float height = P.z-560.;
+    float angle = atan2(xy.y,xy.x+.001)*.95492966+.34;
+    float pane = floor(angle);
+    float side = frac(angle)-.5;
+    float trail = side*length(xy)*1.047198;
+    float ridge = min(abs(height-64.+.10*trail),(.5-abs(side))*length(xy));
+    float edge = 1.-smoothstep(.1,.98+pixelSpan*.35,ridge);
+    float3 sky = normalize(float3(-.74,.31,.72));
+    float returnLight = pow(saturate(dot(reflected,sky)),15.);
+    // 각 면에서 반사 방향과 폭이 달라진다. 반복되는 선 대신 내부에 한 번만 빛을 되비춘다.
+    float flank = sin(2.4*pane+.91);
+    float diagonal = (height-46.)*(.18+.57*flank)+trail+6.*reflected.z+flank*8.;
+    float cut = 1.-smoothstep(.07,2.55+1.29*flank+pixelSpan*.74,abs(diagonal));
+    float fringe = (1.-smoothstep(0.,4.+pixelSpan,abs(diagonal+4.1)))*(.5+.5*flank);
+    float heart = saturate(1.-abs(height-43.+.54*trail)*.026);
+    float vein = 1.-smoothstep(1.,7.,abs(trail+.19*(height-34.)+reflected.x*9.));
+    float depth = saturate(.26+.19*sin(pane*4.3+.7)+.32*heart+.24*vein+.14*fringe);
+    float3 inner = lerp(float3(.002,.022,.114),float3(.024,.77,1.52),depth*depth);
+    float clarity = 1.-smoothstep(1.45,4.3,pixelSpan);
+    float3 glints = float3(.31,1.05,1.58)*(.39*cut*(.23+.77*heart)+(.12+.21*heart)*edge+.49*vein*heart);
+    float3 glass = inner*(.73+.46*wave)+glints*clarity+float3(.49,1.01,1.51)*(.40*rim+.82*returnLight);
+    result += glass * Z.y;
+}
+return result;

@@ -1,12 +1,18 @@
 """캐릭터별 본체와 PBR 세 장을 가져온다. 몬스터는 게임용 동작도 함께 가져온다."""
 import json
 import os
+import sys
 from pathlib import Path
 
 import unreal
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mmo_surface import finish_surface
+
 art = Path(__file__).resolve().parents[2] / "art"
 root = "/Game/Characters/Cast"
+companions = {"Cat", "Owl", "Spirit"}
+townsfolk = ("Merchant", "Keeper", "Guard", "Crafter", "QuestGiver")
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
@@ -53,16 +59,28 @@ def outfit(name, folder, source, prefix=""):
         overrides.set_editor_property("override_two_sided", True)
         overrides.set_editor_property("two_sided", True)
         instance.set_editor_property("base_property_overrides", overrides)
+    detailed = name in townsfolk or name in coats or name in fine_weapons or name in companions
+    surfaces = []
     for key in ("BaseColor", "Normal", "ORM"):
         texture = bring(source / (prefix + key + ".png"), folder)
         texture.set_editor_property("srgb", key == "BaseColor")
         texture.set_editor_property("flip_green_channel", key == "Normal")
         compression = unreal.TextureCompressionSettings
         texture.set_editor_property("compression_settings", compression.TC_NORMALMAP if key == "Normal" else compression.TC_DEFAULT)
-        save(texture)
+        if key == "ORM" and name in REGIONAL:
+            # 세 채널의 경계가 서로 다른 곳에서 AO 때문에 금속이나 거칠기까지 변하지 않게 한다.
+            texture.set_editor_property("compression_settings", compression.TC_BC7)
+        surfaces.append(texture)
+        if not detailed or key == "Normal":
+            save(texture)
         materials.set_material_instance_texture_parameter_value(instance, key, texture)
         if materials.get_material_instance_texture_parameter_value(instance, key) != texture:
             raise RuntimeError(f"Missing {key} for {name}")
+    if detailed:
+        finish_surface(save, *surfaces, embroidery=True)
+    for parameter, models in surface_switches.items():
+        if name in models or materials.get_material_instance_static_switch_parameter_value(instance, parameter):
+            materials.set_material_instance_static_switch_parameter_value(instance, parameter, name in models)
     save(instance)
     return instance
 
@@ -120,7 +138,7 @@ def weapon_trail(name, clip, character_mesh, apply):
     config = weapons[name] if name in weapons else trails[name]
     track = (config["name"] if name in weapons else manifest[name]["accessory"]) + "Trail"
     folder = f"{root}/{name}"
-    material = unreal.load_asset("/Game/Effects/Fx/MI_Fx_smoke_01_Trail")
+    material = unreal.load_asset("/Game/Effects/M_ArrowWake" if "projectile" in config else "/Game/Effects/Fx/MI_Fx_smoke_01_Trail")
     mesh = effect_mesh(name, track, material, apply)
     if "projectile" in config:
         # 활에 남던 잔상 트랙을 제거한다. 발사 이후에는 전투 모델이 화살과 잔상을 함께 옮긴다.
@@ -226,7 +244,7 @@ def monster_motion(name, mesh, apply):
         unreal.log(f"[motion] {name} {file.stem} frames={frames} max={max(travel):.2f} contact={travel[9]:.2f} seam={travel[-1]:.3f}")
 
 
-def giant_motion(name, mesh, apply):
+def giant_motion(name, mesh, apply, *, quake_only=False):
     skeleton = mesh.get_editor_property("skeleton")
     folder = f"/Game/Creatures/{name}"
     source = art / "characters/cast" / name
@@ -235,14 +253,17 @@ def giant_motion(name, mesh, apply):
              for bone in ("Clavicle", "UpperArm", "Forearm", "Hand", "Thigh", "Shin", "Foot")}
     if not (limbs | {"Pelvis", "Spine", "Skull"}).issubset(bones):
         raise RuntimeError(f"Missing limb joints: {name} {bones}")
-    if apply:
+    if apply and not quake_only:
         save(skeleton)
-    for action in ("Idle", "Walk", "Bite_InPlace", "HitRecieve", "Death"):
+    actions = ["Idle", "Walk", "Bite_InPlace", "HitRecieve", "Death"]
+    if name == "StoneGiant":
+        actions.append("Quake")
+    for action in (["Quake"] if quake_only else actions):
         file, = source.glob(f"*_Anim_MonsterArmature_{action}.fbx")
-        clip = motion_clip(file, folder, skeleton, apply)
+        clip = motion_clip(file, folder, skeleton, apply, 2 if action == "Quake" else 1)
         if action == "Bite_InPlace":
             weapon_trail(name, clip, mesh, apply)
-        if not apply and action in ("Walk", "Bite_InPlace"):
+        if not apply and action in ("Walk", "Bite_InPlace", "Quake"):
             # 실제 메시로 평가해 기존 몸통 전용 클립이 다시 들어온 경우도 찾아낸다.
             opts = unreal.AnimPoseEvaluationOptions()
             opts.optional_skeletal_mesh = mesh
@@ -255,7 +276,14 @@ def giant_motion(name, mesh, apply):
                 samples.append([pose.get_bone_pose(key, unreal.AnimPoseSpaces.WORLD).translation for key in joints])
             travel = [[(v - start).length() for v, start in zip(row, samples[0])] for row in samples]
             extent = [max(axis) for axis in zip(*travel)]
-            if action == "Walk":
+            if action == "Quake":
+                if frames != 48 or max(extent[2:]) > 1 or max(travel[-1]) > 1:
+                    raise RuntimeError(f"Invalid slam cycle: {extent}")
+                for j in (0, 1):
+                    z = [pose[j].z for pose in samples]
+                    if z[16] - z[24] < 140 or z[24] - min(z) > 1.5:
+                        raise RuntimeError(f"Invalid slam peak or contact: {j}, {z}")
+            elif action == "Walk":
                 if min(extent) < 12 or max(travel[-1]) > 1:
                     raise RuntimeError(f"Invalid walk cycle: {name} {extent}")
             else:
@@ -272,7 +300,7 @@ STANDARD_MONSTERS = {"Slime", "Mushroom", "Boar", "Goblin", "Wolf", "GoblinArche
 
 def check_vertices(name, mesh, extra=0):
     # 본체와 장비가 한 메시다. UV와 법선 경계에서 분리된 렌더 정점까지 합산한다.
-    if name not in STANDARD_MONSTERS and name not in GIANTS and name not in REGIONAL:
+    if name not in STANDARD_MONSTERS and name not in GIANTS and name not in REGIONAL and name not in companions:
         return
     editor = unreal.get_default_object(unreal.SkeletalMeshEditorSubsystem)
     total = editor.get_num_verts(mesh, 0) + extra
@@ -323,6 +351,9 @@ def character(name):
 
 
 def check_maps(name, folder, instance, prefix=""):
+    for parameter, models in surface_switches.items():
+        if materials.get_material_instance_static_switch_parameter_value(instance, parameter) != (name in models):
+            raise RuntimeError(f"Unexpected {parameter} state: {name}")
     for key in ("BaseColor", "Normal", "ORM"):
         tex = materials.get_material_instance_texture_parameter_value(instance, key)
         if not tex or tex.get_path_name() != f"{folder}/{prefix}{key}.{prefix}{key}" or tex.get_editor_property("srgb") != (key == "BaseColor"):
@@ -330,6 +361,19 @@ def check_maps(name, folder, instance, prefix=""):
         if key == "Normal" and (not tex.get_editor_property("flip_green_channel") or
                                 tex.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_NORMALMAP):
             raise RuntimeError(f"Bad tangent normal: {name}")
+        if name in REGIONAL and key == "ORM" and tex.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7:
+            raise RuntimeError(f"Missing regional ORM compression: {name}")
+        if (name in townsfolk or name in coats or name in fine_weapons or name in companions) and key != "Normal":
+            if tex.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7:
+                raise RuntimeError(f"Missing BC7 for {key}: {name}")
+            if name in packed and (key == "ORM" or name not in embers) and tex.get_editor_property("compression_no_alpha"):
+                raise RuntimeError(f"Missing {key} alpha: {name}")
+            if key == "BaseColor" and tex.get_editor_property("mip_gen_settings") != unreal.TextureMipGenSettings.TMGS_SHARPEN2:
+                raise RuntimeError(f"Unexpected diffuse mips: {name}")
+            if key == "ORM" and (tex.get_editor_property("composite_texture") != unreal.load_asset(f"{folder}/{prefix}Normal") or
+                                 tex.get_editor_property("composite_texture_mode") != unreal.CompositeTextureMode.CTM_NORMAL_ROUGHNESS_TO_GREEN or
+                                 abs(tex.get_editor_property("composite_power") - .26) > .001):
+                raise RuntimeError(f"Missing roughness composite: {name}")
 
 
 def verify(name):
@@ -358,7 +402,7 @@ def verify(name):
             raise RuntimeError(f"Missing {accessory} material")
         if count["equipment"] <= 0:
             raise RuntimeError(f"Missing equipment geometry for {name}")
-        check_maps(name, folder, equipment, accessory + "_")
+        check_maps(accessory, folder, equipment, accessory + "_")
     elif count["equipment"] and not any("Weapon" in m.get_name() for m in slots):
         raise RuntimeError(f"Missing equipment: {name}")
     height = mesh.get_bounds().box_extent.z * 2
@@ -366,11 +410,37 @@ def verify(name):
 
 
 REGIONAL = json.loads((art / "models/field/reserve/rig/cast.json").read_text())
+classic = json.loads((art / "models/cast/tripo/finishes.json").read_text())
+if not set(classic).issubset(manifest) or set(classic).intersection(REGIONAL):
+    raise ValueError("Invalid legacy surface keys")
+fine_weapons = {item["name"] for item in weapons.values()}
+fine_weapons.update(manifest[name]["accessory"] for name in classic if manifest[name].get("accessory"))
+coats = set(classic) | {name for name, meta in REGIONAL.items() if "coat" in meta}
+embers = {name for name, meta in REGIONAL.items() if meta.get("ember")}
+# 같은 ORM 알파를 쓰는 무늬와 발광 효과는 모델마다 한 가지만 켠다.
+surface_switches = {"HideMarkings": {"Troll"}, "SporeCap": {"Mushroom"}, "ForgeEmbers": embers}
+packed = set().union(*surface_switches.values())
+if not packed.issubset(coats) or len(packed) != sum(map(len,surface_switches.values())):
+    raise ValueError("Expected disjoint packed coat maps")
+
+
+def refresh_regional_orm(name):
+    # 기존 본체의 머티리얼과 애니메이션 참조는 유지하고 같은 경로의 묶음 텍스처만 덮어쓴다.
+    folder = f"{root}/{name}"
+    tex = bring(art / "characters/cast" / name / "ORM.png", folder)
+    if tex.get_path_name() != f"{folder}/ORM.ORM":
+        raise RuntimeError(f"Unexpected ORM destination: {name}")
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+    if name in coats:
+        finish_surface(save, unreal.load_asset(folder + "/BaseColor"), unreal.load_asset(folder + "/Normal"), tex, embroidery=True)
+    else:
+        save(tex)
 
 
 def regional(name, apply):
-    # 이 모델은 기존 몬스터 골격을 공유하지 않는다. 본체와 같은 위치에 전용 골격을 둔다.
-    folder = f"{root}/{name}"
+    # 동행 모델은 예전 공용 골격과 섞이지 않게 본체와 전용 골격을 함께 저장한다.
+    folder = f"{root}/{name}/Familiar" if name in companions else f"{root}/{name}"
     source = art / "characters/cast" / name
     if apply:
         options = unreal.FbxImportUI()
@@ -411,11 +481,24 @@ def regional(name, apply):
         seen.add(part)
     if name not in seen or (accessory and accessory not in seen):
         raise RuntimeError(f"Incomplete equipment: {name} {seen}")
+    # 접힌 날개보다 바깥깃이 44 cm 더 벌어지고, 정령은 공격할 때 앞으로 1.16 m 더 뻗는다.
+    margins = {
+        "Owl": ((48., 14., 69.), (48., 14., 0.)),
+        "Spirit": ((12., 122., 12.), (12., 52., 6.)),
+    }
+    if name in margins:
+        for field, length in zip(("positive_bounds_extension", "negative_bounds_extension"), margins[name]):
+            extent = unreal.Vector(*length)
+            if apply:
+                mesh.set_editor_property(field, extent)
+            if (mesh.get_editor_property(field) - extent).length() > .01:
+                raise RuntimeError(f"Missing motion bounds: {name} {field}")
     if apply:
         save(skeleton)
         mesh.set_editor_property("materials", slots)
         save(mesh)
-    for clip in ("Idle", "Walk", "Attack", "Hit", "Death"):
+    clips = ("Idle", "Walk") if name in companions and name != "Spirit" else ("Idle", "Walk", "Attack", "Hit", "Death")
+    for clip in clips:
         file = source / f"{name}_Anim_Armature_{clip}.fbx"
         motion = motion_clip(file, folder, skeleton, apply)
         if accessory and clip == "Attack":
@@ -431,11 +514,14 @@ def regional(name, apply):
             for frame in sorted({0, frames//4, 9, frames//2, frames}):
                 pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(motion, motion.get_play_length()*frame/frames, opts)
                 samples.append([pose.get_bone_pose(b, unreal.AnimPoseSpaces.WORLD).translation for b in bones])
+            if name in companions:
+                poses = [point for sample in samples for point in sample]
+                unreal.log(f"[cast] {name} {clip} Y {min(p.y for p in poses):.2f}..{max(p.y for p in poses):.2f} cm")
             travel = [max((v-p).length() for v,p in zip(row,samples[0])) for row in samples]
             if max(travel) < .2 or (clip != "Death" and travel[-1] > 1.0):
                 raise RuntimeError(f"Invalid motion: {file.name} {travel}")
             unreal.log(f"[regional] {name} {clip} frames={frames} travel={max(travel):.2f} end={travel[-1]:.2f}")
-    unreal.log(f"[regional] Verified {name} skeleton={len(bones)} clips=5 PBR")
+    unreal.log(f"[regional] Verified {name} skeleton={len(bones)} clips={len(clips)} PBR")
 
 
 requested = os.environ.get("MMO_CHARACTER")
@@ -445,10 +531,59 @@ if requested is None:
 unknown = set(roles) - manifest.keys() - REGIONAL.keys()
 if unknown:
     raise RuntimeError(f"Unknown cast: {unknown}")
+surface = os.environ.get("MMO_CAST_SURFACE", "")
+if surface:
+    # 텍스처만 갱신할 때는 FBX, 골격과 동작을 다시 가져오지 않는다.
+    allowed = {"town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons}.get(surface)
+    if not allowed or os.environ.get("MMO_CAST_VERIFY") == "1":
+        raise RuntimeError(f"Invalid surface update: {surface}")
+    if requested is None:
+        roles = list(allowed)
+    if not set(roles).issubset(allowed):
+        raise RuntimeError(f"Unexpected roles for {surface}: {roles}")
+walk_only = os.environ.get("MMO_CAST_WALK_ONLY") == "1"
+if walk_only and (surface or not requested or not set(roles).issubset(REGIONAL)
+                  or os.environ.get("MMO_CAST_VERIFY") == "1" or os.environ.get("MMO_CAST_MOTION_ONLY") == "1"):
+    raise RuntimeError("Walk-only import requires explicit regional monsters")
 for role in roles:
-    if role in REGIONAL:
+    if walk_only:
+        folder = f"{root}/{role}"
+        mesh = unreal.load_asset(f"{folder}/{role}")
+        skeleton = mesh.get_editor_property("skeleton")
+        file = art / "characters/cast" / role / f"{role}_Anim_Armature_Walk.fbx"
+        motion = motion_clip(file, folder, skeleton, True)
+        if abs(motion.get_play_length()*30 - REGIONAL[role]["frames"]) > .01:
+            raise RuntimeError(f"Incorrect walk duration: {role}")
+        regional(role, False)
+    elif surface == "regional":
+        refresh_regional_orm(role)
+        regional(role, False)
+    elif surface == "armament":
+        accessory = weapons[role]["name"]
+        outfit(accessory, f"{root}/{role}", art / "characters/cast" / role, accessory + "_")
+        regional(role, False)
+    elif surface == "coat":
+        outfit(role, f"{root}/{role}", art / "characters/cast" / role)
+        if role in REGIONAL:
+            regional(role, False)
+        else:
+            # 기존 몬스터의 독립 장비에도 본체와 같은 압축·거칠기 설정을 적용한다.
+            part = manifest[role].get("accessory")
+            if part:
+                outfit(part, f"{root}/{role}", art / "characters/cast" / role, part + "_")
+            verify(role)
+    elif surface == "town":
+        finish_surface(save, *(unreal.load_asset(f"{root}/{role}/{key}") for key in ("BaseColor", "Normal", "ORM")), embroidery=True)
+        verify(role)
+    elif role in REGIONAL or role in companions:
         regional(role, os.environ.get("MMO_CAST_VERIFY") != "1")
     elif os.environ.get("MMO_CAST_VERIFY") == "1":
+        verify(role)
+    elif os.environ.get("MMO_CAST_QUAKE_ONLY") == "1":
+        if roles != ["StoneGiant"]:
+            raise RuntimeError("Quake requires MMO_CHARACTER=StoneGiant")
+        mesh = unreal.load_asset(f"{root}/{role}/{role}")
+        giant_motion(role, mesh, True, quake_only=True)
         verify(role)
     elif os.environ.get("MMO_CAST_MOTION_ONLY") == "1":
         mesh = unreal.load_asset(f"{root}/{role}/{role}")

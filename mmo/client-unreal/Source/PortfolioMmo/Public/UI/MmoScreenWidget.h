@@ -22,6 +22,7 @@ public:
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual bool NativeOnHandleBackAction() override;
 };
 

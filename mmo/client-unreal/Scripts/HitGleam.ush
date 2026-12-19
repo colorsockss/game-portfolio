@@ -1,0 +1,4 @@
+// 일반 피격과 몬스터에게 가려진 부위를 같은 색으로 합성한다. 장비를 감출 때는 Flash가 0이다.
+float rim = pow(1. - saturate(abs(dot(normalize(N),normalize(V)))), 2.4);
+float intensity = saturate(Flash*(.41+1.12*rim));
+float3 gleam = lerp(float3(1.07,.749,.538),float3(2.47,1.93,1.34),rim);

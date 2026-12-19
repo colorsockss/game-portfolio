@@ -1,13 +1,7 @@
 #include "UI/MmoHudWidget.h"
 
 #include "Components/ProgressBar.h"
-#include "Components/ProgressBar.h"
-#include "Components/ProgressBar.h"
-#include "Components/ProgressBar.h"
-#include "Components/ProgressBar.h"
 #include "Components/SizeBox.h"
-#include "Components/VerticalBox.h"
-#include "Components/VerticalBox.h"
 #include "Components/VerticalBox.h"
 #include "UI/MmoTextBlock.h"
 #include "Blueprint/WidgetTree.h"
@@ -28,6 +22,7 @@
 #include "UI/MmoChatWidget.h"
 #include "UI/MmoJoystickWidget.h"
 #include "UI/MmoMapDrawing.h"
+#include "UI/MmoHudTrim.h"
 #include "UI/MmoText.h"
 #include "UI/MmoUiManager.h"
 #include "UI/ViewModels/MmoHudViewModels.h"
@@ -75,7 +70,7 @@ void UMmoHudWidget::NativeOnInitialized()
 
 	AttackButton->OnClicked().AddUObject(this, &UMmoHudWidget::HandleAttackClicked);
 	MinimapButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleMinimapClicked);
-	AutoButton->SetKeyHint(MmoKeys::Hint(EMmoAction::AutoHunt));
+	AutoButton->SetMenuKey(MmoKeys::Hint(EMmoAction::AutoHunt));
 	AutoButton->OnClicked().AddWeakLambda(this, [this]
 	{
 		if (AMmoPlayerController* Controller = GetOwningPlayer<AMmoPlayerController>())
@@ -119,7 +114,7 @@ void UMmoHudWidget::NativeOnInitialized()
 	};
 	for (const TPair<UMmoButtonWidget*, EMmoAction>& Menu : Menus)
 	{
-		Menu.Key->SetKeyHint(MmoKeys::Hint(Menu.Value));
+		Menu.Key->SetMenuKey(MmoKeys::Hint(Menu.Value));
 	}
 	// 퀵슬롯 칸(버튼 Slot<n>): 누르면 PC의 1–8 키와 같은 일을 한다. 키 표시는 PC만(크기와 규칙은 93).
 	const TArray<TObjectPtr<UMmoQuickslotViewModel>>& Cells = Ui->ViewModel<UMmoQuickslotsViewModel>()->GetCells();
@@ -127,7 +122,7 @@ void UMmoHudWidget::NativeOnInitialized()
 	{
 		Bind(*Cells[Index], Index);
 		UMmoButtonWidget* Slot = WidgetTree->FindWidget<UMmoButtonWidget>(*FString::Printf(TEXT("Slot%d"), Index));
-		Slot->SetKeyHint(MmoKeys::Hint(MmoKeys::Slot(Index)));
+		Slot->SetHudSlotKey(MmoKeys::Hint(MmoKeys::Slot(Index)));
 		Slot->OnClicked().AddWeakLambda(this, [this, Index]
 		{
 			if (AMmoPlayerController* Controller = GetOwningPlayer<AMmoPlayerController>())
@@ -144,10 +139,11 @@ void UMmoHudWidget::NativeConstruct()
 	// 조이스틱은 터치 기기(와 Mac에서 -faketouches로 시험할 때)에만 보인다.
 	const bool bTouch = FPlatformMisc::SupportsTouchInput() || FSlateApplication::Get().IsFakingTouchEvents();
 	Joystick->SetVisibility(bTouch ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	// 채팅창은 생성기가 조이스틱 위에 두었다. 조이스틱이 없으면 그 자리로 내린다(41).
+	// 조이스틱 없는 환경에서는 입력줄을 퀵슬롯 바로 위까지 내린다(41).
 	if (!bTouch)
 	{
-		Cast<UCanvasPanelSlot>(ChatBox->Slot)->SetPosition(Cast<UCanvasPanelSlot>(Joystick->Slot)->GetPosition());
+		UCanvasPanelSlot* Input = CastChecked<UCanvasPanelSlot>(ChatBox->Slot);
+		Input->SetPosition(FVector2D(Input->GetPosition().X, -ChatBox->ChatPointerInset));
 	}
 	if (UMmoEntitySubsystem* Entities = GetWorld()->GetSubsystem<UMmoEntitySubsystem>())
 	{
@@ -155,11 +151,34 @@ void UMmoHudWidget::NativeConstruct()
 	}
 }
 
+uint32 UMmoHudWidget::DisplayedTarget() const
+{
+	const UMmoTargetViewModel* Model = Targets.Get();
+	return Model && GetParent() && IsVisible() ? Model->VisibleTarget() : 0;
+}
+
+uint32 UMmoHudWidget::DisplayedBoss() const
+{
+	const UMmoTargetViewModel* Model = Targets.Get();
+	return Model && GetParent() && IsVisible() ? Model->VisibleBoss() : 0;
+}
+
 void UMmoHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
-	// 값은 뷰모델의 바인딩이 넣는다. 틱에 남은 것은 그리기인 미니맵뿐이다.
 	ShowMinimap(FPlatformTime::Seconds());
+	// 이름표와 같은 시간 동안 잃은 부분만 남긴다. 보스가 바뀌면 앞 보스의 피해를 넘기지 않는다.
+	const uint32 Boss = DisplayedBoss();
+	if (Boss != PreviousBoss)
+	{
+		BossBars = {};
+		PreviousBoss = Boss;
+	}
+	if (UProgressBar* Wound = BossWound.Get(); Boss && Wound)
+	{
+		BossBars.Update(Targets->BossHpPercent, -1.f, false, true, InDeltaTime);
+		Wound->SetPercent(BossBars.Trail > BossBars.Health ? BossBars.Trail : 0.f);
+	}
 }
 
 void UMmoHudWidget::HandleMinimapClicked()
@@ -179,7 +198,18 @@ void UMmoHudWidget::ShowMinimap(double Now)
 	NextMinimap = Now + 0.2;
 	if (!MinimapTexture)
 	{
-		// 바탕 그림은 격자에서 한 번 만든다(화면을 찍지 않음).
+		MinimapNorth = NewObject<UTextBlock>(MinimapDots);
+		MinimapNorth->SetText(FText::AsCultureInvariant(TEXT("N")));
+		FSlateFontInfo Font = MinimapNorth->GetFont();
+		Font.OutlineSettings.OutlineColor = FLinearColor(0.012f, 0.007f, 0.005f);
+		Font.Size = 9;
+		Font.OutlineSettings.OutlineSize = 1;
+		MinimapNorth->SetFont(Font);
+		MinimapNorth->SetColorAndOpacity(FLinearColor(1.0f, 0.76f, 0.37f));
+		MinimapNorth->SetVisibility(ESlateVisibility::HitTestInvisible);
+		UCanvasPanelSlot* NorthSlot = MinimapDots->AddChildToCanvas(MinimapNorth);
+		NorthSlot->SetAutoSize(true);
+		NorthSlot->SetAlignment(FVector2D(0.5, 0.5));
 		MinimapTexture = MmoMapDrawing::MakeTexture(this, *Field);
 	}
 	const FVector Location = Self->GetActorLocation();
@@ -201,6 +231,8 @@ void UMmoHudWidget::ShowMinimap(double Now)
 	const FWidgetTransform Turned(FVector2D::ZeroVector, FVector2D(Cover, Cover), FVector2D::ZeroVector, -CameraYaw);
 	MinimapImage->SetRenderTransform(Turned);
 	MinimapDots->SetRenderTransform(Turned);
+	MinimapNorth->SetRenderTransformAngle(CameraYaw);
+	CastChecked<UCanvasPanelSlot>(MinimapNorth->Slot)->SetPosition(FVector2D(MinimapSize / 2, MinimapSize / 2 - (MinimapSize / 2 - 15) / Cover));
 	if (UPanelWidget* Stack = MinimapImage->GetParent())
 	{
 		Stack->SetClipping(EWidgetClipping::ClipToBounds);
@@ -251,11 +283,11 @@ void UMmoHudWidget::HandleGrowthEvent(const MmoWorld::FGrowthEvent& Event)
 	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
 	if (Event.Kind == MmoWorld::FGrowthEvent::EKind::ExpGained)
 	{
-		Ui->ShowNotice(MmoText::Format(this, TEXT("notice.exp"), { FString::FromInt(Event.Value) }));
+		Ui->ShowNotice(MmoText::Format(this, TEXT("notice.exp"), { FString::FromInt(Event.Value) }), EMmoNoticeTone::Reward);
 	}
 	else if (Event.bMine)
 	{
-		Ui->ShowNotice(MmoText::Format(this, TEXT("notice.levelUp"), { FString::FromInt(Event.Value) }));
+		Ui->ShowNotice(MmoText::Format(this, TEXT("notice.levelUp"), { FString::FromInt(Event.Value) }), EMmoNoticeTone::Reward);
 	}
 }
 
@@ -272,6 +304,8 @@ void UMmoHudWidget::Bind(UMmoVitalsViewModel& Model)
 
 void UMmoHudWidget::Bind(UMmoTargetViewModel& Model)
 {
+	Targets = &Model;
+	BossWound = WidgetTree->FindWidget<UProgressBar>(TEXT("BossWound"));
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, TargetVisibility, MmoBind::Find<UVerticalBox>(*this, TEXT("TargetPanel")), SetVisibility);
 	MMO_BIND(Model, TargetName, MmoBind::Find<UTextBlock>(*this, TEXT("TargetNameText")), SetText);

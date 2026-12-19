@@ -9,6 +9,7 @@ class UBorder;
 class UCanvasPanel;
 class UImage;
 class UMmoButtonWidget;
+class UMmoHudTrim;
 class UTextBlock;
 class UTexture2D;
 
@@ -23,7 +24,7 @@ class UMmoMapWidget : public UMmoScreenWidget
 
 public:
 	/** 생성기가 정하는 지도 그림의 한 변(픽셀). */
-	static constexpr float MapSize = 560.0f;
+	static constexpr float MapSize = 760.0f;
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -44,7 +45,7 @@ private:
 	TObjectPtr<UCanvasPanel> MapDots;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> SelfArrow;
+	TObjectPtr<UMmoHudTrim> SelfArrow;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UMmoButtonWidget> CloseButton;

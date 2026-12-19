@@ -17,6 +17,7 @@ public class PortfolioMmoEditor : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
+            "RHI",
             "AnimGraph",
             "AnimGraphRuntime",
             "AssetRegistry",

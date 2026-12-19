@@ -72,16 +72,29 @@ namespace
 		Packet Warning;
 		Warning.mutable_area_warning()->set_caster_id(5);
 		Warning.mutable_area_warning()->set_hit_tick(130);
+		Warning.mutable_area_warning()->set_skill_id(901);
+		Warning.mutable_area_warning()->set_x(-17);
+		Warning.mutable_area_warning()->set_z(8077);
 		Scene.Watch.Apply(Warning, 100, Scene.Chat, Scene.Data, Scene.Strings);
-		Scene.Watch.Expire(129, Scene.World);
+		Expect(Scene.Watch.Expire(129, Scene.World).empty(), "no early area landing");
 		Expect(Scene.Watch.Warnings().size() == 1 && Scene.Watch.Warnings()[0].ShownTick == 100, "a warning stays until its hit tick");
 		Expect(MmoWorld::FBossWatch::BossInView(Scene.World, Scene.Data) == 5, "the seen boss gets the health bar");
-		Scene.Watch.Expire(130, Scene.World);
+		const auto Hits = Scene.Watch.Expire(130, Scene.World);
+		Expect(Hits.size() == 1 && Hits[0].SkillId == 901 && Hits[0].X == -17 && Hits[0].Z == 8077, "impact at warned center on hit tick");
+		Expect(Scene.Watch.Expire(130, Scene.World).empty(), "area landing plays only once");
 		Expect(Scene.Watch.Warnings().empty(), "a warning past its hit tick is dropped");
+
+		Scene.Watch.Apply(Warning, 100, Scene.Chat, Scene.Data, Scene.Strings);
+		Expect(Scene.Watch.Expire(290, Scene.World).empty() && Scene.Watch.Warnings().empty(), "skip stale effects on resume");
+		Scene.Watch.Apply(Warning, 100, Scene.Chat, Scene.Data, Scene.Strings);
+		Packet Death;
+		Death.mutable_died()->set_id(5);
+		Scene.World.Apply(Death, .1);
+		Expect(Scene.Watch.Expire(130, Scene.World).empty() && Scene.Watch.Warnings().empty(), "no impact after caster death");
 
 		Warning.mutable_area_warning()->set_caster_id(6);
 		Scene.Watch.Apply(Warning, 100, Scene.Chat, Scene.Data, Scene.Strings);
-		Scene.Watch.Expire(101, Scene.World);
+		Expect(Scene.Watch.Expire(101, Scene.World).empty(), "unseen caster has no landing");
 		Expect(Scene.Watch.Warnings().empty(), "a warning from an unseen caster is dropped");
 	}
 
