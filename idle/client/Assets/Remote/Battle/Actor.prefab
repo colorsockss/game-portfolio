@@ -1411,12 +1411,12 @@ MonoBehaviour:
     FootCenter: -0.5
     Width: 62
     FootWidth: 33
-  - Top: 17
+  - Top: 26
     Bottom: 0
-    Center: 0
-    FootCenter: -2.5
-    Width: 26
-    FootWidth: 17
+    Center: 0.5
+    FootCenter: -1
+    Width: 31
+    FootWidth: 20
   - Top: 20
     Bottom: 0
     Center: 0
@@ -1441,12 +1441,12 @@ MonoBehaviour:
     FootCenter: -0.5
     Width: 28
     FootWidth: 21
-  - Top: 12
+  - Top: 25
     Bottom: 0
-    Center: -0.5
-    FootCenter: -0.5
-    Width: 17
-    FootWidth: 17
+    Center: 0.5
+    FootCenter: 0.5
+    Width: 27
+    FootWidth: 27
   - Top: 44
     Bottom: 0
     Center: 0

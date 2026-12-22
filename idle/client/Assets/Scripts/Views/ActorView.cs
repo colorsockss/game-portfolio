@@ -245,7 +245,7 @@ namespace PortfolioIdleRpg.Views
             _shadow.sortingOrder = -3;
             _lungeStop = float.NegativeInfinity;
             _facing = (facing >= 0f) ? 1f : -1f;
-            _body.flipX = (_facing < 0f) != BattleArt.FacesLeft(_clips.name);
+            _body.flipX = _facing < 0f;
             SetSilhouette(clipIndex, size);
             _moveSeconds = 0f;
             _moveElapsed = 0f;

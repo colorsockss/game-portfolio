@@ -130,10 +130,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 33
-        height: 33
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.4848485, y: 0.060606062}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -150,12 +150,12 @@ TextureImporter:
       name: green_slime_walk_1
       rect:
         serializedVersion: 2
-        x: 33
+        x: 48
         y: 0
-        width: 33
-        height: 33
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.4848485, y: 0.060606062}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: green_slime_walk_2
       rect:
         serializedVersion: 2
-        x: 66
+        x: 96
         y: 0
-        width: 33
-        height: 33
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.4848485, y: 0.060606062}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: green_slime_walk_3
       rect:
         serializedVersion: 2
-        x: 99
+        x: 144
         y: 0
-        width: 33
-        height: 33
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.4848485, y: 0.060606062}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -208,6 +208,50 @@ TextureImporter:
       bones: []
       spriteID: 64a4e50cf1e834adeacc15269d68056f
       internalID: 1145014414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: green_slime_walk_4
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 48
+        height: 48
+      alignment: 9
+      pivot: {x: 0.5, y: 0.083333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4175aa484ba684d14afb57cebbe7ca15
+      internalID: 279608319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: green_slime_walk_5
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 0
+        width: 48
+        height: 48
+      alignment: 9
+      pivot: {x: 0.5, y: 0.083333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1aad5f96981b42edb4b65eb91b528c3
+      internalID: 632466522
       vertices: []
       indices: 
       edges: []
@@ -230,6 +274,8 @@ TextureImporter:
       green_slime_walk_1: 368114862
       green_slime_walk_2: -1579411693
       green_slime_walk_3: 1145014414
+      green_slime_walk_4: 279608319
+      green_slime_walk_5: 632466522
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

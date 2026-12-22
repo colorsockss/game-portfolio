@@ -130,10 +130,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 54
-        height: 54
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.35185185}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -150,12 +150,12 @@ TextureImporter:
       name: forest_boar_attack_1
       rect:
         serializedVersion: 2
-        x: 54
+        x: 48
         y: 0
-        width: 54
-        height: 54
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.35185185}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: forest_boar_attack_2
       rect:
         serializedVersion: 2
-        x: 108
+        x: 96
         y: 0
-        width: 54
-        height: 54
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.35185185}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: forest_boar_attack_3
       rect:
         serializedVersion: 2
-        x: 162
+        x: 144
         y: 0
-        width: 54
-        height: 54
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.35185185}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
