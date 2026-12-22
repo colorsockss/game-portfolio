@@ -15,11 +15,10 @@ import { EVERY_FRAME } from "../frame.js";
 /** 영웅이 서는 화면 x. 몬스터는 이보다 Constants의 spawnDistance만큼 앞(화면 오른쪽 밖)에 나온다. */
 const HERO_X = -2;
 /**
- * 적이 서는 줄의 y. 나온 차례대로 비어 있는 첫 줄에 서고, 다 차면 겹친다. 간격을 최대 ±0.2유닛으로 좁혀 한 줄처럼 보인다.
+ * 대형에서 적은 앞의 적보다 x만큼 뒤, y만큼 아래에 선다. 아래가 앞에 그려지므로, 왼쪽을 보는 적의 얼굴이 앞에 선 큰 적에 가려지지
+ * 않는다. ranks번째부터는 같은 자리다.
  */
-const ENEMY_LANES: readonly number[] = [0, 0.2, -0.2, 0.1, -0.1];
-/** 대형에서 앞의 적보다 이만큼씩 뒤에 선다. 같은 사거리에서 멈춘 적들이 한 자리에 겹치지 않고 얼굴이 보인다. 셋째부터는 같은 자리다. */
-const ENEMY_GAP = { x: 0.75, ranks: 2 };
+const ENEMY_GAP = { x: 0.75, y: -0.1, ranks: 2 };
 /** 뒤에 서던 적의 시뮬레이션 x가 이보다 더 앞서면 대형의 자리를 바꾼다. 틱 단위로 멈춰 생기는 차이로는 바꾸지 않는다. */
 const OVERTAKE = 0.3;
 /** 아군 소환수의 발은 영웅보다 4–6 월드 픽셀 뒤의 줄에 놓는다. */
@@ -95,12 +94,13 @@ function showEffects(effects: EffectIconsTarget, icons: readonly EffectIcon[]): 
 // 서 있는 적이나 소환수의 시뮬레이션 x와 화면 위치를 따로 보관한다.
 interface Standing {
   readonly pooled: Pooled<ActorParts>;
+  /** 아군 소환수의 줄. 적은 대형의 순서가 y를 정하므로 쓰지 않는다. */
   readonly lane: number;
-  readonly y: number;
   readonly ally: boolean;
   readonly formationOffset: number;
   x: number;
   screenX: number;
+  y: number;
   moving: boolean;
 }
 
@@ -126,6 +126,8 @@ export const battleView = {
     const formationX = (standing: Pick<Standing, "x" | "ally" | "formationOffset">, rank: number) =>
       standing.ally ? HERO_X + standing.formationOffset
         : Math.max(standing.x - (heroX - HERO_X), HERO_X + standing.formationOffset) + Math.min(rank, ENEMY_GAP.ranks) * ENEMY_GAP.x;
+    const formationY = ({ ally, lane }: Pick<Standing, "ally" | "lane">, rank: number) =>
+      ally ? ALLY_LANES[lane] : Math.min(rank, ENEMY_GAP.ranks) * ENEMY_GAP.y;
 
     // 앞지른 적의 순서를 바꾸고 모두를 화면 자리로 옮긴다. `placed`는 화면 자리가 그대로여도 옮길 배우다.
     function arrange(placed: ReadonlySet<number> = new Set()): void {
@@ -133,9 +135,11 @@ export const battleView = {
         for (let j = i; j > 0 && line[j].x < line[j - 1].x - OVERTAKE; j--) [line[j - 1], line[j]] = [line[j], line[j - 1]];
       }
       for (const [id, standing] of [...enemies, ...allies]) {
-        const from = standing.screenX;
-        standing.screenX = formationX(standing, line.indexOf(standing));
-        if (placed.has(id) || standing.screenX !== from)
+        const { screenX: from, y } = standing;
+        const rank = line.indexOf(standing);
+        standing.screenX = formationX(standing, rank);
+        standing.y = formationY(standing, rank);
+        if (placed.has(id) || standing.screenX !== from || standing.y !== y)
           moveTo(standing.pooled.view.actor, from, standing.screenX, standing.y, standing.moving);
       }
     }
@@ -199,23 +203,23 @@ export const battleView = {
       returns.push({ at: bannerFree, release: () => texts.release(item) });
     }
 
-    // 적(소환수면 영웅 편)을 x의 비어 있는 첫 줄에 세운다. 꺼내는 사이 스코프가 닫혔으면 undefined.
+    // 적은 대형의 맨 뒤에, 아군 소환수는 비어 있는 첫 줄에 세운다. 꺼내는 사이 스코프가 닫혔으면 undefined.
     async function stand(
       id: number, look: ActorLook, x: number, heroView: ActorTarget | undefined, ally = false,
     ): Promise<ActorTarget | undefined> {
       const pooled = await actors.acquire();
       if (!pooled || scope.disposed) return undefined;
-      const [side, lanes] = ally ? [allies, ALLY_LANES] : [enemies, ENEMY_LANES];
+      const side = ally ? allies : enemies;
       const taken = new Set([...side.values()].map(standing => standing.lane));
       let lane = 0;
-      while (lane < lanes.length && taken.has(lane)) lane++;
-      if (lane === lanes.length) lane = side.size % lanes.length;
+      while (lane < ALLY_LANES.length && taken.has(lane)) lane++;
+      if (lane === ALLY_LANES.length) lane = side.size % ALLY_LANES.length;
       const { actor } = pooled.view;
       setup(actor, look, ally);
-      const y = lanes[lane];
+      const y = formationY({ ally, lane }, line.length);
       const formationOffset = heroView ? actor.SetFormation(heroView, ally, y) : 0;
       const screenX = formationX({ x, ally, formationOffset }, line.length);
-      const standing = { pooled, lane, y, ally, formationOffset, x, screenX, moving: false };
+      const standing = { pooled, lane, ally, formationOffset, x, screenX, y, moving: false };
       side.set(id, standing);
       if (!ally) line.push(standing);
       actor.Place(screenX, y);

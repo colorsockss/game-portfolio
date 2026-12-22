@@ -130,10 +130,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 88
-        height: 88
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.20454545}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -150,12 +150,12 @@ TextureImporter:
       name: fire_dragon_walk_1
       rect:
         serializedVersion: 2
-        x: 88
+        x: 64
         y: 0
-        width: 88
-        height: 88
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.20454545}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: fire_dragon_walk_2
       rect:
         serializedVersion: 2
-        x: 176
+        x: 128
         y: 0
-        width: 88
-        height: 88
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.20454545}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: fire_dragon_walk_3
       rect:
         serializedVersion: 2
-        x: 264
+        x: 192
         y: 0
-        width: 88
-        height: 88
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.20454545}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -208,6 +208,50 @@ TextureImporter:
       bones: []
       spriteID: 360a0b8aa3a7946e7aaaa0a8d9681a28
       internalID: -2051304901
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_dragon_walk_4
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 689cecc4e0d824fda93cdfc9c52b7fb4
+      internalID: -131926322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fire_dragon_walk_5
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf51f4f8746064ab8bb5a530417f6a5e
+      internalID: -204348876
       vertices: []
       indices: 
       edges: []
@@ -230,6 +274,8 @@ TextureImporter:
       fire_dragon_walk_1: -105139686
       fire_dragon_walk_2: -1405727068
       fire_dragon_walk_3: -2051304901
+      fire_dragon_walk_4: -131926322
+      fire_dragon_walk_5: -204348876
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

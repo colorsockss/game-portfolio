@@ -79,7 +79,11 @@ MonoBehaviour:
     - {fileID: -2137681249, guid: c1da5095f3bc14cad9be34481c5463c3, type: 3}
     - {fileID: 1489363581, guid: c1da5095f3bc14cad9be34481c5463c3, type: 3}
     - {fileID: 2061408200, guid: c1da5095f3bc14cad9be34481c5463c3, type: 3}
-    FramesPerSecond: 8
+    - {fileID: -405372832, guid: c1da5095f3bc14cad9be34481c5463c3, type: 3}
+    - {fileID: -1065005008, guid: c1da5095f3bc14cad9be34481c5463c3, type: 3}
+    - {fileID: 1456869847, guid: c1da5095f3bc14cad9be34481c5463c3, type: 3}
+    - {fileID: 1338643851, guid: c1da5095f3bc14cad9be34481c5463c3, type: 3}
+    FramesPerSecond: 10.666667
     Loop: 1
     ImpactFrame: -1
     _launchPoints: []

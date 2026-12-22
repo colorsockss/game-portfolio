@@ -130,10 +130,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 68
-        height: 68
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.1764706}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -150,12 +150,12 @@ TextureImporter:
       name: ogre_chief_attack_1
       rect:
         serializedVersion: 2
-        x: 68
+        x: 64
         y: 0
-        width: 68
-        height: 68
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.1764706}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: ogre_chief_attack_2
       rect:
         serializedVersion: 2
-        x: 136
+        x: 128
         y: 0
-        width: 68
-        height: 68
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.1764706}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: ogre_chief_attack_3
       rect:
         serializedVersion: 2
-        x: 204
+        x: 192
         y: 0
-        width: 68
-        height: 68
+        width: 64
+        height: 64
       alignment: 9
-      pivot: {x: 0.5, y: 0.1764706}
+      pivot: {x: 0.5, y: 0.0625}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

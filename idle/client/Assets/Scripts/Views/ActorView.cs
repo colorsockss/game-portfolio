@@ -43,14 +43,14 @@ namespace PortfolioIdleRpg.Views
         /// <summary>몸 윗면에서 HP 바 아래 끝까지의 기본 여백(유닛).</summary>
         private const float BarGap = 2f * Pixel;
 
-        /// <summary>배우 위에 뜨는 숫자가 띠의 천장에 닿기까지 남겨 둘 공간(텍셀).</summary>
+        /// <summary>배우 위에 뜨는 숫자가 띠의 천장에 닿기까지 남겨 둘 공간(텍셀). 효과 칸이 있으면 숫자가 칸 위로 겹친다.</summary>
         private const int HitTextHeadroom = 8;
 
         /// <summary>대기 자세의 가장 가까운 두 경계 사이에 둘 원본 픽셀 수.</summary>
         private const int StandingGap = 3;
 
         /// <summary>영웅 뒤에 그리는 소환수의 몸만 영웅 쪽으로 이만큼 들여놓을 수 있다.</summary>
-        private const int RearOverlap = 16;
+        private const int RearOverlap = 11;
 
         /// <summary>그림자 타원의 너비(크기 1의 유닛).</summary>
         private const float ShadowWidth = 0.8f;
@@ -565,7 +565,9 @@ namespace PortfolioIdleRpg.Views
             if (!showBar)
                 return;
 
-            float top = Mathf.Max(range.x, range.y - HitTextHeadroom);
+            // 효과 칸까지 띄우면 큰 배우의 바가 눈까지 내려오므로, 그때는 숫자 자리를 남기지 않는다.
+            int headroom = (showIcons && (rowHeight > 0)) ? 0 : HitTextHeadroom;
+            float top = Mathf.Max(range.x, range.y - headroom);
             float actorY = transform.position.y;
             float worldTexel = Mathf.Round((actorY + anchor.y) * BattleArt.WorldPixelsPerUnit);
             anchor.y = (Mathf.Clamp(worldTexel, range.x, top) * Pixel) - actorY;

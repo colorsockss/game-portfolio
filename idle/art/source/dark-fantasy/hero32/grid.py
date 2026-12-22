@@ -17,9 +17,9 @@ def profile(g,ax):
     a=g.crop((0,0)+s); b=g.crop((1,0,g.width,g.height) if ax==0 else (0,1,g.width,g.height))
     d=ImageChops.difference(a,b).point(lambda v:v if v>24 else 0)
     px=d.load(); return [sum(px[(i,j) if ax==0 else (j,i)] for j in range(0,s[1-ax],5)) for i in range(s[ax])]
-def fit(pr):
+def fit(pr,lo=3000,hi=3121):
     n=len(pr); sm=[sum(pr[max(0,i-1):i+2]) for i in range(n)]; tot=sum(pr) or 1; best=(0,0,0)
-    for z in range(3000,3121,5):
+    for z in range(lo,hi,5):
         z/=100; o=-z/2
         for o in [k/2 for k in range(0,int(z*2))]:
             t=0; q=o
@@ -44,16 +44,18 @@ def small(im,ox,oy,zx,zy):
             if sum(c in(PAL[4],PAL[8]) for c in rim)<.6*len(rim): continue
             pts=[(x,y) for x in range(l-4,r+4) for y in range(t-4,b+4)]; out.append(((l,t,r,b),pts,p[l-8,(t+b)//2]))
     return out
-def read(path,eyelids=False):
-    im=Image.open(path).convert("RGB"); g=im.convert("L"); fx,zx,ox=fit(profile(g,0)); fy,zy,oy=fit(profile(g,1)); p=im.load()
+def read(path,eyelids=False,n=40,cell=25,margin=12):
+    """n×n칸 격자를 읽는다. cell과 margin은 1024 캔버스에서의 칸과 여백의 픽셀 수다."""
+    size=n
+    im=Image.open(path).convert("RGB"); g=im.convert("L"); z0=cell*im.width/1024*100; lim=(3000,3121) if n==40 else (int(z0*.985),int(z0*1.015)); fx,zx,ox=fit(profile(g,0),*lim); fy,zy,oy=fit(profile(g,1),*lim); p=im.load()
     # 원래 캔버스에서 칸이 시작하는 자리(12/1024)에 가장 가까운 선을 0번으로 삼는다
-    s0=12*im.width/1024; ox+=round((s0-ox)/zx)*zx; oy+=round((s0-oy)/zy)*zy
+    s0=margin*im.width/1024; ox+=round((s0-ox)/zx)*zx; oy+=round((s0-oy)/zy)*zy
     eyes=small(im,ox,oy,zx,zy) if eyelids else []
     for bx,pts,sk in eyes:
         for q in pts: p[q]=sk
-    o=Image.new("RGBA",(40,40)); mix=0; n=0
-    for x in range(40):
-        for y in range(40):
+    o=Image.new("RGBA",(size,size)); mix=0; n=0
+    for x in range(size):
+        for y in range(size):
             c=Counter(near(p[min(im.width-1,max(0,int(ox+(x+.2+.12*u)*zx))),min(im.height-1,max(0,int(oy+(y+.2+.12*v)*zy)))]) for u in range(6) for v in range(6))
             k,m=c.most_common(1)[0]
             if k!=BG: o.putpixel((x,y),k+(255,)); n+=1; mix+=36-m
@@ -63,7 +65,7 @@ def read(path,eyelids=False):
             for y in range(y0,y0+max(1,round((b-t)/zy))): o.putpixel((x,y),PAL[0]+(255,))
     return o,min(fx,fy),mix/(36*max(1,n)),(zx,zy)
 def clean(o):
-    p=o.load(); left={(x,y) for x in range(40) for y in range(40) if p[x,y][3]}; gs=[]
+    p=o.load(); left={(x,y) for x in range(o.width) for y in range(o.height) if p[x,y][3]}; gs=[]
     while left:
         st=[next(iter(left))]; g=set()
         while st:

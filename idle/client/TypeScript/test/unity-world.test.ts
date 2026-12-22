@@ -131,7 +131,7 @@ test("a reset stands the hero and the enemies at their x, the enemies in lanes i
   expect(t.log).toEqual([
     "actor1.setActive(true)", "stage1.Show(meadow)", `actor1.Setup(hero, ${r}, ${g}, ${b}, 1, 1, 1)`, "actor1.Place(-2, 0)", "actor1.Revive(1)",
     "actor2.setActive(true)", "actor2.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor2.Place(1.2, 0)", "actor2.Revive(0.5)",
-    "actor3.setActive(true)", "actor3.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor3.Place(2.75, 0.2)", "actor3.Revive(1)",
+    "actor3.setActive(true)", "actor3.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor3.Place(2.75, -0.1)", "actor3.Revive(1)",
   ]);
 
   t.log.length = 0;
@@ -144,7 +144,7 @@ test("a reset stands the hero and the enemies at their x, the enemies in lanes i
   expect(t.log).toEqual(["actor2.setActive(false)", "actor3.setActive(false)"]);
 });
 
-test("enemy lanes stay close together and every ally lane is behind the hero", async () => {
+test("enemies further back stand lower to be drawn in front, and every ally lane is behind the hero", async () => {
   const t = setUp();
   await t.frame({
     ...withEnemies,
@@ -152,8 +152,8 @@ test("enemy lanes stay close together and every ally lane is behind the hero", a
     summons: Array.from({ length: 3 }, (_, i) => ({ id: i + 7, look: WOLF, ally: true, hpRatio: 1, x: -2 })),
   });
   expect(t.log.filter(call => call.includes(".Place("))).toEqual([
-    "actor1.Place(-2, 0)", "actor2.Place(1, 0)", "actor3.Place(1.75, 0.2)", "actor4.Place(2.5, -0.2)",
-    "actor5.Place(2.5, 0.1)", "actor6.Place(2.5, -0.1)", "actor7.Place(2.5, 0)",
+    "actor1.Place(-2, 0)", "actor2.Place(1, 0)", "actor3.Place(1.75, -0.1)", "actor4.Place(2.5, -0.2)",
+    "actor5.Place(2.5, -0.2)", "actor6.Place(2.5, -0.2)", "actor7.Place(2.5, -0.2)",
     "actor8.Place(-3.25, 0.28)", "actor9.Place(-3.25, 0.33)", "actor10.Place(-3.25, 0.22)",
   ]);
 });
@@ -165,7 +165,7 @@ test("enemies stopped at the same range stand one behind another, and a melee en
   t.log.length = 0;
   // 틱 차이만큼 앞선 것은 자리를 바꾸지 않는다.
   await t.frame({ type: "move", places: [{ id: 2, x: 0.8, moving: false }] });
-  expect(t.log).toEqual(["actor3.MoveTo(1.55, 0.2, 0.1, false)"]);
+  expect(t.log).toEqual(["actor3.MoveTo(1.55, -0.1, 0.1, false)"]);
   t.log.length = 0;
   await t.frame({ type: "move", places: [{ id: 3, x: -1, moving: false }] });
   expect(t.log.map(call => call.replace(/, [^,]+, [^,]+, true\)$/, ""))).toEqual(["actor2.MoveTo(1.75", "actor3.MoveTo(2.3", "actor4.MoveTo(-1"]);
@@ -198,7 +198,7 @@ test("a later reset keeps the actors and shots still there, moving them to their
   // 적 9는 물러나는 적 2(actor3)가 아직 풀에 돌아오지 않아 새 배우(actor4)에 선다.
   expect(t.log).toEqual([
     "stage1.Show(meadow)", "actor1.SetHp(0.8)", "actor3.Leave()", "actor2.SetHp(0.25)",
-    "actor4.setActive(true)", "actor4.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor4.Place(4.25, 0.2)", "actor4.Revive(1)",
+    "actor4.setActive(true)", "actor4.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor4.Place(4.25, -0.1)", "actor4.Revive(1)",
   ]);
 });
 
@@ -229,13 +229,13 @@ test("a reset with the hero walked ahead still stands it at -2 and the others by
   expect(t.log.filter(call => call.includes(".Place("))).toEqual(["actor1.Place(-2, 0)", "actor2.Place(0, 0)"]);
 });
 
-test("an enemy that dies goes back to the pool 0.3 s later, the one behind steps forward, and the next one appears behind it in the first free lane", async () => {
+test("an enemy that dies goes back to the pool 0.3 s later, the one behind steps forward, and the next one appears behind it", async () => {
   const t = setUp();
   await t.frame(withEnemies);
   t.log.length = 0;
   await t.frame({ type: "death", id: 1 });
   // 쓰러지기 직전 배우의 접지선에서 연기가 터지고, 뒤에 서 있던 적이 빈 앞자리로 걸어 나온다.
-  expect(t.log).toEqual(["stage1.PlayActorEffect(death, actor2, true, true, false, true)", "actor2.Die()", "actor3.MoveTo(2, 0.2, 0.125, true)"]);
+  expect(t.log).toEqual(["stage1.PlayActorEffect(death, actor2, true, true, false, true)", "actor2.Die()", "actor3.MoveTo(2, 0, 0.125, true)"]);
   t.clock.now += 299;
   await t.frame();
   expect(t.log).toHaveLength(3);
@@ -245,7 +245,7 @@ test("an enemy that dies goes back to the pool 0.3 s later, the one behind steps
 
   t.log.length = 0;
   await t.frame({ type: "monsterAppear", id: 3, look: BOSS, boss: true, x: 3.5 });
-  expect(t.log).toEqual(["actor2.setActive(true)", "actor2.Setup(boss, 0.9, 0.2, 0.2, 1.6, 1, -1)", "actor2.Place(4.25, 0)"]);
+  expect(t.log).toEqual(["actor2.setActive(true)", "actor2.Setup(boss, 0.9, 0.2, 0.2, 1.6, 1, -1)", "actor2.Place(4.25, -0.1)"]);
 });
 
 test("a retreat takes every enemy away", async () => {
@@ -569,21 +569,21 @@ test("the hero walks in place while the stage scrolls by its step and the others
   // 영웅이 앞으로 걸은 만큼 배경이 흐르고, 걷지 않은 적 2도 화면에서 그만큼 뒤로 간다(걷지 않는 채로).
   const step = -1.8 - -2;
   expect(t.log).toEqual([
-    "actor1.MoveTo(-2, 0, 0.1, true)", `stage1.Scroll(${step}, 0.1)`, `actor2.MoveTo(${1.1 - step}, 0, 0.1, true)`, `actor3.MoveTo(${2 - step + 0.75}, 0.2, 0.1, false)`,
+    "actor1.MoveTo(-2, 0, 0.1, true)", `stage1.Scroll(${step}, 0.1)`, `actor2.MoveTo(${1.1 - step}, 0, 0.1, true)`, `actor3.MoveTo(${2 - step + 0.75}, -0.1, 0.1, false)`,
   ]);
   // 한 번에 멀리 옮겨지면 거리 ÷ 6초 동안 걸어간다. 적 1을 앞질렀으므로 앞자리에 서고 적 1이 뒤로 물러난다.
   t.log.length = 0;
   await t.frame({ type: "move", places: [{ id: 2, x: -1, moving: false }] }, { type: "hit", by: HERO_ID, target: 2, hpRatio: 1, text: "1", crit: false, fx: "hit" });
   expect(t.log).toEqual([
-    `actor2.MoveTo(${1.1 - step + 0.75}, 0, 0.125, true)`,
-    `actor3.MoveTo(${-1 - step}, 0.2, ${Math.abs(-1 - step - (2 - step + 0.75)) / 6}, true)`, "actor3.Hit(1)", "stage1.PlayActorEffect(hit, actor3, false, false, false, true)",
+    `actor2.MoveTo(${1.1 - step + 0.75}, -0.1, 0.125, true)`,
+    `actor3.MoveTo(${-1 - step}, 0, ${Math.abs(-1 - step - (2 - step + 0.75)) / 6}, true)`, "actor3.Hit(1)", "stage1.PlayActorEffect(hit, actor3, false, false, false, true)",
     "text1.setActive(true)", "text1.ShowOnActor(1, 1, 1, 1, actor3, 0, true)",
   ]);
   t.log.length = 0;
   // 경계에서 영웅이 제자리로 돌아가는 것은 배경을 흘리지 않는다.
   t.log.length = 0;
   await t.frame({ type: "move", places: [{ id: HERO_ID, x: -2, moving: false }] });
-  expect(t.log).toEqual(["actor1.MoveTo(-2, 0, 0.1, false)", "actor2.MoveTo(1.85, 0, 0.1, true)", "actor3.MoveTo(-1, 0.2, 0.1, false)"]);
+  expect(t.log).toEqual(["actor1.MoveTo(-2, 0, 0.1, false)", "actor2.MoveTo(1.85, -0.1, 0.1, true)", "actor3.MoveTo(-1, 0, 0.1, false)"]);
 });
 
 test("a hit stop and a shake go to the world's camera", async () => {
@@ -608,7 +608,7 @@ test("removing an aura stops its loop and a returning actor cannot inherit the o
   expect(t.log).toEqual([
     "stage1.PlayActorEffect(death, actor2, true, true, false, true)",
     "stage1.SetAura(aura-slow, actor2, false, true, false, 0.44)",
-    "actor2.Die()", "actor3.MoveTo(2, 0.2, 0.125, true)",
+    "actor2.Die()", "actor3.MoveTo(2, 0, 0.125, true)",
   ]);
   t.clock.now += 300;
   await t.frame({ type: "monsterAppear", id: 3, look: SLIME, boss: false, x: 3 });

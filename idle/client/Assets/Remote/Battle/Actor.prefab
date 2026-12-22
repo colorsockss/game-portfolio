@@ -1405,24 +1405,24 @@ MonoBehaviour:
     FootCenter: 0
     Width: 14
     FootWidth: 14
-  - Top: 52
+  - Top: 50
     Bottom: 0
-    Center: 0
-    FootCenter: -0.5
-    Width: 62
-    FootWidth: 33
+    Center: -1
+    FootCenter: -2
+    Width: 48
+    FootWidth: 38
   - Top: 26
     Bottom: 0
     Center: 0.5
     FootCenter: -1
     Width: 31
     FootWidth: 20
-  - Top: 20
+  - Top: 25
     Bottom: 0
-    Center: 0
-    FootCenter: -1
-    Width: 30
-    FootWidth: 24
+    Center: 0.5
+    FootCenter: -1.5
+    Width: 35
+    FootWidth: 25
   - Top: 25
     Bottom: 0
     Center: -1
@@ -1447,30 +1447,30 @@ MonoBehaviour:
     FootCenter: 0.5
     Width: 27
     FootWidth: 27
-  - Top: 44
+  - Top: 40
     Bottom: 0
-    Center: 0
-    FootCenter: -3
+    Center: 1
+    FootCenter: -4.5
     Width: 48
-    FootWidth: 28
-  - Top: 13
+    FootWidth: 21
+  - Top: 24
     Bottom: 0
     Center: 0
     FootCenter: 0
-    Width: 18
-    FootWidth: 18
-  - Top: 36
+    Width: 28
+    FootWidth: 28
+  - Top: 33
     Bottom: 0
     Center: 0
-    FootCenter: -1.5
-    Width: 34
-    FootWidth: 21
-  - Top: 19
+    FootCenter: -3
+    Width: 36
+    FootWidth: 24
+  - Top: 28
     Bottom: 0
-    Center: -0.5
-    FootCenter: 3.5
-    Width: 29
-    FootWidth: 19
+    Center: 0
+    FootCenter: -2.5
+    Width: 32
+    FootWidth: 23
   _shadow: {fileID: 1288759093429499143}
   _hpBack: {fileID: 6829298511968133980}
   _hpFill: {fileID: 2529987113054267497}

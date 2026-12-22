@@ -39,6 +39,16 @@ namespace PortfolioIdleRpg.Editor
         /// </summary>
         internal static readonly string[] Names = { "hero", "monster", "boss", "summon" };
 
+        /// <summary>걷기 한 바퀴의 기본 시간(초).</summary>
+        private const float WalkSeconds = 0.5f;
+
+        /// <summary>느리고 보폭이 큰 배우의 걷기 한 바퀴(초). 이동 속도와 맞아야 발이 미끄러지지 않는다.</summary>
+        private static readonly Dictionary<string, float> s_slowWalkSeconds = new Dictionary<string, float>
+        {
+            ["rock_golem"] = 1f,
+            ["ogre_chief"] = 0.75f,
+        };
+
         /// <summary>눈의 모양.</summary>
         private enum Eyes
         {
@@ -159,13 +169,14 @@ namespace PortfolioIdleRpg.Editor
             new Frame(14, 14, 0, 0, Eyes.Open, Mark.None),
         };
 
-        /// <summary>시트의 모든 프레임으로 좌우 한 걸음씩을 도는 걷기(반복). 프레임 수가 달라도 한 바퀴는 0.5초다.</summary>
+        /// <summary>시트의 모든 프레임으로 좌우 한 걸음씩을 도는 걷기(반복). 한 바퀴의 시간은 프레임 수가 아니라 배우가 정한다.</summary>
         /// <param name="name">묶음의 이름.</param>
         /// <returns>클립의 명세.</returns>
         private static ClipSpec Walk(string name)
         {
             int frames = ActorArt.FrameCount(name, "walk");
-            return new ClipSpec("walk", frames / 0.5f, true, -1, frames);
+            float seconds = s_slowWalkSeconds.TryGetValue(name, out float slow) ? slow : WalkSeconds;
+            return new ClipSpec("walk", frames / seconds, true, -1, frames);
         }
 
         /// <summary>깡충 뛰며 오는 등장(반복).</summary>
