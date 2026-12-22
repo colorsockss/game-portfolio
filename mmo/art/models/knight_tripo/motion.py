@@ -1,12 +1,13 @@
-"""기사 동작 스크립트(attack.py, walk.py, run.py)가 함께 쓰는 계산. 길이는 m, 앞은 -Y, 기사의 오른쪽은 -X다."""
+"""세 직업의 동작 스크립트가 함께 쓰는 계산. 길이는 m, 앞은 -Y, 캐릭터의 오른쪽은 -X다."""
 import math
 import sys
+from pathlib import Path
 
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion
 
-SCALE = 1.8  # 원본은 키 1로 저장되어 있다.
+SCALE = 1.8 if "knight" in bpy.data.objects else 1  # 기사 원본만 키 1로 저장되어 있다.
 rig = bpy.data.objects["Armature"]
 bones = rig.data.bones
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
@@ -298,6 +299,261 @@ def finish(name, R, pelvis, start, frames):
             for path in ("location", "rotation_quaternion", "scale"):
                 pb.keyframe_insert(path, frame=1, group=pb.name)
     bake(R, pelvis, start, frames)
+    bpy.context.scene.frame_set(1)
+    extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    bpy.ops.wm.save_as_mainfile(filepath=extra[0] if extra else bpy.data.filepath, compress=True)
+    print("saved", bpy.data.filepath)
+
+
+# ---- 있던 동작에 움직임을 더하는 궁수와 마법사(archer_tripo, mage_tripo의 motions.py) ----
+class Layer:
+    """바탕 동작을 1/4프레임마다 읽는다. R은 쉬는 자세에서 돈 월드 회전, P는 관절 위치다."""
+
+    def __init__(self, base, parts=4, frames=None):
+        """frames를 주면 바탕의 길이를 그만큼으로 늘이거나 줄인다."""
+        self.base = base
+        first_pose(base.name)
+        old = int(base.frame_range[1]) - 1
+        if frames and frames != old:
+            for curve in [c for a in base.layers for s in a.strips for b in s.channelbags for c in b.fcurves]:
+                for key in curve.keyframe_points:
+                    key.co.x = 1 + (key.co.x - 1) * frames / old
+                curve.update()
+        self.F = np.arange((frames or old) * parts + 1) / parts + 1
+        self.T = (self.F - 1) / (self.F[-1] - 1)
+        # 손가락, 무기, 시위의 곡선은 바탕 그대로 둔다. 손을 옮기면 따라간다.
+        self.names = [b.name for b in bones if b.parent and not b.name.startswith((*FINGERS, "Weapon", "string", "nocked"))]
+        self.R = {n: np.empty((len(self.F), 3, 3)) for n in self.names}
+        self.P = {n: np.empty((len(self.F), 3)) for n in self.names}
+        for i, f in enumerate(self.F):
+            bpy.context.scene.frame_set(int(f), subframe=f % 1)
+            for n in self.names:
+                pose = rig.pose.bones[n]
+                self.R[n][i] = np.array(pose.matrix.to_3x3().normalized()) @ rest(n).T
+                self.P[n][i] = np.array(pose.head) * SCALE
+        self.start = first_pose(base.name)
+
+    def turn(self, names, rotation):
+        for n in names:
+            self.R[n] = rotation @ self.R[n]
+
+    def place(self):
+        """바뀐 회전과 골반에 맞춰 관절 위치를 다시 잇는다."""
+        for n in self.names:
+            if n != "pelvis":
+                place(self.R, self.P, n)
+
+    def limb(self, upper, lower, end, target, pole):
+        """두 마디를 target에 닿게 한다. 바탕의 비틀림은 남기고 방향만 가장 짧게 돌린다."""
+        root = self.P[upper]
+        a, b = np.linalg.norm(head(lower) - head(upper)), np.linalg.norm(head(end) - head(lower))
+        span = target - root
+        reach = np.linalg.norm(span, axis=-1)
+        if reach.max() > (a + b) * .9995:
+            raise RuntimeError(f"{self.base.name} {end}: overreaches at frame {self.F[reach.argmax()]:.2f}, {reach.max() / (a + b):.3f}")
+        line = unit(span)
+        side = unit(pole - line * (pole * line).sum(-1, keepdims=True))
+        along = (a * a + reach ** 2 - b * b) / (2 * reach)
+        joint = root + line * along[:, None] + side * np.sqrt(np.maximum(a * a - along ** 2, 0))[:, None]
+        self.R[upper] = point(self.R[upper], unit(head(lower) - head(upper)), unit(joint - root))
+        self.R[lower] = point(self.R[lower], unit(head(end) - head(lower)), unit(target - joint))
+        self.P[lower], self.P[end] = joint, target
+
+    def arm(self, side, wrist, pole, hand=None, share=.5, hinge=0):
+        """손목을 옮긴다. hand를 주면 손의 방향을 맞추고 비틀림의 share만큼을 아래팔이 나눠 맡는다.
+        hinge는 위팔을 돌려 팔꿈치가 원래 굽는 쪽으로 굽게 하는 비율이다."""
+        upper, lower, palm = (part + side for part in ("upperarm_", "lowerarm_", "hand_"))
+        held = np.swapaxes(self.R[lower], -1, -2) @ self.R[palm]
+        self.limb(upper, lower, palm, wrist, pole)
+        if hinge:
+            axis, ahead = unit(head(lower) - head(upper)), np.array((0, -1.0, 0))
+            fold = np.einsum("nji,nj->ni", self.R[upper], self.P[palm] - self.P[lower])
+            fold -= axis * (fold @ axis)[:, None]
+            ahead = unit(ahead - axis * (ahead @ axis))
+            roll = np.unwrap(np.arctan2(np.cross(ahead, fold) @ axis, fold @ ahead))
+            turned = self.R[upper] @ rotvec(hinge * roll[:, None] * axis)
+            self.R[upper] = turned
+            down = unit(head(palm) - head(lower))
+            self.R[lower] = point(turned, down, unit(self.P[palm] - self.P[lower]))
+        self.R[palm] = self.R[lower] @ held if hand is None else hand
+        if hand is not None:
+            axis = unit(head(palm) - head(lower))
+            q = [Matrix((a.T @ b).tolist()).to_quaternion() for a, b in zip(self.R[lower], self.R[palm])]
+            twist = np.unwrap([2 * math.atan2(np.dot(p[1:], axis), p[0]) for p in q])
+            twist -= 2 * np.pi * np.round(np.median(twist) / (2 * np.pi))
+            self.R[lower] = self.R[lower] @ rotvec(share * twist[:, None] * axis)
+
+    def legs(self, limit=.992):
+        """발은 바탕 자리에 두고, 무릎이 완전히 펴지며 튀지 않게 골반을 그만큼만 낮춘다."""
+        ankle = {s: self.P["foot_" + s].copy() for s in "lr"}
+        knee = {s: self.P["calf_" + s] - (self.P["thigh_" + s] + ankle[s]) / 2 for s in "lr"}
+        need = np.zeros(len(self.F))
+        self.place()
+        for s in "lr":
+            full = limit * (np.linalg.norm(head("calf_" + s) - head("thigh_" + s)) + np.linalg.norm(head("foot_" + s) - head("calf_" + s)))
+            span = self.P["thigh_" + s] - ankle[s]
+            need = np.maximum(need, span[:, 2] - np.sqrt(np.maximum(full ** 2 - (span[:, :2] ** 2).sum(-1), 0)))
+        if need.max() > 0:
+            wide = 12
+            loop = np.concatenate([need[:-1]] * 3)
+            top = np.max([np.roll(loop, k) for k in range(-wide, wide + 1)], 0)
+            window = np.hanning(2 * wide + 3)[1:-1]
+            soft = np.convolve(top, window / window.sum(), "same")[len(need) - 1:2 * len(need) - 1]
+            self.P["pelvis"][:, 2] -= soft[:-1].take(range(len(need)), mode="wrap")
+        self.place()
+        for s in "lr":
+            self.limb("thigh_" + s, "calf_" + s, "foot_" + s, ankle[s], knee[s])
+
+    def charge(self, run, body, speed=6):
+        """기사 달리기(knight_run)의 몸통과 다리를 이 체형으로 옮긴다. 팔은 방향만 옮기고, 머리카락과 옷자락은 바탕 그대로 둔다."""
+        R, P, clear, home = run
+        long = lambda at: sum(np.linalg.norm(at(a) - at(b)) for a, b in (("thigh_l", "calf_l"), ("calf_l", "foot_l")))
+        size = long(head) / long(home.__getitem__)
+        floor = head("foot_l")[2] - size * home["foot_l"][2]
+        for n in ("pelvis", "Abdomen", "spine_03", "neck_01", "head", *(b + s for b in ("thigh_", "calf_", "foot_", "clavicle_") for s in "lr")):
+            self.R[n] = R[n].copy()
+        for s in "lr":
+            upper, lower, palm = (b + s for b in ("upperarm_", "lowerarm_", "hand_"))
+            for n, end in ((upper, lower), (lower, palm)):
+                self.R[n] = point(R[n], unit(head(end) - head(n)), unit(P[end] - P[n]))
+            self.R[palm] = self.R[lower] @ np.swapaxes(R[lower], -1, -2) @ R[palm]
+        hips = lambda at: (at("thigh_l") + at("thigh_r")) / 2
+        self.P["pelvis"] = size * hips(P.__getitem__) + (0, 0, floor) - self.R["pelvis"] @ (hips(head) - head("pelvis"))
+        groups = {g.index: g.name for g in body.vertex_groups}
+        owner = [groups[max(v.groups, key=lambda g: g.weight).group] for v in body.data.vertices]
+        step = speed * (self.F[1] - self.F[0]) / bpy.context.scene.render.fps
+        for s in "lr":
+            foot = "foot_" + s
+            sole = np.array([v.co for v, o in zip(body.data.vertices, owner) if o == foot]) - head(foot)
+            sole = np.einsum("nij,kj->nki", self.R[foot][:-1], sole)
+            low = sole[..., 2].argmin(1)
+            n = np.arange(len(low))
+            ankle = size * P[foot][:-1]
+            ankle[:, 2] = size * clear[s][:-1] - sole[n, low, 2]
+            # 디딘 동안 땅에 닿은 점이 이동 속도로 물러나게 하고, 생긴 차이는 발이 뜬 동안 푼다.
+            down = np.flatnonzero(clear[s][:-1] < .006)
+            down = np.roll(down, -1 - np.diff(down).argmax()) if np.diff(down).max() > 1 else down
+            roll = [0.0]
+            for a, b in zip(down, down[1:]):
+                roll.append(roll[-1] + step + sole[a, low[a], 1] - sole[b, low[a], 1])
+            gap = roll - ankle[down, 1]
+            gap -= gap.mean()
+            at = down[0] + (down - down[0]) % len(low)
+            free = np.arange(at[-1] + 1, at[0] + len(low))
+            k = (free - at[-1]) / (at[0] + len(low) - at[-1])
+            ankle[down, 1] += gap
+            ankle[free % len(low), 1] += gap[-1] + (gap[0] - gap[-1]) * k * k * (3 - 2 * k)
+            self.P[foot] = np.concatenate([ankle, ankle[:1]])
+            for b in ("thigh_", "calf_"):
+                self.P[b + s] = size * P[b + s] + (0, 0, floor)
+        self.legs(.997)
+
+    def store(self, name, loop=True, fixed=None):
+        """바탕을 복사해 고친 뼈의 곡선만 바꾼다. fixed는 동작 내내 고정할 뼈의 회전이다."""
+        if loop:
+            for n in self.names:
+                self.R[n][-1] = self.R[n][0]
+            self.P["pelvis"][-1] = self.P["pelvis"][0]
+        old = bpy.data.actions.get(name)
+        action = self.base.copy()
+        action.use_fake_user = True
+        if old:
+            bpy.data.actions.remove(old)
+        action.name = name
+        rig.animation_data.action = action
+        rig.animation_data.action_slot = action.slots[0]
+        gone = {f'pose.bones["{n}"].rotation_quaternion' for n in (*self.R, *(fixed or {}))} | {'pose.bones["pelvis"].location'}
+        for layer in action.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for curve in [c for c in bag.fcurves if c.data_path in gone]:
+                        bag.fcurves.remove(curve)
+        bpy.context.scene.frame_set(1)
+        bake(self.R, self.P["pelvis"], self.start, self.F)
+        for bone, quaternion in (fixed or {}).items():
+            rig.pose.bones[bone].rotation_quaternion = quaternion
+            rig.pose.bones[bone].keyframe_insert("rotation_quaternion", frame=1, group=bone)
+
+
+def load_base(path, clips):
+    with bpy.data.libraries.load(str(path)) as (_, into):
+        into.actions = list(clips)
+    return dict(zip(clips, into.actions))
+
+
+def knight_run(T, mirror=False):
+    """기사 달리기를 한 주기(두 걸음)로 읽는다. 0에서 왼발 디딤의 가운데가 온다. mirror는 무기를 왼손에 드는 직업을 위해 좌우를 뒤집는다.
+
+    쉬는 자세에서 돈 월드 회전, 관절 위치, 밑창에서 땅까지의 높이, 쉬는 자세의 관절 위치를 낸다."""
+    scale, frames = 1.8, 25
+    kinds = [getattr(bpy.data, k) for k in ("objects", "armatures", "meshes", "actions", "materials", "textures", "images", "node_groups", "shape_keys")]
+    known = {i.as_pointer() for k in kinds for i in k}
+    with bpy.data.libraries.load(str(Path(__file__).with_name("game") / "SolarKnight_Animated.blend")) as (_, into):
+        into.objects, into.actions = ["Armature", "knight"], ["Run"]
+    (knight, body), action = into.objects, into.actions[0]
+    scene = bpy.context.scene
+    scene.collection.objects.link(knight)
+    knight.animation_data_create().action = action
+    knight.animation_data.action_slot = action.slots[0]
+    data = knight.data.bones
+    names = [b.name for b in data if b.parent and not b.name.startswith((*FINGERS, "Weapon", "cape"))]
+    home = {n: np.array(data[n].head_local) * scale for n in names}
+    lie = {n: np.array(data[n].matrix_local.to_3x3()) for n in names}
+    count = 200
+    R, P = {n: np.empty((2, count, 3, 3)) for n in names}, {n: np.empty((2, count, 3)) for n in names}
+    for lap in range(2):
+        for i in range(count):
+            f = 1 + frames * (lap + i / count)
+            scene.frame_set(int(f), subframe=f % 1)
+            for n in names:
+                pose = knight.pose.bones[n]
+                R[n][lap, i] = np.array(pose.matrix.to_3x3().normalized()) @ lie[n].T
+                P[n][lap, i] = np.array(pose.head) * scale
+    # 두 주기의 가운데를 쓰면 한 주기만으로 이어진다.
+    R = {n: between(m[0], m[1], np.full(count, .5)) for n, m in R.items()}
+    P = {n: p.mean(0) for n, p in P.items()}
+    groups = {g.index: g.name for g in body.vertex_groups}
+    owner = [groups[max(v.groups, key=lambda g: g.weight).group] for v in body.data.vertices]
+    clear = {}
+    for s in "lr":
+        clear[s] = np.min([(P[n][:, None] + np.einsum("nij,kj->nki", R[n], np.array(
+            [v.co for v, o in zip(body.data.vertices, owner) if o == n]) * scale - home[n]))[..., 2].min(1) for n in ("foot_" + s, "ball_" + s)], 0)
+    bpy.data.batch_remove([i for k in kinds for i in k if i.as_pointer() not in known])
+    if mirror:
+        flip = np.diag((-1.0, 1, 1))
+        other = lambda n: n[:-1] + {"l": "r", "r": "l"}[n[-1]] if n.endswith(("_l", "_r")) else n
+        R, P = {other(n): flip @ m @ flip for n, m in R.items()}, {other(n): p * (-1, 1, 1) for n, p in P.items()}
+        home, clear = {other(n): p * (-1, 1, 1) for n, p in home.items()}, {other("_" + s)[1]: h for s, h in clear.items()}
+    angle = np.arange(count) / count * 2 * np.pi
+    down = clear["l"] < .006
+    middle = np.arctan2(np.sin(angle[down]).mean(), np.cos(angle[down]).mean()) / (2 * np.pi)
+    x = ((np.asarray(T) + middle) % 1) * count
+    i, k = x.astype(int) % count, x % 1
+    j = (i + 1) % count
+    mix = lambda v: v[i] + (v[j] - v[i]) * k.reshape(-1, *[1] * (v.ndim - 1))
+    return {n: between(m[i], m[j], k) for n, m in R.items()}, {n: mix(p) for n, p in P.items()}, {s: mix(h) for s, h in clear.items()}, home
+
+
+def through(keys, f):
+    """프레임마다 정한 값(숫자나 벡터)을 멈칫거림 없이 잇는다. 처음과 끝에서는 멈춘다."""
+    x = np.array(sorted(keys), float)
+    y = np.array([keys[k] for k in sorted(keys)], float).reshape(len(x), -1)
+    h, d = np.diff(x)[:, None], np.diff(y, axis=0) / np.diff(x)[:, None]
+    m = np.zeros_like(y)
+    m[1:-1] = (d[:-1] * h[1:] + d[1:] * h[:-1]) / (h[1:] + h[:-1])
+    i = np.clip(np.searchsorted(x, f, "right") - 1, 0, len(x) - 2)
+    s = np.clip((f - x[i]) / h[i, 0], 0, 1)[:, None]
+    out = ((1 + 2 * s) * (1 - s) ** 2 * y[i] + s * (1 - s) ** 2 * h[i] * m[i]
+           + s * s * (3 - 2 * s) * y[i + 1] + s * s * (s - 1) * h[i] * m[i + 1])
+    return out[:, 0] if out.shape[1] == 1 else out
+
+
+def between(a, b, k):
+    """두 회전 사이를 가까운 쪽으로 돌며 잇는다."""
+    return a @ rotvec(np.asarray(k)[:, None] * log(np.swapaxes(a, -1, -2) @ b))
+
+
+def save():
     bpy.context.scene.frame_set(1)
     extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.save_as_mainfile(filepath=extra[0] if extra else bpy.data.filepath, compress=True)

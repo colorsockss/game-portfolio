@@ -137,12 +137,9 @@ namespace
 		BlendSpace->AddSample(Idle, FVector(0.0, 0.0, 0.0));
 		if (Creature.Kind == UMmoEntityVisuals::PlayerKind())
 		{
-			if (Creature.Keys.Contains(UMmoEntityVisuals::KnightKey()))
-			{
-				// 입력을 놓을 때 기울인 상체와 망토가 한 프레임에 펴지지 않게 자세의 가중치만 섞는다.
-				BlendSpace->TargetWeightInterpolationSpeedPerSec = 7.f;
-				BlendSpace->bTargetWeightInterpolationEaseInOut = true;
-			}
+			// 걷기와 달리기를 바꾸거나 입력을 놓을 때 상체와 무기, 옷자락이 한 프레임에 튀지 않게 자세의 가중치만 섞는다.
+			BlendSpace->TargetWeightInterpolationSpeedPerSec = 7.f;
+			BlendSpace->bTargetWeightInterpolationEaseInOut = true;
 			UAnimSequence* Walk = FindClip(Creature, TEXT("Walk"));
 			if (!Walk)
 			{

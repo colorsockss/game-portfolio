@@ -171,17 +171,20 @@ bool FMmoSpacingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoKnightRunBlendTest, "Mmo.Art.KnightRunBlend", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoRunBlendTest, "Mmo.Art.RunBlend", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FMmoKnightRunBlendTest::RunTest(const FString& Parameters)
+bool FMmoRunBlendTest::RunTest(const FString& Parameters)
 {
-	const auto* Move = LoadObject<UBlendSpace1D>(nullptr, TEXT("/Game/Characters/Knight/BS_Knight_Locomotion.BS_Knight_Locomotion"));
-	if (!TestNotNull(TEXT("Knight locomotion blend space"), Move))
+	for (const TCHAR* Class : {TEXT("Knight"), TEXT("Mage"), TEXT("Archer")})
 	{
-		return false;
+		const auto* Move = LoadObject<UBlendSpace1D>(nullptr, *FString::Printf(TEXT("/Game/Characters/%s/BS_%s_Locomotion.BS_%s_Locomotion"), Class, Class, Class));
+		if (!TestNotNull(FString::Printf(TEXT("%s locomotion blend space"), Class), Move))
+		{
+			return false;
+		}
+		TestTrue(FString::Printf(TEXT("%s eases the transition to and from a run"), Class), Move->bTargetWeightInterpolationEaseInOut);
+		TestEqual(FString::Printf(TEXT("%s sample weight speed"), Class), Move->TargetWeightInterpolationSpeedPerSec, 7.f);
 	}
-	TestTrue(TEXT("Ease the transition to and from a run"), Move->bTargetWeightInterpolationEaseInOut);
-	TestEqual(TEXT("Knight sample weight speed"), Move->TargetWeightInterpolationSpeedPerSec, 7.f);
 	return true;
 }
 
