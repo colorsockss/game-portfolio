@@ -6,6 +6,7 @@
 //   idle/                      → idle
 //   tools/                     → tools, idle, mmo (두 게임이 툴의 출력을 생성 파일로 커밋한다. mmo의 출력은 mmo/shared/라 mmo-unreal은 그쪽이 부른다)
 //   mmo/client-unreal/         → mmo-unreal (엔진 없는 클라이언트 테스트. 66)
+//   mmo/docs/animation/*.csv와 하위 폴더 → mmo, mmo-unreal (기존 mmo 검사와 애니메이션 검토표 검사)
 //   mmo/shared/                → mmo, mmo-unreal (생성된 C#·C++, 비교 벡터, 데이터 파일을 둘 다 읽는다)
 //   mmo/                       → mmo
 //   그 밖                      → 모든 영역 (루트의 package.json, scripts/ 등)
@@ -30,6 +31,7 @@ const RULES = [
   [(file) => file.startsWith("idle/"), ["idle"]],
   [(file) => file.startsWith("tools/"), ["tools", "idle", "mmo"]],
   [(file) => file.startsWith("mmo/client-unreal/"), ["mmo-unreal"]],
+  [(file) => file.startsWith("mmo/docs/animation/") && file.endsWith(".csv"), ["mmo", "mmo-unreal"]],
   [(file) => file.startsWith("mmo/shared/"), ["mmo", "mmo-unreal"]],
   [(file) => file.startsWith("mmo/"), ["mmo"]],
   [() => true, Object.keys(COMMANDS)],
@@ -44,6 +46,7 @@ function plan(files) {
 assert.deepEqual(plan(["README.md", "mmo/MANUAL.md"]), []);
 assert.deepEqual(plan(["mmo/shared/contract/packets.proto", "mmo/README.md"]), ["mmo", "mmo-unreal"]);
 assert.deepEqual(plan(["mmo/client-unreal/Source/PortfolioMmo/Private/World/WorldState.cpp"]), ["mmo-unreal"]);
+assert.deepEqual(plan(["mmo/docs/animation/knight-run/body.csv"]), ["mmo", "mmo-unreal"]);
 assert.deepEqual(plan(["mmo/server/src/World.cs"]), ["mmo"]);
 assert.deepEqual(plan(["mmo/data/Items.xlsx"]), ["mmo"]);
 assert.deepEqual(plan(["idle/server/src/main.ts"]), ["idle"]);

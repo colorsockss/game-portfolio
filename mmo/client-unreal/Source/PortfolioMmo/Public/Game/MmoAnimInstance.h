@@ -37,8 +37,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Mmo")
 	float Speed = 0.0f;
 
-	/** 동작 하나를 한 번 튼다(bLoop면 StopAction까지 되풀이. 시전, 채집). 트는 중인 동작은 끊는다. 서 있으면 온몸, 움직이면 상체에 튼다. */
-	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false);
+	/** 현재 동작을 끊고 재생한다. 진입 보폭을 직접 담은 동작은 지정한 초까지 이동 중에도 온몸으로 재생한다. */
+	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f);
 
 	/** 범위기의 적중은 전용 클립의 중간이다. 남은 시간에 따라 준비 자세부터 한 번만 튼다. */
 	void PrepareAreaStrike(UAnimSequenceBase* Sequence, float Remaining);
@@ -74,6 +74,7 @@ private:
 	TObjectPtr<UAnimSequenceBase> ActionSequence;
 
 	bool bActionFullBody = false;
+	float FullBodyEntrySeconds = 0.f;
 	bool bActionLoop = false;
 	bool bAreaAction = false;
 	bool bCharging = false;

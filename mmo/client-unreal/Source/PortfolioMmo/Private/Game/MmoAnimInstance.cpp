@@ -8,11 +8,12 @@ const FName UMmoAnimInstance::SlotName(TEXT("DefaultSlot"));
 const FName UMmoAnimInstance::UpperSlotName(TEXT("UpperBody"));
 const FName UMmoAnimInstance::UpperBodyBone(TEXT("Abdomen"));
 
-void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop)
+void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop, float EntrySeconds)
 {
 	if (Sequence && !DeathMontage)
 	{
-		bActionFullBody = Speed < StandingSpeed;
+		FullBodyEntrySeconds = bLoop ? 0.f : EntrySeconds;
+		bActionFullBody = FullBodyEntrySeconds > 0.f || Speed < StandingSpeed;
 		bActionLoop = bLoop;
 		bAreaAction = false;
 		ActionSequence = Sequence;
@@ -134,7 +135,8 @@ void UMmoAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (bWantsFullBody != bActionFullBody && !DeathMontage && ActionMontage && ActionSequence && Montage_IsPlaying(ActionMontage))
 	{
 		const float Position = Montage_GetPosition(ActionMontage);
-		if (bActionLoop || ActionMontage->GetPlayLength() - Position > .16f)
+		// 발을 디디는 구간만 보존하고, 계속 이동하면 이후에는 하체를 이동 동작에 넘긴다.
+		if (Position >= FullBodyEntrySeconds && (bActionLoop || ActionMontage->GetPlayLength() - Position > .16f))
 		{
 			bActionFullBody = bWantsFullBody;
 			ActionMontage = PlaySlotAnimationAsDynamicMontage(ActionSequence, bActionFullBody ? SlotName : UpperSlotName,

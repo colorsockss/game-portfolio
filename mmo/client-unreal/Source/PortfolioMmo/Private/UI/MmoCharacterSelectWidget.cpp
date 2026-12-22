@@ -23,6 +23,7 @@
 #include "Engine/World.h"
 #include "Game/MmoAnimInstance.h"
 #include "Game/MmoCharacterLook.h"
+#include "Game/MmoGameUserSettings.h"
 #include "Game/MmoCueSubsystem.h"
 #include "Game/MmoEntityVisuals.h"
 #include "GameFramework/PlayerController.h"
@@ -180,7 +181,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 
 		// 왼쪽 회랑에서 들어오는 빛은 넓게, 성벽 쪽의 차가운 빛은 갑옷 옆선을 따라 세로로 길게 둔다.
 		const bool bArea = GetWorld()->GetFeatureLevel() >= ERHIFeatureLevel::SM5;
-		const auto Illuminate = [&](FVector Offset, FLinearColor Color, float Power, float Width, float Height, bool bKey)
+		const auto Illuminate = [&](FVector Offset, FLinearColor Color, float Power, float Width, float Height)
 		{
 			ULocalLightComponent* Light;
 			if (bArea)
@@ -201,14 +202,15 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 			Light->SetIntensity(bArea ? Power : Power * 2.6f);
 			Light->SetLightColor(Color);
 			Light->SetAttenuationRadius(405.f);
-			Light->SetCastShadows(bKey && bArea);
+			// 사각 조명도 프로젝트에서 끈 포인트 조명의 전방향 그림자를 사용한다. 발밑 그늘은 회랑에 구워 둔다.
+			Light->SetCastShadows(false);
 			Light->SetupAttachment(Camera);
 			Light->RegisterComponent();
 			Light->SetWorldLocationAndRotation(Stage + Offset, (FVector(0., 0., 126.) - Offset).Rotation());
 		};
-		Illuminate(FVector(-143., -64., 208.), FLinearColor(1.f, .884f, .775f), 36.f, 114.f, 94.f, true);
-		Illuminate(FVector(76., -117., 175.), FLinearColor(1.f, .446f, .172f), 46.f, 42.f, 127.f, false);
-		Illuminate(FVector(18., 144., 160.), FLinearColor(.48f, .658f, 1.f), 22.f, 47.f, 136.f, false);
+		Illuminate(FVector(-143., -64., 208.), FLinearColor(1.f, .884f, .775f), 36.f, 114.f, 94.f);
+		Illuminate(FVector(76., -117., 175.), FLinearColor(1.f, .446f, .172f), 46.f, 42.f, 127.f);
+		Illuminate(FVector(18., 144., 160.), FLinearColor(.48f, .658f, 1.f), 22.f, 47.f, 136.f);
 	}
 	EmptyGallery->SetVisibility(ESlateVisibility::Collapsed);
 	PreviewCamera->FrameHero(Row->Key, GalleryMaterial.Get());
@@ -265,6 +267,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	}
 	// 목록의 입은 무기(38)를 든다.
 	MmoCharacterLook::ShowWeapon(*Mesh, PreviewWeapon, GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Item(WeaponItemId), Visuals, HiddenWeapon);
+	MmoCharacterLook::SetTextureScale(*Mesh, PreviewWeapon, UMmoGameUserSettings::Levels[UMmoGameUserSettings::Get().QualityLevel()].PlayerTextureScale);
 #if WITH_EDITOR
 	// 일반 인스턴스는 부모가 컴파일 중이어도 준비됐다고 답한다. 실제로 올린 본체와 장비의
 	// 부모, 정적 변형만 확인한다. 전환 중이면 게임 스레드를 멈추지 않고 로딩 화면을 유지한다.

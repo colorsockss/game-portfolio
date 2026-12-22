@@ -24,8 +24,25 @@ void UMmoSwordWake::BeginSwing(UAnimSequenceBase* Sequence, uint32 SkillId)
 	StopSwing();
 	Motion = Sequence;
 	bSlashing = SkillId != 0;
-	// 회전 베기는 칼을 수평으로 뻗은 채 한 바퀴 돌고 감속할 때까지 기록한다.
-	End = (SkillId == 104 ? 22.f : bSlashing ? 14.f : 19.f) / 30.f;
+	// 기본 공격은 준비가 끝난 뒤 오른손 내려베기 한 번만 따라간다. 검을 거두기 전에 궤적을 고정한다.
+	if (!bSlashing)
+	{
+		Start = 12.f / 30.f;
+		TraceEnd = 15.f / 30.f;
+		End = 17.5f / 30.f;
+	}
+	else if (SkillId == 101)
+	{
+		Start = 4.f / 30.f;
+		TraceEnd = 9.f / 30.f;
+		End = 17.f / 30.f;
+	}
+	else
+	{
+		Start = (SkillId == 104 ? 12.f : 5.f) / 30.f;
+		End = (SkillId == 104 ? 21.f : 14.f) / 30.f;
+		TraceEnd = End;
+	}
 	SetComponentTickEnabled(true);
 }
 
@@ -43,8 +60,6 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	USkeletalMeshComponent* Body = Cast<USkeletalMeshComponent>(GetAttachParent());
 	const UMmoAnimInstance* Anim = Body ? Cast<UMmoAnimInstance>(Body->GetAnimInstance()) : nullptr;
 	const float Time = Anim ? Anim->ActionTime(Motion.Get()) : -1.f;
-	// 원본 30fps. 검을 들어 올리는 준비 동작을 지나 내려치는 구간에서만 빛난다.
-	const float Start = (bSlashing ? 5.f : 9.f) / 30.f;
 	if (Time < 0.f || Time > End || !Body->IsVisible() || !Body->WasRecentlyRendered(.18f))
 	{
 		StopSwing();
@@ -54,9 +69,16 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	{
 		return;
 	}
+	// 검이 돌아올 때 호가 거꾸로 그려지지 않도록 마지막 궤적의 밝기만 줄인다.
+	if (TraceEnd < End && History.Num() >= 2 && History.Last().Time >= TraceEnd)
+	{
+		SetCustomPrimitiveDataFloat(3, 1.f - FMath::SmoothStep(TraceEnd, End, Time));
+		return;
+	}
 	static const FName Grip(TEXT("Weapon_R"));
 	const FVector Tip = Body->GetSocketLocation(UMmoEntityVisuals::SwordPoint);
 	const FVector Root = FMath::Lerp(Body->GetSocketLocation(Grip), Tip, .24);
+	const FVector BodyLocation = Body->GetComponentLocation();
 	// 프레임이 크게 벌어지거나 순간 이동했을 때 두 지점을 잇지 않는다.
 	if (!History.IsEmpty())
 	{
@@ -65,13 +87,17 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		{
 			return;
 		}
-		if (Time < Previous.Time || Time - Previous.Time > .11f || FVector::DistSquared(Tip, Previous.Tip) > FMath::Square(152.))
+		// 한손 내려베기는 30fps에서 검끝만 한 프레임에 2m 이상 이동한다.
+		// 본체 이동으로 순간이동을 판정하고 스킬의 기존 검끝 제한은 유지한다.
+		const bool bJump = FVector::DistSquared(BodyLocation, Previous.BodyLocation) > FMath::Square(152.)
+			|| (bSlashing && FVector::DistSquared(Tip, Previous.Tip) > FMath::Square(152.));
+		if (Time < Previous.Time || Time - Previous.Time > .11f || bJump)
 		{
 			History.Reset();
 			SetVisibility(false);
 		}
 	}
-	History.Add({Root, Tip, Time});
+	History.Add({Root, Tip, BodyLocation, Time});
 	if (History.Num() < 2 || Time <= Start)
 	{
 		return;
@@ -83,16 +109,18 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	{
 		History.RemoveAt(0, 1, EAllowShrinking::No);
 	}
-	const FVector Center = Body->GetComponentLocation() + FVector(0., 0., 127.);
+	const FVector Center = BodyLocation + FVector(0., 0., 127.);
 	SetWorldLocation(Center);
-	const float Gain = FMath::SmoothStep(Start, Start + .05f, Time) * (1.f - FMath::SmoothStep(End - .096f, End, Time));
+	const float FadeStart = bSlashing ? End - .096f : TraceEnd;
+	const float Gain = FMath::SmoothStep(Start, Start + .05f, Time) * (1.f - FMath::SmoothStep(FadeStart, End, Time));
 	const FLinearColor Light = bSlashing ? FLinearColor(5.3f, .83f, .14f) : FLinearColor(4.4f, 1.82f, .32f);
 	TArray<float, TInlineAllocator<36>> Points;
 	Points.Append({ Light.R, Light.G, Light.B, Gain });
 	int32 Newer = History.Num() - 1;
+	const float TraceTime = bSlashing ? Time : FMath::Min(Time, TraceEnd);
 	for (int32 Line = 0; Line < 4; ++Line)
 	{
-		const float At = FMath::Max(Start, Time - Line * Step);
+		const float At = FMath::Max(Start, TraceTime - Line * Step);
 		while (Newer > 1 && History[Newer - 1].Time > At)
 		{
 			--Newer;
@@ -100,7 +128,16 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		const FPair& A = History[Newer - 1];
 		const FPair& B = History[Newer];
 		const float T = FMath::Clamp((At - A.Time) / (B.Time - A.Time), 0.f, 1.f);
-		for (FVector Point : { FMath::Lerp(A.Root, B.Root, T), FMath::Lerp(A.Tip, B.Tip, T) })
+		const FVector Inner = FMath::Lerp(A.Root, B.Root, T);
+		FVector Outer = FMath::Lerp(A.Tip, B.Tip, T);
+		if (!bSlashing)
+		{
+			// 빠른 회전 중에도 잔상 바깥쪽이 검 안쪽으로 수축하지 않게 한다.
+			const FVector Axis = (Outer - Inner).GetSafeNormal();
+			const double Length = FMath::Lerp((A.Tip - A.Root).Size(), (B.Tip - B.Root).Size(), T);
+			Outer = Inner + Axis * Length;
+		}
+		for (FVector Point : { Inner, Outer })
 		{
 			const FVector3f P(Point - Center);
 			Points.Append({P.X, P.Y, P.Z, 0.f});

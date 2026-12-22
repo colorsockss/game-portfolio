@@ -164,7 +164,23 @@ for class_name, source_name in CLASSES.items():
     # FBX는 Blender의 1 단위를 1 cm로 담아(직업마다 키 1) 100배로 가져온다. 메시와 동작에 같은 배수를 주고, 게임의 키는 표현 표의 크기 배수가 맞춘다.
     options.get_editor_property("skeletal_mesh_import_data").set_editor_property("import_uniform_scale", 100.0)
     options.get_editor_property("anim_sequence_import_data").set_editor_property("import_uniform_scale", 100.0)
+    if class_name == "Knight":
+        # 기본 공격의 양손과 검끝이 키 사이에서 이탈하지 않도록 1/4프레임까지 유지한다.
+        animation = options.get_editor_property("anim_sequence_import_data")
+        animation.set_editor_property("use_default_sample_rate", False)
+        animation.set_editor_property("custom_sample_rate", 120)
     import_file(os.path.join(ART, f"{source_name}.fbx"), folder, options)
+
+    if class_name == "Knight":
+        # 대기와 달리기의 골반 이동, 걷기와 기본 공격의 접지를 보존한다.
+        compression = unreal.load_asset("/Engine/Animation/DefaultRecorderBoneCompression")
+        for name in ("Idle", "Walk", "Run", "Attack"):
+            sequence = unreal.load_asset(f"{folder}/{source_name}_Anim_Armature_{name}")
+            if not sequence or not compression:
+                raise RuntimeError(f"Missing Knight {name} or recorder bone compression settings")
+            sequence.set_editor_property("compression_error_threshold_scale", 18.0)
+            sequence.set_editor_property("bone_compression_settings", compression)
+            save(sequence)
 
     mesh = unreal.load_asset(f"{folder}/{source_name}")
     slots = []

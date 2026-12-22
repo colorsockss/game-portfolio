@@ -963,7 +963,8 @@ namespace
 			"    float r = u*u + v*v;\n"
 			"    float ring = exp2(-392.*(r-.139)*(r-.139))*blue;\n"
 			"    float flare = ring*saturate(.48+.48*cos(7.*u-5.*v+Phase*4.));\n"
-			"    return Power*((white+Tint)*exp2(-r*61.)+Tint*.23*exp2(-r*6.)+float3(.004,2.21,4.48)*flare);\n"
+			"    float3 hot=white+Tint+blue*float3(2.6,2.3,1.45);\n"
+			"    return Power*(hot*exp2(-r*(61.+blue*17.))+Tint*(.23-.09*blue)*exp2(-r*6.)+float3(.04,3.1,5.3)*flare);\n"
 			"}\n"
 			"float born = smoothstep(-.18,.03,Phase-u*1.44);\n"
 			"float tail = 1.-smoothstep(0.,1.,saturate(u));\n"
@@ -1107,19 +1108,22 @@ namespace
 			"float skill = saturate((Power-1.)*1.5);\n"
 			"float flicker = .5+.5*cos(u*21.-Phase*2.4);\n"
 			"float w = lerp(.36,.21,u) * (1.+.15*flicker);\n"
-			"float core = exp2(-v*v*2.8/(w*w));\n"
+			"float core = exp2(-v*v*3.6/(w*w));\n"
 			"float aura = exp2(-v*v*4.5)*(1.-smoothstep(.68,.98,v));\n"
 			"float peak = .47+.14*cos(u*9.-Phase*1.9);\n"
 			"float filament = exp2(-180.*(v-peak)*(v-peak));\n"
 			"float sparks = pow(saturate(.5+.5*cos(u*44.-Phase*5.)),9.);\n"
 			"float fade = (1.-u) * (1.-smoothstep(.6,1.,u)) * smoothstep(0.,.06,u);\n"
-			"float3 spine = Tint*(core*.89 + aura*.18) + float3(1.32,.86,.28)*core;\n"
+			"float3 spine = Tint*(core*1.22 + aura*.09) + float3(2.66,1.67,.56)*core;\n"
 			"float3 trim = lerp(Tint,float3(.5,3.15,2.1),skill)*filament*(.08+.26*skill+sparks*.53);\n"
 			// 빛의 중심과 바깥쪽 잎맥을 분리해 밝은 흙길 위에서도 깃의 방향을 읽을 수 있게 한다.
 			"float arc = .76-.49*u+.07*sin(11.*u-2.*Phase);\n"
 			"float leaf = exp2(-137.*(v-arc)*(v-arc))*(.21+sparks)*skill;\n"
 			"float3 green = float3(.024,2.79,1.55)*leaf;\n"
-			"return Power * fade * (spine*(1.-.32*skill) + trim*(1.+.55*skill)+green);"));
+			// 시위에서 나온 밝은 심 옆에 짧은 감쇠 띠를 둔다. 화살 자체가 지나간 뒤에는 함께 사라진다.
+			"float shoulder=exp2(-64.*(v-.28)*(v-.28));\n"
+			"float3 light=spine*(1.-.24*skill)+trim*(1.+.73*skill)+green;\n"
+			"return float4(Power*fade*light,saturate(Power*fade*(.38*shoulder+.16*aura)));"), 0.f, false, BLEND_AlphaComposite);
 	}
 
 	// 마법사의 기존 발광탄과 같은 메시·재질을 쓴다. 긴 주문은 지면 문양과 수정을 따로 움직인다.
@@ -1226,7 +1230,7 @@ namespace
 			"tail *= 1.0 - smoothstep(.18 - thin, .47 + thin, v);\n"
 			"float glow = exp2(-x*x*7.5 - v*v*3.) * (1.0 - v*.76);\n"
 			"float life = (1.-smoothstep(.3, 1., age)) * (.7 + .3 * seed);\n"
-			"return Power * life * (Tint * (glow*.18 + tail*1.22) + (Tint + .77) * head);"));
+			"return Power * life * (Tint * (glow*.11 + tail*1.36) + (Tint*1.23 + 1.65) * head);"));
 	}
 
 	UStaticMesh* MakeChips(UMaterial& Material)
@@ -1358,9 +1362,12 @@ namespace
 			// 검끝을 따르는 백금색 날과 안쪽의 붉은 기운은 서로 다른 속도로 사라진다.
 			"float star = exp2(-118.*(v-.874)*(v-.874))*smoothstep(.13,.76,ember);\n"
 			"float span = 1.-smoothstep(.18,.91,u);\n"
-			"float3 edge = float3(6.28,3.42,1.26)*outer*(.78+.49*span);\n"
-			"float3 veil = Tint*(cut*(.23+.37*grain)+.29*wire*ember+.15*star);\n"
-			"return Power*tail*(veil + edge + float3(.91,.49,.13)*span*wire);"), 0.f, true);
+			"float3 edge = float3(9.8,6.3,2.55)*outer*(.86+.62*span);\n"
+			"float3 veil = Tint*(cut*(.12+.24*grain)+.44*wire*ember+.13*star);\n"
+			// 밝은 흙과 눈 위에서도 검끝이 지나간 궤적의 안쪽은 얇게 그늘진다.
+			"float bevel = exp2(-455.*(v-.90)*(v-.90));\n"
+			"float3 light = veil + edge + float3(1.56,.88,.31)*span*wire;\n"
+			"return Power*tail*float4(light,.43*bevel+.24*cut);"), 0.f, true, BLEND_AlphaComposite);
 		if (!Light)
 		{
 			return false;
@@ -1467,11 +1474,12 @@ namespace
 				return Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("SM_HitSplinters");
 			});
 			FMmoFxLayer& Core = Row.Layers[0];
-			Core.Color = FLinearColor(.74f, .65f, .50f) + Color * .53f;
+			Core.Color = bPlayer ? FLinearColor(1.55f, 1.31f, .93f) + Color * .79f
+				: FLinearColor(.74f, .65f, .50f) + Color * .53f;
 			Core.Duration = .135f;
 			Core.FadeOut = .106f;
 			Core.StartScale = FVector(.38, .38, 1.);
-			Core.EndScale = FVector(1.18, 1.18, 1.);
+			Core.EndScale = bPlayer ? FVector(.94, .94, 1.) : FVector(1.18, 1.18, 1.);
 			FMmoFxLayer& Fly = Row.Layers.AddDefaulted_GetRef();
 			Fly.Mesh = Chips;
 			Fly.Material = Material;

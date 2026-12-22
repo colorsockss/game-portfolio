@@ -3,6 +3,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/PostProcessComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Engine/LocalFogVolume.h"
 #include "MmoBattleLighting.h"
 #include "Game/MmoFieldLayout.h"
 #include "Editor.h"
@@ -381,9 +384,10 @@ namespace
 	}
 
 	/** 기존 배치와 반사 캡처는 유지하고 구역별 후처리만 검사하거나 다시 저장한다. */
-	bool CheckBattleGrades(UWorld& World, bool bUpdate)
+	bool CheckBattleGrades(UWorld& World, bool bUpdate, bool bLighting)
 	{
 		TSet<ULevel*> Levels;
+		TSet<ULevel*> MistLevels;
 		for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
 		{
 			UPostProcessComponent* Grade = It->FindComponentByClass<UPostProcessComponent>();
@@ -403,6 +407,33 @@ namespace
 			if (bUpdate)
 			{
 				MmoBattleLighting::ConfigureGrade(*Grade, *Box, Index);
+			}
+			if (bLighting)
+			{
+				// 안개는 공용 필드에, 보조광은 각 전투 구역의 바닥에 저장된다.
+				auto* Fill = It->FindComponentByClass<USpotLightComponent>();
+				ALocalFogVolume* Mist = nullptr;
+				for (TActorIterator<ALocalFogVolume> Fog(&World); Fog; ++Fog)
+				{
+					if (FVector::DistSquared2D(Fog->GetActorLocation(), It->GetActorLocation()) < 1800. * 1800.)
+					{
+						if (Mist)
+						{
+							UE_LOG(LogMmoMap, Error, TEXT("Ambiguous battle fog in %s"), *Name);
+							return false;
+						}
+						Mist = *Fog;
+					}
+				}
+				if (!Fill || Fill->GetFName() != TEXT("FieldFill") || !Mist)
+				{
+					UE_LOG(LogMmoMap, Error, TEXT("Missing battle lighting in %s"), *Name);
+					return false;
+				}
+				MmoBattleLighting::ConfigureFill(*Fill, Index);
+				MmoBattleLighting::ApplyMist(*Mist->GetComponent(), Index);
+				Mist->GetComponent()->MarkRenderStateDirty();
+				MistLevels.Add(Mist->GetLevel());
 			}
 			const FVector Center = It->GetActorLocation() + FVector(0., 0., 2100.);
 			float Middle = -1.f;
@@ -427,6 +458,7 @@ namespace
 		}
 		if (bUpdate)
 		{
+			Levels.Append(MistLevels);
 			for (ULevel* Sub : Levels)
 			{
 				if (!FEditorFileUtils::SaveLevel(Sub))
@@ -515,10 +547,11 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		return Updated > 0 ? 0 : 1;
 	}
 	const bool bGradeOnly = FParse::Param(*Params, TEXT("GradeOnly"));
-	if (bGradeOnly || FParse::Param(*Params, TEXT("CheckGrades")))
+	const bool bLightingOnly = FParse::Param(*Params, TEXT("LightingOnly"));
+	if (bGradeOnly || bLightingOnly || FParse::Param(*Params, TEXT("CheckGrades")))
 	{
 		UWorld* World = LoadField();
-		return World && CheckBattleGrades(*World, bGradeOnly) ? 0 : 1;
+		return World && CheckBattleGrades(*World, bGradeOnly || bLightingOnly, bLightingOnly) ? 0 : 1;
 	}
 	if (FParse::Param(*Params, TEXT("ZoneSoilOnly")))
 	{

@@ -25,11 +25,14 @@ private:
 	{
 		FVector Root;
 		FVector Tip;
+		FVector BodyLocation;
 		float Time;
 	};
 
 	TWeakObjectPtr<UAnimSequenceBase> Motion;
 	TArray<FPair> History;
 	bool bSlashing = false;
+	float Start = 0.f;
+	float TraceEnd = 0.f;
 	float End = 0.f;
 };

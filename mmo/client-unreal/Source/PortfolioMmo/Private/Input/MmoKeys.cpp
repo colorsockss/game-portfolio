@@ -14,6 +14,7 @@ namespace MmoKeys
 			{ EMmoAction::MoveBack, EKeys::S },
 			{ EMmoAction::MoveLeft, EKeys::A },
 			{ EMmoAction::MoveRight, EKeys::D },
+			{ EMmoAction::Walk, EKeys::LeftShift },
 			{ EMmoAction::Click, EKeys::LeftMouseButton },
 			{ EMmoAction::TargetNearest, EKeys::Tab },
 			{ EMmoAction::Back, EKeys::Escape },

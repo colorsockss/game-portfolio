@@ -25,6 +25,8 @@ public:
 		int32 MaxEffects;
 		/** 그릴 캐릭터 수(59가 씀). */
 		int32 DrawCharacters;
+		/** 내 캐릭터와 착용 장비의 UV 밀도에 곱할 스트리밍 요청 배율. */
+		float PlayerTextureScale;
 	};
 
 	static const FLevel Levels[3];

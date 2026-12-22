@@ -9,9 +9,9 @@
 #include "Scalability.h"
 
 const UMmoGameUserSettings::FLevel UMmoGameUserSettings::Levels[3] = {
-	{ 0, 20, 50 },
-	{ 1, 40, 100 },
-	{ 2, 80, 200 },
+	{ 0, 20, 50, 1.f },
+	{ 1, 40, 100, 2.f },
+	{ 2, 80, 200, 4.f },
 };
 
 UMmoGameUserSettings& UMmoGameUserSettings::Get()

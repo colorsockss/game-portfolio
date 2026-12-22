@@ -54,6 +54,10 @@ const flags = [
   dataCode,
 ];
 const only = process.argv.slice(2);
+// 실제 기록과 일부 항목을 누락하거나 바꾼 사본을 모두 검사한다.
+if (!only.length || only.some((name) => "AnimationReviewTest".includes(name))) {
+  run("python3", ["-B", path.join(client, "Tests/animation_review_test.py")]);
+}
 const tests = readdirSync(path.join(client, "Tests")).filter((file) => file.endsWith("Test.cpp") && (only.length === 0 || only.some((name) => file.includes(name))));
 const objects = await compileAll(sources.map((source, index) => [source, path.join(out, `${index}-${path.basename(source, ".cpp")}.o`)]));
 const testObjects = await compileAll(tests.map((test) => [path.join(client, "Tests", test), path.join(out, `${path.basename(test, ".cpp")}.o`)]));

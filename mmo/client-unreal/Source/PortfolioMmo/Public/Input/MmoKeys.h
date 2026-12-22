@@ -14,6 +14,8 @@ enum class EMmoAction : uint8
 	MoveBack,
 	MoveLeft,
 	MoveRight,
+	/** 이동 키와 함께 누르면 보행 속도로 제한한다. */
+	Walk,
 	/** 개체와 땅 누르기. */
 	Click,
 	/** 가장 가까운 적 고르기. */

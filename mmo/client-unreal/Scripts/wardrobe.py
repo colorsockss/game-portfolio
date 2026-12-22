@@ -221,15 +221,14 @@ def heraldry(kind, x, y, z, cloth, plate, gold, color, rough, metal, rise, j, i)
         fade = .35 * field * outer + .41 * hem
         ground = (.16, .098, .14)
         arc = h - .142 + 1.21*u - 2.83*u*u
-        feather = np.maximum.reduce([smooth(.0062, .0016, abs(arc - gap)) * smooth(end, end-.016, u)
+        feather = np.maximum.reduce([smooth(.0108, .0037, abs(arc - gap)) * smooth(end, end-.018, u)
                                      for gap, end in ((0., .171), (.045, .136), (.086, .102))])
-        tip = smooth(.005, .0006, abs(u - .018 + .039*h)) * smooth(.482, .426, h)
-        pommel = smooth(.008, .002, abs(u + .51 * abs(h-.161) - .035))
-        socket = smooth(.0055, .001, abs(u + .43 * abs(h-.015) - .021))
-        vane = smooth(.003, .0006, abs(arc-.021)) * smooth(.161, .143, u) * smooth(.077, .105, u)
-        stitch = outer * np.maximum.reduce([feather, .64*tip, pommel, socket, vane])
-        bright = (.958, .691, .343)
-        strength = .81
+        tip = smooth(.0085, .0019, abs(u - .018 + .039*h)) * smooth(.482, .426, h)
+        pommel = smooth(.011, .003, abs(u + .51 * abs(h-.161) - .035))
+        socket = smooth(.008, .002, abs(u + .43 * abs(h-.015) - .021))
+        stitch = outer * np.maximum.reduce([feather, .82*tip, pommel, socket])
+        bright = (.996, .746, .346)
+        strength = .92
     elif kind == "mage":
         # 짧은 망토의 두 겹 초승달과 외투의 남청색 안단. 등 중앙에 달린 금장과 겹치지 않는다.
         hem = smooth(.91, .49, v)
@@ -237,9 +236,9 @@ def heraldry(kind, x, y, z, cloth, plate, gold, color, rough, metal, rise, j, i)
         h = (v - 1.376) * 1.06
         radius = np.hypot(u, h)
         orbit = np.hypot(u * .64, h + .014)
-        crescent = smooth(.134, .126, radius) * smooth(.121, .129, np.hypot(u, h-.021))
-        orbit_line = smooth(.0056, .0009, abs(orbit-.119))
-        star = smooth(.006, .002, abs(abs(u-.159)+.66*abs(h+.067)-.018))
+        crescent = smooth(.139, .129, radius) * smooth(.118, .128, np.hypot(u, h-.023))
+        orbit_line = smooth(.009, .0025, abs(orbit-.115))
+        star = smooth(.0095, .003, abs(abs(u-.159)+.66*abs(h+.067)-.018))
         stitch = yoke * np.maximum.reduce([crescent, orbit_line, star])
         fade = .16 + .56*hem + .39*smooth(.048, .19, u)*yoke
         ground = (.023, .064, .264)
@@ -254,21 +253,25 @@ def heraldry(kind, x, y, z, cloth, plate, gold, color, rough, metal, rise, j, i)
         field = smooth(.01, -.005, abs(seam) - .039 * leaflet)
         fade = (.44 * hem + .21 * field)*skirt + .32 * smooth(1.315, 1.064, v)
         ground = (.005, .202, .154)
-        edge = smooth(.007, .001, abs(abs(seam) - .039*leaflet))
-        spine = smooth(.0045, .0008, abs(seam)) * smooth(.71, .76, v)
-        stitch = skirt * np.maximum(edge, .56*spine)
-        bright = (.615, .934, .711)
-        strength = .85
+        edge = smooth(.012, .0034, abs(abs(seam) - .039*leaflet))
+        spine = smooth(.0068, .0016, abs(seam)) * smooth(.71, .76, v)
+        stitch = skirt * np.maximum(edge, .64*spine)
+        bright = (.706, .963, .731)
+        strength = .94
     pigment = color[zone]
     # 원단의 밝기에 비례해서 주름을 유지한다. 알베도 상수로 덮으면 그늘에서도 뜬다.
     tone = np.clip(pigment.max(axis=1) / .32, .29, 1.16)
     pigment += (base * fade)[:, None] * (np.array(ground, dtype='f')*tone[:, None] - pigment)
-    thread = strength * stitch * np.minimum(1., base*1.42)
+    # 축소된 밉에서는 촘촘한 금실이 한 줄로 합쳐진다. 넓힌 실의 경계만 살짝 눌러 큰 색면과 나눈다.
+    fabric = np.minimum(1., base*1.42)
+    thread = strength * stitch * fabric
+    seam_shadow = smooth(.012, .22, stitch) * smooth(.54, .17, stitch) * fabric
+    pigment *= (1. - .24 * seam_shadow)[:, None]
     pigment += thread[:, None] * (np.array(bright, dtype='f') * (.35+.65*tone[:, None]) - pigment)
     color[zone] = pigment
-    rough[zone] += thread * (.362-rough[zone])
-    metal[zone] += thread * (.56-metal[zone])
-    rise[j[zone], i[zone]] += .74*thread
+    rough[zone] += thread * (.418-rough[zone]) + .044 * seam_shadow
+    metal[zone] += thread * (.44-metal[zone])
+    rise[j[zone], i[zone]] += .68*thread - .15*seam_shadow
     # 잿빛으로 뜨는 강철은 금테와 분리하고, 옷감의 밝은 실과 금속의 반사를 구분한다.
     steel = np.maximum(0., plate-gold)
     color += steel[:, None] * np.array([-.034, -.006, .031], dtype='f')

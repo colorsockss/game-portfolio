@@ -47,7 +47,9 @@ float3 Scree = Texture2DSample(TexNoise, TexNoiseSampler, Across*.857 + Sweep*.3
 float3 Gravel = saturate(.5 + 1.22*(lerp(Specks,Scree,.19+.66*smoothstep(.23,.71,Drift.b))-.5));
 float Jag = dot(float3(Drift.b,Grain.r,Gravel.g)-.5,float3(.21,.28,.18));
 float Forest = smoothstep(.13,.84,Mask.a + Jag*.7);
-float Dirt = smoothstep(.13,.87,Mask.r + Jag);
+// 풀에서 길로 넘어가는 좁은 띠에만 잔돌과 풀뿌리의 그늘을 남긴다.
+float Dirt = smoothstep(.21,.79,Mask.r + Jag);
+float VergeGravel = (4.*Dirt*(1.-Dirt)) * smoothstep(.34,.66,Gravel.g+.32*(Grain.g-.5));
 float Cobble = smoothstep(.105,.76,Mask.g + Jag*.76);
 float Scorch = saturate((Mask.b + Jag - 0.3) * 2.5);
 """
@@ -165,11 +167,11 @@ return (1. - LocalAO) * NearTown;
 ZONE_SOIL = Path(__file__).with_name("ZoneSoil.ush").read_text(encoding="utf-8")
 GROUND_CODE = GROUND_COMMON + """
 float3 Grass = lerp(Texture2DSample(TexGrass, TexGrassSampler, UV).rgb, Texture2DSample(TexGrass, TexGrassSampler, Turned).rgb, .17+.61*Cover);
-Grass = lerp(Grass, dot(Grass, float3(0.3, 0.59, 0.11)).xxx, 0.47) * float3(0.62, 0.79, 0.82) * lerp(0.56, 0.84, Big.g);
+Grass = lerp(Grass, dot(Grass, float3(0.3, 0.59, 0.11)).xxx, .32) * float3(.55,.73,.78) * lerp(.53,.83,Big.g);
 Grass = lerp(Grass, Grass * float3(1.2, 1.05, 0.6), smoothstep(0.55, 0.85, Big.b) * 0.5);
 float3 ForestFloor = Texture2DSample(TexForest, TexForestSampler, UV * .62).rgb * lerp(.62, 1.16, Big.g);
 float3 DirtColor = lerp(Texture2DSample(TexDirt, TexDirtSampler, UV * 0.9).rgb, Texture2DSample(TexDirt, TexDirtSampler, Turned * 1.6).rgb, 0.36);
-DirtColor = lerp(DirtColor, dot(DirtColor, float3(0.3, 0.59, 0.11)).xxx, 0.4) * 0.72;
+DirtColor = lerp(DirtColor, dot(DirtColor, float3(0.3, 0.59, 0.11)).xxx, .24) * float3(.75,.71,.68);
 float3 Fleck = Gravel;
 float3 Pebbles = Texture2DSample(TexCobble, TexCobbleSampler, Meters / 12.).rgb;
 float Value = dot(Pebbles, float3(.3,.59,.11));
@@ -207,7 +209,7 @@ ForestFloor *= lerp(float3(.69,.75,.86), float3(1.48,1.17,.79), Patches);
 Grass *= lerp(float3(.63,.72,.81),float3(1.18,1.09,.85),smoothstep(.3,.66,Drift.b));
 ForestFloor *= lerp(float3(.52,.62,.65),float3(1.07,.96,.89),Patina);
 float3 Color = lerp(Grass, ForestFloor, Forest);
-Color = lerp(Color, DirtColor, Dirt);
+Color = lerp(Color, DirtColor, Dirt) * (1.-.18*VergeGravel);
 Color = lerp(Color, CobbleColor, Cobble);
 // 광장의 닳은 자리: 돌길 위에 흙이 조금 비친다.
 Color = lerp(Color, DirtColor, Cobble * saturate(Mask.r * 1.5 + Jag) * 0.4);
@@ -220,11 +222,11 @@ Color *= 1. - .65 * max(Broken, Bevel * .64);
 Color = lerp(Color, float3(.55,.276,.078), Carving * .76);
 Color = lerp(Color, float3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
 if (Medallion > 0.) {
-    float3 BlueSlate = float3(.063,.088,.108);
-    float3 LightStone = float3(.348,.275,.192);
+    float3 BlueSlate = float3(.043,.067,.094);
+    float3 LightStone = float3(.37,.285,.185);
     float3 Piece = lerp(BlueSlate, LightStone, smoothstep(.287,.783,Tessera));
     Piece *= lerp(.23, 1.05, smoothstep(.055,.334,Tessera));
-    Piece = lerp(Piece, float3(.646,.329,.085), LeafGold);
+    Piece = lerp(Piece, float3(.78,.398,.093), LeafGold);
     Piece *= .56+.39*Grain.g+.32*Gravel.r+.12*Tessera;
     Piece = lerp(Piece, DirtColor, .234 * Abraded);
     Color = lerp(Color, Piece, Medallion);
@@ -255,6 +257,9 @@ Soil2.xy = mul(float2x2(.8,.6,-.6,.8),Soil2.xy-.5)+.5;
 G = lerp(G,G2,.17+.61*Cover);
 Soil = lerp(Soil,Soil2,.36);
 float4 MaterialData = lerp(lerp(G,Leaves,Forest),Soil,Dirt);
+MaterialData.xy = .5 + (MaterialData.xy-.5)*(1.12+.19*VergeGravel);
+MaterialData.z = saturate(MaterialData.z + .08*VergeGravel);
+MaterialData.w *= 1.-.11*VergeGravel;
 float Joint = 1.-smoothstep(.14,.76,Paving.x);
 float4 Slab = float4(.5+Paving.zy*.235+(Soil.xy-.5)*.54,clamp(.55+(Soil.z-.76)*.7-.16*Paving.x+.39*Joint,.26,.93),(.99-.52*Joint)*Soil.w);
 // 석재의 닳은 부분에는 빛이 좁게 맺히고 줄눈과 깨진 곳은 거칠게 남긴다.
@@ -272,7 +277,7 @@ MaterialData.w *= 1. - .64 * Broken;
 MaterialData.z = lerp(MaterialData.z,.29,max(InlayMask,Carving));
 if (Medallion > 0.) {
     float2 Tilt = Setting.rg + .49 * (Soil.xy - .5) + .13 * (Pavers.xy - .5);
-    float Finish = lerp(.725 - .24*Tessera, .335, LeafGold) + .112*(Grain.g-.5) + .14*Abraded;
+    float Finish = lerp(.71 - .22*Tessera, .26, LeafGold) + .112*(Grain.g-.5) + .14*Abraded;
     float Occlusion = lerp(.48,.99,smoothstep(.02,.284,Tessera))*Soil.w;
     MaterialData = lerp(MaterialData, float4(Tilt, Finish, Occlusion), Medallion);
 }
@@ -625,28 +630,28 @@ post = spawn(unreal.PostProcessVolume, "PostProcess")
 post.set_editor_property("unbound", True)
 settings = post.get_editor_property("settings")
 for name, value in [
-    ("bloom_intensity", 1.15),
-    ("bloom_threshold", 0.74),
-    ("bloom_size_scale", 1.22),
-    ("vignette_intensity", 0.71),
-    ("scene_fringe_intensity", 0.28),
-    ("chromatic_aberration_start_offset", 0.64),
+    ("bloom_intensity", 0.82),
+    ("bloom_threshold", 1.06),
+    ("bloom_size_scale", 0.90),
+    ("vignette_intensity", 0.54),
+    ("scene_fringe_intensity", 0.12),
+    ("chromatic_aberration_start_offset", 0.78),
     ("auto_exposure_speed_up", 2.2),
     ("auto_exposure_speed_down", 1.6),
     ("auto_exposure_bias", -0.54),
     ("white_temp", 6500.0),
     ("motion_blur_amount", 0.0),
     # 차가운 그늘과 따뜻한 밝은 면을 분리하고 중간 밝기의 갑옷과 식생은 원색을 살린다.
-    ("color_saturation", unreal.Vector4(0.85, 0.79, 0.85, 1.0)),
-    ("color_contrast", unreal.Vector4(1.09, 1.075, 1.06, 1.0)),
+    ("color_saturation", unreal.Vector4(0.94, 0.91, 0.94, 1.0)),
+    ("color_contrast", unreal.Vector4(1.115, 1.10, 1.085, 1.0)),
     ("color_gain_shadows", unreal.Vector4(0.87, 0.985, 1.105, 1.0)),
     ("color_gamma_midtones", unreal.Vector4(1.04, 1.025, 1.015, 1.0)),
     ("color_gain_highlights", unreal.Vector4(1.04, 1.015, 0.985, 1.0)),
     ("color_correction_shadows_max", 0.14),
     ("color_correction_highlights_min", 0.57),
-    ("local_exposure_highlight_contrast_scale", 0.82),
-    ("local_exposure_shadow_contrast_scale", 0.80),
-    ("local_exposure_detail_strength", 1.0),
+    ("local_exposure_highlight_contrast_scale", 0.87),
+    ("local_exposure_shadow_contrast_scale", 0.85),
+    ("local_exposure_detail_strength", 1.12),
     # 카메라가 약 40 m 떨어져 있어도 발밑의 가림이 유지되도록 거리를 정한다.
     ("ambient_occlusion_intensity", 0.93),
     ("ambient_occlusion_radius_in_ws", True),

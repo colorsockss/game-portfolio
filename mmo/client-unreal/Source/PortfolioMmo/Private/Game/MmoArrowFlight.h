@@ -10,6 +10,14 @@ namespace MmoArrowFlight
 		FVector Tangent;
 	};
 
+	// 바람살의 두 번째 빛은 발사 9/60초 뒤에 나타나며 팔을 내리는 동안 사라진다.
+	inline constexpr float EchoStart = .5f + 9.f / 60.f;
+	inline constexpr float EchoDuration = .125f;
+	inline double EchoTravel(float ActionTime, double Speed)
+	{
+		return Speed * FMath::Clamp(ActionTime - EchoStart, 0.f, EchoDuration);
+	}
+
 	// 시작과 끝에서 활의 보정 속도가 0이 되게 한다. 궤적의 접선으로 화살촉과 깃 방향을 함께 정한다.
 	inline FPath Line(const FVector& Launch, const FVector& Direction, double Travel)
 	{
@@ -29,12 +37,13 @@ namespace MmoArrowFlight
 	}
 
 	// 화살비 전용 동작은 30fps로 12번째 자세에서 놓고 16번째 자세에서 첫 화살이 떨어진다.
-	inline const FVector RainDraw(9.854, 54.236, 46.371);
+	// 시위에서 화살촉까지의 메시 공간 벡터다. 블렌더에서 잰 m 단위를 cm로 바꾸고 전방 축을 반전한다.
+	inline const FVector RainDraw(2.357, 35.748, 62.493);
 	inline constexpr double RiseSeconds = 4. / 30.;
 	inline FPath Rise(const FVector& Aim, double Elapsed)
 	{
 		const double T = FMath::Clamp(Elapsed, 0., RiseSeconds);
-		// 시위를 올려 발사각이 낮아진 뒤에도 첫 낙하 전까지 약 3.8m 올라간다.
+		// 발사 자세의 시위 방향으로 첫 낙하 전까지 약 5.1m 올라간다.
 		const FVector Velocity = Aim.GetSafeNormal() * 4510.;
 		return { Velocity * T - FVector::UpVector * (490. * T * T), Velocity - FVector::UpVector * (980. * T) };
 	}

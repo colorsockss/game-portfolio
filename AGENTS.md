@@ -6,6 +6,8 @@
 - `mmo/`: MMORPG. Unity(C#만, PuerTS 없음, UI Toolkit + App UI)와 Unreal(C++, UMG) 클라이언트, C# MMO 서버, Protobuf 패킷. Unreal 클라이언트를 먼저 다 만들고 Unity는 그것을 옮겨(포팅) 만듭니다. 패킷 정의, 서버 뼈대, Unreal 클라이언트의 로그인까지 있는 초기 단계이며 규칙은 [mmo/MANUAL.md](mmo/MANUAL.md), 게임 설계는 [mmo/docs/design.md](mmo/docs/design.md), 할 일은 [mmo/docs/backlog.md](mmo/docs/backlog.md).
 - `tools/`: 두 게임이 함께 쓰는 데이터·공식 툴.
 
+**MMO 애니메이션 작업을 시작하거나 재개하기 전에 반드시 [애니메이션 작업 명세](mmo/docs/animation-workflow.md)를 읽고, 명세의 모든 절차와 완료 조건을 따릅니다.**
+
 ## 명령 (루트에서)
 
 ```sh

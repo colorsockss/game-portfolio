@@ -1554,7 +1554,8 @@ return smoothstep(.28, 1.26, gray/base);
 float earth = (Region <= 4. || Region == 6.) ? 1. : (Region == 7. ? .48 : .35);
 float dry = lerp(1.-saturate(Mask.b), smoothstep(.53,.67,Mask.g), Liquid);
 float2 span = fwidth(UV*60.);
-float density = lerp(.45,1.,Wear);
+// 가까운 마른 흙에서만 잔돌의 법선과 음영이 살아나게 한다. 멀리서는 픽셀 폭을 따라 줄인다.
+float density = lerp(.58,1.,Wear);
 float selfLit = Region == 10. || Region == 9. ? Glow : 0.;
 return earth*dry*density*(1.-saturate(selfLit*2.))*(1.-smoothstep(.027,.115,max(span.x,span.y)));
 """, Region=(mode, ""), Liquid=(flow, ""), Mask=(nodes["ORM"], "RGB"),
@@ -1565,7 +1566,7 @@ float forest = (Region == 2. || Region == 5. || Region == 6.) ? 1. : 0.;
 float mid = .184 - meadow*.112 + forest*.081;
 float gray = dot(Grain,float3(.27,.64,.09));
 float contrast = clamp((gray-mid)/mid,-.81,2.1);
-float3 tint = Tint*(1.+contrast*Amount*lerp(.95,.69,forest));
+float3 tint = Tint*(1.+contrast*Amount*lerp(1.04,.78,forest));
 float leaf = saturate((Grain.r-Grain.g)*3.5-.37)*smoothstep(.22,.69,Grain.r);
 tint = lerp(tint,Grain*float3(.87,.74,.59),Amount*forest*leaf*.32);
 float y = dot(tint,float3(.26,.63,.11));
@@ -1576,8 +1577,12 @@ float3 stone = float3(.86,.93,.98);
 float3 cool = float3(.55,.73,.84);
 float3 umber = float3(.83,.66,.46);
 if (Region == 1.) {
-    float green = smoothstep(.0,.105,tint.g - tint.r);
-    tint = lerp(tint, y*float3(.96,.98,.84), .13+.10*green) * (1.-.12*green);
+    // 잔디의 차가운 뿌리와 햇볕에 마른 길을 분리한다. 미세 노멀과 같은 마모 결을 쓴다.
+    float green = smoothstep(-.034,.068,Tint.g-Tint.r);
+    float edge = 4.*green*(1.-green);
+    tint = lerp(tint, y*float3(.92,1.,.95),.075+.13*green);
+    tint *= lerp(float3(.932,.91,.865),float3(.663,.746,.79),green);
+    tint *= 1.-edge*(.09+.16*Wear)*Amount;
 } else if (Region == 2.) {
     tint = lerp(tint, y*float3(.7,.97,.88), .15) * lerp(.82,1.18,Wear);
 } else if (Region == 3.) {
@@ -1611,6 +1616,9 @@ if (Region == 1.) {
     float3 slate = lerp(tint*float3(.96,.99,.46),y*float3(.58,.86,1.21),.48);
     tint = lerp(slate*float3(1.05,1.11,.84),tint,metal);
 }
+// 재질에 패인 곳과 돌출부는 같은 높이 정보를 쓰고 수면과 금속 무늬에는 덧칠하지 않는다.
+float cavity = saturate((.98-FineAO)*2.6);
+tint *= 1.+Amount*(.05-.29*cavity);
 // 바깥 흙과 맞닿기 전에 포장과 문양을 작은 덩어리로 닳게 한다. 물가는 보존한다.
 float erosion = 1.-smoothstep(.04,lerp(3.6,1.23,Water),Bank+(.54-Wear)*.72);
 if (erosion > 0.) {
@@ -1624,13 +1632,13 @@ if (erosion > 0.) {
 return saturate(tint*(1.+wear*.29));
 """, Region=(mode, ""), Bank=(margin, ""), Grain=(nodes["FineBaseColor"], "RGB"), Tint=(nodes["BaseColor"], "RGB"),
                             Amount=(weight, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""), Wear=(stain, ""), Current=(water, ""),
-                            Reflection=(fen, ""))
+                            Reflection=(fen, ""), FineAO=(nodes["FineORM"], "R"))
             output(pigment, "", prop.MP_BASE_COLOR)
             for channel, target, shader in (
                     ("G", prop.MP_ROUGHNESS, """
 float wet = Liquid * smoothstep(.47,.535,Mask);
 float inlay = (1.-Liquid)*smoothstep(.24,.63,Mask);
-float rough = lerp(Base,clamp(Grain,.35,.96),Amount*.38);
+float rough = lerp(Base,clamp(Grain,.32,.96),Amount*.55);
 rough = lerp(.79,rough,smoothstep(.04,2.,Bank));
 rough += (Wear-.58)*.18;
 float worn = clamp(rough,.38,.95);
@@ -1650,7 +1658,7 @@ return Base*lerp(1.,Grain,Amount*.79);
 float Wet = FlowAmount * smoothstep(.492,.539,Depth);
 // 수면 아래의 큰 지형을 조금 남기고 바람이 바뀌는 방향에 따라 반사각을 바꾼다.
 float2 slope = Bump.xy * lerp(1.24,.32,Wet) + Current.xy*Wet;
-return normalize(float3(slope + Grain.xy*Amount*1.15 + Slag.xy, Bump.z));
+return normalize(float3(slope + Grain.xy*Amount*1.32 + Slag.xy, Bump.z));
 """, Bump=(nodes["Normal"], "RGB"), Depth=(nodes["ORM"], "B"), Current=(water, ""),
                           Grain=(nodes["FineNormal"], "RGB"), Amount=(weight, ""), FlowAmount=(flow, ""), Slag=(foundry, ""))
             output(normal, "", prop.MP_NORMAL)

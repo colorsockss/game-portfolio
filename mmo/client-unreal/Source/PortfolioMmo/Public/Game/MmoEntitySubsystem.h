@@ -36,6 +36,15 @@ struct FMmoConditionMark
 	void Clear();
 };
 
+/** 바람살의 두 번째 섬광. 서버가 보낸 첫 화살의 직선 위에서만 짧게 보인다. */
+struct FMmoArrowEcho
+{
+	FVector Start = FVector::ZeroVector;
+	FVector Direction = FVector::ZeroVector;
+	double Speed = 0.;
+	TWeakObjectPtr<AMmoFxActor> Arrow;
+};
+
 /**
  * 개체 하나를 그리는 것(112): 액터와 그 액터에 딸린 그리기 상태. 개체가 들어올 때 만들고 나갈 때 통째로 지운다.
  * 전에는 개체 번호를 키로 하는 맵 열 개였다(나갈 때 맵마다 지웠고, 하나를 빠뜨리면 같은 번호로 다시 들어온 개체에 옛 값이 남음).
@@ -63,12 +72,15 @@ struct FMmoEntityView
 	FMmoConditionMark Stars;
 	/** 별빛 관통을 준비하는 동안만 들고 있는 두 고리. 발사 뒤에는 이펙트의 수명만 남는다. */
 	TWeakObjectPtr<AMmoFxActor> StarLens;
+	TOptional<FMmoArrowEcho> ArrowEcho;
 
 	/** 동작 동안 대상 쪽으로 돌려 그린다: 대상(0이면 없음)과 끝나는 때(초). */
 	uint32 FaceTarget = 0;
 	double FaceUntil = 0.0;
 	/** 내 제자리 공격 시작점(cm). 시전이 끝난 뒤에는 적을 따라 돌지 않고 마지막 방향만 유지한다. */
 	TOptional<FVector2D> AttackOrigin;
+	/** 마법사가 지팡이 평타에 이어 왼손으로 쏠 수 있는 마지막 시각(초). */
+	double PalmAttackUntil = 0.0;
 
 	/** 메시가 바라보는 월드 방향(도). 고정 NPC는 손님을 향하고, 전투원은 액터 방향으로 돌아오면 비운다. 그리기만 바꾸고 액터와 보내는 Move의 방향은 그대로다. */
 	TOptional<float> MeshWorldYaw;
@@ -288,6 +300,7 @@ private:
 		FVector Aim = FVector::ZeroVector;
 	};
 	void DrawRisingArrow(FPendingHit& Hit, double Remaining);
+	void DrawArrowEcho(FMmoEntityView& View);
 	TArray<FPendingHit> PendingHits;
 
 	/** 보스의 예고된 범위의 바깥 원과 차오르는 안쪽 원(43). 예고마다 하나씩 쓰고 남는 것은 감춘다. */

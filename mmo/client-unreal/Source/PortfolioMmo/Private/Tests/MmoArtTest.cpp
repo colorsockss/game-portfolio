@@ -7,6 +7,7 @@
 #include "StaticMeshResources.h"
 #include "Algo/Count.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/BlendSpace1D.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkeletalMeshSocket.h"
 #include "Engine/Texture2D.h"
@@ -167,6 +168,20 @@ bool FMmoSpacingTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Never step through a wall"), Ease({}, Close[0].Goal, .1f, Wall).IsZero());
 	TestTrue(TEXT("Interpolate on approach"), Ease({}, Close[0].Goal, 1.f / 30.f, Free).Size() < 11.);
 	TestTrue(TEXT("Return to native position"), Ease(Close[0].Goal, {}, 1.f, Free).IsZero());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoKnightRunBlendTest, "Mmo.Art.KnightRunBlend", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMmoKnightRunBlendTest::RunTest(const FString& Parameters)
+{
+	const auto* Move = LoadObject<UBlendSpace1D>(nullptr, TEXT("/Game/Characters/Knight/BS_Knight_Locomotion.BS_Knight_Locomotion"));
+	if (!TestNotNull(TEXT("Knight locomotion blend space"), Move))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Ease the transition to and from a run"), Move->bTargetWeightInterpolationEaseInOut);
+	TestEqual(TEXT("Knight sample weight speed"), Move->TargetWeightInterpolationSpeedPerSec, 7.f);
 	return true;
 }
 
@@ -945,9 +960,13 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Rain launches from the nocked tip"), MmoArrowFlight::Rise(Draw, 0.).Offset.IsNearlyZero());
 			TestTrue(TEXT("Rain travels upward before impact"), Rise.Offset.Z > 370. && Rise.Tangent.Z > 0.);
 			TestTrue(TEXT("Short shot stays behind target"), MmoArrowFlight::Homing(Start, 45.).X < 45.);
+			TestTrue(TEXT("Wind echo waits until the second release"), MmoArrowFlight::EchoTravel(.65f, 3000.) == 0.);
+			TestTrue(TEXT("Wind echo uses the server speed"), FMath::IsNearlyEqual(MmoArrowFlight::EchoTravel(.7f, 3000.), 150., .001));
+			TestTrue(TEXT("Wind echo ends as the bow drops"), MmoArrowFlight::EchoTravel(1.f, 3000.) == 375.);
 		}
 		const UMaterialInterface* Gold = Look->ArrowTrail->GetMaterial(0);
 		TestTrue(TEXT("Arrow uses its own trailing material"), Gold && Gold->GetFName() == TEXT("M_ArrowWake"));
+		TestTrue(TEXT("Arrow wake retains contrast over bright ground"), Gold && Gold->GetBlendMode() == BLEND_AlphaComposite);
 		TestTrue(TEXT("Gold trail extends behind the fletching"), Look->ArrowTrail->GetBoundingBox().Min.X < -100.);
 	}
 	return true;
@@ -1184,6 +1203,7 @@ bool FMmoSwordTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Tip is at blade length"), Reach > 70. && Reach < 105.);
 	TestEqual(TEXT("Ribbon has sixteen segments"), Ribbon->GetNumTriangles(0), 32);
 	TestEqual(TEXT("Ribbon is bound to the trail material"), GetNameSafe(Ribbon->GetMaterial(0)), FString(TEXT("M_SwordWake")));
+	TestTrue(TEXT("Sword wake retains contrast over bright ground"), Ribbon->GetMaterial(0) && Ribbon->GetMaterial(0)->GetBlendMode() == BLEND_AlphaComposite);
 	for (int32 Skill : {0, 101, 105})
 	{
 		const FMmoCueRow* Row = Skill ? Cues->Find(EMmoCue::SkillHit, 0, Skill) : Cues->Find(EMmoCue::Hit, Player, Knight);

@@ -22,6 +22,9 @@ namespace portfolio::mmo::data
 
 namespace MmoCharacterLook
 {
+	/** 본체에 포함된 장비와 별도 장착한 무기에 같은 스트리밍 우선도를 적용한다. */
+	void SetTextureScale(USkeletalMeshComponent& Body, UStaticMeshComponent* Weapon, float Scale);
+
 	/** 서서히 나타나고 사라지는 시간(초. 59). 나를 가리는 맵의 것이 반투명해지는 것(97)도 같다. */
 	constexpr float FadeSeconds = 0.3f;
 	/**

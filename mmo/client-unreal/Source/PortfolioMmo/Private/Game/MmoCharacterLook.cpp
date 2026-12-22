@@ -3,6 +3,7 @@
 #include "Game/MmoAnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "ContentStreaming.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Data/MmoDataTables.h"
@@ -12,6 +13,24 @@
 
 namespace MmoCharacterLook
 {
+	void SetTextureScale(USkeletalMeshComponent& Body, UStaticMeshComponent* Weapon, float Scale)
+	{
+		// 같은 직업의 다른 개체와 텍스처를 공유하므로 상주를 강제하지 않고 화면 크기 추정만 보정한다.
+		const auto Update = [](auto& Mesh, float Factor)
+		{
+			if (Mesh.StreamingDistanceMultiplier != Factor)
+			{
+				Mesh.StreamingDistanceMultiplier = Factor;
+				IStreamingManager::Get().NotifyPrimitiveUpdated(&Mesh);
+			}
+		};
+		Update(Body, Scale);
+		if (Weapon)
+		{
+			Update(*Weapon, Weapon->IsVisible() ? Scale : 1.f);
+		}
+	}
+
 	void ShowWeapon(USkeletalMeshComponent& Mesh, TObjectPtr<UStaticMeshComponent>& Weapon, const portfolio::mmo::data::ItemsRow* Item, const UMmoEntityVisuals* Visuals,
 		UMaterialInterface* Hidden)
 	{

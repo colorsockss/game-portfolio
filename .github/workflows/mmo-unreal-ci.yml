@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "mmo/client-unreal/**"
+      - "mmo/docs/animation/**/*.csv"
       # 생성된 C++, 비교 벡터, 기획 데이터 파일을 테스트가 읽는다.
       - "mmo/shared/**"
       # test:mmo-unreal이 여기에 있다.
@@ -19,6 +20,7 @@ on:
   pull_request:
     paths:
       - "mmo/client-unreal/**"
+      - "mmo/docs/animation/**/*.csv"
       - "mmo/shared/**"
       - "package.json"
       - ".nvmrc"

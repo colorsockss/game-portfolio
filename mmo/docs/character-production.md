@@ -1,5 +1,7 @@
 # 캐릭터 18종 제작 순서
 
+현재 직업별 파일은 [아트 작업 인수인계](art-handoff.md#현재-원본과-범위)에서 확인합니다. 아래 기사 V3 삼각형 기준과 마법사 조형 계획은 당시 기록입니다. 몬스터는 [장비를 포함한 언리얼 LOD 0 렌더 정점 기준](../art/models/cast/tripo/README.md#몬스터-정점-수)을 따릅니다.
+
 [기사 V3와 기존 캐릭터 목록](art.md#게임용-캐릭터-베이크), [마법사 하이폴리](../art/models/cast/mage_sculpt/Mage_High.blend), [마법사 게임용 모델](../art/models/cast/mage_sculpt/game/README.md)을 기준으로 한 작업 계획입니다. 아래 순번은 제안이며 각 모델의 실제 진행 상태와 구분합니다.
 
 ## 먼저 확인할 기준

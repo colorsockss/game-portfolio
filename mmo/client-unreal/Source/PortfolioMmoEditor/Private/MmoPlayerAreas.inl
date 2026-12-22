@@ -109,7 +109,7 @@ UMaterial* WindRain()
 		" float life=Power*smoothstep(-.035,.01,age)*(1.-smoothstep(.18,.34,age))*(1.-smoothstep(.82,1.,r));\n"
 		" float chips=smoothstep(.79,.98,cos(7.*atan2(p.y,p.x+.0001)+id))*dust;\n"
 		" float3 gold=float3(5.18,2.64,.37);float echo=exp2(-58.*abs(r-.085-age*2.8));\n"
-		" float3 flash=(Tint*.44+gold)*flare*hit+gold*chips*(1.-smoothstep(.02,.19,age));\n"
+		" float3 flash=(Tint*.55+gold*1.21)*flare*hit+gold*chips*(1.-smoothstep(.02,.19,age));\n"
 		" return life*float4(flash+echo*Tint*.31,(.82*hit*exp2(-5.*r*r)+.44*dust)); }\n"
 		"float life=Power*(1.-smoothstep(.16+.035*seed,.35,age))*(1.-smoothstep(.76,.98,tip));\n"
 		"if(mode>2.5){\n"
@@ -198,8 +198,11 @@ UMaterial* Hoarfrost(UTexture2D* Noise)
 		" float ice=(1.-smoothstep(-.077,.042,d))*(.16+grit*.38+.23*rays);\n"
 		" float settle=smoothstep(.03,.28,Phase)*(1.-smoothstep(.29,.81,Phase));\n"
 		" float life=Power*(1.-smoothstep(.84,1.,r))*smoothstep(.055,.25,r);\n"
-		" float3 cold=float3(.013,.085,.156)*ice+Tint*(.37*wave+.12*ice*rays*(.7+settle));\n"
-		" return life*float4(cold,saturate(.62*ice+.24*wave)); }\n"
+		// 퍼지는 고리 앞은 밝고 뒤는 짙은 남색이다. 부채꼴의 금은 고리가 지난 뒤까지 보인다.
+		" float crest=exp2(-10600.*d*d)*(1.-smoothstep(.18,.46,Phase));\n"
+		" float3 cold=float3(.009,.048,.108)*ice+Tint*(.29*wave+.21*ice*rays*(.7+settle));\n"
+		" cold+=float3(1.53,3.34,4.29)*crest;\n"
+		" return life*float4(cold,saturate(.80*ice+.34*wave)); }\n"
 		"if(id>=36.){\n"
 		" float2 q=float2(2.*UV.x-1.,frac(.5*UV.y)*4.-1.); float radius=length(q);\n"
 		" float2 field=Texture2DSample(Noise,NoiseSampler,q*.6+seed).rg;\n"
@@ -209,7 +212,7 @@ UMaterial* Hoarfrost(UTexture2D* Noise)
 		" float haze=exp2(-3.4*radius*radius)*(1.-smoothstep(.12,.55,age));\n"
 		" float mask=smoothstep(-.06,.03,age)*(1.-smoothstep(.44,.74,age));\n"
 		" float life=Power*mask*(1.-smoothstep(.31,.98,radius+.29*field.y));\n"
-		" float3 frost=float3(.012,.039,.074)+Tint*(cracks*(.11+.14*field.x)+haze*.053);\n"
+		" float3 frost=float3(.008,.027,.061)+Tint*(cracks*(.18+.21*field.x)+haze*.031);\n"
 		" return life*float4(frost,.58+.21*haze); }\n"
 		"float w=frac(.5*UV.y)*2./.19; float facet=floor(w); float t=frac(w);\n"
 		"float u=UV.x; float facing=cos(facet*1.25664+5.1*seed-.85);\n"
@@ -218,8 +221,9 @@ UMaterial* Hoarfrost(UTexture2D* Noise)
 		"float3 face=lerp(float3(.004,.031,.107),float3(.08,.53,.82),.5+facing*.5);\n"
 		"float life=smoothstep(-.034,.012,age)*(1.-smoothstep(.28+.16*seed,.61,age));\n"
 		"float crack=exp2(-2100.*pow(abs(u-.53-.17*seed+.069*t+.12*facets.x),2.));\n"
-		"float3 icy=face*(.51+.65*u)+Tint*(.012+edge*(.17+.19*u)+.5*glint+.13*crack+.063*facets.b)+1.4*smoothstep(.6,1.,u);\n"
-		"return Power*life*float4(icy,.85);");
+		"float3 icy=face*(.42+.71*u)+Tint*(.007+edge*(.27+.23*u)+.46*glint+.26*crack+.041*facets.b);\n"
+		"icy+=float3(1.34,1.91,2.47)*smoothstep(.71,1.,u)+float3(.81,1.,1.)*edge*glint;\n"
+		"return Power*life*float4(icy,.92);");
 	return MakeStreakMaterial(TEXT("M_Hoarfrost"), *Frost, 0.f, false, BLEND_AlphaComposite, Noise, *Lift);
 }
 
@@ -257,7 +261,7 @@ UMaterial* SunSweep(UTexture2D* Noise)
 		" float spark=smoothstep(.07,.62,k)*(1.-smoothstep(.97,1.,k));\n"
 		" float halo=.43*exp2(-71.*d*d)*grit;\n"
 		" float torn=smoothstep(.02,.52,grit+k*.32); float3 ember=float3(3.7,.37,.052);\n"
-		" float3 light=ember*(halo+fire*torn)+Tint*(fringe+.51*ribs)*torn+float3(3.,3.6,2.7)*fringe;\n"
+		" float3 light=ember*(.68*halo+fire*torn)+Tint*(fringe+.65*ribs)*torn+float3(4.7,4.3,2.9)*fringe;\n"
 		" return Power*spark*(1.-smoothstep(.89,1.,r))*float4(light,.57*fire+.35*halo); }\n"
 		"float seed=frac(floor(UV.y*.5)*.618034); float v=frac(UV.y*.5)*4.-1.;\n"
 		"float u=(UV.x-Phase*(.69+seed*.7));\n"

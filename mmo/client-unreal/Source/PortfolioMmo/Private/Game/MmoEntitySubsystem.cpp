@@ -3,7 +3,6 @@
 #include "Game/MmoDev.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
-#include "ContentStreaming.h"
 #include "Game/MmoCharacter.h"
 #include "Game/MmoCharacterLook.h"
 #include "Game/MmoCoordinates.h"
@@ -59,6 +58,26 @@ namespace
 
 	/** 연출을 트는 높이(언리얼 단위): 가슴(1 m). */
 	const FVector Chest(0.0, 0.0, 100.0);
+
+	bool IsPlayerMage(const FMmoEntityVisual* Look)
+	{
+		return Look && Look->Kind == UMmoEntityVisuals::PlayerKind() && Look->Key == UMmoEntityVisuals::MageKey();
+	}
+
+	// 충전광과 탄이 같은 자리에서 이어지도록 실제 재생 중인 평타로 발사 위치를 고른다.
+	FName AttackFocus(const FMmoEntityVisual* Look, const USkeletalMeshComponent* Body)
+	{
+		if (Body && IsPlayerMage(Look))
+		{
+			static const FName Palm(TEXT("middle_l"));
+			const auto* Anim = Cast<UMmoAnimInstance>(Body->GetAnimInstance());
+			if (Anim && Anim->ActionTime(Look->Skill.Get()) >= 0.f && Body->DoesSocketExist(Palm))
+			{
+				return Palm;
+			}
+		}
+		return UMmoEntityVisuals::FocusSocket;
+	}
 
 	/** 액터의 가슴. 내 캐릭터(ACharacter)는 액터의 자리가 캡슐의 가운데라 발로 내린 뒤 올린다(그러지 않으면 내 연출만 0.9 m 떠 있었음. 105). */
 	FVector ChestOf(const AActor& Actor)
@@ -655,17 +674,16 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 			bMayCover = Mesh->IsVisible() && MmoPlayerCover::MayCover(SelfActor->GetActorLocation(), Eye, Mesh->Bounds.GetBox());
 		}
 
-		// 가까운 몬스터와 NPC만 텍스처를 한 단계 일찍 요청한다. 떠날 때의 경계를 넓혀 해상도가 번갈아 바뀌지 않게 한다.
-		if (bMonster || (View.Look && View.Look->Kind == UMmoEntityVisuals::NpcKind()))
+		if (bSelf)
+		{
+			MmoCharacterLook::SetTextureScale(*Mesh, View.Weapon, Level.PlayerTextureScale);
+		}
+		// 가까운 몬스터와 NPC는 한 단계 일찍 요청한다. 떠날 때의 경계를 넓혀 해상도가 번갈아 바뀌지 않게 한다.
+		else if (bMonster || (View.Look && View.Look->Kind == UMmoEntityVisuals::NpcKind()))
 		{
 			const double Radius = Mesh->StreamingDistanceMultiplier > 1.f ? 540. : 400.;
 			const bool bNear = Level.Shadows == 2 && !Actor->IsHidden() && Mesh->IsVisible() && DistanceSquared <= Radius * Radius;
-			const float Factor = bNear ? 2.f : 1.f;
-			if (Mesh->StreamingDistanceMultiplier != Factor)
-			{
-				Mesh->StreamingDistanceMultiplier = Factor;
-				IStreamingManager::Get().NotifyPrimitiveUpdated(Mesh);
-			}
+			MmoCharacterLook::SetTextureScale(*Mesh, nullptr, bNear ? 2.f : 1.f);
 		}
 
 		// 그림자는 낮음에서 끄고, 중간에서 내 캐릭터만, 높음에서 주변 개체까지 그린다.
@@ -994,7 +1012,7 @@ void UMmoEntitySubsystem::GatherLight(uint32 Id, float DelaySeconds, int32 Spell
 		return;
 	}
 	USkeletalMeshComponent* Body = ComponentsOf(*Actor).Key;
-	const FName Focus = UMmoEntityVisuals::FocusSocket;
+	const FName Focus = Spell ? UMmoEntityVisuals::FocusSocket : AttackFocus(LookOf(Id), Body);
 	if (!Body || !Body->IsVisible() || !Body->DoesSocketExist(Focus))
 	{
 		return;
@@ -1014,7 +1032,7 @@ void UMmoEntitySubsystem::GatherLight(uint32 Id, float DelaySeconds, int32 Spell
 		if (Light->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Focus))
 		{
 			ChargeEffects.FindOrAdd(Id).Focus = Light;
-			UE_LOG(LogTemp, Verbose, TEXT("Gathered focus for %u spell %d lasting %.3fs"), Id, Spell, DelaySeconds);
+			UE_LOG(LogTemp, Verbose, TEXT("Gathered focus for %u spell %d lasting %.3fs at %s"), Id, Spell, DelaySeconds, *Focus.ToString());
 		}
 		else
 		{
@@ -1233,6 +1251,10 @@ void UMmoEntitySubsystem::DrawFacingAndFlashes(double Now, float DeltaTime, cons
 			// 당기는 동안은 궁수가 바라보는 쪽에 둔다. Skill의 화살촉은 발사 자세에서 전방 71.5 cm, 지상 157.2 cm다.
 			const FVector Direction = FRotator(0., View.MeshWorldYaw.Get(BodyYaw), 0.).Vector();
 			Lens->SetActorTransform(MmoArrowFlight::Lens(ChestOf(*Actor), Direction * 71.5 + FVector(0., 0., 57.2), Direction));
+		}
+		if (View.ArrowEcho)
+		{
+			DrawArrowEcho(View);
 		}
 		if (View.FlashUntil.IsSet())
 		{
@@ -1528,7 +1550,31 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 		{
 			Sequence = (Row->*Action).Get();
 		}
+		// 마법사의 공용 기술 클립은 왼손 시전이다. 평타가 이어질 때만 두 동작을 번갈아 쓴다.
+		if (Action == &FMmoEntityVisual::Attack && Sequence && IsPlayerMage(Row))
+		{
+			if (FMmoEntityView* View = Views.Find(Id))
+			{
+				const double Now = FPlatformTime::Seconds();
+				if (Now < View->PalmAttackUntil && Row->Skill.IsValid())
+				{
+					Sequence = Row->Skill.Get();
+					View->PalmAttackUntil = 0.;
+				}
+				else
+				{
+					View->PalmAttackUntil = Now + 1.5 * Sequence->GetPlayLength();
+				}
+			}
+		}
 		MmoCharacterLook::PlayAction(Mesh, Sequence);
+		if (Sequence && Action == &FMmoEntityVisual::Skill && SkillId == 301)
+		{
+			if (FMmoEntityView* View = Views.Find(Id))
+			{
+				View->ArrowEcho.Emplace();
+			}
+		}
 		// 내려치기와 공격용 베기만 표본을 모은다. 방어 자세나 무기를 벗은 상태에 잔상을 남기지 않는다.
 		const bool bSlash = SkillId == 101 || SkillId == 104 || SkillId == 105;
 		if (Sequence && (Action == &FMmoEntityVisual::Attack || bSlash) &&
@@ -1554,6 +1600,53 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 			View->SwordWake->BeginSwing(Sequence, bSlash ? SkillId : 0);
 		}
 	}
+}
+
+void UMmoEntitySubsystem::DrawArrowEcho(FMmoEntityView& View)
+{
+	FMmoArrowEcho& Echo = View.ArrowEcho.GetValue();
+	USkeletalMeshComponent* Mesh = ComponentsOf(*View.Actor).Key;
+	const auto* Anim = Mesh ? Cast<UMmoAnimInstance>(Mesh->GetAnimInstance()) : nullptr;
+	const FMmoEntityVisual* Look = View.Look;
+	const float T = Anim && Look ? Anim->ActionTime(Look->Skill.Get()) : -1.f;
+	AMmoFxActor* Arrow = Echo.Arrow.Get();
+	if (T < 0.f || T >= MmoArrowFlight::EchoStart + MmoArrowFlight::EchoDuration ||
+		!Look || !Look->Arrow || !Look->ArrowTrail || View.ShownWeapon.Get(0) == 0 || !Mesh || !Mesh->IsVisible())
+	{
+		if (Arrow)
+		{
+			Arrow->Destroy();
+		}
+		View.ArrowEcho.Reset();
+		return;
+	}
+	if (T < MmoArrowFlight::EchoStart || Echo.Speed <= 0.)
+	{
+		return;
+	}
+	if (!Arrow)
+	{
+		// 두 번째 화살은 시각 효과다. 판정이나 피격 이벤트를 추가하지 않는다.
+		const FName Tip = UMmoEntityVisuals::ArrowPoint;
+		if (!Mesh->DoesSocketExist(Tip))
+		{
+			View.ArrowEcho.Reset();
+			return;
+		}
+		const FVector Origin = Mesh->GetSocketLocation(Tip);
+		Arrow = Cues().StartProjectile(Look->Kind, Look->Key, Look, Origin);
+		if (!Arrow)
+		{
+			View.ArrowEcho.Reset();
+			return;
+		}
+		Arrow->SetLifeSpan(MmoArrowFlight::EchoDuration + .1f);
+		Arrow->SetLaunchOffset(Origin - Echo.Start);
+		Echo.Arrow = Arrow;
+		UE_LOG(LogTemp, Verbose, TEXT("Wind arrow echo at %.3f s, %.0f cm/s"), T, Echo.Speed);
+	}
+	const double Travel = MmoArrowFlight::EchoTravel(T, Echo.Speed);
+	Arrow->MoveLine(Echo.Start + Echo.Direction * Travel, Echo.Direction, Travel);
 }
 
 void UMmoEntitySubsystem::DrawRisingArrow(FPendingHit& Hit, double Remaining)
@@ -1612,7 +1705,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 	const double Now = FPlatformTime::Seconds();
 	Combat.UpdateProjectiles(World, Now);
 	// 화살과 발광탄은 같은 수명 규칙을 따른다. 로드 중이거나 연출 상한에 걸렸다면 다음 프레임에 다시 본다.
-	const auto Flight = [this](auto& Effects, uint32 Id, uint32 Caster, const FVector& Location) -> AMmoFxActor*
+	const auto Flight = [this](auto& Effects, uint32 Id, uint32 Caster, const FVector& Location, bool bBasicAttack) -> AMmoFxActor*
 	{
 		TObjectPtr<AMmoFxActor>& Shape = Effects.FindOrAdd(Id);
 		if (!IsValid(Shape))
@@ -1624,7 +1717,8 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 			if (Shape && Source && IsValid(Source->Actor) && Look)
 			{
 				USkeletalMeshComponent* Body = ComponentsOf(*Source->Actor).Key;
-				const FName Focus = Look->Arrow ? UMmoEntityVisuals::ArrowPoint : UMmoEntityVisuals::FocusSocket;
+				const FName Focus = Look->Arrow ? UMmoEntityVisuals::ArrowPoint :
+					(bBasicAttack ? AttackFocus(Look, Body) : UMmoEntityVisuals::FocusSocket);
 				if (Body && Body->DoesSocketExist(Focus))
 				{
 					FVector Origin = ChestOf(*Source->Actor);
@@ -1634,7 +1728,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 						Origin.Z = Location.Z;
 					}
 					Shape->SetLaunchOffset(Body->GetSocketLocation(Focus) - Origin);
-					// 지팡이가 회수 동작으로 돌아가도 마지막 섬광은 발사 자리에 남긴다.
+					// 손이나 지팡이를 거둬도 마지막 섬광은 발사 자리에 남긴다.
 					if (AMmoFxActor* Light = ChargeEffects.FindRef(Caster).Focus.Get(); !Look->Arrow && Light && Light->GetAttachParentSocketName() == Focus)
 					{
 						Light->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
@@ -1682,7 +1776,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		const FVector EndShift = Dest ? Dest->CrowdShift : FVector::ZeroVector;
 		const FVector Drawn = Location + MmoCrowdSpacing::ShotShift(Source ? Source->CrowdShift : FVector::ZeroVector,
 			EndShift, Travel, FVector::Dist2D(Location, Target));
-		if (AMmoFxActor* Shape = Flight(ProjectileEffects, Shot.Id, Shot.Attacker, Drawn))
+		if (AMmoFxActor* Shape = Flight(ProjectileEffects, Shot.Id, Shot.Attacker, Drawn, true))
 		{
 			Shape->MoveHoming(Drawn, Target + EndShift, Travel);
 		}
@@ -1700,10 +1794,16 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		const FVector Start = MmoCoordinates::ToWorld(Line.X, Line.Z) + Chest;
 		const FVector Direction = MmoCoordinates::ToRotator(Line.Yaw).Vector();
 		const bool bNew = !LineEffects.Contains(Line.Id);
-		if (AMmoFxActor* Shape = Flight(LineEffects, Line.Id, Line.Caster, Location))
+		if (AMmoFxActor* Shape = Flight(LineEffects, Line.Id, Line.Caster, Location, false))
 		{
 			// 서버 방향을 처음 받은 순간, 화살과 같은 위치 보정으로 조준 연출을 고정한다.
 			FMmoEntityView* View = bNew ? Views.Find(Line.Caster) : nullptr;
+			if (View && View->ArrowEcho && View->ArrowEcho->Speed == 0.)
+			{
+				View->ArrowEcho->Start = Start;
+				View->ArrowEcho->Direction = Direction;
+				View->ArrowEcho->Speed = MmoWorld::Units::ToMeters(Line.Speed) * 100.;
+			}
 			if (AMmoFxActor* Lens = View ? View->StarLens.Get() : nullptr)
 			{
 				Lens->SetActorTransform(MmoArrowFlight::Lens(Start, Shape->GetLaunchOffset().Get(FVector::ZeroVector), Direction));
