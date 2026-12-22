@@ -113,7 +113,12 @@ namespace
 		};
 		for (const auto& Row : Data->Zones.rows()) { ExpectKey(Row.name_key()); }
 		for (const auto& Row : Data->Monsters.rows()) { ExpectKey(Row.name_key()); }
-		for (const auto& Row : Data->Skills.rows()) { ExpectKey(Row.name_key()); }
+		for (const auto& Row : Data->Skills.rows())
+		{
+			ExpectKey(Row.name_key());
+			// 직업이 없는 보스 기술은 스킬 창에 나오지 않는다.
+			if (Row.class_() != 0) { ExpectKey("skill.desc." + std::to_string(Row.id())); }
+		}
 		// 아이템(32)은 이름과 설명(item.desc.<번호>)이 모두 있다.
 		for (const auto& Row : Data->Items.rows()) { ExpectKey(Row.name_key()); ExpectKey("item.desc." + std::to_string(Row.id())); }
 		for (int Value = portfolio::mmo::FailReason_MIN; Value <= portfolio::mmo::FailReason_MAX; ++Value)

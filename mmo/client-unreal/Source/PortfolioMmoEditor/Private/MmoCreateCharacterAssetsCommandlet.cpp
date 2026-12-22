@@ -579,8 +579,11 @@ namespace
 			{ UMmoEntityVisuals::MageKey(), 204, TEXT("Frost") },
 			{ UMmoEntityVisuals::MageKey(), 205, TEXT("Pyro") },
 			{ UMmoEntityVisuals::MageKey(), 206, TEXT("Spirit") },
+			{ UMmoEntityVisuals::ArcherKey(), 302, TEXT("Snare") },
 			{ UMmoEntityVisuals::ArcherKey(), 303, TEXT("Hawk") },
-			{ UMmoEntityVisuals::ArcherKey(), 304, TEXT("Rain") }
+			{ UMmoEntityVisuals::ArcherKey(), 304, TEXT("Rain") },
+			{ UMmoEntityVisuals::ArcherKey(), 305, TEXT("Silence") },
+			{ UMmoEntityVisuals::ArcherKey(), 306, TEXT("Star") }
 		};
 		for (const FPlayerSkill& Skill : Skills)
 		{

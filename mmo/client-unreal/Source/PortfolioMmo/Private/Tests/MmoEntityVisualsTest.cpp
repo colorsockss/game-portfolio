@@ -46,7 +46,7 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 				TestTrue(TEXT("Dedicated area animation matches the class"), Motion && Motion != Player->Skill.Get() &&
 					Motion->GetSkeleton() == Body->GetSkeleton() && Motion->GetName().EndsWith(bKnight ? TEXT("_Whirl") : TEXT("_Rain")));
 				TestTrue(TEXT("Area animation keeps the release timing"), Motion &&
-					FMath::IsNearlyEqual(Motion->GetPlayLength(), bKnight ? 34.f / 30.f : 1.f, .001f));
+					FMath::IsNearlyEqual(Motion->GetPlayLength(), bKnight ? 34.f / 30.f : 1.1f, .001f));
 			}
 			else
 			{

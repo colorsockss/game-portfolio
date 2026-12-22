@@ -38,7 +38,7 @@ namespace MmoArrowFlight
 
 	// 화살비 전용 동작은 30fps로 12번째 자세에서 놓고 16번째 자세에서 첫 화살이 떨어진다.
 	// 시위에서 화살촉까지의 메시 공간 벡터다. 블렌더에서 잰 m 단위를 cm로 바꾸고 전방 축을 반전한다.
-	inline const FVector RainDraw(2.357, 35.748, 62.493);
+	inline const FVector RainDraw(-.031, 33.902, 63.557);
 	inline constexpr double RiseSeconds = 4. / 30.;
 	inline FPath Rise(const FVector& Aim, double Elapsed)
 	{

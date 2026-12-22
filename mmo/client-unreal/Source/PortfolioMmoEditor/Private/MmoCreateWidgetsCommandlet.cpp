@@ -1711,13 +1711,13 @@ namespace
 		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
 	}
 
-	/** 스킬 창(36): 제목, 직업의 스킬 버튼(3열), 고른 스킬의 설명, 안내 글, 퀵슬롯의 줄, 비우기·닫기. */
+	/** 스킬 창(36): 제목, 직업의 스킬 버튼(2열. 3열은 긴 이름이 칸을 넘침), 고른 스킬의 설명, 안내 글, 퀵슬롯의 줄, 비우기·닫기. */
 	bool CreateSkills(UClass* QuickslotBarClass)
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Skills, UMmoSkillsWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.SideDim, true);
 		Header(Builder, *Column, TEXT("skills.title"), true);
-		AddWithGap(*Column, ButtonGrid(Builder, TEXT("SkillGrid"), TEXT("Skill"), UMmoSkillsViewModel::CellCount, 3), Style.Section);
+		AddWithGap(*Column, ButtonGrid(Builder, TEXT("SkillGrid"), TEXT("Skill"), UMmoSkillsViewModel::CellCount, 2), Style.Section);
 		UTextBlock* Detail = Builder.Text(TEXT("DetailText"), FText::GetEmpty(), Style.BodySize, true);
 		Detail->SetAutoWrapText(true);
 		AddWithGap(*Column, Detail, Style.Section);
@@ -2273,6 +2273,12 @@ int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
 	{
 		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
 		return FWidgetBlueprintBuilder::ButtonClass && CreateSettings() ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("SkillsOnly")))
+	{
+		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
+		UClass* QuickslotBar = MmoUiPaths::ClassOf(MmoUiPaths::QuickslotBar).TryLoadClass<UMmoQuickslotBarWidget>();
+		return FWidgetBlueprintBuilder::ButtonClass && QuickslotBar && CreateSkills(QuickslotBar) ? 0 : 1;
 	}
 	if (FParse::Param(*Params, TEXT("MapOnly")))
 	{

@@ -156,20 +156,25 @@ def check_knight_compression(seq, scale, clip):
     unreal.log(f"COMPRESSION_CHECK {report}")
 
 
-# 기사 스킬(art/models/knight_tripo/skills.py)의 디딤: 내딛는 발, 떼기 직전·디딘 뒤·거두기 직전·돌아온 뒤의 프레임(1부터), 디딘 거리(mm).
-# 반대쪽 발은 앞꿈치를 축으로 돈다.
-KNIGHT_STEPS = {
+# 기사와 궁수 스킬(art/models의 knight_tripo/skills.py, archer_tripo/skills.py)의 디딤: 내딛는 발, 떼기 직전·디딘 뒤·거두기 직전·돌아온 뒤의 프레임(1부터), 디딘 거리(mm).
+# 기사의 반대쪽 발은 앞꿈치를 축으로 돈다. 궁수는 앞꿈치 뼈가 없고 발목까지 고정한다. Star는 쏜 뒤 뒤꿈치를 들므로 그전까지 잰다.
+STEPS = {
     "Skill": ("r", "l", 3.5, 10, 21, 29.5, 220),
     "Bash": ("r", "l", 2.5, 10, 21, 29.5, 240),
     "Aegis": ("r", "l", 3, 11, 31, 38.5, 140),
     "Whirl": ("l", "r", 4, 21.5, 25, 32, 90),
     "Hamstring": ("l", "r", 2, 10, 19, 28.5, 520),
     "Fury": ("r", "l", 7, 14, 33, 40.5, 110),
+    "Snare": ("l", "r", 1, 12, 25, 35, 330),
+    "Rain": ("l", "r", 1, 7, 24, 32, 180),
+    "Silence": ("l", "r", 1, 9, 28, 38, 230),
+    "Star": ("l", "r", 1, 10, 16, 40, 540),
 }
 
 
-def check_knight_step(seq, scale, clip):
-    pivot, step, leave, land, lift, home, reach = KNIGHT_STEPS[clip]
+def check_step(seq, scale, slug, clip):
+    pivot, step, leave, land, lift, home, reach = STEPS[clip]
+    joint = "ball" if slug == "knight" else "foot"
     options = unreal.AnimPoseEvaluationOptions()
     options.set_editor_property("evaluation_type", unreal.AnimDataEvalType.COMPRESSED)
     duration = seq.get_play_length()
@@ -181,16 +186,16 @@ def check_knight_step(seq, scale, clip):
         names = {str(bone).lower(): bone for bone in poses.get_bone_names(pose)}
         frame = 1 + i / 2
         phase = 0 if frame <= leave or frame >= home else 1 if land <= frame <= lift else None
-        for key, bone in ((("pivot", 0), f"ball_{pivot}"), (("step", phase), f"foot_{step}")):
+        for key, bone in ((("pivot", 0), f"{joint}_{pivot}"), (("step", phase), f"foot_{step}")):
             if key[1] is None:
                 continue
             point = poses.get_bone_pose(pose, names[bone], space).translation
             contacts.setdefault(key, point)
             drift = max(drift, (point - contacts[key]).length() * scale)
     far = (contacts["step", 1] - contacts["step", 0]).length() * scale
-    unreal.log(f"STEP_CHECK knight {clip} step {far:.1f} mm, drift {drift:.2f} mm")
+    unreal.log(f"STEP_CHECK {slug} {clip} step {far:.1f} mm, drift {drift:.2f} mm")
     if far < reach or drift > 3:
-        raise RuntimeError(f"knight: {clip} short step or sliding foot {far:.1f}, {drift:.2f} mm")
+        raise RuntimeError(f"{slug}: {clip} short step or sliding foot {far:.1f}, {drift:.2f} mm")
 
 
 def check_motion(mesh, folder, slug):
@@ -200,7 +205,7 @@ def check_motion(mesh, folder, slug):
     if slug == "knight":
         clips.extend(["Bash", "Whirl", "Hamstring", "Aegis", "Fury"])
     if slug == "archer":
-        clips.extend(["Rain", "Hawk"])
+        clips.extend(["Snare", "Hawk", "Rain", "Silence", "Star"])
     if slug == "mage":
         clips.extend(["Bolt", "Meteor", "Heal", "Frost", "Pyro", "Spirit"])
     clips.extend(MOTIONS[slug])
@@ -235,15 +240,15 @@ def check_motion(mesh, folder, slug):
             raise RuntimeError(f"{slug}: empty clip {clip}")
         if slug == "knight" and clip in ("Idle", "Run", "Attack"):
             check_knight_compression(seq, scale, clip)
-        if slug == "knight" and clip in KNIGHT_STEPS:
-            check_knight_step(seq, scale, clip)
+        if (slug == "archer" and clip in ("Snare", "Rain", "Silence", "Star")) or (slug == "knight" and clip in STEPS):
+            check_step(seq, scale, slug, clip)
         first = None
         recovery = []
         movement = 0.0
         # 지지발과 의도적으로 드는 발을 구분한다. 드는 발도 착지한 뒤에는 같은 허용치를 쓴다.
         sword = slug == "knight" and clip in ("Attack", "Skill", "Bash", "Aegis", *CUTS)
         planted = ((slug == "knight" and clip == "Idle")
-                   or (slug == "archer" and clip in ("Idle", "Rain"))
+                   or (slug == "archer" and clip in ("Idle", "Hawk"))
                    or (slug == "mage" and clip in ("SelectionIdle", "Idle", "Attack", "Skill", "Bolt", "Pyro")))
         # 검사 표본은 0번부터 센다. 마법사는 50Hz다. 이륙 직전과 착지 이후는 양발을 검사한다.
         step = {

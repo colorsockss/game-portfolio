@@ -1235,9 +1235,9 @@ void UMmoEntitySubsystem::DrawFacingAndFlashes(double Now, float DeltaTime, cons
 		}
 		if (AMmoFxActor* Lens = View.StarLens.Get())
 		{
-			// 당기는 동안은 궁수가 바라보는 쪽에 둔다. Skill의 화살촉은 발사 자세에서 전방 71.5 cm, 지상 157.2 cm다.
-			const FVector Direction = FRotator(0., View.MeshWorldYaw.Get(BodyYaw), 0.).Vector();
-			Lens->SetActorTransform(MmoArrowFlight::Lens(ChestOf(*Actor), Direction * 71.5 + FVector(0., 0., 57.2), Direction));
+			// 당기는 동안은 궁수가 바라보는 쪽에 둔다. Star의 화살촉은 발사 자세에서 전방 45.6 cm, 오른쪽 18.3 cm, 지상 123.5 cm다.
+			const FRotator Facing(0., View.MeshWorldYaw.Get(BodyYaw), 0.);
+			Lens->SetActorTransform(MmoArrowFlight::Lens(ChestOf(*Actor), Facing.RotateVector(FVector(45.6, 18.3, 23.5)), Facing.Vector()));
 		}
 		if (View.ArrowEcho)
 		{

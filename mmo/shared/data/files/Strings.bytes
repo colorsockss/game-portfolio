@@ -729,6 +729,20 @@ c
 skill.desc.204<둘레에 냉기를 퍼뜨려 적을 느리게 만듭니다.+Spreads frost around you and slows enemies.
 j
 skill.desc.205,오래 외워 큰 불덩이를 던집니다.*Throws a large fireball after a long cast.
+�
+skill.desc.206F주문을 외워 곁에서 함께 싸우는 정령을 불러냅니다.*Summons a spirit that fights by your side.
+m
+skill.desc.301,바람을 실은 화살을 곧게 쏩니다.-Fires a wind-borne arrow that flies straight.
+�
+skill.desc.302D낮게 덩굴 화살을 쏘아 맞은 적을 느리게 만듭니다.0Fires a low briar arrow that slows what it hits.
+�
+skill.desc.3039매처럼 눈을 밝혀 잠시 공격력을 올립니다.7Sharpens your sight and raises your attack for a while.
+�
+skill.desc.304F하늘로 화살을 쏘아 대상 둘레에 화살비를 내립니다.0Shoots skyward to rain arrows around the target.
+�
+skill.desc.305?고요를 담은 화살로 대상을 잠시 기절시킵니다.-Stuns the target briefly with a hushed arrow.
+�
+skill.desc.306A별빛을 모은 화살을 곧게 쏘아 큰 피해를 줍니다.8Fires a starlit arrow that flies straight and hits hard.
 
 skills.title스킬Skills
 5

@@ -14,9 +14,9 @@ def check_clip(clip, millimeters_per_unit):
     sequence = unreal.load_asset(f"/Game/Characters/Archer/archer_Anim_Armature_{clip}")
     if not isinstance(sequence, unreal.AnimSequence):
         raise RuntimeError(f"Missing archer animation: {clip}")
-    shooting = clip in ("Attack", "Skill", "Rain", *SHOTS)
+    shooting = clip in ("Attack", "Skill", "Rain", "Snare", "Silence", "Star", *SHOTS)
     # Blender의 1프레임은 언리얼의 0초다. 화살비의 첫 화살은 낙하보다 네 프레임 먼저 날아간다.
-    drawn, release = (5, 11) if clip == "Rain" else (7, 15)
+    drawn, release = {"Rain": (5, 11), "Star": (6, 15)}.get(clip, (7, 15))
     if clip in SHOTS:
         drawn, release = (frame - 1 for frame in SHOTS[clip])
     # 장전 중에는 30Hz 키 사이의 손가락과 시위가 다르게 보간될 수 있어 ¼프레임마다 확인한다.
@@ -44,9 +44,7 @@ def check_clip(clip, millimeters_per_unit):
             finger = poses.get_bone_pose(pose, "middle_tip_r", space)
             gap = (finger.translation - string.translation).length() * millimeters_per_unit
             peak_gap = max(gap, peak_gap)
-            # 화살비의 5~6번 키 사이는 28.9mm까지 벌어진다. 이 구간만 경고로 남긴다.
-            known_gap = clip == "Rain" and drawn < frame < drawn + 1
-            if not math.isfinite(gap) or (gap > 15 and not known_gap) or not 0.97 <= scale <= 1.03:
+            if not math.isfinite(gap) or gap > 15 or not 0.97 <= scale <= 1.03:
                 raise RuntimeError(f"{clip} frame {frame}: gap {gap:.2f} mm, arrow scale {scale:.4f}")
             # 실제 발사체와 연결된 공격만 화살촉 소켓의 기준 좌표가 있다.
             if frame == release and clip not in SHOTS:
@@ -56,8 +54,11 @@ def check_clip(clip, millimeters_per_unit):
                 tip = bow.transform_location(socket.get_editor_property("relative_location")) * millimeters_per_unit
                 sample = {
                     "Attack": (-53.36, 542.53, 1445.59),
-                    "Skill": (-16.05, 738.84, 1445.40),
-                    "Rain": (-332.58, 379.07, 1874.92),
+                    "Skill": (-168.94, 637.02, 1387.28),
+                    "Snare": (-231.68, 691.91, 1068.27),
+                    "Rain": (-212.28, 134.51, 1950.01),
+                    "Silence": (-132.96, 786.66, 1497.57),
+                    "Star": (-182.61, 456.02, 1235.10),
                 }[clip]
                 error = (tip - unreal.Vector(*sample)).length()
                 unreal.log(f"{clip} arrow tip at release: {tip}, error {error:.2f} mm")
@@ -67,8 +68,6 @@ def check_clip(clip, millimeters_per_unit):
             raise RuntimeError(f"{clip} frame {frame}: unexpected arrow scale {scale:.4f}")
     if shooting:
         unreal.log(f"STRING_CHECK {clip} peak draw gap {peak_gap:.3f} mm")
-        if peak_gap > 15:
-            unreal.log_warning(f"Archer {clip}: finger leaves string between keys by {peak_gap:.2f} mm")
     unreal.log(f"Archer {clip}: checked {len(times)} poses")
 
 
@@ -76,5 +75,5 @@ mesh = unreal.load_asset("/Game/Characters/Archer/archer")
 socket, _ = mesh.find_socket_and_index("ArrowPoint")
 # 표현 표를 만들 때와 같이 바인드 자세의 높이를 1.8 m에 맞춘다.
 millimeters_per_unit = 1800.0 / (mesh.get_bounds().box_extent.z * 2.0)
-for name in ("SelectionIdle", "Idle", "Run", "Walk", "Hit", "Death", "Gather", "Cast", "Attack", "Skill", "Rain", "Hawk", *SHOTS):
+for name in ("SelectionIdle", "Idle", "Run", "Walk", "Hit", "Death", "Gather", "Cast", "Attack", "Skill", "Snare", "Hawk", "Rain", "Silence", "Star", *SHOTS):
     check_clip(name, millimeters_per_unit)

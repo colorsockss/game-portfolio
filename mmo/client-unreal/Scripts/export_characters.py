@@ -300,7 +300,7 @@ def check_motion(name, rig, body, gear):
 
     for action in bpy.data.actions:
         speed = {"Walk": 2, "Run": 6}.get(action.name)
-        shooting = name == "Archer" and action.name in ("Attack", "Skill", "Rain", *SHOTS)
+        shooting = name == "Archer" and action.name in ("Attack", "Skill", "Rain", "Snare", "Silence", "Star", *SHOTS)
         # 단상에서는 검과 지팡이를 등에 멘다. 호흡 중에도 등뼈에 대한 장착 위치와 각도를 유지한다.
         on_back = name in ("Knight", "Mage") and action.name == "SelectionIdle"
         mount = "spine_03" if on_back else hand
@@ -476,7 +476,7 @@ def export(name):
     check_motion(name, rig, body, next(mesh for mesh in meshes if mesh != body))
     actions = {"Idle", "Run", "Walk", "Attack", "Skill", "Hit", "Cast", "Death", "Gather", "SelectionIdle"}
     if name == "Archer":
-        actions.update({"Rain", "Hawk"})
+        actions.update({"Snare", "Hawk", "Rain", "Silence", "Star"})
     if name == "Knight":
         actions.update({"Bash", "Whirl", "Aegis", "Hamstring", "Fury"})
     if name == "Mage":

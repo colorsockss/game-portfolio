@@ -1101,6 +1101,13 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The lens spans arrow release"), Star && Star->Key == 306 && Star->Layers.Num() == 1 &&
 		Star->Layers[0].Duration > .5f && Star->Layers[0].Mesh.LoadSynchronous() &&
 		Star->Layers[0].Mesh.Get()->GetNumTriangles(0) == 46);
+	const auto* Archer = Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::ArcherKey());
+	for (const TPair<int32, const TCHAR*>& Shot : { TPair<int32, const TCHAR*>{302, TEXT("_Snare")}, {305, TEXT("_Silence")}, {306, TEXT("_Star")} })
+	{
+		// 0.5초에 쏜 뒤 거두는 시간까지 있어야 한다.
+		UAnimSequence* Motion = Archer ? Archer->SkillMotions.FindRef(Shot.Key).LoadSynchronous() : nullptr;
+		TestTrue(TEXT("Each arrow skill has its own shot"), Motion && Motion->GetName().EndsWith(Shot.Value) && Motion->GetPlayLength() > 1.f);
+	}
 	const auto* Pyro = Cues->Find(EMmoCue::SkillHit, 0, 205);
 	const auto* Fire = Cues->Find(EMmoCue::SkillCharge, 0, 205);
 	TestTrue(TEXT("Fire at the target only on impact"), Pyro && Pyro->Key == 205 && Fire && Fire->Key == 205 &&
