@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| 클라이언트 | Unity 6000.6.0f1, PuerTS Core/V8 3.0.3. 게임 로직은 모두 TypeScript, C#은 엔진 브리지(파일, UI, 전투 월드, WebSocket, 오디오, 번들 받기)만 |
+| 클라이언트 | Unity 6000.7.0f1, PuerTS Core/V8 3.0.3. 게임 로직은 모두 TypeScript, C#은 엔진 브리지(파일, UI, 전투 월드, WebSocket, 오디오, 번들 받기)만 |
 | 서버 | Node 22, WebSocket + MessagePack, SQLite(`node:sqlite`) |
 | 공용 | TypeScript 패키지 다섯 개: 패킷·오류 번호(`codes`), 통신 계약(`protocol`), 게임 규칙(`game-core`), 큰 수(`big-number`), 테이블(`data-schema`) |
 | 데이터 | Excel 테이블 14개 → MessagePack과 타입 있는 로더, 공식 17개 → 생성 코드 |
