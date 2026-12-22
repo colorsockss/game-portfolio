@@ -21,84 +21,98 @@ MonoBehaviour:
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 2b9220e80487e4d69b00d2587fc56dbc
     m_Address: Audio/Sfx/LevelUp
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 2fd68032e70f3462e8589bd1657372d2
     m_Address: Audio/Sfx/Crit
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 31d559323b77849aca76bf38c2a022d8
     m_Address: Audio/Sfx/Hit
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 4df8366d3121d43ccabcda1748b8a8da
     m_Address: Audio/Sfx/Poison
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 6048cd44ff5214936b3e8562fbdd9a81
     m_Address: Audio/Sfx/Boss
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 7245955ae8d3f408689e20918085ac6e
     m_Address: Audio/Sfx/Ice
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 8ccf4756c486d4c4b80a5df2cabf95d5
     m_Address: Audio/Sfx/Fire
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: b0879b9275b3d4a0f87fe348f027a389
     m_Address: Audio/Bgm/Battle
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: b924ba4dc2c904a9dbc357ca97797ab2
     m_Address: Audio/Bgm/Peak
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: bfee095114f874c20a519934ea1b1da8
     m_Address: Audio/Sfx/Clear
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: d294b8487131d4dc583e54d96bb039b0
     m_Address: Audio/Sfx/Holy
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: d9aef708fa66d4a9d891b11e32031d85
     m_Address: Audio/Sfx/Click
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: fda4993fccf8a41d5994e3c6989c25c6
     m_Address: Audio/Bgm/Fortress
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d710ef75a68a64bf8b8e136563fc49b5, type: 2}
   m_SchemaSet:

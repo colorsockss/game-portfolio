@@ -1,5 +1,5 @@
 // idle/client/Assets/Editor/TypeScript/TypeScriptTypings.cs가 생성한 파일. 직접 고치지 않는다.
-// API 지문: c0e7cb10e99dfe20
+// API 지문: ca27b7faf4c0aa04
 
     declare namespace CS {
     //keep type incompatibility / 此属性保持类型不兼容
@@ -1248,13 +1248,13 @@
             public Fizzle () : void
             public constructor ()
         }
-        class ReleaseSlider extends UnityEngine.UI.Slider implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class ReleaseSlider extends UnityEngine.UI.Slider implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEventSystemHandler
         {
             protected [__keep_incompatibility]: never;
             public get Released(): UnityEngine.Events.UnityEvent;
             public constructor ()
         }
-        class RepeatButton extends UnityEngine.MonoBehaviour implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class RepeatButton extends UnityEngine.MonoBehaviour implements UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IEventSystemHandler
         {
             protected [__keep_incompatibility]: never;
             public OnPointerDown ($eventData: UnityEngine.EventSystems.PointerEventData) : void
@@ -1446,16 +1446,10 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        interface IPointerUpHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        interface IPointerEnterHandler extends UnityEngine.EventSystems.IEventSystemHandler
         {
         }
         interface IEventSystemHandler
-        {
-        }
-        interface IMoveHandler extends UnityEngine.EventSystems.IEventSystemHandler
-        {
-        }
-        interface IPointerEnterHandler extends UnityEngine.EventSystems.IEventSystemHandler
         {
         }
         interface ISelectHandler extends UnityEngine.EventSystems.IEventSystemHandler
@@ -1468,6 +1462,12 @@
         {
         }
         interface IPointerDownHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        {
+        }
+        interface IPointerUpHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        {
+        }
+        interface IMoveHandler extends UnityEngine.EventSystems.IEventSystemHandler
         {
         }
         interface IInitializePotentialDragHandler extends UnityEngine.EventSystems.IEventSystemHandler
@@ -1498,13 +1498,13 @@
         interface IPointerClickHandler extends UnityEngine.EventSystems.IEventSystemHandler
         {
         }
+        interface IUpdateSelectedHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        {
+        }
         interface IBeginDragHandler extends UnityEngine.EventSystems.IEventSystemHandler
         {
         }
         interface IEndDragHandler extends UnityEngine.EventSystems.IEventSystemHandler
-        {
-        }
-        interface IUpdateSelectedHandler extends UnityEngine.EventSystems.IEventSystemHandler
         {
         }
         interface ICancelHandler extends UnityEngine.EventSystems.IEventSystemHandler
@@ -1515,7 +1515,7 @@
         }
     }
     namespace UnityEngine.UI {
-        class Selectable extends UnityEngine.EventSystems.UIBehaviour implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class Selectable extends UnityEngine.EventSystems.UIBehaviour implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IEventSystemHandler
         {
             protected [__keep_incompatibility]: never;
             public static get allSelectablesArray(): System.Array$1<UnityEngine.UI.Selectable>;
@@ -1555,7 +1555,7 @@
             public OnDeselect ($eventData: UnityEngine.EventSystems.BaseEventData) : void
             public Select () : void
         }
-        class Slider extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class Slider extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEventSystemHandler
         {
             protected [__keep_incompatibility]: never;
             public get fillRect(): UnityEngine.RectTransform;
@@ -1620,7 +1620,7 @@
         interface IClippable
         {
         }
-        class Image extends UnityEngine.UI.MaskableGraphic implements UnityEngine.UI.IMaterialModifier, UnityEngine.UI.IMaskable, UnityEngine.UI.IClippable, UnityEngine.UI.ICanvasElement, UnityEngine.ICanvasRaycastFilter, UnityEngine.ISerializationCallbackReceiver, UnityEngine.UI.ILayoutElement
+        class Image extends UnityEngine.UI.MaskableGraphic implements UnityEngine.UI.IMaterialModifier, UnityEngine.UI.IMaskable, UnityEngine.UI.IClippable, UnityEngine.ICanvasRaycastFilter, UnityEngine.UI.ICanvasElement, UnityEngine.ISerializationCallbackReceiver, UnityEngine.UI.ILayoutElement
         {
             protected [__keep_incompatibility]: never;
             public get sprite(): UnityEngine.Sprite;
@@ -1720,7 +1720,7 @@
             public CalculateLayoutInputHorizontal () : void
             public CalculateLayoutInputVertical () : void
         }
-        class Button extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class Button extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.IEventSystemHandler
         {
             protected [__keep_incompatibility]: never;
             public get onClick(): UnityEngine.UI.Button.ButtonClickedEvent;
@@ -1728,7 +1728,7 @@
             public OnPointerClick ($eventData: UnityEngine.EventSystems.PointerEventData) : void
             public OnSubmit ($eventData: UnityEngine.EventSystems.BaseEventData) : void
         }
-        class InputField extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IUpdateSelectedHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.UI.ILayoutElement, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class InputField extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IUpdateSelectedHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.UI.ILayoutElement
         {
             protected [__keep_incompatibility]: never;
             public get shouldHideMobileInput(): boolean;
@@ -1815,7 +1815,7 @@
         }
         enum CanvasUpdate
         { Prelayout = 0, Layout = 1, PostLayout = 2, PreRender = 3, LatePreRender = 4, MaxUpdateValue = 5 }
-        class Toggle extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class Toggle extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler
         {
             protected [__keep_incompatibility]: never;
             public toggleTransition : UnityEngine.UI.Toggle.ToggleTransition
@@ -1836,7 +1836,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        class Scrollbar extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class Scrollbar extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEventSystemHandler
         {
             protected [__keep_incompatibility]: never;
         }
@@ -2069,6 +2069,8 @@
             public set textPreprocessor(value: TMPro.ITextPreprocessor);
             public get isRightToLeftText(): boolean;
             public set isRightToLeftText(value: boolean);
+            public get textDirection(): UnityEngine.TextCore.TextDirection;
+            public set textDirection(value: UnityEngine.TextCore.TextDirection);
             public get font(): TMPro.TMP_FontAsset;
             public set font(value: TMPro.TMP_FontAsset);
             public get fontSharedMaterial(): UnityEngine.Material;
@@ -2158,6 +2160,8 @@
             public set richText(value: boolean);
             public get emojiFallbackSupport(): boolean;
             public set emojiFallbackSupport(value: boolean);
+            public get enableAdvancedText(): boolean;
+            public set enableAdvancedText(value: boolean);
             public get parseCtrlCharacters(): boolean;
             public set parseCtrlCharacters(value: boolean);
             public get isOverlay(): boolean;
@@ -2339,7 +2343,7 @@
             public UpdateFontAsset () : void
             public constructor ()
         }
-        class TMP_InputField extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.ICancelHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IScrollHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IUpdateSelectedHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.UI.ILayoutElement, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler
+        class TMP_InputField extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IUpdateSelectedHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.ICancelHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IScrollHandler, UnityEngine.UI.ILayoutElement
         {
             protected [__keep_incompatibility]: never;
             public isAlert : boolean
@@ -2483,6 +2487,10 @@
         }
     }
     namespace UnityEngine.TextCore {
+        /** The base direction text is laid out in.
+        */
+        enum TextDirection
+        { LTR = 0, RTL = 1 }
         enum OTL_FeatureTag
         { kern = 1801810542, liga = 1818847073, mark = 1835102827, mkmk = 1835756907 }
     }

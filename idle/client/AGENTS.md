@@ -1,6 +1,6 @@
 # idle/client/ (Unity + PuerTS)
 
-Unity 6000.6 + PuerTS 3.0.3 프로젝트 루트입니다. 게임 로직은 `TypeScript/`에 있고, C#은 부트스트랩과 엔진 브리지만 맡습니다.
+Unity 6000.7 + PuerTS 3.0.3 프로젝트 루트입니다. 게임 로직은 `TypeScript/`에 있고, C#은 부트스트랩과 엔진 브리지만 맡습니다.
 
 - C#에 게임 로직과 상태를 두지 않습니다. TS가 부르는 API는 `Assets/Scripts/Facades/`에 단순한 타입(int, string, bool, `ArrayBuffer`)으로 만들고 `[Preserve]`를 붙입니다. Facade는 TS가 부르는 얇은 API만 두고, 엔진 작업은 internal 클래스(`UiRoot`, `WorldRoot` 등)로 나눕니다.
 - `Assets/Scripts`는 asmdef로 나뉩니다: `Runtime`(스크립트 환경의 생성·Tick·재시작·정리) → `Facades`(TS가 부르는 엔진 기능) → `Views`(프리팹 컴포넌트). 반대 방향 참조는 컴파일되지 않습니다. Runtime만 부르는 Facades 멤버는 `internal`(InternalsVisibleTo)로 두고, 정리는 `FacadeLifecycle.Shutdown()`에 더합니다.

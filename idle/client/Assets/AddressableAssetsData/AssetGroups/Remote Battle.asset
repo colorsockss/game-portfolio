@@ -21,24 +21,28 @@ MonoBehaviour:
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: bdc5b7d43338447308fe0057f8bd8e63
     m_Address: Battle/Projectile
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: c4b1fc40be0c948eda35ce9dd5da6022
     m_Address: Battle/DamageText
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: d468a476fd03a40139212cfa245974a1
     m_Address: Battle/Actor
     m_ReadOnly: 0
     m_SerializedLabels:
     - remote
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d710ef75a68a64bf8b8e136563fc49b5, type: 2}
   m_SchemaSet:

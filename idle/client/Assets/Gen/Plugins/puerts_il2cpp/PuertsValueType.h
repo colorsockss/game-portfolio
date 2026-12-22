@@ -74,14 +74,6 @@ struct S_i4i2i2u1u1u1u1u1u1u1u1_
     uint8_t p10;
 };
     
-// ProfilerRecorderSample
-struct S_i8i8i8_
-{
-    int64_t p0;
-    int64_t p1;
-    int64_t p2;
-};
-    
 // T
 struct S__
 {
@@ -92,6 +84,41 @@ struct S__
         };
         uint8_t __padding[1];
     };
+};
+    
+// AllocatorHandle
+struct S_u2u2_
+{
+    uint16_t p0;
+    uint16_t p1;
+};
+    
+// Range
+struct S_pi4S_u2u2__
+{
+    void* p0;
+    int32_t p1;
+    struct S_u2u2_ p2;
+};
+    
+// Block
+struct S_S_pi4S_u2u2__i4i4u1u1u2u4_
+{
+    struct S_pi4S_u2u2__ p0;
+    int32_t p1;
+    int32_t p2;
+    uint8_t p3;
+    uint8_t p4;
+    uint16_t p5;
+    uint32_t p6;
+};
+    
+// ProfilerRecorderSample
+struct S_i8i8i8_
+{
+    int64_t p0;
+    int64_t p1;
+    int64_t p2;
 };
     
 // Vector2
@@ -262,10 +289,11 @@ struct S_S_r4r4r4_S_r4r4r4_r4i4b_
 };
     
 // AwaitableAndFrameIndex
-struct S_oi4_
+struct S_oi4i4_
 {
     Il2CppObject* p0;
     int32_t p1;
+    int32_t p2;
 };
     
 // TimeSpan
@@ -655,6 +683,40 @@ struct S_S_u8_r4_
     float p1;
 };
     
+// VisualElementFlags
+struct i8
+{
+    int64_t p0;
+};
+    
+// StyleClassList
+struct S_Pv_
+{
+    void* p0;
+};
+    
+// UnmanagedDataStore
+struct S_S_pi4_Pv_
+{
+    struct S_pi4_ p0;
+    void* p1;
+};
+    
+// LayoutDataAccess
+struct S_i4S_S_pi4_Pv_S_S_pi4_Pv__
+{
+    int32_t p0;
+    struct S_S_pi4_Pv_ p1;
+    struct S_S_pi4_Pv_ p2;
+};
+    
+// LayoutNode
+struct S_S_i4S_S_pi4_Pv_S_S_pi4_Pv__S_i4i4__
+{
+    struct S_i4S_S_pi4_Pv_S_S_pi4_Pv__ p0;
+    struct S_i4i4_ p1;
+};
+    
 // BMPAlloc
 struct S_i4u2u1u1_
 {
@@ -664,53 +726,70 @@ struct S_i4u2u1u1_
     uint8_t p3;
 };
     
+// TextureInfo
+struct S_obi4_
+{
+    Il2CppObject* p0;
+    bool p1;
+    int32_t p2;
+};
+    
 // TextureId
 struct S_i4_
 {
     int32_t p0;
 };
     
+// PendingRegion
+struct S_i4S_i4i4i4i4_b_
+{
+    int32_t p0;
+    struct S_i4i4i4i4_ p1;
+    bool p2;
+};
+    
 // FilterParameter
-struct S_i4r4S_r4r4r4r4__
+struct S_i4r4S_r4r4r4r4_i4_
 {
     int32_t p0;
     float p1;
     struct S_r4r4r4r4_ p2;
+    int32_t p3;
 };
     
 // FixedBuffer4`1
-struct S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___
+struct S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__
 {
-    struct S_i4r4S_r4r4r4r4__ p0;
-    struct S_i4r4S_r4r4r4r4__ p1;
-    struct S_i4r4S_r4r4r4r4__ p2;
-    struct S_i4r4S_r4r4r4r4__ p3;
+    struct S_i4r4S_r4r4r4r4_i4_ p0;
+    struct S_i4r4S_r4r4r4r4_i4_ p1;
+    struct S_i4r4S_r4r4r4r4_i4_ p2;
+    struct S_i4r4S_r4r4r4r4_i4_ p3;
 };
     
 // FilterFunction
-struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_
+struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_
 {
     int32_t p0;
-    struct S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___ p1;
+    struct S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__ p1;
     int32_t p2;
     Il2CppObject* p3;
 };
     
 // FilterPassContext
-struct S_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_
+struct S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__
 {
-    struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ p0;
+    struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ p0;
     int32_t p1;
     bool p2;
     bool p3;
     float p4;
+    struct S_r4r4_ p5;
 };
     
-// Page
-struct S_S_Pvi4i4i4S_pi4i4_i4_i4_
+// FilterParameterWriter
+struct S_o_
 {
-    struct S_Pvi4i4i4S_pi4i4_i4_ p0;
-    int32_t p1;
+    Il2CppObject* p0;
 };
     
 // NativeSlice`1
@@ -722,6 +801,59 @@ struct S_Pvi4i4i4i4S_pi4i4__
     int32_t p3;
     int32_t p4;
     struct S_pi4i4_ p5;
+};
+    
+// PostProcessingPass
+struct S_oi4oS_r4r4r4r4_S_r4r4r4r4_oooboss_
+{
+    Il2CppObject* p0;
+    int32_t p1;
+    Il2CppObject* p2;
+    struct S_r4r4r4r4_ p3;
+    struct S_r4r4r4r4_ p4;
+    Il2CppObject* p5;
+    Il2CppObject* p6;
+    Il2CppObject* p7;
+    bool p8;
+    Il2CppObject* p9;
+    Il2CppString* p10;
+    Il2CppString* p11;
+};
+    
+// Nullable`1
+struct N_bS_r4r4r4r4__
+{
+    bool hasValue;
+    struct S_r4r4r4r4_ p1;
+};
+    
+// AtlasBlock
+struct S_i4i4S_i4i4i4i4_S_r4r4r4r4_i4i4S_i4i4i4i4_b_
+{
+    int32_t p0;
+    int32_t p1;
+    struct S_i4i4i4i4_ p2;
+    struct S_r4r4r4r4_ p3;
+    int32_t p4;
+    int32_t p5;
+    struct S_i4i4i4i4_ p6;
+    bool p7;
+};
+    
+// NestedChain
+struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_
+{
+    Il2CppObject* p0;
+    struct S_i4i4i4i4_ p1;
+    struct S_r4r4r4r4_ p2;
+    float p3;
+};
+    
+// Page
+struct S_S_Pvi4i4i4S_pi4i4_i4_i4_
+{
+    struct S_Pvi4i4i4S_pi4i4_i4_ p0;
+    int32_t p1;
 };
     
 // FillGradient
@@ -777,6 +909,14 @@ struct S_S_S_p__i4ppi4_
     int32_t p4;
 };
     
+// AtlasSlot
+struct S_S_i4i4i4i4_i4i4_
+{
+    struct S_i4i4i4i4_ p0;
+    int32_t p1;
+    int32_t p2;
+};
+    
 // GlyphsEnumerable
 struct S_i4ooo_
 {
@@ -791,34 +931,6 @@ struct N_bS_S_r4r4r4_S_r4r4r4___
 {
     bool hasValue;
     struct S_S_r4r4r4_S_r4r4r4__ p1;
-};
-    
-// StyleClassList
-struct S_o_
-{
-    Il2CppObject* p0;
-};
-    
-// UnmanagedDataStore
-struct S_S_pi4_Pv_
-{
-    struct S_pi4_ p0;
-    void* p1;
-};
-    
-// LayoutDataAccess
-struct S_i4S_S_pi4_Pv_S_S_pi4_Pv__
-{
-    int32_t p0;
-    struct S_S_pi4_Pv_ p1;
-    struct S_S_pi4_Pv_ p2;
-};
-    
-// LayoutNode
-struct S_S_i4S_S_pi4_Pv_S_S_pi4_Pv__S_i4i4__
-{
-    struct S_i4S_S_pi4_Pv_S_S_pi4_Pv__ p0;
-    struct S_i4i4_ p1;
 };
     
 // PanelClearSettings
@@ -911,6 +1023,29 @@ struct S_r4i4_
     int32_t p1;
 };
     
+// GridTrackSize
+struct S_i4r4i4r4i4_
+{
+    int32_t p0;
+    float p1;
+    int32_t p2;
+    float p3;
+    int32_t p4;
+};
+    
+// GridTrackTemplateEntry
+struct S_S_i4r4i4r4i4_i4_
+{
+    struct S_i4r4i4r4i4_ p0;
+    int32_t p1;
+};
+    
+// AnimationIterationCount
+struct S_r4_
+{
+    float p0;
+};
+    
 // AttributeOverride
 struct S_soss_
 {
@@ -918,14 +1053,6 @@ struct S_soss_
     Il2CppObject* p1;
     Il2CppString* p2;
     Il2CppString* p3;
-};
-    
-// UxmlSerializedDataOverride
-struct S_i4oo_
-{
-    int32_t p0;
-    Il2CppObject* p1;
-    Il2CppObject* p2;
 };
     
 // SlotUsageEntry
@@ -966,22 +1093,6 @@ struct S_ssS_S_u8__S_u8_o_
     Il2CppObject* p4;
 };
     
-// NativeTextBuffer
-struct S_S_Pvi4i4i4S_pi4i4_i4_i4i4_
-{
-    struct S_Pvi4i4i4S_pi4i4_i4_ p0;
-    int32_t p1;
-    int32_t p2;
-};
-    
-// TextureInfo
-struct S_obi4_
-{
-    Il2CppObject* p0;
-    bool p1;
-    int32_t p2;
-};
-    
 // MeshGenerationNode
 struct S_S_S_p__S_pi4i4__
 {
@@ -1010,22 +1121,24 @@ struct S_Pvi4i4S_pi4i4__
 };
     
 // MeshModificationContext
-struct S_ooi4oo_
+struct S_ooi4ooo_
 {
     Il2CppObject* p0;
     Il2CppObject* p1;
     int32_t p2;
     Il2CppObject* p3;
     Il2CppObject* p4;
+    Il2CppObject* p5;
 };
     
 // MeshModifierRegistration
-struct S_obi4i8_
+struct S_obi4i8b_
 {
     Il2CppObject* p0;
     bool p1;
     int32_t p2;
     int64_t p3;
+    bool p4;
 };
     
 // JobHandle
@@ -1044,15 +1157,16 @@ struct S_ob_
     bool p1;
 };
     
-// DepthOrderedDirtyTracking
-struct S_ooooou4_
+// RenderTreeDirtyTracker
+struct S_ou4bbooo_
 {
     Il2CppObject* p0;
-    Il2CppObject* p1;
-    Il2CppObject* p2;
-    Il2CppObject* p3;
+    uint32_t p1;
+    bool p2;
+    bool p3;
     Il2CppObject* p4;
-    uint32_t p5;
+    Il2CppObject* p5;
+    Il2CppObject* p6;
 };
     
 // Alloc
@@ -1097,12 +1211,13 @@ struct S_u2u2i4_
 };
     
 // StyleVariable
-struct S_i4i4oo_
+struct S_i4i4ooi4_
 {
     int32_t p0;
     int32_t p1;
     Il2CppObject* p2;
     Il2CppObject* p3;
+    int32_t p4;
 };
     
 // StyleValueManaged
@@ -1121,15 +1236,16 @@ struct S_i4S_r4i4__
 };
     
 // StyleValue
-struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__
+struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__
 {
     int32_t p0;
     int32_t p1;
     float p2;
-    struct S_r4i4_ p3;
-    struct S_r4r4r4r4_ p4;
-    struct S_i4S_r4i4__ p5;
-    struct S_i4i4_ p6;
+    int32_t p3;
+    struct S_r4i4_ p4;
+    struct S_r4r4r4r4_ p5;
+    struct S_i4S_r4i4__ p6;
+    struct S_i4i4_ p7;
 };
     
 // BindingInfo
@@ -1140,13 +1256,26 @@ struct S_oS_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s_o_
     Il2CppObject* p2;
 };
     
+// BackgroundGradient
+struct S_i4r4i4oi4i4S_r4r4__
+{
+    int32_t p0;
+    float p1;
+    int32_t p2;
+    Il2CppObject* p3;
+    int32_t p4;
+    int32_t p5;
+    struct S_r4r4_ p6;
+};
+    
 // Background
-struct S_oooo_
+struct S_ooooS_i4r4i4oi4i4S_r4r4___
 {
     Il2CppObject* p0;
     Il2CppObject* p1;
     Il2CppObject* p2;
     Il2CppObject* p3;
+    struct S_i4r4i4oi4i4S_r4r4__ p4;
 };
     
 // CanStartDragArgs
@@ -1194,6 +1323,13 @@ struct S_S_Oi4i4i4i4oi4_S_r4r4__
 {
     struct S_Oi4i4i4i4oi4_ p0;
     struct S_r4r4_ p1;
+};
+    
+// SortedColumnState
+struct S_oi4_
+{
+    Il2CppObject* p0;
+    int32_t p1;
 };
     
 // ColumnState
@@ -1250,6 +1386,88 @@ struct S_oS_i4__
     struct S_i4_ p1;
 };
     
+// Decimal
+struct S_i4i4i4i4u8_
+{
+    int32_t p0;
+    int32_t p1;
+    int32_t p2;
+    int32_t p3;
+    uint64_t p4;
+};
+    
+// DateTimeOffset
+struct S_S_u8_i2_
+{
+    struct S_u8_ p0;
+    int16_t p1;
+};
+    
+// Nullable`1
+struct N_bS_S_u8_i2__
+{
+    bool hasValue;
+    struct S_S_u8_i2_ p1;
+};
+    
+// Nullable`1
+struct N_br8_
+{
+    bool hasValue;
+    double p1;
+};
+    
+// Nullable`1
+struct N_bi8_
+{
+    bool hasValue;
+    int64_t p1;
+};
+    
+// CancellationTokenRegistration
+struct S_oS_oi4__
+{
+    Il2CppObject* p0;
+    struct S_oi4_ p1;
+};
+    
+// LocaleIdentifier
+struct S_s_
+{
+    Il2CppString* p0;
+};
+    
+// CacheKey
+struct S_S_s_so_
+{
+    struct S_s_ p0;
+    Il2CppString* p1;
+    Il2CppObject* p2;
+};
+    
+// GUID
+struct S_u4u4u4u4_
+{
+    uint32_t p0;
+    uint32_t p1;
+    uint32_t p2;
+    uint32_t p3;
+};
+    
+// TableReference
+struct S_sS_u4u4u4u4__
+{
+    Il2CppString* p0;
+    struct S_u4u4u4u4_ p1;
+};
+    
+// TableEntryReference
+struct S_i8s_
+{
+    int64_t p0;
+    Il2CppString* p1;
+};
+    
 // ThermalMetrics
 struct S_i4r4r4_
 {
@@ -1274,6 +1492,28 @@ struct S_bb_
 {
     bool p0;
     bool p1;
+};
+    
+// Particle
+struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_
+{
+    struct S_r4r4r4_ p0;
+    struct S_r4r4r4_ p1;
+    struct S_r4r4r4_ p2;
+    struct S_r4r4r4_ p3;
+    struct S_r4r4r4_ p4;
+    struct S_r4r4r4_ p5;
+    struct S_r4r4r4_ p6;
+    struct S_r4r4r4_ p7;
+    struct S_i4u1u1u1u1_ p8;
+    uint32_t p9;
+    uint32_t p10;
+    float p11;
+    float p12;
+    int32_t p13;
+    float p14;
+    float p15;
+    uint32_t p16;
 };
     
 // ContactPoint2D
@@ -1323,56 +1563,6 @@ struct S_i4o_
 {
     int32_t p0;
     Il2CppObject* p1;
-};
-    
-// DateTimeOffset
-struct S_S_u8_i2_
-{
-    struct S_u8_ p0;
-    int16_t p1;
-};
-    
-// Nullable`1
-struct N_bS_S_u8_i2__
-{
-    bool hasValue;
-    struct S_S_u8_i2_ p1;
-};
-    
-// Nullable`1
-struct N_br8_
-{
-    bool hasValue;
-    double p1;
-};
-    
-// Nullable`1
-struct N_bi8_
-{
-    bool hasValue;
-    int64_t p1;
-};
-    
-// Particle
-struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_
-{
-    struct S_r4r4r4_ p0;
-    struct S_r4r4r4_ p1;
-    struct S_r4r4r4_ p2;
-    struct S_r4r4r4_ p3;
-    struct S_r4r4r4_ p4;
-    struct S_r4r4r4_ p5;
-    struct S_r4r4r4_ p6;
-    struct S_r4r4r4_ p7;
-    struct S_i4u1u1u1u1_ p8;
-    uint32_t p9;
-    uint32_t p10;
-    float p11;
-    float p12;
-    int32_t p13;
-    float p14;
-    float p15;
-    uint32_t p16;
 };
     
 // InputDevice
@@ -1439,12 +1629,6 @@ struct S_i4b_
 {
     int32_t p0;
     bool p1;
-};
-    
-// MetaData
-struct S_r4_
-{
-    float p0;
 };
     
 // OverlaySaveData
@@ -1555,10 +1739,12 @@ struct S_r4s_
     Il2CppString* p1;
 };
     
-// CommandHint
-struct i8
+// ShortcutArguments
+struct S_Oi4o_
 {
-    int64_t p0;
+    Il2CppObject* p0;
+    int32_t p1;
+    Il2CppObject* p2;
 };
     
 // ShortcutBindingChangedEventArgs
@@ -1567,15 +1753,6 @@ struct S_sS_o_S_o__
     Il2CppString* p0;
     struct S_o_ p1;
     struct S_o_ p2;
-};
-    
-// GUID
-struct S_u4u4u4u4_
-{
-    uint32_t p0;
-    uint32_t p1;
-    uint32_t p2;
-    uint32_t p3;
 };
     
 // GlobalObjectId
@@ -1766,6 +1943,15 @@ struct S_oS_r4r4r4__
     struct S_r4r4r4_ p1;
 };
     
+// SearchExpressionRuntime
+struct S_oooo_
+{
+    Il2CppObject* p0;
+    Il2CppObject* p1;
+    Il2CppObject* p2;
+    Il2CppObject* p3;
+};
+    
 // SearchExpressionContext
 struct S_S_oooo_ooi4_
 {
@@ -1822,12 +2008,11 @@ struct S_sssoi4_
 };
     
 // SearchGlobalEventHandlerContainer
-struct S_i4oOi4_
+struct S_i4oo_
 {
     int32_t p0;
     Il2CppObject* p1;
     Il2CppObject* p2;
-    int32_t p3;
 };
     
 // ReadOnlySpan`1
@@ -1894,13 +2079,6 @@ struct S_ooi4i4o_
     Il2CppObject* p4;
 };
     
-// CancellationTokenRegistration
-struct S_oS_oi4__
-{
-    Il2CppObject* p0;
-    struct S_oi4_ p1;
-};
-    
 // PropertyDatabaseRecordKey
 struct S_u8S_u8u8__
 {
@@ -1954,13 +2132,6 @@ struct S_i4i4i4i4i4_
     int32_t p4;
 };
     
-// ValueTuple`2
-struct S_S_u8u8_u4_
-{
-    struct S_u8u8_ p0;
-    uint32_t p1;
-};
-    
 // SerializableGUID
 struct S_S_u8u8_u8u8_
 {
@@ -1990,14 +2161,11 @@ struct S_S_r4r4r4r4_bo_
     Il2CppObject* p2;
 };
     
-// SubgraphNodePortInfo
-struct S_sboob_
+// ValueTuple`2
+struct S_S_u8u8_u4_
 {
-    Il2CppString* p0;
-    bool p1;
-    Il2CppObject* p2;
-    Il2CppObject* p3;
-    bool p4;
+    struct S_u8u8_ p0;
+    uint32_t p1;
 };
     
 // GraphReference
@@ -2033,6 +2201,23 @@ struct S_oS_u8u8_i4i4_
     struct S_u8u8_ p1;
     int32_t p2;
     int32_t p3;
+};
+    
+// Nullable`1
+struct N_bb_
+{
+    bool hasValue;
+    bool p1;
+};
+    
+// SubgraphNodePortInfo
+struct S_sboob_
+{
+    Il2CppString* p0;
+    bool p1;
+    Il2CppObject* p2;
+    Il2CppObject* p3;
+    bool p4;
 };
     
 // StyleLength
@@ -2095,12 +2280,6 @@ struct S_i4si4_
     int32_t p2;
 };
     
-// SubgraphAssetProperty
-struct S_S_S_u8u8_S_u8u8_S_u8___
-{
-    struct S_S_u8u8_S_u8u8_S_u8__ p0;
-};
-    
 // SearchProposition
 struct S_sssi4i4osS_r4r4r4r4_oi4Os_
 {
@@ -2116,6 +2295,23 @@ struct S_sssi4i4osS_r4r4r4r4_oi4Os_
     int32_t p9;
     Il2CppObject* p10;
     Il2CppString* p11;
+};
+    
+// ValueTuple`4
+struct S_ssi4s_
+{
+    Il2CppString* p0;
+    Il2CppString* p1;
+    int32_t p2;
+    Il2CppString* p3;
+};
+    
+// ValueTuple`3
+struct S_ssi4_
+{
+    Il2CppString* p0;
+    Il2CppString* p1;
+    int32_t p2;
 };
     
 // EditorCurveBinding
@@ -2175,6 +2371,61 @@ struct S_S_r4r4r4r4_r4_
     float p1;
 };
     
+// SelectorMatchRecord
+struct S_oi4i4oi4_
+{
+    Il2CppObject* p0;
+    int32_t p1;
+    int32_t p2;
+    Il2CppObject* p3;
+    int32_t p4;
+};
+    
+// Nullable`1
+struct N_bS_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s__
+{
+    bool hasValue;
+    struct S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s_ p1;
+};
+    
+// LiveAttributePropertyModification
+struct S_ooi4Ob_
+{
+    Il2CppObject* p0;
+    Il2CppObject* p1;
+    int32_t p2;
+    Il2CppObject* p3;
+    bool p4;
+};
+    
+// UndoPropertyModification
+struct S_oob_
+{
+    Il2CppObject* p0;
+    Il2CppObject* p1;
+    bool p2;
+};
+    
+// ChangeInfo
+struct S_ooooso_
+{
+    Il2CppObject* p0;
+    Il2CppObject* p1;
+    Il2CppObject* p2;
+    Il2CppObject* p3;
+    Il2CppString* p4;
+    Il2CppObject* p5;
+};
+    
+// ContextChangedEventArgs
+struct S_obob_
+{
+    Il2CppObject* p0;
+    bool p1;
+    Il2CppObject* p2;
+    bool p3;
+};
+    
 // TouchEvent
 struct S_i4S_r4r4_i4_
 {
@@ -2218,14 +2469,6 @@ struct S_ooi4b_
     
 // Memory`1
 struct S_Oi4i4_
-{
-    Il2CppObject* p0;
-    int32_t p1;
-    int32_t p2;
-};
-    
-// ArraySegment`1
-struct S_oi4i4_
 {
     Il2CppObject* p0;
     int32_t p1;
@@ -2279,36 +2522,18 @@ struct S_obbi4_
     int32_t p3;
 };
     
-// Decimal
-struct S_i4i4i4i4u8_
-{
-    int32_t p0;
-    int32_t p1;
-    int32_t p2;
-    int32_t p3;
-    uint64_t p4;
-};
-    
-// SQL_C
-struct i2
-{
-    int16_t p0;
-};
-    
-// ZipGenericExtraField
-struct S_u2u2o_
-{
-    uint16_t p0;
-    uint16_t p1;
-    Il2CppObject* p2;
-};
-    
 // Variant
 struct S_sos_
 {
     Il2CppString* p0;
     Il2CppObject* p1;
     Il2CppString* p2;
+};
+    
+// MetadataToken
+struct S_u4_
+{
+    uint32_t p0;
 };
     
 // JsonPosition
@@ -2318,13 +2543,6 @@ struct S_i4i4sb_
     int32_t p1;
     Il2CppString* p2;
     bool p3;
-};
-    
-// Nullable`1
-struct N_bb_
-{
-    bool hasValue;
-    bool p1;
 };
     
 // BsonType
@@ -2375,6 +2593,14 @@ struct S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_r4r4_
     struct S_r4r4r4r4_ p4;
     float p5;
     float p6;
+};
+    
+// ZipGenericExtraField
+struct S_u2u2o_
+{
+    uint16_t p0;
+    uint16_t p1;
+    Il2CppObject* p2;
 };
     
 // SemVer2Version
@@ -2777,12 +3003,6 @@ struct S_sssssss_
     Il2CppString* p6;
 };
     
-// InputEventPtr
-struct S_Pv_
-{
-    void* p0;
-};
-    
 // InputDeviceCommand
 struct S_S_i4_i4_
 {
@@ -2917,18 +3137,6 @@ struct S_bS_bi4r4S_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_ooooS_
     struct S_r4r4_ p13;
 };
     
-// InputUser
-struct S_u4_
-{
-    uint32_t p0;
-};
-    
-// UsageHint
-struct S_s_
-{
-    Il2CppString* p0;
-};
-    
 // XRFeatureDescriptor
 struct S_soi4u4_
 {
@@ -3002,14 +3210,6 @@ struct S_oO_
 {
     Il2CppObject* p0;
     Il2CppObject* p1;
-};
-    
-// Result`2
-struct S_oob_
-{
-    Il2CppObject* p0;
-    Il2CppObject* p1;
-    bool p2;
 };
     
 // ChatResponseFragment
@@ -4003,6 +4203,12 @@ struct S_S_oooi4_S_u1o_u1_
     uint8_t p2;
 };
     
+// BoundNodeAttributes
+struct i2
+{
+    int16_t p0;
+};
+    
 // MemberAnalysisResult
 struct S_S_o_S_o_S_o_S_o_i4u1b_
 {
@@ -4204,6 +4410,19 @@ struct S_si4i4u1_
     uint8_t p3;
 };
     
+// TreeShape
+struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___
+{
+    int32_t p0;
+    Il2CppObject* p1;
+    struct S_r4r4r4_ p2;
+    struct S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_ p3;
+    int32_t p4;
+    bool p5;
+    bool p6;
+    struct S_S_r4r4r4_S_r4r4r4__ p7;
+};
+    
 // NavMeshBuildSource
 struct S_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_i4i4S_u8_S_u8_i4_
 {
@@ -4292,40 +4511,6 @@ struct S_oooi4s_
     Il2CppString* p4;
 };
     
-// BranchRequest
-struct S_i8s_
-{
-    int64_t p0;
-    Il2CppString* p1;
-};
-    
-// AllocatorHandle
-struct S_u2u2_
-{
-    uint16_t p0;
-    uint16_t p1;
-};
-    
-// Range
-struct S_pi4S_u2u2__
-{
-    void* p0;
-    int32_t p1;
-    struct S_u2u2_ p2;
-};
-    
-// Block
-struct S_S_pi4S_u2u2__i4i4u1u1u2u4_
-{
-    struct S_pi4S_u2u2__ p0;
-    int32_t p1;
-    int32_t p2;
-    uint8_t p3;
-    uint8_t p4;
-    uint16_t p5;
-    uint32_t p6;
-};
-    
 // PairedUser
 struct S_i4u8ss_
 {
@@ -4340,34 +4525,6 @@ struct S_sO_
 {
     Il2CppString* p0;
     Il2CppObject* p1;
-};
-    
-// XRView
-struct S_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4_ooi4S_r4r4_b_
-{
-    struct S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_ p0;
-    struct S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_ p1;
-    struct S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_ p2;
-    struct S_r4r4r4r4_ p3;
-    Il2CppObject* p4;
-    Il2CppObject* p5;
-    int32_t p6;
-    struct S_r4r4_ p7;
-    bool p8;
-};
-    
-// ScriptableRenderContext
-struct S_pS_pi4i4__
-{
-    void* p0;
-    struct S_pi4i4_ p1;
-};
-    
-// ValueTuple`2
-struct S_OS_oi4__
-{
-    Il2CppObject* p0;
-    struct S_oi4_ p1;
 };
     
 // RenderTargetIdentifier
@@ -4390,6 +4547,50 @@ struct S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_r4r4r4r4__
     struct S_i4i4_ p2;
     struct S_i4i4_ p3;
     struct S_r4r4r4r4_ p4;
+};
+    
+// ScriptableRenderContext
+struct S_pS_pi4i4__
+{
+    void* p0;
+    struct S_pi4i4_ p1;
+};
+    
+// ValueTuple`2
+struct S_OS_oi4__
+{
+    Il2CppObject* p0;
+    struct S_oi4_ p1;
+};
+    
+// ResourceHandle
+struct S_u4u4i4_
+{
+    uint32_t p0;
+    uint32_t p1;
+    int32_t p2;
+};
+    
+// RendererListHandle
+struct S_i4bi4_
+{
+    int32_t p0;
+    bool p1;
+    int32_t p2;
+};
+    
+// TextureHandle
+struct S_S_u4u4i4_b_
+{
+    struct S_u4u4i4_ p0;
+    bool p1;
+};
+    
+// ValueTuple`2
+struct S_S_S_u4u4i4_b_i4_
+{
+    struct S_S_u4u4i4_b_ p0;
+    int32_t p1;
 };
     
 // PassData
@@ -4440,7 +4641,7 @@ struct S_i4i4bi4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4bbbb
 };
     
 // FixedAttachmentArray`1
-struct S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_
+struct S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_
 {
     struct S_i4i4_ p0;
     struct S_i4i4_ p1;
@@ -4450,11 +4651,13 @@ struct S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_
     struct S_i4i4_ p5;
     struct S_i4i4_ p6;
     struct S_i4i4_ p7;
-    int32_t p8;
+    struct S_i4i4_ p8;
+    struct S_i4i4_ p9;
+    int32_t p10;
 };
     
 // FixedAttachmentArray`1
-struct S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_
+struct S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_
 {
     struct S_i4i4i4i4_ p0;
     struct S_i4i4i4i4_ p1;
@@ -4464,15 +4667,9 @@ struct S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i
     struct S_i4i4i4i4_ p5;
     struct S_i4i4i4i4_ p6;
     struct S_i4i4i4i4_ p7;
-    int32_t p8;
-};
-    
-// ResourceHandle
-struct S_u4u4i4_
-{
-    uint32_t p0;
-    uint32_t p1;
-    int32_t p2;
+    struct S_i4i4i4i4_ p8;
+    struct S_i4i4i4i4_ p9;
+    int32_t p10;
 };
     
 // PassFragmentData
@@ -4485,7 +4682,7 @@ struct S_S_u4u4i4_i4i4i4_
 };
     
 // FixedAttachmentArray`1
-struct S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_
+struct S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_
 {
     struct S_S_u4u4i4_i4i4i4_ p0;
     struct S_S_u4u4i4_i4i4i4_ p1;
@@ -4495,7 +4692,9 @@ struct S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4
     struct S_S_u4u4i4_i4i4i4_ p5;
     struct S_S_u4u4i4_i4i4i4_ p6;
     struct S_S_u4u4i4_i4i4i4_ p7;
-    int32_t p8;
+    struct S_S_u4u4i4_i4i4i4_ p8;
+    struct S_S_u4u4i4_i4i4i4_ p9;
+    int32_t p10;
 };
     
 // NativePassAttachment
@@ -4510,7 +4709,7 @@ struct S_S_u4u4i4_i4i4bi4i4_
 };
     
 // FixedAttachmentArray`1
-struct S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_
+struct S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_
 {
     struct S_S_u4u4i4_i4i4bi4i4_ p0;
     struct S_S_u4u4i4_i4i4bi4i4_ p1;
@@ -4520,17 +4719,19 @@ struct S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4
     struct S_S_u4u4i4_i4i4bi4i4_ p5;
     struct S_S_u4u4i4_i4i4bi4i4_ p6;
     struct S_S_u4u4i4_i4i4bi4i4_ p7;
-    int32_t p8;
+    struct S_S_u4u4i4_i4i4bi4i4_ p8;
+    struct S_S_u4u4i4_i4i4bi4i4_ p9;
+    int32_t p10;
 };
     
 // NativePassData
-struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_
+struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_
 {
-    struct S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_ p0;
-    struct S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_ p1;
+    struct S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_ p0;
+    struct S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_ p1;
     struct S_i4i4_ p2;
-    struct S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_ p3;
-    struct S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_ p4;
+    struct S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_ p3;
+    struct S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_ p4;
     int32_t p5;
     int32_t p6;
     int32_t p7;
@@ -4640,21 +4841,6 @@ struct S_S_pu4u4u4u4_b_
     bool p1;
 };
     
-// RendererListHandle
-struct S_i4bi4_
-{
-    int32_t p0;
-    bool p1;
-    int32_t p2;
-};
-    
-// TextureHandle
-struct S_S_u4u4i4_b_
-{
-    struct S_u4u4i4_ p0;
-    bool p1;
-};
-    
 // TextureAccess
 struct S_S_S_u4u4i4_b_i4i4i4_
 {
@@ -4672,11 +4858,18 @@ struct S_i4i4o_
     Il2CppObject* p2;
 };
     
-// ValueTuple`2
-struct S_S_S_u4u4i4_b_i4_
+// XRView
+struct S_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4_ooi4S_r4r4_b_
 {
-    struct S_S_u4u4i4_b_ p0;
-    int32_t p1;
+    struct S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_ p0;
+    struct S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_ p1;
+    struct S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_ p2;
+    struct S_r4r4r4r4_ p3;
+    Il2CppObject* p4;
+    Il2CppObject* p5;
+    int32_t p6;
+    struct S_r4r4_ p7;
+    bool p8;
 };
     
 // CellStreamingScratchBufferLayout
@@ -4732,11 +4925,22 @@ struct S_sS_i4oo__
     struct S_i4oo_ p1;
 };
     
+// ContextKey
+struct S_u8o_
+{
+    uint64_t p0;
+    Il2CppObject* p1;
+};
+    
 // RecordedSampleGroup
-struct S_oS_u8__
+struct S_oS_u8_bi8i8i4_
 {
     Il2CppObject* p0;
     struct S_u8_ p1;
+    bool p2;
+    int64_t p3;
+    int64_t p4;
+    int32_t p5;
 };
     
 // ValueTuple`3
@@ -4780,21 +4984,8 @@ struct S_u2S_i4_S_i4_S_i4_S_i4_S_i4_S_u4__
     struct S_u4_ p6;
 };
     
-// DialogInfo
-struct S_i4sssosS_u8_N_bS_u8___
-{
-    int32_t p0;
-    Il2CppString* p1;
-    Il2CppString* p2;
-    Il2CppString* p3;
-    Il2CppObject* p4;
-    Il2CppString* p5;
-    struct S_u8_ p6;
-    struct N_bS_u8__ p7;
-};
-    
 // GPUDrivenMeshRendererData
-struct S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__
+struct S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__
 {
     struct S_Pvi4i4i4S_pi4i4_i4_ p0;
     struct S_Pvi4i4i4S_pi4i4_i4_ p1;
@@ -4816,6 +5007,7 @@ struct S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4
     struct S_Pvi4i4i4S_pi4i4_i4_ p17;
     struct S_Pvi4i4i4S_pi4i4_i4_ p18;
     struct S_Pvi4i4i4S_pi4i4_i4_ p19;
+    struct S_Pvi4i4i4S_pi4i4_i4_ p20;
 };
     
 // GPUDrivenLODGroupData
@@ -4911,6 +5103,13 @@ struct S_si4oobbi4i4i4boS_si4__
     struct S_si4_ p11;
 };
     
+// Nullable`1
+struct N_bS_pPvS_pi4i4___
+{
+    bool hasValue;
+    struct S_pPvS_pi4i4__ p1;
+};
+    
 // CombinedChunks
 struct S_ooooi4b_
 {
@@ -4920,6 +5119,65 @@ struct S_ooooi4b_
     Il2CppObject* p3;
     int32_t p4;
     bool p5;
+};
+    
+// PunctualLight
+struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_
+{
+    struct S_r4r4r4_ p0;
+    struct S_r4r4r4_ p1;
+    struct S_r4r4r4_ p2;
+    float p3;
+    float p4;
+    float p5;
+    float p6;
+};
+    
+// GeometrySlot
+struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_
+{
+    uint32_t p0;
+    uint32_t p1;
+    struct S_i4S_i4i4__ p2;
+    struct S_Pvi4i4i4S_pi4i4_i4_ p3;
+    bool p4;
+};
+    
+// float4x3
+struct S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__
+{
+    struct S_r4r4r4r4_ p0;
+    struct S_r4r4r4r4_ p1;
+    struct S_r4r4r4r4_ p2;
+};
+    
+// RTInstance
+struct S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_
+{
+    struct S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__ p0;
+    float p1;
+    float p2;
+    int32_t p3;
+    uint32_t p4;
+    struct S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__ p5;
+    struct S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__ p6;
+    uint32_t p7;
+    uint32_t p8;
+    uint32_t p9;
+    uint32_t p10;
+};
+    
+// RTTerrain
+struct S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_
+{
+    struct S_r4r4r4_ p0;
+    float p1;
+    struct S_r4r4r4_ p2;
+    float p3;
+    int32_t p4;
+    int32_t p5;
+    int32_t p6;
+    float p7;
 };
     
 // BoundingSphere
@@ -5211,12 +5469,38 @@ struct S_ssu1_
     uint8_t p2;
 };
     
+// LexerState
+struct S_i4u2u2ci4_
+{
+    int32_t p0;
+    uint16_t p1;
+    uint16_t p2;
+    Il2CppChar p3;
+    int32_t p4;
+};
+    
+// Nullable`1
+struct N_bS_oooo__
+{
+    bool hasValue;
+    struct S_oooo_ p1;
+};
+    
 // AsyncLocalValueChangedArgs`1
 struct S_S_o_S_o_b_
 {
     struct S_o_ p0;
     struct S_o_ p1;
     bool p2;
+};
+    
+// ListEvent`1
+struct S_i4i4oo_
+{
+    int32_t p0;
+    int32_t p1;
+    Il2CppObject* p2;
+    Il2CppObject* p3;
 };
     
 // CallOptions
@@ -5308,6 +5592,15 @@ struct S_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4__
     struct S_pi4i4_ p4;
 };
     
+// ParticleCollisionEvent
+struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__
+{
+    struct S_r4r4r4_ p0;
+    struct S_r4r4r4_ p1;
+    struct S_r4r4r4_ p2;
+    struct S_u8_ p3;
+};
+    
 // VFXBatchedEffectInfo
 struct S_ou4u4u4u4u4u4u8u8_
 {
@@ -5320,15 +5613,6 @@ struct S_ou4u4u4u4u4u4u8u8_
     uint32_t p6;
     uint64_t p7;
     uint64_t p8;
-};
-    
-// ParticleCollisionEvent
-struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__
-{
-    struct S_r4r4r4_ p0;
-    struct S_r4r4r4_ p1;
-    struct S_r4r4r4_ p2;
-    struct S_u8_ p3;
 };
     
 // XRNodeState
@@ -5358,6 +5642,18 @@ struct S_ossi4i4i4i4oo_
     int32_t p6;
     Il2CppObject* p7;
     Il2CppObject* p8;
+};
+    
+// DialogEventInfo
+struct S_i4i4ssoN_bi4_S_u8__
+{
+    int32_t p0;
+    int32_t p1;
+    Il2CppString* p2;
+    Il2CppString* p3;
+    Il2CppObject* p4;
+    struct N_bi4_ p5;
+    struct S_u8_ p6;
 };
     
 // SubSceneInfo
@@ -5478,7 +5774,7 @@ struct S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4
 };
     
 // XRRenderPass
-struct S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p_
+struct S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b_
 {
     void* p0;
     int32_t p1;
@@ -5491,12 +5787,16 @@ struct S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i
     struct S_i4i4i4i4i4i4i4i4i4i4i4i4i4_ p8;
     bool p9;
     bool p10;
-    int32_t p11;
-    void* p12;
+    bool p11;
+    int32_t p12;
+    void* p13;
+    int32_t p14;
+    int32_t p15;
+    bool p16;
 };
     
 // XRPassCreateInfo
-struct S_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__
+struct S_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__
 {
     struct S_i4i4S_u8_pi4i4i4_ p0;
     struct S_i4i4i4i4i4i4i4i4i4i4i4i4i4_ p1;
@@ -5513,10 +5813,15 @@ struct S_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4
     bool p12;
     bool p13;
     bool p14;
-    int32_t p15;
-    struct S_r4r4r4r4_ p16;
-    struct S_r4r4r4r4_ p17;
-    struct S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p_ p18;
+    bool p15;
+    uint32_t p16;
+    uint32_t p17;
+    bool p18;
+    bool p19;
+    int32_t p20;
+    struct S_r4r4r4r4_ p21;
+    struct S_r4r4r4r4_ p22;
+    struct S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b_ p23;
 };
     
 // ShaderSnippetData
@@ -5558,6 +5863,36 @@ struct N_bS___
     struct S__ p1;
 };
     
+// UnmanagedBackgroundGradientStop
+struct S_S_r4r4r4r4_r4i4_
+{
+    struct S_r4r4r4r4_ p0;
+    float p1;
+    int32_t p2;
+};
+    
+// FixedBuffer4`1
+struct S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4__
+{
+    struct S_S_r4r4r4r4_r4i4_ p0;
+    struct S_S_r4r4r4r4_r4i4_ p1;
+    struct S_S_r4r4r4r4_r4i4_ p2;
+    struct S_S_r4r4r4r4_r4i4_ p3;
+};
+    
+// UnmanagedBackgroundGradient
+struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___
+{
+    int32_t p0;
+    int32_t p1;
+    int32_t p2;
+    float p3;
+    struct S_r4r4_ p4;
+    int32_t p5;
+    int32_t p6;
+    struct S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4__ p7;
+};
+    
 // StylePropertyValue
 struct S_oS_i4i4__
 {
@@ -5582,6 +5917,36 @@ struct S_sObi4ooO_
     Il2CppObject* p4;
     Il2CppObject* p5;
     Il2CppObject* p6;
+};
+    
+// SearchSelector
+struct S_oi4sbosb_
+{
+    Il2CppObject* p0;
+    int32_t p1;
+    Il2CppString* p2;
+    bool p3;
+    Il2CppObject* p4;
+    Il2CppString* p5;
+    bool p6;
+};
+    
+// VisualTreeAssetEditingContext
+struct S_ooi4o_
+{
+    Il2CppObject* p0;
+    Il2CppObject* p1;
+    int32_t p2;
+    Il2CppObject* p3;
+};
+    
+// BuildAnalysisStep
+struct S_i4si4i8_
+{
+    int32_t p0;
+    Il2CppString* p1;
+    int32_t p2;
+    int64_t p3;
 };
     
 // unitytls_errorstate
@@ -6287,7 +6652,7 @@ struct S_i2_
 };
     
 // DefaultGPUComponents
-struct S_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__
+struct S_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__
 {
     struct S_i2_ p0;
     struct S_i2_ p1;
@@ -6297,14 +6662,16 @@ struct S_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4
     struct S_i2_ p5;
     struct S_i2_ p6;
     struct S_i2_ p7;
-    struct S_Pvi4i4i4S_pi4i4_i4_ p8;
-    struct S_Pvi4i4i4S_pi4i4_i4_ p9;
-    struct S_u8_ p10;
-    struct S_u8_ p11;
+    struct S_i2_ p8;
+    struct S_i2_ p9;
+    struct S_Pvi4i4i4S_pi4i4_i4_ p10;
+    struct S_Pvi4i4i4S_pi4i4_i4_ p11;
     struct S_u8_ p12;
     struct S_u8_ p13;
     struct S_u8_ p14;
-    struct S_i2_ p15;
+    struct S_u8_ p15;
+    struct S_u8_ p16;
+    struct S_i2_ p17;
 };
     
 // JaggedSpan`1
@@ -6423,14 +6790,6 @@ struct S_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4___
     Il2CppObject* p0;
     struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_ p1;
     struct S_S_r4r4r4_S_r4r4r4__ p2;
-};
-    
-// FunctionPair
-struct S_ssi4_
-{
-    Il2CppString* p0;
-    Il2CppString* p1;
-    int32_t p2;
 };
     
 // NodeEntry
@@ -6558,32 +6917,6 @@ struct S_u8oo_
     uint64_t p0;
     Il2CppObject* p1;
     Il2CppObject* p2;
-};
-    
-// PostProcessingPass
-struct S_oi4oS_r4r4r4r4_S_r4r4r4r4_ooobss_
-{
-    Il2CppObject* p0;
-    int32_t p1;
-    Il2CppObject* p2;
-    struct S_r4r4r4r4_ p3;
-    struct S_r4r4r4r4_ p4;
-    Il2CppObject* p5;
-    Il2CppObject* p6;
-    Il2CppObject* p7;
-    bool p8;
-    Il2CppString* p9;
-    Il2CppString* p10;
-};
-    
-// AtlasBlock
-struct S_i4i4S_i4i4i4i4_S_r4r4r4r4_o_
-{
-    int32_t p0;
-    int32_t p1;
-    struct S_i4i4i4i4_ p2;
-    struct S_r4r4r4r4_ p3;
-    Il2CppObject* p4;
 };
     
 // EventCallbackGroupInternal
@@ -6734,6 +7067,22 @@ struct S_S_o_b_
 {
     struct S_o_ p0;
     bool p1;
+};
+    
+// ReadResult
+struct S_S_OOi4i4_u1_
+{
+    struct S_OOi4i4_ p0;
+    uint8_t p1;
+};
+    
+// ValueTask`1
+struct S_OS_u1_i2b_
+{
+    Il2CppObject* p0;
+    struct S_u1_ p1;
+    int16_t p2;
+    bool p3;
 };
     
 // AsyncCallState

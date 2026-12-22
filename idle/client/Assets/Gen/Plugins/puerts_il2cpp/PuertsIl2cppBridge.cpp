@@ -2390,6 +2390,56 @@ static void b_Pvu4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, v
 }
 
 
+// System.Threading.Tasks.ValueTask`1[System.IO.Pipelines.FlushResult] Invoke(TStream, System.ReadOnlyMemory`1[System.Byte], System.Threading.CancellationToken) declare in System.Func`4[TStream,System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken,System.Threading.Tasks.ValueTask`1[System.IO.Pipelines.FlushResult]]
+static struct S_OS_u1_i2b_ b_S_OS_u1_i2b_oS_Oi4i4_S_o_(void* target, Il2CppObject* p0, struct S_Oi4i4_ p1, struct S_o_ p2, MethodInfo* method) {
+    // PLog("Running b_S_OS_u1_i2b_oS_Oi4i4_S_o_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+    auto TIp2 = GetParameterType(method, 2);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[3]{
+        CSRefToJsValue(apis, env, TIp0, p0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1),
+        DataTransfer::CopyValueType(apis, env, p2, TIp2)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 3, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_OS_u1_i2b_* pret = DataTransfer::GetPointer<S_OS_u1_i2b_>(apis, env, jsret);
+    S_OS_u1_i2b_ ret = pret ? *pret : S_OS_u1_i2b_ {};
+    return ret;
+        
+}
+
+static void b_S_OS_u1_i2b_oS_Oi4i4_S_o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_OS_u1_i2b_ *)il2ppRetVal) =
+    b_S_OS_u1_i2b_oS_Oi4i4_S_o_(thisPtr, (Il2CppObject*)args[0], *(struct S_Oi4i4_ *)args[1], *(struct S_o_ *)args[2], (MethodInfo*)method);
+}
+
+
 // System.Memory`1[TElement] Invoke() declare in System.Func`1[System.Memory`1[TElement]]
 static struct S_Oi4i4_ b_S_Oi4i4_(void* target, MethodInfo* method) {
     // PLog("Running b_S_Oi4i4_");
@@ -2479,6 +2529,95 @@ static void b_S_Oi4i4_O_Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 }
 
 
+// System.IO.Pipelines.ReadResult Invoke() declare in System.Func`1[System.IO.Pipelines.ReadResult]
+static struct S_S_OOi4i4_u1_ b_S_S_OOi4i4_u1_(void* target, MethodInfo* method) {
+    // PLog("Running b_S_S_OOi4i4_u1_");
+
+    auto TIret = GetReturnType(method);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value *argv = nullptr;
+    auto jsret = apis->call_function(env, func, nullptr, 0, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_S_OOi4i4_u1_* pret = DataTransfer::GetPointer<S_S_OOi4i4_u1_>(apis, env, jsret);
+    S_S_OOi4i4_u1_ ret = pret ? *pret : S_S_OOi4i4_u1_ {};
+    return ret;
+        
+}
+
+static void b_S_S_OOi4i4_u1__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_S_OOi4i4_u1_ *)il2ppRetVal) =
+    b_S_S_OOi4i4_u1_(thisPtr, (MethodInfo*)method);
+}
+
+
+// System.IO.Pipelines.ReadResult Invoke(System.Object) declare in System.Func`2[System.Object,System.IO.Pipelines.ReadResult]
+static struct S_S_OOi4i4_u1_ b_S_S_OOi4i4_u1_O(void* target, Il2CppObject* p0, MethodInfo* method) {
+    // PLog("Running b_S_S_OOi4i4_u1_O");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        CSRefToJsValue(apis, env, TIp0, p0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_S_OOi4i4_u1_* pret = DataTransfer::GetPointer<S_S_OOi4i4_u1_>(apis, env, jsret);
+    S_S_OOi4i4_u1_ ret = pret ? *pret : S_S_OOi4i4_u1_ {};
+    return ret;
+        
+}
+
+static void b_S_S_OOi4i4_u1_O_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_S_OOi4i4_u1_ *)il2ppRetVal) =
+    b_S_S_OOi4i4_u1_O(thisPtr, (Il2CppObject*)args[0], (MethodInfo*)method);
+}
+
+
 // UnityEngine.ResourceManagement.ResourceProviders.SceneInstance Invoke() declare in System.Func`1[UnityEngine.ResourceManagement.ResourceProviders.SceneInstance]
 static struct S_S_S_S_u8___bo_ b_S_S_S_S_u8___bo_(void* target, MethodInfo* method) {
     // PLog("Running b_S_S_S_S_u8___bo_");
@@ -2565,6 +2704,52 @@ static void b_S_S_S_S_u8___bo_O_Invoker(Il2CppMethodPointer func, const MethodIn
 {
     *((struct S_S_S_S_u8___bo_ *)il2ppRetVal) =
     b_S_S_S_S_u8___bo_O(thisPtr, (Il2CppObject*)args[0], (MethodInfo*)method);
+}
+
+
+// RTInstance Invoke(RTInstance) declare in System.Func`2[UnityEngine.Rendering.UnifiedRayTracing.AccelStructInstances+RTInstance,UnityEngine.Rendering.UnifiedRayTracing.AccelStructInstances+RTInstance]
+static struct S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_ b_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_(void* target, struct S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_ p0, MethodInfo* method) {
+    // PLog("Running b_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_* pret = DataTransfer::GetPointer<S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_>(apis, env, jsret);
+    S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_ ret = pret ? *pret : S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_ {};
+    return ret;
+        
+}
+
+static void b_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_ *)il2ppRetVal) =
+    b_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_(thisPtr, *(struct S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -3690,6 +3875,52 @@ static void b_S_S_r4r4r4_S_r4r4r4___Invoker(Il2CppMethodPointer func, const Meth
 {
     *((struct S_S_r4r4r4_S_r4r4r4__ *)il2ppRetVal) =
     b_S_S_r4r4r4_S_r4r4r4__(thisPtr, (MethodInfo*)method);
+}
+
+
+// RTTerrain Invoke(RTTerrain) declare in System.Func`2[UnityEngine.Rendering.UnifiedRayTracing.AccelStructInstances+RTTerrain,UnityEngine.Rendering.UnifiedRayTracing.AccelStructInstances+RTTerrain]
+static struct S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_ b_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_(void* target, struct S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_ p0, MethodInfo* method) {
+    // PLog("Running b_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_* pret = DataTransfer::GetPointer<S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_>(apis, env, jsret);
+    S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_ ret = pret ? *pret : S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_ {};
+    return ret;
+        
+}
+
+static void b_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_ *)il2ppRetVal) =
+    b_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_(thisPtr, *(struct S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -9670,8 +9901,8 @@ static void b_S_r4r4r4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* me
 
 
 // UnityEngine.UIElements.PostProcessingMargins Invoke(UnityEngine.UIElements.FilterFunction) declare in UnityEngine.UIElements.PostProcessingPass+ComputeRequiredMarginsDelegate
-static struct S_r4r4r4r4_ b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ p0, MethodInfo* method) {
-    // PLog("Running b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_");
+static struct S_r4r4r4r4_ b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ p0, MethodInfo* method) {
+    // PLog("Running b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -9708,10 +9939,10 @@ static struct S_r4r4r4r4_ b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4_
         
 }
 
-static void b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((struct S_r4r4r4r4_ *)il2ppRetVal) =
-    b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ *)args[0], (MethodInfo*)method);
+    b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -10266,6 +10497,95 @@ static void b_S_soS_oou1__S_sbb__Invoker(Il2CppMethodPointer func, const MethodI
 }
 
 
+// System.IO.Pipelines.FlushResult Invoke() declare in System.Func`1[System.IO.Pipelines.FlushResult]
+static struct S_u1_ b_S_u1_(void* target, MethodInfo* method) {
+    // PLog("Running b_S_u1_");
+
+    auto TIret = GetReturnType(method);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value *argv = nullptr;
+    auto jsret = apis->call_function(env, func, nullptr, 0, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_u1_* pret = DataTransfer::GetPointer<S_u1_>(apis, env, jsret);
+    S_u1_ ret = pret ? *pret : S_u1_ {};
+    return ret;
+        
+}
+
+static void b_S_u1__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_u1_ *)il2ppRetVal) =
+    b_S_u1_(thisPtr, (MethodInfo*)method);
+}
+
+
+// System.IO.Pipelines.FlushResult Invoke(System.Object) declare in System.Func`2[System.Object,System.IO.Pipelines.FlushResult]
+static struct S_u1_ b_S_u1_O(void* target, Il2CppObject* p0, MethodInfo* method) {
+    // PLog("Running b_S_u1_O");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        CSRefToJsValue(apis, env, TIp0, p0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_u1_* pret = DataTransfer::GetPointer<S_u1_>(apis, env, jsret);
+    S_u1_ ret = pret ? *pret : S_u1_ {};
+    return ret;
+        
+}
+
+static void b_S_u1_O_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_u1_ *)il2ppRetVal) =
+    b_S_u1_O(thisPtr, (Il2CppObject*)args[0], (MethodInfo*)method);
+}
+
+
 // Microsoft.CodeAnalysis.CSharp.Conversion Invoke(Microsoft.CodeAnalysis.CSharp.ConversionsBase, Microsoft.CodeAnalysis.CSharp.Symbols.TypeWithAnnotations, Microsoft.CodeAnalysis.CSharp.Symbols.TypeWithAnnotations, Microsoft.CodeAnalysis.CompoundUseSiteInfo`1[Microsoft.CodeAnalysis.CSharp.Symbols.AssemblySymbol] ByRef, Boolean) declare in Microsoft.CodeAnalysis.CSharp.ConversionsBase+ClassifyConversionFromTypeDelegate
 static struct S_u1o_ b_S_u1o_oS_oou1_S_oou1_PS_bu1ooo_b(void* target, Il2CppObject* p0, struct S_oou1_ p1, struct S_oou1_ p2, struct S_bu1ooo_* p3, bool p4, MethodInfo* method) {
     // PLog("Running b_S_u1o_oS_oou1_S_oou1_PS_bu1ooo_b");
@@ -10501,6 +10821,49 @@ static void b_S_u4i4_O_Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 {
     *((struct S_u4i4_ *)il2ppRetVal) =
     b_S_u4i4_O(thisPtr, (Il2CppObject*)args[0], (MethodInfo*)method);
+}
+
+
+// UnityEngine.GUID Invoke() declare in System.Func`1[UnityEngine.GUID]
+static struct S_u4u4u4u4_ b_S_u4u4u4u4_(void* target, MethodInfo* method) {
+    // PLog("Running b_S_u4u4u4u4_");
+
+    auto TIret = GetReturnType(method);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value *argv = nullptr;
+    auto jsret = apis->call_function(env, func, nullptr, 0, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal struct
+    S_u4u4u4u4_* pret = DataTransfer::GetPointer<S_u4u4u4u4_>(apis, env, jsret);
+    S_u4u4u4u4_ ret = pret ? *pret : S_u4u4u4u4_ {};
+    return ret;
+        
+}
+
+static void b_S_u4u4u4u4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((struct S_u4u4u4u4_ *)il2ppRetVal) =
+    b_S_u4u4u4u4_(thisPtr, (MethodInfo*)method);
 }
 
 
@@ -10961,6 +11324,50 @@ static void b_bN_bS_S_o_o___Invoker(Il2CppMethodPointer func, const MethodInfo* 
 {
     *((bool *)il2ppRetVal) =
     b_bN_bS_S_o_o__(thisPtr, *(struct N_bS_S_o_o__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(System.Nullable`1[UnityEngine.Rendering.CullingResults]) declare in System.Predicate`1[System.Nullable`1[UnityEngine.Rendering.CullingResults]]
+static bool b_bN_bS_pPvS_pi4i4___(void* target, struct N_bS_pPvS_pi4i4___ p0, MethodInfo* method) {
+    // PLog("Running b_bN_bS_pPvS_pi4i4___");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        NullableConverter<N_bS_pPvS_pi4i4___>::toScript(apis, env, TIp0, &p0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bN_bS_pPvS_pi4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bN_bS_pPvS_pi4i4___(thisPtr, *(struct N_bS_pPvS_pi4i4___ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -12129,7 +12536,7 @@ static void b_bS_Pv_o_Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
-// Boolean Invoke(Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance]) declare in System.Predicate`1[Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance]]
+// Boolean Invoke(Unity.Collections.NativeArray`1[System.Single]) declare in System.Predicate`1[Unity.Collections.NativeArray`1[System.Single]]
 static bool b_bS_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_ p0, MethodInfo* method) {
     // PLog("Running b_bS_Pvi4i4i4S_pi4i4_i4_");
 
@@ -12173,7 +12580,7 @@ static void b_bS_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodPointer func, const Met
 }
 
 
-// Boolean Invoke(Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex]) declare in System.Predicate`1[Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex]]
+// Boolean Invoke(Unity.Collections.NativeSlice`1[System.Single]) declare in System.Predicate`1[Unity.Collections.NativeSlice`1[System.Single]]
 static bool b_bS_Pvi4i4i4i4S_pi4i4__(void* target, struct S_Pvi4i4i4i4S_pi4i4__ p0, MethodInfo* method) {
     // PLog("Running b_bS_Pvi4i4i4i4S_pi4i4__");
 
@@ -12306,8 +12713,8 @@ static void b_bS_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker(Il2CppMethodPointer func, cons
 
 
 // Boolean Invoke(UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData) declare in System.Predicate`1[UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData]
-static bool b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, MethodInfo* method) {
-    // PLog("Running b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
+static bool b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -12342,10 +12749,10 @@ static bool b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_
         
 }
 
-static void b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((bool *)il2ppRetVal) =
-    b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], (MethodInfo*)method);
+    b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -13057,6 +13464,50 @@ static void b_bS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4____Invoker(Il
 }
 
 
+// Boolean Invoke(AtlasSlot) declare in System.Predicate`1[UnityEngine.UIElements.Painter2D+AtlasSlot]
+static bool b_bS_S_i4i4i4i4_i4i4_(void* target, struct S_S_i4i4i4i4_i4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_S_i4i4i4i4_i4i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_S_i4i4i4i4_i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_S_i4i4i4i4_i4i4_(thisPtr, *(struct S_S_i4i4i4i4_i4i4_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Boolean Invoke(System.ValueTuple`3[Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState,Microsoft.CodeAnalysis.CSharp.Symbols.TypeWithState,System.Boolean]) declare in System.Predicate`1[System.ValueTuple`3[Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState,Microsoft.CodeAnalysis.CSharp.Symbols.TypeWithState,System.Boolean]]
 static bool b_bS_S_i4oS_u8oi4__S_ou1_b_(void* target, struct S_S_i4oS_u8oi4__S_ou1_b_ p0, MethodInfo* method) {
     // PLog("Running b_bS_S_i4oS_u8oi4__S_ou1_b_");
@@ -13098,6 +13549,50 @@ static void b_bS_S_i4oS_u8oi4__S_ou1_b__Invoker(Il2CppMethodPointer func, const 
 {
     *((bool *)il2ppRetVal) =
     b_bS_S_i4oS_u8oi4__S_ou1_b_(thisPtr, *(struct S_S_i4oS_u8oi4__S_ou1_b_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(UnityEngine.UIElements.GridTrackTemplateEntry) declare in System.Predicate`1[UnityEngine.UIElements.GridTrackTemplateEntry]
+static bool b_bS_S_i4r4i4r4i4_i4_(void* target, struct S_S_i4r4i4r4i4_i4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_S_i4r4i4r4i4_i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_S_i4r4i4r4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_S_i4r4i4r4i4_i4_(thisPtr, *(struct S_S_i4r4i4r4i4_i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -13895,6 +14390,50 @@ static void b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8___Invoker(Il2CppMethodPointer f
 }
 
 
+// Boolean Invoke(PunctualLight) declare in System.Predicate`1[UnityEngine.Rendering.SurfaceCacheWorld+PunctualLight]
+static bool b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(void* target, struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(thisPtr, *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Boolean Invoke(UnityEngine.UIVertex) declare in System.Predicate`1[UnityEngine.UIVertex]
 static bool b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__(void* target, struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__ p0, MethodInfo* method) {
     // PLog("Running b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__");
@@ -14376,6 +14915,50 @@ static void b_bS_S_s_s__Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 {
     *((bool *)il2ppRetVal) =
     b_bS_S_s_s_(thisPtr, *(struct S_S_s_s_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(CacheKey) declare in System.Predicate`1[Unity.Localization.LocaleAssetCache+CacheKey]
+static bool b_bS_S_s_so_(void* target, struct S_S_s_so_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_S_s_so_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_S_s_so__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_S_s_so_(thisPtr, *(struct S_S_s_so_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -15928,8 +16511,8 @@ static void b_bS_i4S_Pvi4s___Invoker(Il2CppMethodPointer func, const MethodInfo*
 
 
 // Boolean Invoke(UnityEngine.UIElements.FilterFunction) declare in System.Predicate`1[UnityEngine.UIElements.FilterFunction]
-static bool b_bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ p0, MethodInfo* method) {
-    // PLog("Running b_bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_");
+static bool b_bS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -15964,10 +16547,10 @@ static bool b_bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r
         
 }
 
-static void b_bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_bS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((bool *)il2ppRetVal) =
-    b_bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ *)args[0], (MethodInfo*)method);
+    b_bS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -16144,6 +16727,50 @@ static void b_bS_i4S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* 
 {
     *((bool *)il2ppRetVal) =
     b_bS_i4S_i4i4__(thisPtr, *(struct S_i4S_i4i4__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(PendingRegion) declare in System.Predicate`1[UnityEngine.UIElements.UIR.RenderTreeAtlas+PendingRegion]
+static bool b_bS_i4S_i4i4i4i4_b_(void* target, struct S_i4S_i4i4i4i4_b_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4S_i4i4i4i4_b_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_i4S_i4i4i4i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_i4S_i4i4i4i4_b_(thisPtr, *(struct S_i4S_i4i4i4i4_b_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -16851,7 +17478,7 @@ static void b_bS_i4i4S_u4___Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
-// Boolean Invoke(AllocSize) declare in System.Predicate`1[UnityEngine.UIElements.UIR.EntryPreProcessor+AllocSize]
+// Boolean Invoke(PageStep) declare in System.Predicate`1[UnityEngine.UIElements.UIR.RenderTreeAtlas+PageStep]
 static bool b_bS_i4i4_(void* target, struct S_i4i4_ p0, MethodInfo* method) {
     // PLog("Running b_bS_i4i4_");
 
@@ -17247,6 +17874,50 @@ static void b_bS_i4i4i4i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
+// Boolean Invoke(UnityEngine.UIElements.UnmanagedBackgroundGradient) declare in System.Predicate`1[UnityEngine.UIElements.UnmanagedBackgroundGradient]
+static bool b_bS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(void* target, struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(thisPtr, *(struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ *)args[0], (MethodInfo*)method);
+}
+
+
 // Boolean Invoke(Microsoft.Cci.SequencePoint) declare in System.Predicate`1[Microsoft.Cci.SequencePoint]
 static bool b_bS_i4i4i4u2u2o_(void* target, struct S_i4i4i4u2u2o_ p0, MethodInfo* method) {
     // PLog("Running b_bS_i4i4i4u2u2o_");
@@ -17336,8 +18007,8 @@ static void b_bS_i4i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 
 
 // Boolean Invoke(UnityEngine.UIElements.StyleVariable) declare in System.Predicate`1[UnityEngine.UIElements.StyleVariable]
-static bool b_bS_i4i4oo_(void* target, struct S_i4i4oo_ p0, MethodInfo* method) {
-    // PLog("Running b_bS_i4i4oo_");
+static bool b_bS_i4i4ooi4_(void* target, struct S_i4i4ooi4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4i4ooi4_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -17372,16 +18043,16 @@ static bool b_bS_i4i4oo_(void* target, struct S_i4i4oo_ p0, MethodInfo* method) 
         
 }
 
-static void b_bS_i4i4oo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_bS_i4i4ooi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((bool *)il2ppRetVal) =
-    b_bS_i4i4oo_(thisPtr, *(struct S_i4i4oo_ *)args[0], (MethodInfo*)method);
+    b_bS_i4i4ooi4_(thisPtr, *(struct S_i4i4ooi4_ *)args[0], (MethodInfo*)method);
 }
 
 
 // Boolean Invoke(UnityEngine.UIElements.StyleSheets.StyleValue) declare in System.Predicate`1[UnityEngine.UIElements.StyleSheets.StyleValue]
-static bool b_bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, MethodInfo* method) {
-    // PLog("Running b_bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
+static bool b_bS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -17416,10 +18087,10 @@ static bool b_bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, stru
         
 }
 
-static void b_bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_bS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((bool *)il2ppRetVal) =
-    b_bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], (MethodInfo*)method);
+    b_bS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -17599,9 +18270,9 @@ static void b_bS_i4oO__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 }
 
 
-// Boolean Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Predicate`1[UnityEditor.Search.SearchGlobalEventHandlerContainer]
-static bool b_bS_i4oOi4_(void* target, struct S_i4oOi4_ p0, MethodInfo* method) {
-    // PLog("Running b_bS_i4oOi4_");
+// Boolean Invoke(TreeShape) declare in System.Predicate`1[Unity.AI.Navigation.NavMeshSurface+TreeShape]
+static bool b_bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(void* target, struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -17636,10 +18307,10 @@ static bool b_bS_i4oOi4_(void* target, struct S_i4oOi4_ p0, MethodInfo* method) 
         
 }
 
-static void b_bS_i4oOi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((bool *)il2ppRetVal) =
-    b_bS_i4oOi4_(thisPtr, *(struct S_i4oOi4_ *)args[0], (MethodInfo*)method);
+    b_bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(thisPtr, *(struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -17687,7 +18358,7 @@ static void b_bS_i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
-// Boolean Invoke(UxmlSerializedDataOverride) declare in System.Predicate`1[UnityEngine.UIElements.TemplateAsset+UxmlSerializedDataOverride]
+// Boolean Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Predicate`1[UnityEditor.Search.SearchGlobalEventHandlerContainer]
 static bool b_bS_i4oo_(void* target, struct S_i4oo_ p0, MethodInfo* method) {
     // PLog("Running b_bS_i4oo_");
 
@@ -17728,6 +18399,50 @@ static void b_bS_i4oo__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 {
     *((bool *)il2ppRetVal) =
     b_bS_i4oo_(thisPtr, *(struct S_i4oo_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(UxmlSerializedDataOverride) declare in System.Predicate`1[UnityEngine.UIElements.TemplateAsset+UxmlSerializedDataOverride]
+static bool b_bS_i4ooo_(void* target, struct S_i4ooo_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4ooo_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_i4ooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_i4ooo_(thisPtr, *(struct S_i4ooo_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -17860,6 +18575,50 @@ static void b_bS_i4r4i4i4i4i4S_r4r4_S_r4r4___Invoker(Il2CppMethodPointer func, c
 {
     *((bool *)il2ppRetVal) =
     b_bS_i4r4i4i4i4i4S_r4r4_S_r4r4__(thisPtr, *(struct S_i4r4i4i4i4i4S_r4r4_S_r4r4__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(UnityEngine.UIElements.GridTrackSize) declare in System.Predicate`1[UnityEngine.UIElements.GridTrackSize]
+static bool b_bS_i4r4i4r4i4_(void* target, struct S_i4r4i4r4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_i4r4i4r4i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_i4r4i4r4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_i4r4i4r4i4_(thisPtr, *(struct S_i4r4i4r4i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -18344,50 +19103,6 @@ static void b_bS_i4sso__Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 {
     *((bool *)il2ppRetVal) =
     b_bS_i4sso_(thisPtr, *(struct S_i4sso_ *)args[0], (MethodInfo*)method);
-}
-
-
-// Boolean Invoke(Unity.Pipeline.DialogInfo) declare in System.Predicate`1[Unity.Pipeline.DialogInfo]
-static bool b_bS_i4sssosS_u8_N_bS_u8___(void* target, struct S_i4sssosS_u8_N_bS_u8___ p0, MethodInfo* method) {
-    // PLog("Running b_bS_i4sssosS_u8_N_bS_u8___");
-
-    auto TIp0 = GetParameterType(method, 0);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-        return {};
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[1]{
-        DataTransfer::CopyValueType(apis, env, p0, TIp0)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-        return {};
-    }
-    
-    // JSValToCSVal P any
-    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
-    return ret;
-        
-}
-
-static void b_bS_i4sssosS_u8_N_bS_u8____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    *((bool *)il2ppRetVal) =
-    b_bS_i4sssosS_u8_N_bS_u8___(thisPtr, *(struct S_i4sssosS_u8_N_bS_u8___ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -19667,6 +20382,50 @@ static void b_bS_oS_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* m
 }
 
 
+// Boolean Invoke(NestedChain) declare in System.Predicate`1[UnityEngine.UIElements.UIR.UIRenderDevice+NestedChain]
+static bool b_bS_oS_i4i4i4i4_S_r4r4r4r4_r4_(void* target, struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_oS_i4i4i4i4_S_r4r4r4r4_r4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_oS_i4i4i4i4_S_r4r4r4r4_r4_(thisPtr, *(struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Boolean Invoke(System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState]) declare in System.Predicate`1[System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState]]
 static bool b_bS_oS_i4oS_u8oi4___(void* target, struct S_oS_i4oS_u8oi4___ p0, MethodInfo* method) {
     // PLog("Running b_bS_oS_i4oS_u8oi4___");
@@ -20645,8 +21404,8 @@ static void b_bS_oS_u4u4_o__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 
 
 // Boolean Invoke(RecordedSampleGroup) declare in System.Predicate`1[Unity.PerformanceTesting.Measurements.ProfilerMarkerMeasurement+RecordedSampleGroup]
-static bool b_bS_oS_u8__(void* target, struct S_oS_u8__ p0, MethodInfo* method) {
-    // PLog("Running b_bS_oS_u8__");
+static bool b_bS_oS_u8_bi8i8i4_(void* target, struct S_oS_u8_bi8i8i4_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_oS_u8_bi8i8i4_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -20681,10 +21440,10 @@ static bool b_bS_oS_u8__(void* target, struct S_oS_u8__ p0, MethodInfo* method) 
         
 }
 
-static void b_bS_oS_u8___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_bS_oS_u8_bi8i8i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((bool *)il2ppRetVal) =
-    b_bS_oS_u8__(thisPtr, *(struct S_oS_u8__ *)args[0], (MethodInfo*)method);
+    b_bS_oS_u8_bi8i8i4_(thisPtr, *(struct S_oS_u8_bi8i8i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -20909,8 +21668,8 @@ static void b_bS_obi4__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 
 
 // Boolean Invoke(UnityEngine.UIElements.MeshModifierRegistration) declare in System.Predicate`1[UnityEngine.UIElements.MeshModifierRegistration]
-static bool b_bS_obi4i8_(void* target, struct S_obi4i8_ p0, MethodInfo* method) {
-    // PLog("Running b_bS_obi4i8_");
+static bool b_bS_obi4i8b_(void* target, struct S_obi4i8b_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_obi4i8b_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -20945,10 +21704,10 @@ static bool b_bS_obi4i8_(void* target, struct S_obi4i8_ p0, MethodInfo* method) 
         
 }
 
-static void b_bS_obi4i8__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_bS_obi4i8b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((bool *)il2ppRetVal) =
-    b_bS_obi4i8_(thisPtr, *(struct S_obi4i8_ *)args[0], (MethodInfo*)method);
+    b_bS_obi4i8b_(thisPtr, *(struct S_obi4i8b_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -20996,7 +21755,7 @@ static void b_bS_oi4S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo*
 }
 
 
-// Boolean Invoke(AwaitableAndFrameIndex) declare in System.Predicate`1[UnityEngine.Awaitable+AwaitableAndFrameIndex]
+// Boolean Invoke(SortedColumnState) declare in System.Predicate`1[UnityEngine.UIElements.Internal.MultiColumnCollectionHeader+SortedColumnState]
 static bool b_bS_oi4_(void* target, struct S_oi4_ p0, MethodInfo* method) {
     // PLog("Running b_bS_oi4_");
 
@@ -21084,7 +21843,7 @@ static void b_bS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4__Invoker(Il2CppMethodPointe
 }
 
 
-// Boolean Invoke(System.ArraySegment`1[System.Byte]) declare in System.Predicate`1[System.ArraySegment`1[System.Byte]]
+// Boolean Invoke(AwaitableAndFrameIndex) declare in System.Predicate`1[UnityEngine.Awaitable+AwaitableAndFrameIndex]
 static bool b_bS_oi4i4_(void* target, struct S_oi4i4_ p0, MethodInfo* method) {
     // PLog("Running b_bS_oi4i4_");
 
@@ -21304,6 +22063,50 @@ static void b_bS_oi4s__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 }
 
 
+// Boolean Invoke(UnityEditor.Search.SearchSelector) declare in System.Predicate`1[UnityEditor.Search.SearchSelector]
+static bool b_bS_oi4sbosb_(void* target, struct S_oi4sbosb_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_oi4sbosb_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_oi4sbosb__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_oi4sbosb_(thisPtr, *(struct S_oi4sbosb_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Boolean Invoke(Microsoft.CodeAnalysis.CSharp.MemberResolutionResult`1[Microsoft.CodeAnalysis.CSharp.Symbols.MethodSymbol]) declare in System.Predicate`1[Microsoft.CodeAnalysis.CSharp.MemberResolutionResult`1[Microsoft.CodeAnalysis.CSharp.Symbols.MethodSymbol]]
 static bool b_bS_ooS_S_o_S_o_S_o_S_o_i4u1b__(void* target, struct S_ooS_S_o_S_o_S_o_S_o_i4u1b__ p0, MethodInfo* method) {
     // PLog("Running b_bS_ooS_S_o_S_o_S_o_S_o_i4u1b__");
@@ -21480,7 +22283,7 @@ static void b_bS_oo__Invoker(Il2CppMethodPointer func, const MethodInfo* method,
 }
 
 
-// Boolean Invoke(AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult]) declare in System.Predicate`1[AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult]]
+// Boolean Invoke(UnityEditor.UndoPropertyModification) declare in System.Predicate`1[UnityEditor.UndoPropertyModification]
 static bool b_bS_oob_(void* target, struct S_oob_ p0, MethodInfo* method) {
     // PLog("Running b_bS_oob_");
 
@@ -21521,6 +22324,50 @@ static void b_bS_oob__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 {
     *((bool *)il2ppRetVal) =
     b_bS_oob_(thisPtr, *(struct S_oob_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(LiveAttributePropertyModification) declare in System.Predicate`1[Unity.UIToolkit.Editor.LiveAttributePropertyController+LiveAttributePropertyModification]
+static bool b_bS_ooi4Ob_(void* target, struct S_ooi4Ob_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_ooi4Ob_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_ooi4Ob__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_ooi4Ob_(thisPtr, *(struct S_ooi4Ob_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -21922,6 +22769,50 @@ static void b_bS_oooi4s__Invoker(Il2CppMethodPointer func, const MethodInfo* met
 }
 
 
+// Boolean Invoke(SelectionRequest) declare in System.Predicate`1[Unity.UIToolkit.Editor.VisualElementNodeHandler+SelectionRequest]
+static bool b_bS_oooo_(void* target, struct S_oooo_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_oooo_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_oooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_oooo_(thisPtr, *(struct S_oooo_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Boolean Invoke(Microsoft.CodeAnalysis.CSharp.BinaryOperatorSignature) declare in System.Predicate`1[Microsoft.CodeAnalysis.CSharp.BinaryOperatorSignature]
 static bool b_bS_ooooi4N_bi4__(void* target, struct S_ooooi4N_bi4__ p0, MethodInfo* method) {
     // PLog("Running b_bS_ooooi4N_bi4__");
@@ -22007,6 +22898,50 @@ static void b_bS_ooooi4b__Invoker(Il2CppMethodPointer func, const MethodInfo* me
 {
     *((bool *)il2ppRetVal) =
     b_bS_ooooi4b_(thisPtr, *(struct S_ooooi4b_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(ChangeInfo) declare in System.Predicate`1[Unity.UIToolkit.Editor.UxmlAttributeChangeHandler+ChangeInfo]
+static bool b_bS_ooooso_(void* target, struct S_ooooso_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_ooooso_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_ooooso__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_ooooso_(thisPtr, *(struct S_ooooso_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -22758,7 +23693,7 @@ static void b_bS_pu4u4u4u4__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
-// Boolean Invoke(ExCSS.Percent) declare in System.Predicate`1[ExCSS.Percent]
+// Boolean Invoke(UnityEngine.UIElements.AnimationIterationCount) declare in System.Predicate`1[UnityEngine.UIElements.AnimationIterationCount]
 static bool b_bS_r4_(void* target, struct S_r4_ p0, MethodInfo* method) {
     // PLog("Running b_bS_r4_");
 
@@ -23903,6 +24838,50 @@ static void b_bS_sS_u1S_o_bb___Invoker(Il2CppMethodPointer func, const MethodInf
 {
     *((bool *)il2ppRetVal) =
     b_bS_sS_u1S_o_bb__(thisPtr, *(struct S_sS_u1S_o_bb__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(Unity.Localization.TableReference) declare in System.Predicate`1[Unity.Localization.TableReference]
+static bool b_bS_sS_u4u4u4u4__(void* target, struct S_sS_u4u4u4u4__ p0, MethodInfo* method) {
+    // PLog("Running b_bS_sS_u4u4u4u4__");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_sS_u4u4u4u4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_sS_u4u4u4u4__(thisPtr, *(struct S_sS_u4u4u4u4__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -25816,7 +26795,7 @@ static void b_bS_ssb__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
-// Boolean Invoke(UnityEditor.ShaderGraph.FunctionPair) declare in System.Predicate`1[UnityEditor.ShaderGraph.FunctionPair]
+// Boolean Invoke(System.ValueTuple`3[System.String,System.String,System.Int32]) declare in System.Predicate`1[System.ValueTuple`3[System.String,System.String,System.Int32]]
 static bool b_bS_ssi4_(void* target, struct S_ssi4_ p0, MethodInfo* method) {
     // PLog("Running b_bS_ssi4_");
 
@@ -25901,6 +26880,50 @@ static void b_bS_ssi4i4i4i4i4i4i4i4i4sssi4r4i4b__Invoker(Il2CppMethodPointer fun
 {
     *((bool *)il2ppRetVal) =
     b_bS_ssi4i4i4i4i4i4i4i4i4sssi4r4i4b_(thisPtr, *(struct S_ssi4i4i4i4i4i4i4i4i4sssi4r4i4b_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(System.ValueTuple`4[System.String,System.String,System.Int32,System.String]) declare in System.Predicate`1[System.ValueTuple`4[System.String,System.String,System.Int32,System.String]]
+static bool b_bS_ssi4s_(void* target, struct S_ssi4s_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_ssi4s_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_ssi4s__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_ssi4s_(thisPtr, *(struct S_ssi4s_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -27840,6 +28863,50 @@ static void b_bS_u4u2u2i4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodI
 }
 
 
+// Boolean Invoke(GeometrySlot) declare in System.Predicate`1[UnityEngine.Rendering.UnifiedRayTracing.GeometryPool+GeometrySlot]
+static bool b_bS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(void* target, struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(thisPtr, *(struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Boolean Invoke(ManifestResourceRow) declare in System.Predicate`1[System.Reflection.Metadata.Ecma335.MetadataBuilder+ManifestResourceRow]
 static bool b_bS_u4u4S_u4_i4_(void* target, struct S_u4u4S_u4_i4_ p0, MethodInfo* method) {
     // PLog("Running b_bS_u4u4S_u4_i4_");
@@ -28235,6 +29302,50 @@ static void b_bS_u8i4i4S_u4u4_S_i4i4i4i4_sr4__Invoker(Il2CppMethodPointer func, 
 {
     *((bool *)il2ppRetVal) =
     b_bS_u8i4i4S_u4u4_S_i4i4i4i4_sr4_(thisPtr, *(struct S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Boolean Invoke(ContextKey) declare in System.Predicate`1[UnityEngine.Rendering.UpscalerContextManager+ContextKey]
+static bool b_bS_u8o_(void* target, struct S_u8o_ p0, MethodInfo* method) {
+    // PLog("Running b_bS_u8o_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_bS_u8o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((bool *)il2ppRetVal) =
+    b_bS_u8o_(thisPtr, *(struct S_u8o_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -28673,55 +29784,6 @@ static void b_bi4i4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, 
 {
     *((bool *)il2ppRetVal) =
     b_bi4i4(thisPtr, *(int32_t *)args[0], *(int32_t *)args[1], (MethodInfo*)method);
-}
-
-
-// Boolean Invoke(System.Drawing.Imaging.EmfPlusRecordType, Int32, Int32, IntPtr, System.Drawing.Imaging.PlayRecordCallback) declare in System.Drawing.Graphics+EnumerateMetafileProc
-static bool b_bi4i4i4po(void* target, int32_t p0, int32_t p1, int32_t p2, void* p3, Il2CppObject* p4, MethodInfo* method) {
-    // PLog("Running b_bi4i4i4po");
-
-    auto TIp3 = GetParameterType(method, 3);
-    auto TIp4 = GetParameterType(method, 4);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-        return {};
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[5]{
-        converter::Converter<int32_t>::toScript(apis, env, p0),
-        converter::Converter<int32_t>::toScript(apis, env, p1),
-        converter::Converter<int32_t>::toScript(apis, env, p2),
-        apis->create_binary(env, p3, 0),
-        CSRefToJsValue(apis, env, TIp4, p4)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 5, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-        return {};
-    }
-    
-    // JSValToCSVal P any
-    bool ret = converter::Converter<bool>::toCpp(apis, env, jsret);
-    return ret;
-        
-}
-
-static void b_bi4i4i4po_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    *((bool *)il2ppRetVal) =
-    b_bi4i4i4po(thisPtr, *(int32_t *)args[0], *(int32_t *)args[1], *(int32_t *)args[2], (void*)args[3], (Il2CppObject*)args[4], (MethodInfo*)method);
 }
 
 
@@ -29850,7 +30912,7 @@ static void b_bor8S_Pv__Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 }
 
 
-// Boolean Invoke(UnityEngine.Object, System.String) declare in UnityEditor.AnimationModeDriver+IsKeyCallback
+// Boolean Invoke(Unity.SmartStrings.Core.Extensions.ISelectorInfo, System.String) declare in System.Func`3[Unity.SmartStrings.Core.Extensions.ISelectorInfo,System.String,System.Boolean]
 static bool b_bos(void* target, Il2CppObject* p0, Il2CppString* p1, MethodInfo* method) {
     // PLog("Running b_bos");
 
@@ -31567,6 +32629,52 @@ static void b_i4N_bS____Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 }
 
 
+// Int32 Invoke(System.Nullable`1[UnityEngine.Rendering.CullingResults], System.Nullable`1[UnityEngine.Rendering.CullingResults]) declare in System.Comparison`1[System.Nullable`1[UnityEngine.Rendering.CullingResults]]
+static int32_t b_i4N_bS_pPvS_pi4i4___N_bS_pPvS_pi4i4___(void* target, struct N_bS_pPvS_pi4i4___ p0, struct N_bS_pPvS_pi4i4___ p1, MethodInfo* method) {
+    // PLog("Running b_i4N_bS_pPvS_pi4i4___N_bS_pPvS_pi4i4___");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        NullableConverter<N_bS_pPvS_pi4i4___>::toScript(apis, env, TIp0, &p0),
+        NullableConverter<N_bS_pPvS_pi4i4___>::toScript(apis, env, TIp1, &p1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4N_bS_pPvS_pi4i4___N_bS_pPvS_pi4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4N_bS_pPvS_pi4i4___N_bS_pPvS_pi4i4___(thisPtr, *(struct N_bS_pPvS_pi4i4___ *)args[0], *(struct N_bS_pPvS_pi4i4___ *)args[1], (MethodInfo*)method);
+}
+
+
 // Int32 Invoke(System.Object) declare in System.Func`2[System.Object,System.Int32]
 static int32_t b_i4O(void* target, Il2CppObject* p0, MethodInfo* method) {
     // PLog("Running b_i4O");
@@ -31657,7 +32765,7 @@ static void b_i4OO_Invoker(Il2CppMethodPointer func, const MethodInfo* method, v
 }
 
 
-// Int32 Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.LODGroupData] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUInstanceIndex] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.GPUInstanceIndex] ByRef) declare in UnityEngine.Rendering.LODGroupDataSystemBurst+FreeLODGroupData_00000158$PostfixBurstDelegate
+// Int32 Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.LODGroupData] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUInstanceIndex] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.GPUInstanceIndex] ByRef) declare in UnityEngine.Rendering.LODGroupDataSystemBurst+FreeLODGroupData_0000013B$PostfixBurstDelegate
 static int32_t b_i4PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_* p0, struct S_S_pi4i4_i4Pv_* p1, struct S_S_PvS_u2u2__S_pi4i4__* p2, struct S_S_pi4i4_i4Pv_* p3, MethodInfo* method) {
     // PLog("Running b_i4PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_");
 
@@ -31707,7 +32815,7 @@ static void b_i4PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS
 }
 
 
-// Int32 Invoke(UnityEngine.Rendering.JaggedSpan`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.LODGroupData] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.LODGroupCullingData] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUInstanceIndex] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.GPUInstanceIndex] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUInstanceIndex] ByRef) declare in UnityEngine.Rendering.LODGroupDataSystemBurst+GetOrAllocateLODGroupDataInstances_00000157$PostfixBurstDelegate
+// Int32 Invoke(UnityEngine.Rendering.JaggedSpan`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.LODGroupData] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.LODGroupCullingData] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUInstanceIndex] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.GPUInstanceIndex] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUInstanceIndex] ByRef) declare in UnityEngine.Rendering.LODGroupDataSystemBurst+GetOrAllocateLODGroupDataInstances_0000013A$PostfixBurstDelegate
 static int32_t b_i4PS_S_Pvi4i4S_u2u2_i4_i4_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_S_Pvi4i4S_u2u2_i4_i4_* p0, struct S_S_pi4i4_i4Pv_* p1, struct S_S_pi4i4_i4Pv_* p2, struct S_S_PvS_u2u2__S_pi4i4__* p3, struct S_S_pi4i4_i4Pv_* p4, struct S_Pvi4i4i4S_pi4i4_i4_* p5, MethodInfo* method) {
     // PLog("Running b_i4PS_S_Pvi4i4S_u2u2_i4_i4_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_Pvi4i4i4S_pi4i4_i4_");
 
@@ -32173,7 +33281,7 @@ static void b_i4S_Pv_S_Pv__Invoker(Il2CppMethodPointer func, const MethodInfo* m
 }
 
 
-// Int32 Invoke(Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance], Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance]) declare in System.Comparison`1[Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance]]
+// Int32 Invoke(Unity.Collections.NativeArray`1[System.Single], Unity.Collections.NativeArray`1[System.Single]) declare in System.Comparison`1[Unity.Collections.NativeArray`1[System.Single]]
 static int32_t b_i4S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_ p0, struct S_Pvi4i4i4S_pi4i4_i4_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_");
 
@@ -32219,7 +33327,7 @@ static void b_i4S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodP
 }
 
 
-// Int32 Invoke(Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex], Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex]) declare in System.Comparison`1[Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex]]
+// Int32 Invoke(Unity.Collections.NativeSlice`1[System.Single], Unity.Collections.NativeSlice`1[System.Single]) declare in System.Comparison`1[Unity.Collections.NativeSlice`1[System.Single]]
 static int32_t b_i4S_Pvi4i4i4i4S_pi4i4__S_Pvi4i4i4i4S_pi4i4__(void* target, struct S_Pvi4i4i4i4S_pi4i4__ p0, struct S_Pvi4i4i4i4S_pi4i4__ p1, MethodInfo* method) {
     // PLog("Running b_i4S_Pvi4i4i4i4S_pi4i4__S_Pvi4i4i4i4S_pi4i4__");
 
@@ -32402,8 +33510,8 @@ static void b_i4S_S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker(Il2
 
 
 // Int32 Invoke(UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData, UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData) declare in System.Comparison`1[UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData]
-static int32_t b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
+static int32_t b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -32440,10 +33548,10 @@ static int32_t b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i
         
 }
 
-static void b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((int32_t *)il2ppRetVal) =
-    b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[1], (MethodInfo*)method);
+    b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -33091,6 +34199,52 @@ static void b_i4S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___S_S_i4i4i4
 }
 
 
+// Int32 Invoke(AtlasSlot, AtlasSlot) declare in System.Comparison`1[UnityEngine.UIElements.Painter2D+AtlasSlot]
+static int32_t b_i4S_S_i4i4i4i4_i4i4_S_S_i4i4i4i4_i4i4_(void* target, struct S_S_i4i4i4i4_i4i4_ p0, struct S_S_i4i4i4i4_i4i4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_S_i4i4i4i4_i4i4_S_S_i4i4i4i4_i4i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_S_i4i4i4i4_i4i4_S_S_i4i4i4i4_i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_S_i4i4i4i4_i4i4_S_S_i4i4i4i4_i4i4_(thisPtr, *(struct S_S_i4i4i4i4_i4i4_ *)args[0], *(struct S_S_i4i4i4i4_i4i4_ *)args[1], (MethodInfo*)method);
+}
+
+
 // Int32 Invoke(System.ValueTuple`3[Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState,Microsoft.CodeAnalysis.CSharp.Symbols.TypeWithState,System.Boolean], System.ValueTuple`3[Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState,Microsoft.CodeAnalysis.CSharp.Symbols.TypeWithState,System.Boolean]) declare in System.Comparison`1[System.ValueTuple`3[Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState,Microsoft.CodeAnalysis.CSharp.Symbols.TypeWithState,System.Boolean]]
 static int32_t b_i4S_S_i4oS_u8oi4__S_ou1_b_S_S_i4oS_u8oi4__S_ou1_b_(void* target, struct S_S_i4oS_u8oi4__S_ou1_b_ p0, struct S_S_i4oS_u8oi4__S_ou1_b_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_S_i4oS_u8oi4__S_ou1_b_S_S_i4oS_u8oi4__S_ou1_b_");
@@ -33134,6 +34288,52 @@ static void b_i4S_S_i4oS_u8oi4__S_ou1_b_S_S_i4oS_u8oi4__S_ou1_b__Invoker(Il2CppM
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_S_i4oS_u8oi4__S_ou1_b_S_S_i4oS_u8oi4__S_ou1_b_(thisPtr, *(struct S_S_i4oS_u8oi4__S_ou1_b_ *)args[0], *(struct S_S_i4oS_u8oi4__S_ou1_b_ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(UnityEngine.UIElements.GridTrackTemplateEntry, UnityEngine.UIElements.GridTrackTemplateEntry) declare in System.Comparison`1[UnityEngine.UIElements.GridTrackTemplateEntry]
+static int32_t b_i4S_S_i4r4i4r4i4_i4_S_S_i4r4i4r4i4_i4_(void* target, struct S_S_i4r4i4r4i4_i4_ p0, struct S_S_i4r4i4r4i4_i4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_S_i4r4i4r4i4_i4_S_S_i4r4i4r4i4_i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_S_i4r4i4r4i4_i4_S_S_i4r4i4r4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_S_i4r4i4r4i4_i4_S_S_i4r4i4r4i4_i4_(thisPtr, *(struct S_S_i4r4i4r4i4_i4_ *)args[0], *(struct S_S_i4r4i4r4i4_i4_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -33868,6 +35068,52 @@ static void b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__S_S_r4r4r4_S_r4r4r4_S_r4r4r4_
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__(thisPtr, *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__ *)args[0], *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(PunctualLight, PunctualLight) declare in System.Comparison`1[UnityEngine.Rendering.SurfaceCacheWorld+PunctualLight]
+static int32_t b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(void* target, struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ p0, struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(thisPtr, *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ *)args[0], *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -35758,8 +37004,8 @@ static void b_i4S_i2S_O__S_i2S_O___Invoker(Il2CppMethodPointer func, const Metho
 
 
 // Int32 Invoke(UnityEngine.UIElements.FilterFunction, UnityEngine.UIElements.FilterFunction) declare in System.Comparison`1[UnityEngine.UIElements.FilterFunction]
-static int32_t b_i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ p0, struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_");
+static int32_t b_i4S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ p0, struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -35796,10 +37042,10 @@ static int32_t b_i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S
         
 }
 
-static void b_i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_i4S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((int32_t *)il2ppRetVal) =
-    b_i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ *)args[0], *(struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ *)args[1], (MethodInfo*)method);
+    b_i4S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ *)args[0], *(struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -35984,6 +37230,52 @@ static void b_i4S_i4S_i4i4__S_i4S_i4i4___Invoker(Il2CppMethodPointer func, const
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_i4S_i4i4__S_i4S_i4i4__(thisPtr, *(struct S_i4S_i4i4__ *)args[0], *(struct S_i4S_i4i4__ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(PendingRegion, PendingRegion) declare in System.Comparison`1[UnityEngine.UIElements.UIR.RenderTreeAtlas+PendingRegion]
+static int32_t b_i4S_i4S_i4i4i4i4_b_S_i4S_i4i4i4i4_b_(void* target, struct S_i4S_i4i4i4i4_b_ p0, struct S_i4S_i4i4i4i4_b_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4S_i4i4i4i4_b_S_i4S_i4i4i4i4_b_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_i4S_i4i4i4i4_b_S_i4S_i4i4i4i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_i4S_i4i4i4i4_b_S_i4S_i4i4i4i4_b_(thisPtr, *(struct S_i4S_i4i4i4i4_b_ *)args[0], *(struct S_i4S_i4i4i4i4_b_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -36767,7 +38059,7 @@ static void b_i4S_i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 }
 
 
-// Int32 Invoke(AllocSize, AllocSize) declare in System.Comparison`1[UnityEngine.UIElements.UIR.EntryPreProcessor+AllocSize]
+// Int32 Invoke(PageStep, PageStep) declare in System.Comparison`1[UnityEngine.UIElements.UIR.RenderTreeAtlas+PageStep]
 static int32_t b_i4S_i4i4_S_i4i4_(void* target, struct S_i4i4_ p0, struct S_i4i4_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_i4i4_S_i4i4_");
 
@@ -37269,6 +38561,97 @@ static void b_i4S_i4i4i4i4o_S_i4i4i4i4o__Invoker(Il2CppMethodPointer func, const
 }
 
 
+// Int32 Invoke(System.Decimal, Int32) declare in Unity.SmartStrings.Utilities.PluralRules+PluralRuleDelegate
+static int32_t b_i4S_i4i4i4i4u8_i4(void* target, struct S_i4i4i4i4u8_ p0, int32_t p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4i4i4i4u8_i4");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        converter::Converter<int32_t>::toScript(apis, env, p1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_i4i4i4i4u8_i4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_i4i4i4i4u8_i4(thisPtr, *(struct S_i4i4i4i4u8_ *)args[0], *(int32_t *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(UnityEngine.UIElements.UnmanagedBackgroundGradient, UnityEngine.UIElements.UnmanagedBackgroundGradient) declare in System.Comparison`1[UnityEngine.UIElements.UnmanagedBackgroundGradient]
+static int32_t b_i4S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(void* target, struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ p0, struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(thisPtr, *(struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ *)args[0], *(struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ *)args[1], (MethodInfo*)method);
+}
+
+
 // Int32 Invoke(Microsoft.Cci.SequencePoint, Microsoft.Cci.SequencePoint) declare in System.Comparison`1[Microsoft.Cci.SequencePoint]
 static int32_t b_i4S_i4i4i4u2u2o_S_i4i4i4u2u2o_(void* target, struct S_i4i4i4u2u2o_ p0, struct S_i4i4i4u2u2o_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_i4i4i4u2u2o_S_i4i4i4u2u2o_");
@@ -37362,8 +38745,8 @@ static void b_i4S_i4i4o_S_i4i4o__Invoker(Il2CppMethodPointer func, const MethodI
 
 
 // Int32 Invoke(UnityEngine.UIElements.StyleVariable, UnityEngine.UIElements.StyleVariable) declare in System.Comparison`1[UnityEngine.UIElements.StyleVariable]
-static int32_t b_i4S_i4i4oo_S_i4i4oo_(void* target, struct S_i4i4oo_ p0, struct S_i4i4oo_ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_i4i4oo_S_i4i4oo_");
+static int32_t b_i4S_i4i4ooi4_S_i4i4ooi4_(void* target, struct S_i4i4ooi4_ p0, struct S_i4i4ooi4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4i4ooi4_S_i4i4ooi4_");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -37400,16 +38783,16 @@ static int32_t b_i4S_i4i4oo_S_i4i4oo_(void* target, struct S_i4i4oo_ p0, struct 
         
 }
 
-static void b_i4S_i4i4oo_S_i4i4oo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_i4S_i4i4ooi4_S_i4i4ooi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((int32_t *)il2ppRetVal) =
-    b_i4S_i4i4oo_S_i4i4oo_(thisPtr, *(struct S_i4i4oo_ *)args[0], *(struct S_i4i4oo_ *)args[1], (MethodInfo*)method);
+    b_i4S_i4i4ooi4_S_i4i4ooi4_(thisPtr, *(struct S_i4i4ooi4_ *)args[0], *(struct S_i4i4ooi4_ *)args[1], (MethodInfo*)method);
 }
 
 
 // Int32 Invoke(UnityEngine.UIElements.StyleSheets.StyleValue, UnityEngine.UIElements.StyleSheets.StyleValue) declare in System.Comparison`1[UnityEngine.UIElements.StyleSheets.StyleValue]
-static int32_t b_i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
+static int32_t b_i4S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -37446,10 +38829,10 @@ static int32_t b_i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_
         
 }
 
-static void b_i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_i4S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((int32_t *)il2ppRetVal) =
-    b_i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], *(struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[1], (MethodInfo*)method);
+    b_i4S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], *(struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -37637,9 +39020,9 @@ static void b_i4S_i4oO_S_i4oO__Invoker(Il2CppMethodPointer func, const MethodInf
 }
 
 
-// Int32 Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer, UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Comparison`1[UnityEditor.Search.SearchGlobalEventHandlerContainer]
-static int32_t b_i4S_i4oOi4_S_i4oOi4_(void* target, struct S_i4oOi4_ p0, struct S_i4oOi4_ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_i4oOi4_S_i4oOi4_");
+// Int32 Invoke(TreeShape, TreeShape) declare in System.Comparison`1[Unity.AI.Navigation.NavMeshSurface+TreeShape]
+static int32_t b_i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(void* target, struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ p0, struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -37676,10 +39059,10 @@ static int32_t b_i4S_i4oOi4_S_i4oOi4_(void* target, struct S_i4oOi4_ p0, struct 
         
 }
 
-static void b_i4S_i4oOi4_S_i4oOi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((int32_t *)il2ppRetVal) =
-    b_i4S_i4oOi4_S_i4oOi4_(thisPtr, *(struct S_i4oOi4_ *)args[0], *(struct S_i4oOi4_ *)args[1], (MethodInfo*)method);
+    b_i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(thisPtr, *(struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ *)args[0], *(struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -37729,7 +39112,7 @@ static void b_i4S_i4o_S_i4o__Invoker(Il2CppMethodPointer func, const MethodInfo*
 }
 
 
-// Int32 Invoke(UxmlSerializedDataOverride, UxmlSerializedDataOverride) declare in System.Comparison`1[UnityEngine.UIElements.TemplateAsset+UxmlSerializedDataOverride]
+// Int32 Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer, UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Comparison`1[UnityEditor.Search.SearchGlobalEventHandlerContainer]
 static int32_t b_i4S_i4oo_S_i4oo_(void* target, struct S_i4oo_ p0, struct S_i4oo_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_i4oo_S_i4oo_");
 
@@ -37772,6 +39155,52 @@ static void b_i4S_i4oo_S_i4oo__Invoker(Il2CppMethodPointer func, const MethodInf
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_i4oo_S_i4oo_(thisPtr, *(struct S_i4oo_ *)args[0], *(struct S_i4oo_ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(UxmlSerializedDataOverride, UxmlSerializedDataOverride) declare in System.Comparison`1[UnityEngine.UIElements.TemplateAsset+UxmlSerializedDataOverride]
+static int32_t b_i4S_i4ooo_S_i4ooo_(void* target, struct S_i4ooo_ p0, struct S_i4ooo_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4ooo_S_i4ooo_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_i4ooo_S_i4ooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_i4ooo_S_i4ooo_(thisPtr, *(struct S_i4ooo_ *)args[0], *(struct S_i4ooo_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -37910,6 +39339,52 @@ static void b_i4S_i4r4i4i4i4i4S_r4r4_S_r4r4__S_i4r4i4i4i4i4S_r4r4_S_r4r4___Invok
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_i4r4i4i4i4i4S_r4r4_S_r4r4__S_i4r4i4i4i4i4S_r4r4_S_r4r4__(thisPtr, *(struct S_i4r4i4i4i4i4S_r4r4_S_r4r4__ *)args[0], *(struct S_i4r4i4i4i4i4S_r4r4_S_r4r4__ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(UnityEngine.UIElements.GridTrackSize, UnityEngine.UIElements.GridTrackSize) declare in System.Comparison`1[UnityEngine.UIElements.GridTrackSize]
+static int32_t b_i4S_i4r4i4r4i4_S_i4r4i4r4i4_(void* target, struct S_i4r4i4r4i4_ p0, struct S_i4r4i4r4i4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_i4r4i4r4i4_S_i4r4i4r4i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_i4r4i4r4i4_S_i4r4i4r4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_i4r4i4r4i4_S_i4r4i4r4i4_(thisPtr, *(struct S_i4r4i4r4i4_ *)args[0], *(struct S_i4r4i4r4i4_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -38324,52 +39799,6 @@ static void b_i4S_i4sso_S_i4sso__Invoker(Il2CppMethodPointer func, const MethodI
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_i4sso_S_i4sso_(thisPtr, *(struct S_i4sso_ *)args[0], *(struct S_i4sso_ *)args[1], (MethodInfo*)method);
-}
-
-
-// Int32 Invoke(Unity.Pipeline.DialogInfo, Unity.Pipeline.DialogInfo) declare in System.Comparison`1[Unity.Pipeline.DialogInfo]
-static int32_t b_i4S_i4sssosS_u8_N_bS_u8___S_i4sssosS_u8_N_bS_u8___(void* target, struct S_i4sssosS_u8_N_bS_u8___ p0, struct S_i4sssosS_u8_N_bS_u8___ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_i4sssosS_u8_N_bS_u8___S_i4sssosS_u8_N_bS_u8___");
-
-    auto TIp0 = GetParameterType(method, 0);
-    auto TIp1 = GetParameterType(method, 1);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-        return {};
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[2]{
-        DataTransfer::CopyValueType(apis, env, p0, TIp0),
-        DataTransfer::CopyValueType(apis, env, p1, TIp1)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-        return {};
-    }
-    
-    // JSValToCSVal P any
-    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
-    return ret;
-        
-}
-
-static void b_i4S_i4sssosS_u8_N_bS_u8___S_i4sssosS_u8_N_bS_u8____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    *((int32_t *)il2ppRetVal) =
-    b_i4S_i4sssosS_u8_N_bS_u8___S_i4sssosS_u8_N_bS_u8___(thisPtr, *(struct S_i4sssosS_u8_N_bS_u8___ *)args[0], *(struct S_i4sssosS_u8_N_bS_u8___ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -39615,6 +41044,52 @@ static void b_i4S_oS_i4i4__S_oS_i4i4___Invoker(Il2CppMethodPointer func, const M
 }
 
 
+// Int32 Invoke(NestedChain, NestedChain) declare in System.Comparison`1[UnityEngine.UIElements.UIR.UIRenderDevice+NestedChain]
+static int32_t b_i4S_oS_i4i4i4i4_S_r4r4r4r4_r4_S_oS_i4i4i4i4_S_r4r4r4r4_r4_(void* target, struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ p0, struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_oS_i4i4i4i4_S_r4r4r4r4_r4_S_oS_i4i4i4i4_S_r4r4r4r4_r4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_oS_i4i4i4i4_S_r4r4r4r4_r4_S_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_oS_i4i4i4i4_S_r4r4r4r4_r4_S_oS_i4i4i4i4_S_r4r4r4r4_r4_(thisPtr, *(struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ *)args[0], *(struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ *)args[1], (MethodInfo*)method);
+}
+
+
 // Int32 Invoke(System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState], System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState]) declare in System.Comparison`1[System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState]]
 static int32_t b_i4S_oS_i4oS_u8oi4___S_oS_i4oS_u8oi4___(void* target, struct S_oS_i4oS_u8oi4___ p0, struct S_oS_i4oS_u8oi4___ p1, MethodInfo* method) {
     // PLog("Running b_i4S_oS_i4oS_u8oi4___S_oS_i4oS_u8oi4___");
@@ -40490,8 +41965,8 @@ static void b_i4S_oS_u4u4_o_S_oS_u4u4_o__Invoker(Il2CppMethodPointer func, const
 
 
 // Int32 Invoke(RecordedSampleGroup, RecordedSampleGroup) declare in System.Comparison`1[Unity.PerformanceTesting.Measurements.ProfilerMarkerMeasurement+RecordedSampleGroup]
-static int32_t b_i4S_oS_u8__S_oS_u8__(void* target, struct S_oS_u8__ p0, struct S_oS_u8__ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_oS_u8__S_oS_u8__");
+static int32_t b_i4S_oS_u8_bi8i8i4_S_oS_u8_bi8i8i4_(void* target, struct S_oS_u8_bi8i8i4_ p0, struct S_oS_u8_bi8i8i4_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_oS_u8_bi8i8i4_S_oS_u8_bi8i8i4_");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -40528,10 +42003,10 @@ static int32_t b_i4S_oS_u8__S_oS_u8__(void* target, struct S_oS_u8__ p0, struct 
         
 }
 
-static void b_i4S_oS_u8__S_oS_u8___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_i4S_oS_u8_bi8i8i4_S_oS_u8_bi8i8i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((int32_t *)il2ppRetVal) =
-    b_i4S_oS_u8__S_oS_u8__(thisPtr, *(struct S_oS_u8__ *)args[0], *(struct S_oS_u8__ *)args[1], (MethodInfo*)method);
+    b_i4S_oS_u8_bi8i8i4_S_oS_u8_bi8i8i4_(thisPtr, *(struct S_oS_u8_bi8i8i4_ *)args[0], *(struct S_oS_u8_bi8i8i4_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -40766,8 +42241,8 @@ static void b_i4S_obi4_S_obi4__Invoker(Il2CppMethodPointer func, const MethodInf
 
 
 // Int32 Invoke(UnityEngine.UIElements.MeshModifierRegistration, UnityEngine.UIElements.MeshModifierRegistration) declare in System.Comparison`1[UnityEngine.UIElements.MeshModifierRegistration]
-static int32_t b_i4S_obi4i8_S_obi4i8_(void* target, struct S_obi4i8_ p0, struct S_obi4i8_ p1, MethodInfo* method) {
-    // PLog("Running b_i4S_obi4i8_S_obi4i8_");
+static int32_t b_i4S_obi4i8b_S_obi4i8b_(void* target, struct S_obi4i8b_ p0, struct S_obi4i8b_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_obi4i8b_S_obi4i8b_");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -40804,10 +42279,10 @@ static int32_t b_i4S_obi4i8_S_obi4i8_(void* target, struct S_obi4i8_ p0, struct 
         
 }
 
-static void b_i4S_obi4i8_S_obi4i8__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_i4S_obi4i8b_S_obi4i8b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((int32_t *)il2ppRetVal) =
-    b_i4S_obi4i8_S_obi4i8_(thisPtr, *(struct S_obi4i8_ *)args[0], *(struct S_obi4i8_ *)args[1], (MethodInfo*)method);
+    b_i4S_obi4i8b_S_obi4i8b_(thisPtr, *(struct S_obi4i8b_ *)args[0], *(struct S_obi4i8b_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -40857,7 +42332,7 @@ static void b_i4S_oi4S_i4i4__S_oi4S_i4i4___Invoker(Il2CppMethodPointer func, con
 }
 
 
-// Int32 Invoke(AwaitableAndFrameIndex, AwaitableAndFrameIndex) declare in System.Comparison`1[UnityEngine.Awaitable+AwaitableAndFrameIndex]
+// Int32 Invoke(SortedColumnState, SortedColumnState) declare in System.Comparison`1[UnityEngine.UIElements.Internal.MultiColumnCollectionHeader+SortedColumnState]
 static int32_t b_i4S_oi4_S_oi4_(void* target, struct S_oi4_ p0, struct S_oi4_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_oi4_S_oi4_");
 
@@ -40949,7 +42424,7 @@ static void b_i4S_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_S_oi4i4S_r4r4_S_r4r4_S_r4r
 }
 
 
-// Int32 Invoke(System.ArraySegment`1[System.Byte], System.ArraySegment`1[System.Byte]) declare in System.Comparison`1[System.ArraySegment`1[System.Byte]]
+// Int32 Invoke(AwaitableAndFrameIndex, AwaitableAndFrameIndex) declare in System.Comparison`1[UnityEngine.Awaitable+AwaitableAndFrameIndex]
 static int32_t b_i4S_oi4i4_S_oi4i4_(void* target, struct S_oi4i4_ p0, struct S_oi4i4_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_oi4i4_S_oi4i4_");
 
@@ -41133,6 +42608,52 @@ static void b_i4S_oi4s_S_oi4s__Invoker(Il2CppMethodPointer func, const MethodInf
 }
 
 
+// Int32 Invoke(UnityEditor.Search.SearchSelector, UnityEditor.Search.SearchSelector) declare in System.Comparison`1[UnityEditor.Search.SearchSelector]
+static int32_t b_i4S_oi4sbosb_S_oi4sbosb_(void* target, struct S_oi4sbosb_ p0, struct S_oi4sbosb_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_oi4sbosb_S_oi4sbosb_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_oi4sbosb_S_oi4sbosb__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_oi4sbosb_S_oi4sbosb_(thisPtr, *(struct S_oi4sbosb_ *)args[0], *(struct S_oi4sbosb_ *)args[1], (MethodInfo*)method);
+}
+
+
 // Int32 Invoke(Microsoft.CodeAnalysis.CSharp.MemberResolutionResult`1[Microsoft.CodeAnalysis.CSharp.Symbols.MethodSymbol], Microsoft.CodeAnalysis.CSharp.MemberResolutionResult`1[Microsoft.CodeAnalysis.CSharp.Symbols.MethodSymbol]) declare in System.Comparison`1[Microsoft.CodeAnalysis.CSharp.MemberResolutionResult`1[Microsoft.CodeAnalysis.CSharp.Symbols.MethodSymbol]]
 static int32_t b_i4S_ooS_S_o_S_o_S_o_S_o_i4u1b__S_ooS_S_o_S_o_S_o_S_o_i4u1b__(void* target, struct S_ooS_S_o_S_o_S_o_S_o_i4u1b__ p0, struct S_ooS_S_o_S_o_S_o_S_o_i4u1b__ p1, MethodInfo* method) {
     // PLog("Running b_i4S_ooS_S_o_S_o_S_o_S_o_i4u1b__S_ooS_S_o_S_o_S_o_S_o_i4u1b__");
@@ -41271,7 +42792,7 @@ static void b_i4S_oo_S_oo__Invoker(Il2CppMethodPointer func, const MethodInfo* m
 }
 
 
-// Int32 Invoke(AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult], AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult]) declare in System.Comparison`1[AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult]]
+// Int32 Invoke(UnityEditor.UndoPropertyModification, UnityEditor.UndoPropertyModification) declare in System.Comparison`1[UnityEditor.UndoPropertyModification]
 static int32_t b_i4S_oob_S_oob_(void* target, struct S_oob_ p0, struct S_oob_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_oob_S_oob_");
 
@@ -41314,6 +42835,52 @@ static void b_i4S_oob_S_oob__Invoker(Il2CppMethodPointer func, const MethodInfo*
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_oob_S_oob_(thisPtr, *(struct S_oob_ *)args[0], *(struct S_oob_ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(LiveAttributePropertyModification, LiveAttributePropertyModification) declare in System.Comparison`1[Unity.UIToolkit.Editor.LiveAttributePropertyController+LiveAttributePropertyModification]
+static int32_t b_i4S_ooi4Ob_S_ooi4Ob_(void* target, struct S_ooi4Ob_ p0, struct S_ooi4Ob_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_ooi4Ob_S_ooi4Ob_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_ooi4Ob_S_ooi4Ob__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_ooi4Ob_S_ooi4Ob_(thisPtr, *(struct S_ooi4Ob_ *)args[0], *(struct S_ooi4Ob_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -41685,6 +43252,52 @@ static void b_i4S_oooi4s_S_oooi4s__Invoker(Il2CppMethodPointer func, const Metho
 }
 
 
+// Int32 Invoke(SelectionRequest, SelectionRequest) declare in System.Comparison`1[Unity.UIToolkit.Editor.VisualElementNodeHandler+SelectionRequest]
+static int32_t b_i4S_oooo_S_oooo_(void* target, struct S_oooo_ p0, struct S_oooo_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_oooo_S_oooo_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_oooo_S_oooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_oooo_S_oooo_(thisPtr, *(struct S_oooo_ *)args[0], *(struct S_oooo_ *)args[1], (MethodInfo*)method);
+}
+
+
 // Int32 Invoke(Microsoft.CodeAnalysis.CSharp.BinaryOperatorSignature, Microsoft.CodeAnalysis.CSharp.BinaryOperatorSignature) declare in System.Comparison`1[Microsoft.CodeAnalysis.CSharp.BinaryOperatorSignature]
 static int32_t b_i4S_ooooi4N_bi4__S_ooooi4N_bi4__(void* target, struct S_ooooi4N_bi4__ p0, struct S_ooooi4N_bi4__ p1, MethodInfo* method) {
     // PLog("Running b_i4S_ooooi4N_bi4__S_ooooi4N_bi4__");
@@ -41774,6 +43387,52 @@ static void b_i4S_ooooi4b_S_ooooi4b__Invoker(Il2CppMethodPointer func, const Met
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_ooooi4b_S_ooooi4b_(thisPtr, *(struct S_ooooi4b_ *)args[0], *(struct S_ooooi4b_ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(ChangeInfo, ChangeInfo) declare in System.Comparison`1[Unity.UIToolkit.Editor.UxmlAttributeChangeHandler+ChangeInfo]
+static int32_t b_i4S_ooooso_S_ooooso_(void* target, struct S_ooooso_ p0, struct S_ooooso_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_ooooso_S_ooooso_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_ooooso_S_ooooso__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_ooooso_S_ooooso_(thisPtr, *(struct S_ooooso_ *)args[0], *(struct S_ooooso_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -42559,7 +44218,7 @@ static void b_i4S_pu4u4u4u4_S_pu4u4u4u4__Invoker(Il2CppMethodPointer func, const
 }
 
 
-// Int32 Invoke(ExCSS.Percent, ExCSS.Percent) declare in System.Comparison`1[ExCSS.Percent]
+// Int32 Invoke(UnityEngine.UIElements.AnimationIterationCount, UnityEngine.UIElements.AnimationIterationCount) declare in System.Comparison`1[UnityEngine.UIElements.AnimationIterationCount]
 static int32_t b_i4S_r4_S_r4_(void* target, struct S_r4_ p0, struct S_r4_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_r4_S_r4_");
 
@@ -43614,6 +45273,52 @@ static void b_i4S_sS_u1S_o_bb__S_sS_u1S_o_bb___Invoker(Il2CppMethodPointer func,
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_sS_u1S_o_bb__S_sS_u1S_o_bb__(thisPtr, *(struct S_sS_u1S_o_bb__ *)args[0], *(struct S_sS_u1S_o_bb__ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(Unity.Localization.TableReference, Unity.Localization.TableReference) declare in System.Comparison`1[Unity.Localization.TableReference]
+static int32_t b_i4S_sS_u4u4u4u4__S_sS_u4u4u4u4__(void* target, struct S_sS_u4u4u4u4__ p0, struct S_sS_u4u4u4u4__ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_sS_u4u4u4u4__S_sS_u4u4u4u4__");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_sS_u4u4u4u4__S_sS_u4u4u4u4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_sS_u4u4u4u4__S_sS_u4u4u4u4__(thisPtr, *(struct S_sS_u4u4u4u4__ *)args[0], *(struct S_sS_u4u4u4u4__ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -47159,6 +48864,52 @@ static void b_i4S_u4u2u2i4i4i4i4_S_u4u2u2i4i4i4i4__Invoker(Il2CppMethodPointer f
 }
 
 
+// Int32 Invoke(GeometrySlot, GeometrySlot) declare in System.Comparison`1[UnityEngine.Rendering.UnifiedRayTracing.GeometryPool+GeometrySlot]
+static int32_t b_i4S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(void* target, struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ p0, struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(thisPtr, *(struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ *)args[0], *(struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ *)args[1], (MethodInfo*)method);
+}
+
+
 // Int32 Invoke(ManifestResourceRow, ManifestResourceRow) declare in System.Comparison`1[System.Reflection.Metadata.Ecma335.MetadataBuilder+ManifestResourceRow]
 static int32_t b_i4S_u4u4S_u4_i4_S_u4u4S_u4_i4_(void* target, struct S_u4u4S_u4_i4_ p0, struct S_u4u4S_u4_i4_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_u4u4S_u4_i4_S_u4u4S_u4_i4_");
@@ -47619,6 +49370,52 @@ static void b_i4S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_S_u8i4i4S_u4u4_S_i4i4i4i4_sr4__Inv
 {
     *((int32_t *)il2ppRetVal) =
     b_i4S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_(thisPtr, *(struct S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_ *)args[0], *(struct S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_ *)args[1], (MethodInfo*)method);
+}
+
+
+// Int32 Invoke(ContextKey, ContextKey) declare in System.Comparison`1[UnityEngine.Rendering.UpscalerContextManager+ContextKey]
+static int32_t b_i4S_u8o_S_u8o_(void* target, struct S_u8o_ p0, struct S_u8o_ p1, MethodInfo* method) {
+    // PLog("Running b_i4S_u8o_S_u8o_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal P any
+    int32_t ret = converter::Converter<int32_t>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_i4S_u8o_S_u8o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((int32_t *)il2ppRetVal) =
+    b_i4S_u8o_S_u8o_(thisPtr, *(struct S_u8o_ *)args[0], *(struct S_u8o_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -50409,6 +52206,51 @@ static void b_o_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void
 }
 
 
+// TOutput Invoke(System.Nullable`1[UnityEngine.Rendering.CullingResults]) declare in System.Converter`2[System.Nullable`1[UnityEngine.Rendering.CullingResults],TOutput]
+static Il2CppObject* b_oN_bS_pPvS_pi4i4___(void* target, struct N_bS_pPvS_pi4i4___ p0, MethodInfo* method) {
+    // PLog("Running b_oN_bS_pPvS_pi4i4___");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        NullableConverter<N_bS_pPvS_pi4i4___>::toScript(apis, env, TIp0, &p0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oN_bS_pPvS_pi4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oN_bS_pPvS_pi4i4___(thisPtr, *(struct N_bS_pPvS_pi4i4___ *)args[0], (MethodInfo*)method);
+}
+
+
 // TOutput Invoke(System.Object) declare in System.Converter`2[System.Object,TOutput]
 static Il2CppObject* b_oO(void* target, Il2CppObject* p0, MethodInfo* method) {
     // PLog("Running b_oO");
@@ -51051,7 +52893,7 @@ static void b_oS_Pv__Invoker(Il2CppMethodPointer func, const MethodInfo* method,
 }
 
 
-// TOutput Invoke(Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance]) declare in System.Converter`2[Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance],TOutput]
+// TOutput Invoke(Unity.Collections.NativeArray`1[System.Single]) declare in System.Converter`2[Unity.Collections.NativeArray`1[System.Single],TOutput]
 static Il2CppObject* b_oS_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_ p0, MethodInfo* method) {
     // PLog("Running b_oS_Pvi4i4i4S_pi4i4_i4_");
 
@@ -51096,7 +52938,7 @@ static void b_oS_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodPointer func, const Met
 }
 
 
-// TOutput Invoke(Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex]) declare in System.Converter`2[Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex],TOutput]
+// TOutput Invoke(Unity.Collections.NativeSlice`1[System.Single]) declare in System.Converter`2[Unity.Collections.NativeSlice`1[System.Single],TOutput]
 static Il2CppObject* b_oS_Pvi4i4i4i4S_pi4i4__(void* target, struct S_Pvi4i4i4i4S_pi4i4__ p0, MethodInfo* method) {
     // PLog("Running b_oS_Pvi4i4i4i4S_pi4i4__");
 
@@ -51232,8 +53074,8 @@ static void b_oS_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker(Il2CppMethodPointer func, cons
 
 
 // TOutput Invoke(UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData) declare in System.Converter`2[UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData,TOutput]
-static Il2CppObject* b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, MethodInfo* method) {
-    // PLog("Running b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
+static Il2CppObject* b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -51269,10 +53111,10 @@ static Il2CppObject* b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i
         
 }
 
-static void b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], (MethodInfo*)method);
+    b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -51727,8 +53569,8 @@ static void b_oS_S_i4_u1__Invoker(Il2CppMethodPointer func, const MethodInfo* me
 
 
 // UnityEngine.Experimental.Rendering.XRPass Invoke(UnityEngine.Experimental.Rendering.XRPassCreateInfo) declare in System.Func`2[UnityEngine.Experimental.Rendering.XRPassCreateInfo,UnityEngine.Experimental.Rendering.XRPass]
-static Il2CppObject* b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__(void* target, struct S_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__ p0, MethodInfo* method) {
-    // PLog("Running b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__");
+static Il2CppObject* b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__(void* target, struct S_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__ p0, MethodInfo* method) {
+    // PLog("Running b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -51764,10 +53606,10 @@ static Il2CppObject* b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4
         
 }
 
-static void b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__(thisPtr, *(struct S_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__ *)args[0], (MethodInfo*)method);
+    b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__(thisPtr, *(struct S_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -51858,6 +53700,96 @@ static void b_oS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4____Invoker(Il
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___(thisPtr, *(struct S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(AtlasSlot) declare in System.Converter`2[UnityEngine.UIElements.Painter2D+AtlasSlot,TOutput]
+static Il2CppObject* b_oS_S_i4i4i4i4_i4i4_(void* target, struct S_S_i4i4i4i4_i4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_S_i4i4i4i4_i4i4_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_S_i4i4i4i4_i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_S_i4i4i4i4_i4i4_(thisPtr, *(struct S_S_i4i4i4i4_i4i4_ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(UnityEngine.UIElements.GridTrackTemplateEntry) declare in System.Converter`2[UnityEngine.UIElements.GridTrackTemplateEntry,TOutput]
+static Il2CppObject* b_oS_S_i4r4i4r4i4_i4_(void* target, struct S_S_i4r4i4r4i4_i4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_S_i4r4i4r4i4_i4_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_S_i4r4i4r4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_S_i4r4i4r4i4_i4_(thisPtr, *(struct S_S_i4r4i4r4i4_i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -52672,6 +54604,51 @@ static void b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8___Invoker(Il2CppMethodPointer f
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__(thisPtr, *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(PunctualLight) declare in System.Converter`2[UnityEngine.Rendering.SurfaceCacheWorld+PunctualLight,TOutput]
+static Il2CppObject* b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(void* target, struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(thisPtr, *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -54386,8 +56363,8 @@ static void b_oS_i2S_O___Invoker(Il2CppMethodPointer func, const MethodInfo* met
 
 
 // TOutput Invoke(UnityEngine.UIElements.FilterFunction) declare in System.Converter`2[UnityEngine.UIElements.FilterFunction,TOutput]
-static Il2CppObject* b_oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ p0, MethodInfo* method) {
-    // PLog("Running b_oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_");
+static Il2CppObject* b_oS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -54423,10 +56400,10 @@ static Il2CppObject* b_oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4
         
 }
 
-static void b_oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ *)args[0], (MethodInfo*)method);
+    b_oS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -54607,6 +56584,51 @@ static void b_oS_i4S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* 
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_i4S_i4i4__(thisPtr, *(struct S_i4S_i4i4__ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(PendingRegion) declare in System.Converter`2[UnityEngine.UIElements.UIR.RenderTreeAtlas+PendingRegion,TOutput]
+static Il2CppObject* b_oS_i4S_i4i4i4i4_b_(void* target, struct S_i4S_i4i4i4i4_b_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4S_i4i4i4i4_b_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_i4S_i4i4i4i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_i4S_i4i4i4i4_b_(thisPtr, *(struct S_i4S_i4i4i4i4_b_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -55522,7 +57544,7 @@ static void b_oS_i4i4S_u4___Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
-// TOutput Invoke(AllocSize) declare in System.Converter`2[UnityEngine.UIElements.UIR.EntryPreProcessor+AllocSize,TOutput]
+// TOutput Invoke(PageStep) declare in System.Converter`2[UnityEngine.UIElements.UIR.RenderTreeAtlas+PageStep,TOutput]
 static Il2CppObject* b_oS_i4i4_(void* target, struct S_i4i4_ p0, MethodInfo* method) {
     // PLog("Running b_oS_i4i4_");
 
@@ -55927,6 +57949,51 @@ static void b_oS_i4i4i4i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
+// TOutput Invoke(UnityEngine.UIElements.UnmanagedBackgroundGradient) declare in System.Converter`2[UnityEngine.UIElements.UnmanagedBackgroundGradient,TOutput]
+static Il2CppObject* b_oS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(void* target, struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(thisPtr, *(struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ *)args[0], (MethodInfo*)method);
+}
+
+
 // K Invoke(Microsoft.Cci.SequencePoint) declare in System.Func`2[Microsoft.Cci.SequencePoint,K]
 static Il2CppObject* b_oS_i4i4i4u2u2o_(void* target, struct S_i4i4i4u2u2o_ p0, MethodInfo* method) {
     // PLog("Running b_oS_i4i4i4u2u2o_");
@@ -55973,8 +58040,8 @@ static void b_oS_i4i4i4u2u2o__Invoker(Il2CppMethodPointer func, const MethodInfo
 
 
 // TOutput Invoke(UnityEngine.UIElements.StyleVariable) declare in System.Converter`2[UnityEngine.UIElements.StyleVariable,TOutput]
-static Il2CppObject* b_oS_i4i4oo_(void* target, struct S_i4i4oo_ p0, MethodInfo* method) {
-    // PLog("Running b_oS_i4i4oo_");
+static Il2CppObject* b_oS_i4i4ooi4_(void* target, struct S_i4i4ooi4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4i4ooi4_");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -56010,16 +58077,16 @@ static Il2CppObject* b_oS_i4i4oo_(void* target, struct S_i4i4oo_ p0, MethodInfo*
         
 }
 
-static void b_oS_i4i4oo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_i4i4ooi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_i4i4oo_(thisPtr, *(struct S_i4i4oo_ *)args[0], (MethodInfo*)method);
+    b_oS_i4i4ooi4_(thisPtr, *(struct S_i4i4ooi4_ *)args[0], (MethodInfo*)method);
 }
 
 
 // TOutput Invoke(UnityEngine.UIElements.StyleSheets.StyleValue) declare in System.Converter`2[UnityEngine.UIElements.StyleSheets.StyleValue,TOutput]
-static Il2CppObject* b_oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, MethodInfo* method) {
-    // PLog("Running b_oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
+static Il2CppObject* b_oS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -56055,10 +58122,10 @@ static Il2CppObject* b_oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* tar
         
 }
 
-static void b_oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], (MethodInfo*)method);
+    b_oS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -56242,9 +58309,9 @@ static void b_oS_i4oO__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 }
 
 
-// TOutput Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Converter`2[UnityEditor.Search.SearchGlobalEventHandlerContainer,TOutput]
-static Il2CppObject* b_oS_i4oOi4_(void* target, struct S_i4oOi4_ p0, MethodInfo* method) {
-    // PLog("Running b_oS_i4oOi4_");
+// TOutput Invoke(TreeShape) declare in System.Converter`2[Unity.AI.Navigation.NavMeshSurface+TreeShape,TOutput]
+static Il2CppObject* b_oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(void* target, struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -56280,10 +58347,10 @@ static Il2CppObject* b_oS_i4oOi4_(void* target, struct S_i4oOi4_ p0, MethodInfo*
         
 }
 
-static void b_oS_i4oOi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_i4oOi4_(thisPtr, *(struct S_i4oOi4_ *)args[0], (MethodInfo*)method);
+    b_oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(thisPtr, *(struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -56332,7 +58399,7 @@ static void b_oS_i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
-// TOutput Invoke(UxmlSerializedDataOverride) declare in System.Converter`2[UnityEngine.UIElements.TemplateAsset+UxmlSerializedDataOverride,TOutput]
+// TOutput Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Converter`2[UnityEditor.Search.SearchGlobalEventHandlerContainer,TOutput]
 static Il2CppObject* b_oS_i4oo_(void* target, struct S_i4oo_ p0, MethodInfo* method) {
     // PLog("Running b_oS_i4oo_");
 
@@ -56374,6 +58441,51 @@ static void b_oS_i4oo__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_i4oo_(thisPtr, *(struct S_i4oo_ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(UxmlSerializedDataOverride) declare in System.Converter`2[UnityEngine.UIElements.TemplateAsset+UxmlSerializedDataOverride,TOutput]
+static Il2CppObject* b_oS_i4ooo_(void* target, struct S_i4ooo_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4ooo_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_i4ooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_i4ooo_(thisPtr, *(struct S_i4ooo_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -56509,6 +58621,51 @@ static void b_oS_i4r4i4i4i4i4S_r4r4_S_r4r4___Invoker(Il2CppMethodPointer func, c
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_i4r4i4i4i4i4S_r4r4_S_r4r4__(thisPtr, *(struct S_i4r4i4i4i4i4S_r4r4_S_r4r4__ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(UnityEngine.UIElements.GridTrackSize) declare in System.Converter`2[UnityEngine.UIElements.GridTrackSize,TOutput]
+static Il2CppObject* b_oS_i4r4i4r4i4_(void* target, struct S_i4r4i4r4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_i4r4i4r4i4_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_i4r4i4r4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_i4r4i4r4i4_(thisPtr, *(struct S_i4r4i4r4i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -56914,51 +59071,6 @@ static void b_oS_i4sso__Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_i4sso_(thisPtr, *(struct S_i4sso_ *)args[0], (MethodInfo*)method);
-}
-
-
-// TOutput Invoke(Unity.Pipeline.DialogInfo) declare in System.Converter`2[Unity.Pipeline.DialogInfo,TOutput]
-static Il2CppObject* b_oS_i4sssosS_u8_N_bS_u8___(void* target, struct S_i4sssosS_u8_N_bS_u8___ p0, MethodInfo* method) {
-    // PLog("Running b_oS_i4sssosS_u8_N_bS_u8___");
-
-    auto TIret = GetReturnType(method);
-    auto TIp0 = GetParameterType(method, 0);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-        return {};
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[1]{
-        DataTransfer::CopyValueType(apis, env, p0, TIp0)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-        return {};
-    }
-    
-    // JSValToCSVal o/O
-    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
-    return ret;
-        
-}
-
-static void b_oS_i4sssosS_u8_N_bS_u8____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_i4sssosS_u8_N_bS_u8___(thisPtr, *(struct S_i4sssosS_u8_N_bS_u8___ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -58224,6 +60336,51 @@ static void b_oS_oS_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* m
 }
 
 
+// TOutput Invoke(NestedChain) declare in System.Converter`2[UnityEngine.UIElements.UIR.UIRenderDevice+NestedChain,TOutput]
+static Il2CppObject* b_oS_oS_i4i4i4i4_S_r4r4r4r4_r4_(void* target, struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_oS_i4i4i4i4_S_r4r4r4r4_r4_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_oS_i4i4i4i4_S_r4r4r4r4_r4_(thisPtr, *(struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ *)args[0], (MethodInfo*)method);
+}
+
+
 // TOutput Invoke(System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState]) declare in System.Func`2[System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState],TOutput]
 static Il2CppObject* b_oS_oS_i4oS_u8oi4___(void* target, struct S_oS_i4oS_u8oi4___ p0, MethodInfo* method) {
     // PLog("Running b_oS_oS_i4oS_u8oi4___");
@@ -59080,8 +61237,8 @@ static void b_oS_oS_u4u4_o__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 
 
 // TOutput Invoke(RecordedSampleGroup) declare in System.Converter`2[Unity.PerformanceTesting.Measurements.ProfilerMarkerMeasurement+RecordedSampleGroup,TOutput]
-static Il2CppObject* b_oS_oS_u8__(void* target, struct S_oS_u8__ p0, MethodInfo* method) {
-    // PLog("Running b_oS_oS_u8__");
+static Il2CppObject* b_oS_oS_u8_bi8i8i4_(void* target, struct S_oS_u8_bi8i8i4_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_oS_u8_bi8i8i4_");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -59117,10 +61274,10 @@ static Il2CppObject* b_oS_oS_u8__(void* target, struct S_oS_u8__ p0, MethodInfo*
         
 }
 
-static void b_oS_oS_u8___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_oS_u8_bi8i8i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_oS_u8__(thisPtr, *(struct S_oS_u8__ *)args[0], (MethodInfo*)method);
+    b_oS_oS_u8_bi8i8i4_(thisPtr, *(struct S_oS_u8_bi8i8i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -59169,7 +61326,7 @@ static void b_oS_oS_u8u8_i4i4__Invoker(Il2CppMethodPointer func, const MethodInf
 }
 
 
-// Unity.Profiling.Editor.UI.CaptureFileListModel Invoke(System.Threading.CancellationToken) declare in System.Func`2[System.Threading.CancellationToken,Unity.Profiling.Editor.UI.CaptureFileListModel]
+// UnityEngine.Awaitable`1[UnityEngine.Object] Invoke(System.Threading.CancellationToken) declare in System.Func`2[System.Threading.CancellationToken,UnityEngine.Awaitable`1[UnityEngine.Object]]
 static Il2CppObject* b_oS_o_(void* target, struct S_o_ p0, MethodInfo* method) {
     // PLog("Running b_oS_o_");
 
@@ -59539,8 +61696,8 @@ static void b_oS_obi4__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 
 
 // TOutput Invoke(UnityEngine.UIElements.MeshModifierRegistration) declare in System.Converter`2[UnityEngine.UIElements.MeshModifierRegistration,TOutput]
-static Il2CppObject* b_oS_obi4i8_(void* target, struct S_obi4i8_ p0, MethodInfo* method) {
-    // PLog("Running b_oS_obi4i8_");
+static Il2CppObject* b_oS_obi4i8b_(void* target, struct S_obi4i8b_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_obi4i8b_");
 
     auto TIret = GetReturnType(method);
     auto TIp0 = GetParameterType(method, 0);
@@ -59576,10 +61733,10 @@ static Il2CppObject* b_oS_obi4i8_(void* target, struct S_obi4i8_ p0, MethodInfo*
         
 }
 
-static void b_oS_obi4i8__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_oS_obi4i8b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     *((Il2CppObject* *)il2ppRetVal) =
-    b_oS_obi4i8_(thisPtr, *(struct S_obi4i8_ *)args[0], (MethodInfo*)method);
+    b_oS_obi4i8b_(thisPtr, *(struct S_obi4i8b_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -59628,7 +61785,7 @@ static void b_oS_oi4S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo*
 }
 
 
-// TOutput Invoke(AwaitableAndFrameIndex) declare in System.Converter`2[UnityEngine.Awaitable+AwaitableAndFrameIndex,TOutput]
+// TOutput Invoke(SortedColumnState) declare in System.Converter`2[UnityEngine.UIElements.Internal.MultiColumnCollectionHeader+SortedColumnState,TOutput]
 static Il2CppObject* b_oS_oi4_(void* target, struct S_oi4_ p0, MethodInfo* method) {
     // PLog("Running b_oS_oi4_");
 
@@ -59718,7 +61875,7 @@ static void b_oS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4__Invoker(Il2CppMethodPointe
 }
 
 
-// TOutput Invoke(System.ArraySegment`1[System.Byte]) declare in System.Converter`2[System.ArraySegment`1[System.Byte],TOutput]
+// TOutput Invoke(AwaitableAndFrameIndex) declare in System.Converter`2[UnityEngine.Awaitable+AwaitableAndFrameIndex,TOutput]
 static Il2CppObject* b_oS_oi4i4_(void* target, struct S_oi4i4_ p0, MethodInfo* method) {
     // PLog("Running b_oS_oi4i4_");
 
@@ -59895,6 +62052,51 @@ static void b_oS_oi4s__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_oi4s_(thisPtr, *(struct S_oi4s_ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(UnityEditor.Search.SearchSelector) declare in System.Converter`2[UnityEditor.Search.SearchSelector,TOutput]
+static Il2CppObject* b_oS_oi4sbosb_(void* target, struct S_oi4sbosb_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_oi4sbosb_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_oi4sbosb__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_oi4sbosb_(thisPtr, *(struct S_oi4sbosb_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -60129,7 +62331,7 @@ static void b_oS_oo_oo_Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 }
 
 
-// TOutput Invoke(AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult]) declare in System.Converter`2[AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult],TOutput]
+// TOutput Invoke(UnityEditor.UndoPropertyModification) declare in System.Converter`2[UnityEditor.UndoPropertyModification,TOutput]
 static Il2CppObject* b_oS_oob_(void* target, struct S_oob_ p0, MethodInfo* method) {
     // PLog("Running b_oS_oob_");
 
@@ -60171,6 +62373,51 @@ static void b_oS_oob__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_oob_(thisPtr, *(struct S_oob_ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(LiveAttributePropertyModification) declare in System.Converter`2[Unity.UIToolkit.Editor.LiveAttributePropertyController+LiveAttributePropertyModification,TOutput]
+static Il2CppObject* b_oS_ooi4Ob_(void* target, struct S_ooi4Ob_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_ooi4Ob_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_ooi4Ob__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_ooi4Ob_(thisPtr, *(struct S_ooi4Ob_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -60536,6 +62783,98 @@ static void b_oS_oooi4s__Invoker(Il2CppMethodPointer func, const MethodInfo* met
 }
 
 
+// TOutput Invoke(SelectionRequest) declare in System.Converter`2[Unity.UIToolkit.Editor.VisualElementNodeHandler+SelectionRequest,TOutput]
+static Il2CppObject* b_oS_oooo_(void* target, struct S_oooo_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_oooo_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_oooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_oooo_(thisPtr, *(struct S_oooo_ *)args[0], (MethodInfo*)method);
+}
+
+
+// System.Text.Json.Nodes.JsonNode Invoke(System.Text.Json.Schema.JsonSchemaExporterContext, System.Text.Json.Nodes.JsonNode) declare in System.Func`3[System.Text.Json.Schema.JsonSchemaExporterContext,System.Text.Json.Nodes.JsonNode,System.Text.Json.Nodes.JsonNode]
+static Il2CppObject* b_oS_oooo_o(void* target, struct S_oooo_ p0, Il2CppObject* p1, MethodInfo* method) {
+    // PLog("Running b_oS_oooo_o");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        CSRefToJsValue(apis, env, TIp1, p1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_oooo_o_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_oooo_o(thisPtr, *(struct S_oooo_ *)args[0], (Il2CppObject*)args[1], (MethodInfo*)method);
+}
+
+
 // K Invoke(Microsoft.CodeAnalysis.CSharp.BinaryOperatorSignature) declare in System.Func`2[Microsoft.CodeAnalysis.CSharp.BinaryOperatorSignature,K]
 static Il2CppObject* b_oS_ooooi4N_bi4__(void* target, struct S_ooooi4N_bi4__ p0, MethodInfo* method) {
     // PLog("Running b_oS_ooooi4N_bi4__");
@@ -60623,6 +62962,51 @@ static void b_oS_ooooi4b__Invoker(Il2CppMethodPointer func, const MethodInfo* me
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_ooooi4b_(thisPtr, *(struct S_ooooi4b_ *)args[0], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(ChangeInfo) declare in System.Converter`2[Unity.UIToolkit.Editor.UxmlAttributeChangeHandler+ChangeInfo,TOutput]
+static Il2CppObject* b_oS_ooooso_(void* target, struct S_ooooso_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_ooooso_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_ooooso__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_ooooso_(thisPtr, *(struct S_ooooso_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -61483,7 +63867,7 @@ static void b_oS_pu4u4u4u4__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
-// TOutput Invoke(ExCSS.Percent) declare in System.Converter`2[ExCSS.Percent,TOutput]
+// TOutput Invoke(UnityEngine.UIElements.AnimationIterationCount) declare in System.Converter`2[UnityEngine.UIElements.AnimationIterationCount,TOutput]
 static Il2CppObject* b_oS_r4_(void* target, struct S_r4_ p0, MethodInfo* method) {
     // PLog("Running b_oS_r4_");
 
@@ -61615,6 +63999,52 @@ static void b_oS_r4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_r4r4_(thisPtr, *(struct S_r4r4_ *)args[0], (MethodInfo*)method);
+}
+
+
+// UnityEngine.UIElements.NavigationMoveEvent Invoke(UnityEngine.Vector2, UnityEngine.EventModifiers) declare in System.Func`3[UnityEngine.Vector2,UnityEngine.EventModifiers,UnityEngine.UIElements.NavigationMoveEvent]
+static Il2CppObject* b_oS_r4r4_i4(void* target, struct S_r4r4_ p0, int32_t p1, MethodInfo* method) {
+    // PLog("Running b_oS_r4r4_i4");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        converter::Converter<int32_t>::toScript(apis, env, p1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_r4r4_i4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_r4r4_i4(thisPtr, *(struct S_r4r4_ *)args[0], *(int32_t *)args[1], (MethodInfo*)method);
 }
 
 
@@ -62658,6 +65088,51 @@ static void b_oS_sS_u4u4__oo_Invoker(Il2CppMethodPointer func, const MethodInfo*
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oS_sS_u4u4__oo(thisPtr, *(struct S_sS_u4u4__ *)args[0], (Il2CppObject*)args[1], (Il2CppObject*)args[2], (MethodInfo*)method);
+}
+
+
+// TOutput Invoke(Unity.Localization.TableReference) declare in System.Converter`2[Unity.Localization.TableReference,TOutput]
+static Il2CppObject* b_oS_sS_u4u4u4u4__(void* target, struct S_sS_u4u4u4u4__ p0, MethodInfo* method) {
+    // PLog("Running b_oS_sS_u4u4u4u4__");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_sS_u4u4u4u4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_sS_u4u4u4u4__(thisPtr, *(struct S_sS_u4u4u4u4__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -66283,6 +68758,51 @@ static void b_oS_u4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
+// TOutput Invoke(GeometrySlot) declare in System.Converter`2[UnityEngine.Rendering.UnifiedRayTracing.GeometryPool+GeometrySlot,TOutput]
+static Il2CppObject* b_oS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(void* target, struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(thisPtr, *(struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ *)args[0], (MethodInfo*)method);
+}
+
+
 // TOutput Invoke(ManifestResourceRow) declare in System.Converter`2[System.Reflection.Metadata.Ecma335.MetadataBuilder+ManifestResourceRow,TOutput]
 static Il2CppObject* b_oS_u4u4S_u4_i4_(void* target, struct S_u4u4S_u4_i4_ p0, MethodInfo* method) {
     // PLog("Running b_oS_u4u4S_u4_i4_");
@@ -66643,6 +69163,51 @@ static void b_oS_u8i4i4S_u4u4_S_i4i4i4i4_sr4__Invoker(Il2CppMethodPointer func, 
 }
 
 
+// TOutput Invoke(ContextKey) declare in System.Converter`2[UnityEngine.Rendering.UpscalerContextManager+ContextKey,TOutput]
+static Il2CppObject* b_oS_u8o_(void* target, struct S_u8o_ p0, MethodInfo* method) {
+    // PLog("Running b_oS_u8o_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oS_u8o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oS_u8o_(thisPtr, *(struct S_u8o_ *)args[0], (MethodInfo*)method);
+}
+
+
 // TOutput Invoke(System.Text.Json.Serialization.Metadata.PropertyRef) declare in System.Converter`2[System.Text.Json.Serialization.Metadata.PropertyRef,TOutput]
 static Il2CppObject* b_oS_u8oo_(void* target, struct S_u8oo_ p0, MethodInfo* method) {
     // PLog("Running b_oS_u8oo_");
@@ -66956,6 +69521,52 @@ static void b_oci4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, v
 }
 
 
+// T Invoke(Char, UnityEngine.KeyCode, UnityEngine.EventModifiers) declare in System.Func`4[System.Char,UnityEngine.KeyCode,UnityEngine.EventModifiers,T]
+static Il2CppObject* b_oci4i4(void* target, Il2CppChar p0, int32_t p1, int32_t p2, MethodInfo* method) {
+    // PLog("Running b_oci4i4");
+
+    auto TIret = GetReturnType(method);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[3]{
+        converter::Converter<Il2CppChar>::toScript(apis, env, p0),
+        converter::Converter<int32_t>::toScript(apis, env, p1),
+        converter::Converter<int32_t>::toScript(apis, env, p2)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 3, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oci4i4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oci4i4(thisPtr, *(Il2CppChar *)args[0], *(int32_t *)args[1], *(int32_t *)args[2], (MethodInfo*)method);
+}
+
+
 // TOutput Invoke(Int16) declare in System.Converter`2[System.Int16,TOutput]
 static Il2CppObject* b_oi2(void* target, int16_t p0, MethodInfo* method) {
     // PLog("Running b_oi2");
@@ -67041,6 +69652,58 @@ static void b_oi4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, vo
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_oi4(thisPtr, *(int32_t *)args[0], (MethodInfo*)method);
+}
+
+
+// T Invoke(UnityEngine.EventType, UnityEngine.Vector3, UnityEngine.Vector2, Int32, Int32, UnityEngine.EventModifiers, Int32) declare in System.Func`8[UnityEngine.EventType,UnityEngine.Vector3,UnityEngine.Vector2,System.Int32,System.Int32,UnityEngine.EventModifiers,System.Int32,T]
+static Il2CppObject* b_oi4S_r4r4r4_S_r4r4_i4i4i4i4(void* target, int32_t p0, struct S_r4r4r4_ p1, struct S_r4r4_ p2, int32_t p3, int32_t p4, int32_t p5, int32_t p6, MethodInfo* method) {
+    // PLog("Running b_oi4S_r4r4r4_S_r4r4_i4i4i4i4");
+
+    auto TIret = GetReturnType(method);
+    auto TIp1 = GetParameterType(method, 1);
+    auto TIp2 = GetParameterType(method, 2);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[7]{
+        converter::Converter<int32_t>::toScript(apis, env, p0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1),
+        DataTransfer::CopyValueType(apis, env, p2, TIp2),
+        converter::Converter<int32_t>::toScript(apis, env, p3),
+        converter::Converter<int32_t>::toScript(apis, env, p4),
+        converter::Converter<int32_t>::toScript(apis, env, p5),
+        converter::Converter<int32_t>::toScript(apis, env, p6)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 7, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_oi4S_r4r4r4_S_r4r4_i4i4i4i4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_oi4S_r4r4r4_S_r4r4_i4i4i4i4(thisPtr, *(int32_t *)args[0], *(struct S_r4r4r4_ *)args[1], *(struct S_r4r4_ *)args[2], *(int32_t *)args[3], *(int32_t *)args[4], *(int32_t *)args[5], *(int32_t *)args[6], (MethodInfo*)method);
 }
 
 
@@ -67509,53 +70172,6 @@ static void b_ooS_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_ooS_i4_(thisPtr, (Il2CppObject*)args[0], *(struct S_i4_ *)args[1], (MethodInfo*)method);
-}
-
-
-// System.Threading.Tasks.Task`1[System.IO.Stream] Invoke(System.Net.Http.SocketsHttpConnectionContext, System.Threading.CancellationToken) declare in System.Func`3[System.Net.Http.SocketsHttpConnectionContext,System.Threading.CancellationToken,System.Threading.Tasks.Task`1[System.IO.Stream]]
-static Il2CppObject* b_ooS_o_(void* target, Il2CppObject* p0, struct S_o_ p1, MethodInfo* method) {
-    // PLog("Running b_ooS_o_");
-
-    auto TIret = GetReturnType(method);
-    auto TIp0 = GetParameterType(method, 0);
-    auto TIp1 = GetParameterType(method, 1);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-        return {};
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[2]{
-        CSRefToJsValue(apis, env, TIp0, p0),
-        DataTransfer::CopyValueType(apis, env, p1, TIp1)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-        return {};
-    }
-    
-    // JSValToCSVal o/O
-    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
-    return ret;
-        
-}
-
-static void b_ooS_o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    *((Il2CppObject* *)il2ppRetVal) =
-    b_ooS_o_(thisPtr, (Il2CppObject*)args[0], *(struct S_o_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -69704,7 +72320,7 @@ static void b_osi4o_Invoker(Il2CppMethodPointer func, const MethodInfo* method, 
 }
 
 
-// UnityEditor.Search.ParsedQuery`2[UnityEditor.Search.SearchResult,System.Object] Invoke(System.String, TArg) declare in System.Func`3[System.String,TArg,UnityEditor.Search.ParsedQuery`2[UnityEditor.Search.SearchResult,System.Object]]
+// System.Text.RegularExpressions.Regex Invoke(System.String, TArg) declare in System.Func`3[System.String,TArg,System.Text.RegularExpressions.Regex]
 static Il2CppObject* b_oso(void* target, Il2CppString* p0, Il2CppObject* p1, MethodInfo* method) {
     // PLog("Running b_oso");
 
@@ -69751,7 +72367,7 @@ static void b_oso_Invoker(Il2CppMethodPointer func, const MethodInfo* method, vo
 }
 
 
-// UnityEditor.Search.ParsedQuery`2[UnityEditor.Search.SearchResult,System.Object] Invoke(System.String, UnityEditor.Search.ParsedQuery`2[UnityEditor.Search.SearchResult,System.Object], TArg) declare in System.Func`4[System.String,UnityEditor.Search.ParsedQuery`2[UnityEditor.Search.SearchResult,System.Object],TArg,UnityEditor.Search.ParsedQuery`2[UnityEditor.Search.SearchResult,System.Object]]
+// System.Text.RegularExpressions.Regex Invoke(System.String, System.Text.RegularExpressions.Regex, TArg) declare in System.Func`4[System.String,System.Text.RegularExpressions.Regex,TArg,System.Text.RegularExpressions.Regex]
 static Il2CppObject* b_osoo(void* target, Il2CppString* p0, Il2CppObject* p1, Il2CppObject* p2, MethodInfo* method) {
     // PLog("Running b_osoo");
 
@@ -72622,6 +75238,51 @@ static void b_sS_Oi4i4_so_Invoker(Il2CppMethodPointer func, const MethodInfo* me
 }
 
 
+// System.String Invoke(UnityEditor.Build.Analysis.BuildAnalysisStep) declare in System.Func`2[UnityEditor.Build.Analysis.BuildAnalysisStep,System.String]
+static Il2CppString* b_sS_i4si4i8_(void* target, struct S_i4si4i8_ p0, MethodInfo* method) {
+    // PLog("Running b_sS_i4si4i8_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal s
+    Il2CppString* ret = converter::Converter<Il2CppString*>::toCpp(apis, env, jsret);
+    return ret;
+        
+}
+
+static void b_sS_i4si4i8__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppString* *)il2ppRetVal) =
+    b_sS_i4si4i8_(thisPtr, *(struct S_i4si4i8_ *)args[0], (MethodInfo*)method);
+}
+
+
 // System.String Invoke(SubSceneInfo) declare in System.Func`2[UnityEditor.SceneManagement.SceneHierarchyHooks+SubSceneInfo,System.String]
 static Il2CppString* b_sS_oS_S_S_u8___osS_i4u1u1u1u1__(void* target, struct S_oS_S_S_u8___osS_i4u1u1u1u1__ p0, MethodInfo* method) {
     // PLog("Running b_sS_oS_S_S_u8___osS_i4u1u1u1u1__");
@@ -73229,7 +75890,7 @@ static void b_ss_Invoker(Il2CppMethodPointer func, const MethodInfo* method, voi
 }
 
 
-// System.String Invoke(System.String, System.Reflection.MemberInfo) declare in System.Func`3[System.String,System.Reflection.MemberInfo,System.String]
+// System.String Invoke(System.String, System.IFormatProvider) declare in System.Func`3[System.String,System.IFormatProvider,System.String]
 static Il2CppString* b_sso(void* target, Il2CppString* p0, Il2CppObject* p1, MethodInfo* method) {
     // PLog("Running b_sso");
 
@@ -75047,7 +77708,7 @@ static void b_u8PS_S_S_p_i4_S_i4i4i4i4i4i4S_N_bi4_S_S_OOi4i4_S_Oi4_S_Oi4i4__o_u4
 }
 
 
-// UInt64 Invoke(Byte*, Byte*, Int64, Byte*) declare in Unity.Collections.xxHash3+Hash64Long_00000B1E$PostfixBurstDelegate
+// UInt64 Invoke(Byte*, Byte*, Int64, Byte*) declare in Unity.Collections.xxHash3+Hash64Long_00000C16$PostfixBurstDelegate
 static uint64_t b_u8PvPvi8Pv(void* target, void* p0, void* p1, int64_t p2, void* p3, MethodInfo* method) {
     // PLog("Running b_u8PvPvi8Pv");
 
@@ -75308,6 +77969,42 @@ static void b_v_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void
 }
 
 
+// Void Invoke(System.Nullable`1[UnityEngine.Rendering.CullingResults]) declare in System.Action`1[System.Nullable`1[UnityEngine.Rendering.CullingResults]]
+static void b_vN_bS_pPvS_pi4i4___(void* target, struct N_bS_pPvS_pi4i4___ p0, MethodInfo* method) {
+    // PLog("Running b_vN_bS_pPvS_pi4i4___");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        NullableConverter<N_bS_pPvS_pi4i4___>::toScript(apis, env, TIp0, &p0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vN_bS_pPvS_pi4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vN_bS_pPvS_pi4i4___(thisPtr, *(struct N_bS_pPvS_pi4i4___ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(System.Object) declare in System.Threading.SendOrPostCallback
 static void b_vO(void* target, Il2CppObject* p0, MethodInfo* method) {
     // PLog("Running b_vO");
@@ -75495,6 +78192,44 @@ static void b_vOS_S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s__(void* target, 
 static void b_vOS_S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vOS_S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s__(thisPtr, (Il2CppObject*)args[0], *(struct S_S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s__ *)args[1], (MethodInfo*)method);
+}
+
+
+// Void Invoke(System.Object, ContextChangedEventArgs) declare in System.EventHandler`1[Unity.UIToolkit.Editor.UxmlAttributesEditingContext+ContextChangedEventArgs]
+static void b_vOS_obob_(void* target, Il2CppObject* p0, struct S_obob_ p1, MethodInfo* method) {
+    // PLog("Running b_vOS_obob_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        CSRefToJsValue(apis, env, TIp0, p0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vOS_obob__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vOS_obob_(thisPtr, (Il2CppObject*)args[0], *(struct S_obob_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -75689,7 +78424,7 @@ static void b_vOsO_Invoker(Il2CppMethodPointer func, const MethodInfo* method, v
 }
 
 
-// Void Invoke(Unity.Collections.NativeReference`1[UnityEngine.Rendering.GPUArchetypeManager] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUComponentJaggedUpdate] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.MeshRendererProcessor+GPUComponentUploadSource] ByRef, UnityEngine.Rendering.GPUComponentSet*) declare in UnityEngine.Rendering.MeshRendererProcessorBurst+BuildGPUComponentOverrideUploadSources_00000369$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeReference`1[UnityEngine.Rendering.GPUArchetypeManager] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUComponentJaggedUpdate] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.MeshRendererProcessor+GPUComponentUploadSource] ByRef, UnityEngine.Rendering.GPUComponentSet*) declare in UnityEngine.Rendering.MeshRendererProcessorBurst+BuildGPUComponentOverrideUploadSources_000002F4$PostfixBurstDelegate
 static void b_vPS_PvS_pi4i4_S_u2u2__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_Pv(void* target, struct S_PvS_pi4i4_S_u2u2__* p0, struct S_Pvi4i4i4S_pi4i4_i4_* p1, struct S_Pvi4i4i4S_pi4i4_i4_* p2, void* p3, MethodInfo* method) {
     // PLog("Running b_vPS_PvS_pi4i4_S_u2u2__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_Pv");
 
@@ -75730,9 +78465,9 @@ static void b_vPS_PvS_pi4i4_S_u2u2__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_
 }
 
 
-// Void Invoke(Unity.Collections.NativeReference`1[UnityEngine.Rendering.GPUArchetypeManager] ByRef, UnityEngine.Rendering.DefaultGPUComponents ByRef, UnityEngine.Rendering.MeshRendererUpdateBatch*, UnityEngine.Rendering.GPUComponentSet ByRef, Boolean, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUArchetypeHandle] ByRef) declare in UnityEngine.Rendering.MeshRendererProcessorBurst+ComputeInstanceGPUArchetypes_00000368$PostfixBurstDelegate
-static void b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_PvS_pi4i4_S_u2u2__* p0, struct S_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__* p1, void* p2, struct S_u8_* p3, bool p4, struct S_Pvi4i4i4S_pi4i4_i4_* p5, MethodInfo* method) {
-    // PLog("Running b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_");
+// Void Invoke(Unity.Collections.NativeReference`1[UnityEngine.Rendering.GPUArchetypeManager] ByRef, UnityEngine.Rendering.DefaultGPUComponents ByRef, UnityEngine.Rendering.MeshRendererUpdateBatch*, UnityEngine.Rendering.GPUComponentSet ByRef, Boolean, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUArchetypeHandle] ByRef) declare in UnityEngine.Rendering.MeshRendererProcessorBurst+ComputeInstanceGPUArchetypes_000002F3$PostfixBurstDelegate
+static void b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_PvS_pi4i4_S_u2u2__* p0, struct S_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__* p1, void* p2, struct S_u8_* p3, bool p4, struct S_Pvi4i4i4S_pi4i4_i4_* p5, MethodInfo* method) {
+    // PLog("Running b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -75768,13 +78503,13 @@ static void b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S
     }
 }
 
-static void b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_(thisPtr, (struct S_PvS_pi4i4_S_u2u2__*)args[0], (struct S_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__*)args[1], (void*)args[2], (struct S_u8_*)args[3], *(bool *)args[4], (struct S_Pvi4i4i4S_pi4i4_i4_*)args[5], (MethodInfo*)method);
+    b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_(thisPtr, (struct S_PvS_pi4i4_S_u2u2__*)args[0], (struct S_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__*)args[1], (void*)args[2], (struct S_u8_*)args[3], *(bool *)args[4], (struct S_Pvi4i4i4S_pi4i4_i4_*)args[5], (MethodInfo*)method);
 }
 
 
-// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUDrivenMeshData] ByRef, Unity.Collections.NativeArray`1[System.Int32] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUDrivenSubMesh] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.MeshInfo] ByRef, Unity.Collections.NativeHashSet`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.InstanceCullingBatcherBurst+UpdateMeshData_0000003F$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUDrivenMeshData] ByRef, Unity.Collections.NativeArray`1[System.Int32] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUDrivenSubMesh] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.MeshInfo] ByRef, Unity.Collections.NativeHashSet`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.InstanceCullingBatcherBurst+UpdateMeshData_0000004A$PostfixBurstDelegate
 static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__(void* target, struct S_Pvi4i4i4S_pi4i4_i4_* p0, struct S_Pvi4i4i4S_pi4i4_i4_* p1, struct S_Pvi4i4i4S_pi4i4_i4_* p2, struct S_Pvi4i4i4S_pi4i4_i4_* p3, struct S_S_PvS_u2u2__S_pi4i4__* p4, struct S_PvS_pi4i4__* p5, MethodInfo* method) {
     // PLog("Running b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__");
 
@@ -75820,7 +78555,7 @@ static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4
 }
 
 
-// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.EmbeddedArray32`1[UnityEngine.EntityId]] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.WorldProcessorBurst+FindUnsupportedRenderers_000003B1$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.EmbeddedArray32`1[UnityEngine.EntityId]] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.WorldProcessorBurst+FindUnsupportedRenderers_0000033C$PostfixBurstDelegate
 static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_* p0, struct S_Pvi4i4i4S_pi4i4_i4_* p1, struct S_Pvi4i4i4S_pi4i4_i4_* p2, struct S_S_pi4i4_i4Pv_* p3, MethodInfo* method) {
     // PLog("Running b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_");
 
@@ -75862,7 +78597,7 @@ static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4
 }
 
 
-// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUDrivenMaterialData] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUDrivenMaterial] ByRef, Unity.Collections.NativeHashSet`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.InstanceCullingBatcherBurst+UpdateMaterialData_0000003E$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUDrivenMaterialData] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUDrivenMaterial] ByRef, Unity.Collections.NativeHashSet`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.InstanceCullingBatcherBurst+UpdateMaterialData_00000049$PostfixBurstDelegate
 static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__(void* target, struct S_Pvi4i4i4S_pi4i4_i4_* p0, struct S_Pvi4i4i4S_pi4i4_i4_* p1, struct S_S_PvS_u2u2__S_pi4i4__* p2, struct S_PvS_pi4i4__* p3, MethodInfo* method) {
     // PLog("Running b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__");
 
@@ -75904,7 +78639,7 @@ static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i
 }
 
 
-// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.Rendering.InstanceHandle] ByRef, UnityEngine.Rendering.RenderWorld ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.MeshInfo] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUDrivenMaterial] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.RangeKey,System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawRange] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.DrawKey,System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawBatch] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawInstance] ByRef) declare in UnityEngine.Rendering.InstanceCullingBatcherBurst+CreateDrawBatches_00000043$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.Rendering.InstanceHandle] ByRef, UnityEngine.Rendering.RenderWorld ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.MeshInfo] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUDrivenMaterial] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.RangeKey,System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawRange] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.DrawKey,System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawBatch] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawInstance] ByRef) declare in UnityEngine.Rendering.InstanceCullingBatcherBurst+CreateDrawBatches_0000004E$PostfixBurstDelegate
 static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_S_PvS_u2u2__S_pi4i4__PS_S_PvS_u2u2__S_pi4i4__PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_* p0, struct S_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___* p1, struct S_S_PvS_u2u2__S_pi4i4__* p2, struct S_S_PvS_u2u2__S_pi4i4__* p3, struct S_S_PvS_u2u2__S_pi4i4__* p4, struct S_S_pi4i4_i4Pv_* p5, struct S_S_PvS_u2u2__S_pi4i4__* p6, struct S_S_pi4i4_i4Pv_* p7, struct S_S_pi4i4_i4Pv_* p8, MethodInfo* method) {
     // PLog("Running b_vPS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_S_PvS_u2u2__S_pi4i4__PS_S_PvS_u2u2__S_pi4i4__PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_");
 
@@ -75956,7 +78691,7 @@ static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__
 }
 
 
-// Void Invoke(Unity.Collections.NativeArray`1[System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawInstance] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.RangeKey,System.Int32] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.DrawKey,System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawRange] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawBatch] ByRef) declare in UnityEngine.Rendering.CPUDrawInstanceDataBurst+RemoveDrawInstanceIndices_0000001A$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeArray`1[System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawInstance] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.RangeKey,System.Int32] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.Rendering.DrawKey,System.Int32] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawRange] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.DrawBatch] ByRef) declare in UnityEngine.Rendering.CPUDrawInstanceDataBurst+RemoveDrawInstanceIndices_00000025$PostfixBurstDelegate
 static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_* p0, struct S_S_pi4i4_i4Pv_* p1, struct S_S_PvS_u2u2__S_pi4i4__* p2, struct S_S_PvS_u2u2__S_pi4i4__* p3, struct S_S_pi4i4_i4Pv_* p4, struct S_S_pi4i4_i4Pv_* p5, MethodInfo* method) {
     // PLog("Running b_vPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_");
 
@@ -76002,7 +78737,7 @@ static void b_vPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_
 }
 
 
-// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.Rendering.InstanceHandle] ByRef, UnityEngine.Rendering.InstanceAllocators*, UnityEngine.Rendering.RenderWorld ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.InstanceHandle] ByRef) declare in UnityEngine.Rendering.InstanceDataSystemBurst+FreeInstances_00000149$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.Rendering.InstanceHandle] ByRef, UnityEngine.Rendering.InstanceAllocators*, UnityEngine.Rendering.RenderWorld ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.InstanceHandle] ByRef) declare in UnityEngine.Rendering.InstanceDataSystemBurst+FreeInstances_0000012C$PostfixBurstDelegate
 static void b_vPS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_S_PvS_u2u2__S_pi4i4__(void* target, struct S_Pvi4i4i4S_pi4i4_i4_* p0, void* p1, struct S_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___* p2, struct S_S_PvS_u2u2__S_pi4i4__* p3, MethodInfo* method) {
     // PLog("Running b_vPS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_S_PvS_u2u2__S_pi4i4__");
 
@@ -76043,7 +78778,7 @@ static void b_vPS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2
 }
 
 
-// Void Invoke(Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUDrivenMaterial] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.GPUDrivenMaterialData] ByRef, Unity.Collections.Allocator) declare in UnityEngine.Rendering.WorldProcessorBurst+ClassifyMaterials_000003AF$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.GPUDrivenMaterial] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.GPUDrivenMaterialData] ByRef, Unity.Collections.Allocator) declare in UnityEngine.Rendering.WorldProcessorBurst+ClassifyMaterials_0000033A$PostfixBurstDelegate
 static void b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_i4(void* target, struct S_S_PvS_u2u2__S_pi4i4__* p0, struct S_Pvi4i4i4S_pi4i4_i4_* p1, struct S_Pvi4i4i4S_pi4i4_i4_* p2, struct S_S_pi4i4_i4Pv_* p3, struct S_S_pi4i4_i4Pv_* p4, struct S_S_pi4i4_i4Pv_* p5, struct S_S_pi4i4_i4Pv_* p6, int32_t p7, MethodInfo* method) {
     // PLog("Running b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_i4");
 
@@ -76092,7 +78827,7 @@ static void b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_
 }
 
 
-// Void Invoke(Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.MeshInfo] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.Allocator, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.WorldProcessorBurst+FindOnlyUsedMeshes_000003B0$PostfixBurstDelegate
+// Void Invoke(Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.MeshInfo] ByRef, Unity.Collections.NativeArray`1[UnityEngine.EntityId] ByRef, Unity.Collections.Allocator, Unity.Collections.NativeList`1[UnityEngine.EntityId] ByRef) declare in UnityEngine.Rendering.WorldProcessorBurst+FindOnlyUsedMeshes_0000033B$PostfixBurstDelegate
 static void b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_i4PS_S_pi4i4_i4Pv_(void* target, struct S_S_PvS_u2u2__S_pi4i4__* p0, struct S_Pvi4i4i4S_pi4i4_i4_* p1, int32_t p2, struct S_S_pi4i4_i4Pv_* p3, MethodInfo* method) {
     // PLog("Running b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_i4PS_S_pi4i4_i4Pv_");
 
@@ -76134,8 +78869,8 @@ static void b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_i4PS_S_pi4i4_i4Pv__
 
 
 // Void Invoke(UnityEngine.Rendering.GPUDrivenMeshRendererData ByRef) declare in UnityEngine.Rendering.GPUDrivenRendererDataCallback
-static void b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__(void* target, struct S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__* p0, MethodInfo* method) {
-    // PLog("Running b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__");
+static void b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__(void* target, struct S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__* p0, MethodInfo* method) {
+    // PLog("Running b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -76163,9 +78898,9 @@ static void b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4
     }
 }
 
-static void b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__(thisPtr, (struct S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__*)args[0], (MethodInfo*)method);
+    b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__(thisPtr, (struct S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__*)args[0], (MethodInfo*)method);
 }
 
 
@@ -77916,7 +80651,7 @@ static void b_vPvPvPvpPvpPvPvPv_Invoker(Il2CppMethodPointer func, const MethodIn
 }
 
 
-// Void Invoke(Byte*, Byte*, Int64, Byte*, Unity.Mathematics.uint4 ByRef) declare in Unity.Collections.xxHash3+Hash128Long_00000B25$PostfixBurstDelegate
+// Void Invoke(Byte*, Byte*, Int64, Byte*, Unity.Mathematics.uint4 ByRef) declare in Unity.Collections.xxHash3+Hash128Long_00000C1D$PostfixBurstDelegate
 static void b_vPvPvi8PvPS_u4u4u4u4_(void* target, void* p0, void* p1, int64_t p2, void* p3, struct S_u4u4u4u4_* p4, MethodInfo* method) {
     // PLog("Running b_vPvPvi8PvPS_u4u4u4u4_");
 
@@ -78254,6 +80989,42 @@ static void b_vS_Oi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
+// Void Invoke(UnityEditor.ShortcutManagement.ShortcutArguments) declare in System.Action`1[UnityEditor.ShortcutManagement.ShortcutArguments]
+static void b_vS_Oi4o_(void* target, struct S_Oi4o_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_Oi4o_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_Oi4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_Oi4o_(thisPtr, *(struct S_Oi4o_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(VersionInfo) declare in System.Action`1[UnityEngine.UIElements.VisualTreeDataBindingsUpdater+VersionInfo]
 static void b_vS_Oi8_(void* target, struct S_Oi8_ p0, MethodInfo* method) {
     // PLog("Running b_vS_Oi8_");
@@ -78472,7 +81243,7 @@ static void b_vS_Pv_o_Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
-// Void Invoke(Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance]) declare in System.Action`1[Unity.Collections.NativeArray`1[UnityEngine.UIElements.UIR.MeshGenerator+BackgroundRepeatInstance]]
+// Void Invoke(Unity.Collections.NativeArray`1[System.Single]) declare in System.Action`1[Unity.Collections.NativeArray`1[System.Single]]
 static void b_vS_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_Pvi4i4i4S_pi4i4_i4_ p0, MethodInfo* method) {
     // PLog("Running b_vS_Pvi4i4i4S_pi4i4_i4_");
 
@@ -78508,7 +81279,7 @@ static void b_vS_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodPointer func, const Met
 }
 
 
-// Void Invoke(Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex]) declare in System.Action`1[Unity.Collections.NativeSlice`1[UnityEngine.UIElements.Vertex]]
+// Void Invoke(Unity.Collections.NativeSlice`1[System.Single]) declare in System.Action`1[Unity.Collections.NativeSlice`1[System.Single]]
 static void b_vS_Pvi4i4i4i4S_pi4i4__(void* target, struct S_Pvi4i4i4i4S_pi4i4__ p0, MethodInfo* method) {
     // PLog("Running b_vS_Pvi4i4i4i4S_pi4i4__");
 
@@ -78653,8 +81424,8 @@ static void b_vS_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker(Il2CppMethodPointer func, cons
 
 
 // Void Invoke(UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData) declare in System.Action`1[UnityEngine.Rendering.RenderGraphModule.NativeRenderPassCompiler.NativePassData]
-static void b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, MethodInfo* method) {
-    // PLog("Running b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
+static void b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(void* target, struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -78682,9 +81453,9 @@ static void b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_
     }
 }
 
-static void b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], (MethodInfo*)method);
+    b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_(thisPtr, *(struct S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -79233,6 +82004,78 @@ static void b_vS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___(void* targ
 static void b_vS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___(thisPtr, *(struct S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(AtlasSlot) declare in System.Action`1[UnityEngine.UIElements.Painter2D+AtlasSlot]
+static void b_vS_S_i4i4i4i4_i4i4_(void* target, struct S_S_i4i4i4i4_i4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_S_i4i4i4i4_i4i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_S_i4i4i4i4_i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_S_i4i4i4i4_i4i4_(thisPtr, *(struct S_S_i4i4i4i4_i4i4_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(UnityEngine.UIElements.GridTrackTemplateEntry) declare in System.Action`1[UnityEngine.UIElements.GridTrackTemplateEntry]
+static void b_vS_S_i4r4i4r4i4_i4_(void* target, struct S_S_i4r4i4r4i4_i4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_S_i4r4i4r4i4_i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_S_i4r4i4r4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_S_i4r4i4r4i4_i4_(thisPtr, *(struct S_S_i4r4i4r4i4_i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -79889,6 +82732,42 @@ static void b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__(void* target, struct S_S_r4r4
 static void b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__(thisPtr, *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(PunctualLight) declare in System.Action`1[UnityEngine.Rendering.SurfaceCacheWorld+PunctualLight]
+static void b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(void* target, struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_(thisPtr, *(struct S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -81515,8 +84394,8 @@ static void b_vS_i4S_S_i2S_O__o___Invoker(Il2CppMethodPointer func, const Method
 
 
 // Void Invoke(UnityEngine.UIElements.FilterFunction) declare in System.Action`1[UnityEngine.UIElements.FilterFunction]
-static void b_vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ p0, MethodInfo* method) {
-    // PLog("Running b_vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_");
+static void b_vS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(void* target, struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -81544,9 +84423,9 @@ static void b_vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r
     }
 }
 
-static void b_vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_ *)args[0], (MethodInfo*)method);
+    b_vS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_(thisPtr, *(struct S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -82666,6 +85545,42 @@ static void b_vS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i
 }
 
 
+// Void Invoke(PendingRegion) declare in System.Action`1[UnityEngine.UIElements.UIR.RenderTreeAtlas+PendingRegion]
+static void b_vS_i4S_i4i4i4i4_b_(void* target, struct S_i4S_i4i4i4i4_b_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4S_i4i4i4i4_b_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_i4S_i4i4i4i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_i4S_i4i4i4i4_b_(thisPtr, *(struct S_i4S_i4i4i4i4_b_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(System.Collections.Generic.KeyValuePair`2[System.Int32,System.Collections.Immutable.ImmutableHashSet`1+HashBucket[Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer]]) declare in System.Action`1[System.Collections.Generic.KeyValuePair`2[System.Int32,System.Collections.Immutable.ImmutableHashSet`1+HashBucket[Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer]]]
 static void b_vS_i4S_oo__(void* target, struct S_i4S_oo__ p0, MethodInfo* method) {
     // PLog("Running b_vS_i4S_oo__");
@@ -83318,7 +86233,7 @@ static void b_vS_i4i4S_u8_pi4i4i4_o_Invoker(Il2CppMethodPointer func, const Meth
 }
 
 
-// Void Invoke(AllocSize) declare in System.Action`1[UnityEngine.UIElements.UIR.EntryPreProcessor+AllocSize]
+// Void Invoke(PageStep) declare in System.Action`1[UnityEngine.UIElements.UIR.RenderTreeAtlas+PageStep]
 static void b_vS_i4i4_(void* target, struct S_i4i4_ p0, MethodInfo* method) {
     // PLog("Running b_vS_i4i4_");
 
@@ -83351,82 +86266,6 @@ static void b_vS_i4i4_(void* target, struct S_i4i4_ p0, MethodInfo* method) {
 static void b_vS_i4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_i4i4_(thisPtr, *(struct S_i4i4_ *)args[0], (MethodInfo*)method);
-}
-
-
-// Void Invoke(UnityEngine.PhysicsScene, ReadOnly) declare in UnityEngine.Physics+ContactEventDelegate
-static void b_vS_i4i4_S_Pvi4S_pi4i4__(void* target, struct S_i4i4_ p0, struct S_Pvi4S_pi4i4__ p1, MethodInfo* method) {
-    // PLog("Running b_vS_i4i4_S_Pvi4S_pi4i4__");
-
-    auto TIp0 = GetParameterType(method, 0);
-    auto TIp1 = GetParameterType(method, 1);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[2]{
-        DataTransfer::CopyValueType(apis, env, p0, TIp0),
-        DataTransfer::CopyValueType(apis, env, p1, TIp1)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-    }
-}
-
-static void b_vS_i4i4_S_Pvi4S_pi4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    b_vS_i4i4_S_Pvi4S_pi4i4__(thisPtr, *(struct S_i4i4_ *)args[0], *(struct S_Pvi4S_pi4i4__ *)args[1], (MethodInfo*)method);
-}
-
-
-// Void Invoke(UnityEngine.PhysicsScene, Unity.Collections.NativeArray`1[UnityEngine.ModifiableContactPair]) declare in System.Action`2[UnityEngine.PhysicsScene,Unity.Collections.NativeArray`1[UnityEngine.ModifiableContactPair]]
-static void b_vS_i4i4_S_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_i4i4_ p0, struct S_Pvi4i4i4S_pi4i4_i4_ p1, MethodInfo* method) {
-    // PLog("Running b_vS_i4i4_S_Pvi4i4i4S_pi4i4_i4_");
-
-    auto TIp0 = GetParameterType(method, 0);
-    auto TIp1 = GetParameterType(method, 1);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[2]{
-        DataTransfer::CopyValueType(apis, env, p0, TIp0),
-        DataTransfer::CopyValueType(apis, env, p1, TIp1)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-    }
-}
-
-static void b_vS_i4i4_S_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    b_vS_i4i4_S_Pvi4i4i4S_pi4i4_i4_(thisPtr, *(struct S_i4i4_ *)args[0], *(struct S_Pvi4i4i4S_pi4i4_i4_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -83719,7 +86558,43 @@ static void b_vS_i4i4i4i4i4i4__Invoker(Il2CppMethodPointer func, const MethodInf
 }
 
 
-// Void Invoke(UnityEngine.UIElements.StyleVariable) declare in System.Action`1[UnityEngine.UIElements.StyleVariable]
+// Void Invoke(UnityEngine.UIElements.UnmanagedBackgroundGradient) declare in System.Action`1[UnityEngine.UIElements.UnmanagedBackgroundGradient]
+static void b_vS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(void* target, struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___(thisPtr, *(struct S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(JetBrains.Collections.Viewable.ListEvent`1[JetBrains.Rd.Base.ISingleContextHandler]) declare in System.Action`1[JetBrains.Collections.Viewable.ListEvent`1[JetBrains.Rd.Base.ISingleContextHandler]]
 static void b_vS_i4i4oo_(void* target, struct S_i4i4oo_ p0, MethodInfo* method) {
     // PLog("Running b_vS_i4i4oo_");
 
@@ -83755,9 +86630,9 @@ static void b_vS_i4i4oo__Invoker(Il2CppMethodPointer func, const MethodInfo* met
 }
 
 
-// Void Invoke(UnityEngine.UIElements.StyleSheets.StyleValue) declare in System.Action`1[UnityEngine.UIElements.StyleSheets.StyleValue]
-static void b_vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, MethodInfo* method) {
-    // PLog("Running b_vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
+// Void Invoke(UnityEngine.UIElements.StyleVariable) declare in System.Action`1[UnityEngine.UIElements.StyleVariable]
+static void b_vS_i4i4ooi4_(void* target, struct S_i4i4ooi4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4i4ooi4_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -83785,9 +86660,45 @@ static void b_vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, stru
     }
 }
 
-static void b_vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vS_i4i4ooi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], (MethodInfo*)method);
+    b_vS_i4i4ooi4_(thisPtr, *(struct S_i4i4ooi4_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(UnityEngine.UIElements.StyleSheets.StyleValue) declare in System.Action`1[UnityEngine.UIElements.StyleSheets.StyleValue]
+static void b_vS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(void* target, struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__(thisPtr, *(struct S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -83860,6 +86771,42 @@ static void b_vS_i4i4sb_(void* target, struct S_i4i4sb_ p0, MethodInfo* method) 
 static void b_vS_i4i4sb__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_i4i4sb_(thisPtr, *(struct S_i4i4sb_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(UnityEditor.DialogEventInfo) declare in System.Action`1[UnityEditor.DialogEventInfo]
+static void b_vS_i4i4ssoN_bi4_S_u8__(void* target, struct S_i4i4ssoN_bi4_S_u8__ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4i4ssoN_bi4_S_u8__");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_i4i4ssoN_bi4_S_u8___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_i4i4ssoN_bi4_S_u8__(thisPtr, *(struct S_i4i4ssoN_bi4_S_u8__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -83973,9 +86920,9 @@ static void b_vS_i4i8_o_Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 }
 
 
-// Void Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Action`1[UnityEditor.Search.SearchGlobalEventHandlerContainer]
-static void b_vS_i4oOi4_(void* target, struct S_i4oOi4_ p0, MethodInfo* method) {
-    // PLog("Running b_vS_i4oOi4_");
+// Void Invoke(TreeShape) declare in System.Action`1[Unity.AI.Navigation.NavMeshSurface+TreeShape]
+static void b_vS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(void* target, struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -84003,9 +86950,9 @@ static void b_vS_i4oOi4_(void* target, struct S_i4oOi4_ p0, MethodInfo* method) 
     }
 }
 
-static void b_vS_i4oOi4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vS_i4oOi4_(thisPtr, *(struct S_i4oOi4_ *)args[0], (MethodInfo*)method);
+    b_vS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___(thisPtr, *(struct S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -84045,7 +86992,7 @@ static void b_vS_i4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
-// Void Invoke(UxmlSerializedDataOverride) declare in System.Action`1[UnityEngine.UIElements.TemplateAsset+UxmlSerializedDataOverride]
+// Void Invoke(UnityEditor.Search.SearchGlobalEventHandlerContainer) declare in System.Action`1[UnityEditor.Search.SearchGlobalEventHandlerContainer]
 static void b_vS_i4oo_(void* target, struct S_i4oo_ p0, MethodInfo* method) {
     // PLog("Running b_vS_i4oo_");
 
@@ -84258,6 +87205,42 @@ static void b_vS_i4r4i4i4i4i4S_r4r4_S_r4r4__(void* target, struct S_i4r4i4i4i4i4
 static void b_vS_i4r4i4i4i4i4S_r4r4_S_r4r4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_i4r4i4i4i4i4S_r4r4_S_r4r4__(thisPtr, *(struct S_i4r4i4i4i4i4S_r4r4_S_r4r4__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(UnityEngine.UIElements.GridTrackSize) declare in System.Action`1[UnityEngine.UIElements.GridTrackSize]
+static void b_vS_i4r4i4r4i4_(void* target, struct S_i4r4i4r4i4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_i4r4i4r4i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_i4r4i4r4i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_i4r4i4r4i4_(thisPtr, *(struct S_i4r4i4r4i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -84654,42 +87637,6 @@ static void b_vS_i4sso_(void* target, struct S_i4sso_ p0, MethodInfo* method) {
 static void b_vS_i4sso__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_i4sso_(thisPtr, *(struct S_i4sso_ *)args[0], (MethodInfo*)method);
-}
-
-
-// Void Invoke(Unity.Pipeline.DialogInfo) declare in System.Action`1[Unity.Pipeline.DialogInfo]
-static void b_vS_i4sssosS_u8_N_bS_u8___(void* target, struct S_i4sssosS_u8_N_bS_u8___ p0, MethodInfo* method) {
-    // PLog("Running b_vS_i4sssosS_u8_N_bS_u8___");
-
-    auto TIp0 = GetParameterType(method, 0);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[1]{
-        DataTransfer::CopyValueType(apis, env, p0, TIp0)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-    }
-}
-
-static void b_vS_i4sssosS_u8_N_bS_u8____Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    b_vS_i4sssosS_u8_N_bS_u8___(thisPtr, *(struct S_i4sssosS_u8_N_bS_u8___ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -85773,6 +88720,42 @@ static void b_vS_oS_i4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* m
 }
 
 
+// Void Invoke(NestedChain) declare in System.Action`1[UnityEngine.UIElements.UIR.UIRenderDevice+NestedChain]
+static void b_vS_oS_i4i4i4i4_S_r4r4r4r4_r4_(void* target, struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_oS_i4i4i4i4_S_r4r4r4r4_r4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_oS_i4i4i4i4_S_r4r4r4r4_r4_(thisPtr, *(struct S_oS_i4i4i4i4_S_r4r4r4r4_r4_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState]) declare in System.Action`1[System.Collections.Generic.KeyValuePair`2[Microsoft.CodeAnalysis.CSharp.Symbols.LabelSymbol,Microsoft.CodeAnalysis.CSharp.NullableWalker+LocalState]]
 static void b_vS_oS_i4oS_u8oi4___(void* target, struct S_oS_i4oS_u8oi4___ p0, MethodInfo* method) {
     // PLog("Running b_vS_oS_i4oS_u8oi4___");
@@ -86278,8 +89261,8 @@ static void b_vS_oS_u4u4_o__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 
 
 // Void Invoke(RecordedSampleGroup) declare in System.Action`1[Unity.PerformanceTesting.Measurements.ProfilerMarkerMeasurement+RecordedSampleGroup]
-static void b_vS_oS_u8__(void* target, struct S_oS_u8__ p0, MethodInfo* method) {
-    // PLog("Running b_vS_oS_u8__");
+static void b_vS_oS_u8_bi8i8i4_(void* target, struct S_oS_u8_bi8i8i4_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_oS_u8_bi8i8i4_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -86307,9 +89290,9 @@ static void b_vS_oS_u8__(void* target, struct S_oS_u8__ p0, MethodInfo* method) 
     }
 }
 
-static void b_vS_oS_u8___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vS_oS_u8_bi8i8i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vS_oS_u8__(thisPtr, *(struct S_oS_u8__ *)args[0], (MethodInfo*)method);
+    b_vS_oS_u8_bi8i8i4_(thisPtr, *(struct S_oS_u8_bi8i8i4_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -86382,6 +89365,44 @@ static void b_vS_o_(void* target, struct S_o_ p0, MethodInfo* method) {
 static void b_vS_o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_o_(thisPtr, *(struct S_o_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(UnityEngine.UIElements.FilterParameterWriter, UnityEngine.UIElements.FilterPassContext) declare in UnityEngine.UIElements.PostProcessingPass+WriteParametersDelegate
+static void b_vS_o_S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__(void* target, struct S_o_ p0, struct S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__ p1, MethodInfo* method) {
+    // PLog("Running b_vS_o_S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_o_S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_o_S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__(thisPtr, *(struct S_o_ *)args[0], *(struct S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -86496,8 +89517,8 @@ static void b_vS_obi4__Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 
 
 // Void Invoke(UnityEngine.UIElements.MeshModifierRegistration) declare in System.Action`1[UnityEngine.UIElements.MeshModifierRegistration]
-static void b_vS_obi4i8_(void* target, struct S_obi4i8_ p0, MethodInfo* method) {
-    // PLog("Running b_vS_obi4i8_");
+static void b_vS_obi4i8b_(void* target, struct S_obi4i8b_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_obi4i8b_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -86525,13 +89546,13 @@ static void b_vS_obi4i8_(void* target, struct S_obi4i8_ p0, MethodInfo* method) 
     }
 }
 
-static void b_vS_obi4i8__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vS_obi4i8b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vS_obi4i8_(thisPtr, *(struct S_obi4i8_ *)args[0], (MethodInfo*)method);
+    b_vS_obi4i8b_(thisPtr, *(struct S_obi4i8b_ *)args[0], (MethodInfo*)method);
 }
 
 
-// Void Invoke(AwaitableAndFrameIndex) declare in System.Action`1[UnityEngine.Awaitable+AwaitableAndFrameIndex]
+// Void Invoke(SortedColumnState) declare in System.Action`1[UnityEngine.UIElements.Internal.MultiColumnCollectionHeader+SortedColumnState]
 static void b_vS_oi4_(void* target, struct S_oi4_ p0, MethodInfo* method) {
     // PLog("Running b_vS_oi4_");
 
@@ -86643,7 +89664,7 @@ static void b_vS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4__Invoker(Il2CppMethodPointe
 }
 
 
-// Void Invoke(System.ArraySegment`1[System.Byte]) declare in System.Action`1[System.ArraySegment`1[System.Byte]]
+// Void Invoke(AwaitableAndFrameIndex) declare in System.Action`1[UnityEngine.Awaitable+AwaitableAndFrameIndex]
 static void b_vS_oi4i4_(void* target, struct S_oi4i4_ p0, MethodInfo* method) {
     // PLog("Running b_vS_oi4i4_");
 
@@ -86825,6 +89846,42 @@ static void b_vS_oi4s_o_Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 }
 
 
+// Void Invoke(UnityEditor.Search.SearchSelector) declare in System.Action`1[UnityEditor.Search.SearchSelector]
+static void b_vS_oi4sbosb_(void* target, struct S_oi4sbosb_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_oi4sbosb_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_oi4sbosb__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_oi4sbosb_(thisPtr, *(struct S_oi4sbosb_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(Record) declare in System.Action`1[UnityEngine.InputSystem.LowLevel.InputStateHistory+Record]
 static void b_vS_oi4u4_(void* target, struct S_oi4u4_ p0, MethodInfo* method) {
     // PLog("Running b_vS_oi4u4_");
@@ -86897,7 +89954,7 @@ static void b_vS_oo__Invoker(Il2CppMethodPointer func, const MethodInfo* method,
 }
 
 
-// Void Invoke(AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult]) declare in System.Action`1[AiEditorToolsSdk.Domain.Core.Results.Result`2[TResult,AiEditorToolsSdk.Components.Common.Responses.OperationResponses.AiOperationFailedResult]]
+// Void Invoke(UnityEditor.UndoPropertyModification) declare in System.Action`1[UnityEditor.UndoPropertyModification]
 static void b_vS_oob_(void* target, struct S_oob_ p0, MethodInfo* method) {
     // PLog("Running b_vS_oob_");
 
@@ -86930,6 +89987,42 @@ static void b_vS_oob_(void* target, struct S_oob_ p0, MethodInfo* method) {
 static void b_vS_oob__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_oob_(thisPtr, *(struct S_oob_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(LiveAttributePropertyModification) declare in System.Action`1[Unity.UIToolkit.Editor.LiveAttributePropertyController+LiveAttributePropertyModification]
+static void b_vS_ooi4Ob_(void* target, struct S_ooi4Ob_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_ooi4Ob_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_ooi4Ob__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_ooi4Ob_(thisPtr, *(struct S_ooi4Ob_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -87006,8 +90099,8 @@ static void b_vS_ooi4b__Invoker(Il2CppMethodPointer func, const MethodInfo* meth
 
 
 // Void Invoke(UnityEngine.UIElements.MeshModificationContext) declare in UnityEngine.UIElements.MeshModificationCallback
-static void b_vS_ooi4oo_(void* target, struct S_ooi4oo_ p0, MethodInfo* method) {
-    // PLog("Running b_vS_ooi4oo_");
+static void b_vS_ooi4ooo_(void* target, struct S_ooi4ooo_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_ooi4ooo_");
 
     auto TIp0 = GetParameterType(method, 0);
 
@@ -87035,9 +90128,9 @@ static void b_vS_ooi4oo_(void* target, struct S_ooi4oo_ p0, MethodInfo* method) 
     }
 }
 
-static void b_vS_ooi4oo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_vS_ooi4ooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_vS_ooi4oo_(thisPtr, *(struct S_ooi4oo_ *)args[0], (MethodInfo*)method);
+    b_vS_ooi4ooo_(thisPtr, *(struct S_ooi4ooo_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -87683,6 +90776,42 @@ static void b_vS_ooooS_o_o__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
+// Void Invoke(SelectionRequest) declare in System.Action`1[Unity.UIToolkit.Editor.VisualElementNodeHandler+SelectionRequest]
+static void b_vS_oooo_(void* target, struct S_oooo_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_oooo_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_oooo__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_oooo_(thisPtr, *(struct S_oooo_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(CombinedChunks) declare in System.Action`1[UnityEngine.Rendering.Universal.DecalEntityManager+CombinedChunks]
 static void b_vS_ooooi4b_(void* target, struct S_ooooi4b_ p0, MethodInfo* method) {
     // PLog("Running b_vS_ooooi4b_");
@@ -87824,6 +90953,42 @@ static void b_vS_oooooooS_o__(void* target, struct S_oooooooS_o__ p0, MethodInfo
 static void b_vS_oooooooS_o___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_oooooooS_o__(thisPtr, *(struct S_oooooooS_o__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(ChangeInfo) declare in System.Action`1[Unity.UIToolkit.Editor.UxmlAttributeChangeHandler+ChangeInfo]
+static void b_vS_ooooso_(void* target, struct S_ooooso_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_ooooso_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_ooooso__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_ooooso_(thisPtr, *(struct S_ooooso_ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -88405,7 +91570,7 @@ static void b_vS_pu4u4u4u4__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
-// Void Invoke(ExCSS.Percent) declare in System.Action`1[ExCSS.Percent]
+// Void Invoke(UnityEngine.UIElements.AnimationIterationCount) declare in System.Action`1[UnityEngine.UIElements.AnimationIterationCount]
 static void b_vS_r4_(void* target, struct S_r4_ p0, MethodInfo* method) {
     // PLog("Running b_vS_r4_");
 
@@ -89348,6 +92513,42 @@ static void b_vS_sS_sssso__(void* target, struct S_sS_sssso__ p0, MethodInfo* me
 static void b_vS_sS_sssso___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_sS_sssso__(thisPtr, *(struct S_sS_sssso__ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(Unity.Localization.TableReference) declare in System.Action`1[Unity.Localization.TableReference]
+static void b_vS_sS_u4u4u4u4__(void* target, struct S_sS_u4u4u4u4__ p0, MethodInfo* method) {
+    // PLog("Running b_vS_sS_u4u4u4u4__");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_sS_u4u4u4u4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_sS_u4u4u4u4__(thisPtr, *(struct S_sS_u4u4u4u4__ *)args[0], (MethodInfo*)method);
 }
 
 
@@ -91513,6 +94714,44 @@ static void b_vS_u2u2_PS_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4___Invoker(Il2Cp
 }
 
 
+// Void Invoke(Unity.U2D.Physics.PhysicsWorld, TransformPlane, TransformPlane) declare in Unity.U2D.Physics.PhysicsEvents+WorldTransformPlaneChangeEventHandler
+static void b_vS_u2u2_i4i4(void* target, struct S_u2u2_ p0, int32_t p1, int32_t p2, MethodInfo* method) {
+    // PLog("Running b_vS_u2u2_i4i4");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[3]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        converter::Converter<int32_t>::toScript(apis, env, p1),
+        converter::Converter<int32_t>::toScript(apis, env, p2)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 3, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_u2u2_i4i4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_u2u2_i4i4(thisPtr, *(struct S_u2u2_ *)args[0], *(int32_t *)args[1], *(int32_t *)args[2], (MethodInfo*)method);
+}
+
+
 // Void Invoke(Unity.U2D.Physics.PhysicsWorld, Single) declare in Unity.U2D.Physics.PhysicsEvents+PreSimulateEventHandler
 static void b_vS_u2u2_r4(void* target, struct S_u2u2_ p0, float p1, MethodInfo* method) {
     // PLog("Running b_vS_u2u2_r4");
@@ -91913,6 +95152,42 @@ static void b_vS_u4o__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 }
 
 
+// Void Invoke(GeometrySlot) declare in System.Action`1[UnityEngine.Rendering.UnifiedRayTracing.GeometryPool+GeometrySlot]
+static void b_vS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(void* target, struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_(thisPtr, *(struct S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(ManifestResourceRow) declare in System.Action`1[System.Reflection.Metadata.Ecma335.MetadataBuilder+ManifestResourceRow]
 static void b_vS_u4u4S_u4_i4_(void* target, struct S_u4u4S_u4_i4_ p0, MethodInfo* method) {
     // PLog("Running b_vS_u4u4S_u4_i4_");
@@ -91982,6 +95257,82 @@ static void b_vS_u4u4_(void* target, struct S_u4u4_ p0, MethodInfo* method) {
 static void b_vS_u4u4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vS_u4u4_(thisPtr, *(struct S_u4u4_ *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(UnityEngine.PhysicsScene, ReadOnly) declare in UnityEngine.Physics+ContactEventDelegate
+static void b_vS_u4u4_S_Pvi4S_pi4i4__(void* target, struct S_u4u4_ p0, struct S_Pvi4S_pi4i4__ p1, MethodInfo* method) {
+    // PLog("Running b_vS_u4u4_S_Pvi4S_pi4i4__");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_u4u4_S_Pvi4S_pi4i4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_u4u4_S_Pvi4S_pi4i4__(thisPtr, *(struct S_u4u4_ *)args[0], *(struct S_Pvi4S_pi4i4__ *)args[1], (MethodInfo*)method);
+}
+
+
+// Void Invoke(UnityEngine.PhysicsScene, Unity.Collections.NativeArray`1[UnityEngine.ModifiableContactPair]) declare in System.Action`2[UnityEngine.PhysicsScene,Unity.Collections.NativeArray`1[UnityEngine.ModifiableContactPair]]
+static void b_vS_u4u4_S_Pvi4i4i4S_pi4i4_i4_(void* target, struct S_u4u4_ p0, struct S_Pvi4i4i4S_pi4i4_i4_ p1, MethodInfo* method) {
+    // PLog("Running b_vS_u4u4_S_Pvi4i4i4S_pi4i4_i4_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_u4u4_S_Pvi4i4i4S_pi4i4_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_u4u4_S_Pvi4i4i4S_pi4i4_i4_(thisPtr, *(struct S_u4u4_ *)args[0], *(struct S_Pvi4i4i4S_pi4i4_i4_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -92317,6 +95668,42 @@ static void b_vS_u8i4i4p_PS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_r4r4
 }
 
 
+// Void Invoke(ContextKey) declare in System.Action`1[UnityEngine.Rendering.UpscalerContextManager+ContextKey]
+static void b_vS_u8o_(void* target, struct S_u8o_ p0, MethodInfo* method) {
+    // PLog("Running b_vS_u8o_");
+
+    auto TIp0 = GetParameterType(method, 0);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[1]{
+        DataTransfer::CopyValueType(apis, env, p0, TIp0)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 1, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vS_u8o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vS_u8o_(thisPtr, *(struct S_u8o_ *)args[0], (MethodInfo*)method);
+}
+
+
 // Void Invoke(System.Text.Json.Serialization.Metadata.PropertyRef) declare in System.Action`1[System.Text.Json.Serialization.Metadata.PropertyRef]
 static void b_vS_u8oo_(void* target, struct S_u8oo_ p0, MethodInfo* method) {
     // PLog("Running b_vS_u8oo_");
@@ -92457,6 +95844,43 @@ static void b_vb(void* target, bool p0, MethodInfo* method) {
 static void b_vb_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vb(thisPtr, *(bool *)args[0], (MethodInfo*)method);
+}
+
+
+// Void Invoke(Boolean, System.Object) declare in System.Action`2[System.Boolean,System.Object]
+static void b_vbO(void* target, bool p0, Il2CppObject* p1, MethodInfo* method) {
+    // PLog("Running b_vbO");
+
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        converter::Converter<bool>::toScript(apis, env, p0),
+        CSRefToJsValue(apis, env, TIp1, p1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vbO_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vbO(thisPtr, *(bool *)args[0], (Il2CppObject*)args[1], (MethodInfo*)method);
 }
 
 
@@ -92713,7 +96137,7 @@ static void b_vi4O_Invoker(Il2CppMethodPointer func, const MethodInfo* method, v
 }
 
 
-// Void Invoke(UnityEngine.Rendering.InstanceAllocatorVariant, UnityEngine.Rendering.JaggedSpan`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUArchetypeHandle] ByRef, UnityEngine.Rendering.InstanceAllocators*, UnityEngine.Rendering.RenderWorld ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.InstanceHandle] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.InstanceHandle] ByRef) declare in UnityEngine.Rendering.InstanceDataSystemBurst+AllocateInstances_00000148$PostfixBurstDelegate
+// Void Invoke(UnityEngine.Rendering.InstanceAllocatorVariant, UnityEngine.Rendering.JaggedSpan`1[UnityEngine.EntityId] ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.GPUArchetypeHandle] ByRef, UnityEngine.Rendering.InstanceAllocators*, UnityEngine.Rendering.RenderWorld ByRef, Unity.Collections.NativeArray`1[UnityEngine.Rendering.InstanceHandle] ByRef, Unity.Collections.NativeParallelHashMap`2[UnityEngine.EntityId,UnityEngine.Rendering.InstanceHandle] ByRef) declare in UnityEngine.Rendering.InstanceDataSystemBurst+AllocateInstances_0000012B$PostfixBurstDelegate
 static void b_vi4PS_S_Pvi4i4S_u2u2_i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__(void* target, int32_t p0, struct S_S_Pvi4i4S_u2u2_i4_i4_* p1, struct S_Pvi4i4i4S_pi4i4_i4_* p2, void* p3, struct S_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___* p4, struct S_Pvi4i4i4S_pi4i4_i4_* p5, struct S_S_PvS_u2u2__S_pi4i4__* p6, MethodInfo* method) {
     // PLog("Running b_vi4PS_S_Pvi4i4S_u2u2_i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__");
 
@@ -92983,7 +96407,7 @@ static void b_vi4i4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, 
 }
 
 
-// Void Invoke(Int32, Int32, Int32, Boolean, Unity.Collections.NativeArray`1[Unity.Collections.LowLevel.Unsafe.UntypedUnsafeList] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.JaggedJobRange] ByRef) declare in UnityEngine.Rendering.JaggedJobRangeBurst+ComputeRanges_000003F1$PostfixBurstDelegate
+// Void Invoke(Int32, Int32, Int32, Boolean, Unity.Collections.NativeArray`1[Unity.Collections.LowLevel.Unsafe.UntypedUnsafeList] ByRef, Unity.Collections.NativeList`1[UnityEngine.Rendering.JaggedJobRange] ByRef) declare in UnityEngine.Rendering.JaggedJobRangeBurst+ComputeRanges_0000037B$PostfixBurstDelegate
 static void b_vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_(void* target, int32_t p0, int32_t p1, int32_t p2, bool p3, struct S_Pvi4i4i4S_pi4i4_i4_* p4, struct S_S_pi4i4_i4Pv_* p5, MethodInfo* method) {
     // PLog("Running b_vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_");
 
@@ -93022,45 +96446,6 @@ static void b_vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_(void* target, int32
 static void b_vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_(thisPtr, *(int32_t *)args[0], *(int32_t *)args[1], *(int32_t *)args[2], *(bool *)args[3], (struct S_Pvi4i4i4S_pi4i4_i4_*)args[4], (struct S_S_pi4i4_i4Pv_*)args[5], (MethodInfo*)method);
-}
-
-
-// Void Invoke(System.Drawing.Imaging.EmfPlusRecordType, Int32, Int32, IntPtr) declare in System.Drawing.Imaging.PlayRecordCallback
-static void b_vi4i4i4p(void* target, int32_t p0, int32_t p1, int32_t p2, void* p3, MethodInfo* method) {
-    // PLog("Running b_vi4i4i4p");
-
-    auto TIp3 = GetParameterType(method, 3);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[4]{
-        converter::Converter<int32_t>::toScript(apis, env, p0),
-        converter::Converter<int32_t>::toScript(apis, env, p1),
-        converter::Converter<int32_t>::toScript(apis, env, p2),
-        apis->create_binary(env, p3, 0)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 4, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-    }
-}
-
-static void b_vi4i4i4p_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    b_vi4i4i4p(thisPtr, *(int32_t *)args[0], *(int32_t *)args[1], *(int32_t *)args[2], (void*)args[3], (MethodInfo*)method);
 }
 
 
@@ -93718,6 +97103,49 @@ static void b_voPS_si4i4u1__Invoker(Il2CppMethodPointer func, const MethodInfo* 
 }
 
 
+// Void Invoke(Unity.UIToolkit.Editor.UxmlAttributeFieldDecorator, Unity.UIToolkit.Editor.FieldAffordanceData ByRef, UnityEngine.UIElements.VisualElement, UnityEngine.UIElements.Binding, Boolean) declare in Unity.UIToolkit.Editor.UxmlAttributeFieldDecorator+CustomFieldAffordanceDataUpdate
+static void b_voPooob(void* target, Il2CppObject* p0, Il2CppObject** p1, Il2CppObject* p2, Il2CppObject* p3, bool p4, MethodInfo* method) {
+    // PLog("Running b_voPooob");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+    auto TIp2 = GetParameterType(method, 2);
+    auto TIp3 = GetParameterType(method, 3);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[5]{
+        CSRefToJsValue(apis, env, TIp0, p0),
+        apis->boxing(env, apis->native_object_to_value(env, TIp1, p1, false)),
+        CSRefToJsValue(apis, env, TIp2, p2),
+        CSRefToJsValue(apis, env, TIp3, p3),
+        converter::Converter<bool>::toScript(apis, env, p4)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 5, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_voPooob_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_voPooob(thisPtr, (Il2CppObject*)args[0], (Il2CppObject**)args[1], (Il2CppObject*)args[2], (Il2CppObject*)args[3], *(bool *)args[4], (MethodInfo*)method);
+}
+
+
 // Void Invoke(System.Text.Json.Utf8JsonWriter, System.Memory`1[TElement]) declare in System.Action`2[System.Text.Json.Utf8JsonWriter,System.Memory`1[TElement]]
 static void b_voS_Oi4i4_(void* target, Il2CppObject* p0, struct S_Oi4i4_ p1, MethodInfo* method) {
     // PLog("Running b_voS_Oi4i4_");
@@ -93912,8 +97340,8 @@ static void b_voS_S_S_u8___ob_Invoker(Il2CppMethodPointer func, const MethodInfo
 
 
 // Void Invoke(UnityEngine.MaterialPropertyBlock, UnityEngine.UIElements.FilterPassContext) declare in UnityEngine.UIElements.PostProcessingPass+ApplyFilterPassSettingsDelegate
-static void b_voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_(void* target, Il2CppObject* p0, struct S_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_ p1, MethodInfo* method) {
-    // PLog("Running b_voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_");
+static void b_voS_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__(void* target, Il2CppObject* p0, struct S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__ p1, MethodInfo* method) {
+    // PLog("Running b_voS_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__");
 
     auto TIp0 = GetParameterType(method, 0);
     auto TIp1 = GetParameterType(method, 1);
@@ -93943,9 +97371,9 @@ static void b_voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_
     }
 }
 
-static void b_voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+static void b_voS_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4___Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
-    b_voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_(thisPtr, (Il2CppObject*)args[0], *(struct S_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_ *)args[1], (MethodInfo*)method);
+    b_voS_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__(thisPtr, (Il2CppObject*)args[0], *(struct S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -95558,45 +98986,6 @@ static void b_vooou4_Invoker(Il2CppMethodPointer func, const MethodInfo* method,
 }
 
 
-// Void Invoke(UnityEngine.Rendering.VolumeStack, UnityEngine.Rendering.Volume, Single) declare in System.Action`3[UnityEngine.Rendering.VolumeStack,UnityEngine.Rendering.Volume,System.Single]
-static void b_voor4(void* target, Il2CppObject* p0, Il2CppObject* p1, float p2, MethodInfo* method) {
-    // PLog("Running b_voor4");
-
-    auto TIp0 = GetParameterType(method, 0);
-    auto TIp1 = GetParameterType(method, 1);
-
-    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
-    struct pesapi_ffi* apis = delegateInfo->Apis;
-    
-    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
-    AutoValueScope valueScope(apis, envRef);
-    auto env = apis->get_env_from_ref(envRef);
-    if (!env)
-    {
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
-    }
-    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
-    
-    pesapi_value argv[3]{
-        CSRefToJsValue(apis, env, TIp0, p0),
-        CSRefToJsValue(apis, env, TIp1, p1),
-        converter::Converter<float>::toScript(apis, env, p2)
-    };
-    auto jsret = apis->call_function(env, func, nullptr, 3, argv);
-    
-    if (apis->has_caught(valueScope.scope()))
-    {
-        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
-        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
-    }
-}
-
-static void b_voor4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
-{
-    b_voor4(thisPtr, (Il2CppObject*)args[0], (Il2CppObject*)args[1], *(float *)args[2], (MethodInfo*)method);
-}
-
-
 // Void Invoke(UnityEditor.Experimental.GraphView.Blackboard, UnityEngine.UIElements.VisualElement, System.String) declare in System.Action`3[UnityEditor.Experimental.GraphView.Blackboard,UnityEngine.UIElements.VisualElement,System.String]
 static void b_voos(void* target, Il2CppObject* p0, Il2CppObject* p1, Il2CppString* p2, MethodInfo* method) {
     // PLog("Running b_voos");
@@ -95829,7 +99218,7 @@ static void b_vor8i8i4_Invoker(Il2CppMethodPointer func, const MethodInfo* metho
 }
 
 
-// Void Invoke(UnityEngine.Video.VideoPlayer, System.String) declare in UnityEngine.Video.VideoPlayer+ErrorEventHandler
+// Void Invoke(System.Net.Http.Headers.HttpHeaderValueCollection`1[System.String], System.String) declare in System.Action`2[System.Net.Http.Headers.HttpHeaderValueCollection`1[System.String],System.String]
 static void b_vos(void* target, Il2CppObject* p0, Il2CppString* p1, MethodInfo* method) {
     // PLog("Running b_vos");
 
@@ -95947,6 +99336,47 @@ static void b_vosb_Invoker(Il2CppMethodPointer func, const MethodInfo* method, v
 }
 
 
+// Void Invoke(Unity.UIToolkit.Editor.ITrackablePropertyProvider, System.String, Boolean, Boolean, Boolean) declare in System.Action`5[Unity.UIToolkit.Editor.ITrackablePropertyProvider,System.String,System.Boolean,System.Boolean,System.Boolean]
+static void b_vosbbb(void* target, Il2CppObject* p0, Il2CppString* p1, bool p2, bool p3, bool p4, MethodInfo* method) {
+    // PLog("Running b_vosbbb");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[5]{
+        CSRefToJsValue(apis, env, TIp0, p0),
+        converter::Converter<Il2CppString*>::toScript(apis, env, p1),
+        converter::Converter<bool>::toScript(apis, env, p2),
+        converter::Converter<bool>::toScript(apis, env, p3),
+        converter::Converter<bool>::toScript(apis, env, p4)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 5, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vosbbb_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vosbbb(thisPtr, (Il2CppObject*)args[0], (Il2CppString*)args[1], *(bool *)args[2], *(bool *)args[3], *(bool *)args[4], (MethodInfo*)method);
+}
+
+
 // Void Invoke(UnityEditor.AssetImporters.AssetImportContext, System.String, Boolean, System.String, Single, UnityEngine.Light, UnityEngine.Texture) declare in System.Action`7[UnityEditor.AssetImporters.AssetImportContext,System.String,System.Boolean,System.String,System.Single,UnityEngine.Light,UnityEngine.Texture]
 static void b_vosbsr4oo(void* target, Il2CppObject* p0, Il2CppString* p1, bool p2, Il2CppString* p3, float p4, Il2CppObject* p5, Il2CppObject* p6, MethodInfo* method) {
     // PLog("Running b_vosbsr4oo");
@@ -95990,6 +99420,45 @@ static void b_vosbsr4oo(void* target, Il2CppObject* p0, Il2CppString* p1, bool p
 static void b_vosbsr4oo_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vosbsr4oo(thisPtr, (Il2CppObject*)args[0], (Il2CppString*)args[1], *(bool *)args[2], (Il2CppString*)args[3], *(float *)args[4], (Il2CppObject*)args[5], (Il2CppObject*)args[6], (MethodInfo*)method);
+}
+
+
+// Void Invoke(Unity.UIToolkit.Editor.ITrackablePropertyProvider, System.String, Unity.UIToolkit.Editor.TrackedPropertyType) declare in System.Action`3[Unity.UIToolkit.Editor.ITrackablePropertyProvider,System.String,Unity.UIToolkit.Editor.TrackedPropertyType]
+static void b_vosi4(void* target, Il2CppObject* p0, Il2CppString* p1, int32_t p2, MethodInfo* method) {
+    // PLog("Running b_vosi4");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[3]{
+        CSRefToJsValue(apis, env, TIp0, p0),
+        converter::Converter<Il2CppString*>::toScript(apis, env, p1),
+        converter::Converter<int32_t>::toScript(apis, env, p2)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 3, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vosi4_Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vosi4(thisPtr, (Il2CppObject*)args[0], (Il2CppString*)args[1], *(int32_t *)args[2], (MethodInfo*)method);
 }
 
 
@@ -96934,7 +100403,7 @@ static void b_vr4PS_r4r4r4r4_Pr4Pr4_Invoker(Il2CppMethodPointer func, const Meth
 }
 
 
-// Void Invoke(Single, Single, UnityEngine.Rendering.BatchCullingContext*, UnityEngine.Rendering.ReceiverPlanes*, UnityEngine.Rendering.ReceiverSphereCuller*, UnityEngine.Rendering.FrustumPlaneCuller*, Single*, Single*) declare in UnityEngine.Rendering.InstanceCullerBurst+SetupCullingJobInput_000001E8$PostfixBurstDelegate
+// Void Invoke(Single, Single, UnityEngine.Rendering.BatchCullingContext*, UnityEngine.Rendering.ReceiverPlanes*, UnityEngine.Rendering.ReceiverSphereCuller*, UnityEngine.Rendering.FrustumPlaneCuller*, Single*, Single*) declare in UnityEngine.Rendering.InstanceCullerBurst+SetupCullingJobInput_000001BA$PostfixBurstDelegate
 static void b_vr4r4PvPvPvPvPvPv(void* target, float p0, float p1, void* p2, void* p3, void* p4, void* p5, void* p6, void* p7, MethodInfo* method) {
     // PLog("Running b_vr4r4PvPvPvPvPvPv");
 
@@ -97237,6 +100706,44 @@ static void b_vsS_r4r4r4r4_(void* target, Il2CppString* p0, struct S_r4r4r4r4_ p
 static void b_vsS_r4r4r4r4__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
 {
     b_vsS_r4r4r4r4_(thisPtr, (Il2CppString*)args[0], *(struct S_r4r4r4r4_ *)args[1], (MethodInfo*)method);
+}
+
+
+// Void Invoke(System.String, UnityEngine.EntityId) declare in System.Action`2[System.String,UnityEngine.EntityId]
+static void b_vsS_u8_(void* target, Il2CppString* p0, struct S_u8_ p1, MethodInfo* method) {
+    // PLog("Running b_vsS_u8_");
+
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        converter::Converter<Il2CppString*>::toScript(apis, env, p0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+    }
+}
+
+static void b_vsS_u8__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    b_vsS_u8_(thisPtr, (Il2CppString*)args[0], *(struct S_u8_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -97966,10 +101473,14 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"PvS_u4u4_S_ooPv_PvpPv", (Il2CppMethodPointer)b_PvS_u4u4_S_ooPv_PvpPv, b_PvS_u4u4_S_ooPv_PvpPv_Invoker},
     {"PvS_u4u4_S_ooPv_u8u8Pv", (Il2CppMethodPointer)b_PvS_u4u4_S_ooPv_u8u8Pv, b_PvS_u4u4_S_ooPv_u8u8Pv_Invoker},
     {"Pvu4", (Il2CppMethodPointer)b_Pvu4, b_Pvu4_Invoker},
+    {"S_OS_u1_i2b_oS_Oi4i4_S_o_", (Il2CppMethodPointer)b_S_OS_u1_i2b_oS_Oi4i4_S_o_, b_S_OS_u1_i2b_oS_Oi4i4_S_o__Invoker},
     {"S_Oi4i4_", (Il2CppMethodPointer)b_S_Oi4i4_, b_S_Oi4i4__Invoker},
     {"S_Oi4i4_O", (Il2CppMethodPointer)b_S_Oi4i4_O, b_S_Oi4i4_O_Invoker},
+    {"S_S_OOi4i4_u1_", (Il2CppMethodPointer)b_S_S_OOi4i4_u1_, b_S_S_OOi4i4_u1__Invoker},
+    {"S_S_OOi4i4_u1_O", (Il2CppMethodPointer)b_S_S_OOi4i4_u1_O, b_S_S_OOi4i4_u1_O_Invoker},
     {"S_S_S_S_u8___bo_", (Il2CppMethodPointer)b_S_S_S_S_u8___bo_, b_S_S_S_S_u8___bo__Invoker},
     {"S_S_S_S_u8___bo_O", (Il2CppMethodPointer)b_S_S_S_S_u8___bo_O, b_S_S_S_S_u8___bo_O_Invoker},
+    {"S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_", (Il2CppMethodPointer)b_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_, b_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4_S_S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__r4r4i4u4S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__u4u4u4u4__Invoker},
     {"S_S_i4_S_i4__O", (Il2CppMethodPointer)b_S_S_i4_S_i4__O, b_S_S_i4_S_i4__O_Invoker},
     {"S_S_i4_S_i4__OS_S_i4_S_i4__", (Il2CppMethodPointer)b_S_S_i4_S_i4__OS_S_i4_S_i4__, b_S_S_i4_S_i4__OS_S_i4_S_i4___Invoker},
     {"S_S_i4_S_i4__OS_S_i4_S_i4__o", (Il2CppMethodPointer)b_S_S_i4_S_i4__OS_S_i4_S_i4__o, b_S_S_i4_S_i4__OS_S_i4_S_i4__o_Invoker},
@@ -97994,6 +101505,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"S_S_ooi4i4i4i4__o", (Il2CppMethodPointer)b_S_S_ooi4i4i4i4__o, b_S_S_ooi4i4i4i4__o_Invoker},
     {"S_S_pu4__S_pu4_s", (Il2CppMethodPointer)b_S_S_pu4__S_pu4_s, b_S_S_pu4__S_pu4_s_Invoker},
     {"S_S_r4r4r4_S_r4r4r4__", (Il2CppMethodPointer)b_S_S_r4r4r4_S_r4r4r4__, b_S_S_r4r4r4_S_r4r4r4___Invoker},
+    {"S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_", (Il2CppMethodPointer)b_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_, b_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4_S_S_r4r4r4_r4S_r4r4r4_r4i4i4i4r4__Invoker},
     {"S_S_u1o__S_u1o_", (Il2CppMethodPointer)b_S_S_u1o__S_u1o_, b_S_S_u1o__S_u1o__Invoker},
     {"S__", (Il2CppMethodPointer)b_S__, b_S___Invoker},
     {"S__O", (Il2CppMethodPointer)b_S__O, b_S__O_Invoker},
@@ -98122,7 +101634,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"S_r4r4r4_S_r4r4r4_S_r4r4r4_r4", (Il2CppMethodPointer)b_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4, b_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4_Invoker},
     {"S_r4r4r4_o", (Il2CppMethodPointer)b_S_r4r4r4_o, b_S_r4r4r4_o_Invoker},
     {"S_r4r4r4r4_", (Il2CppMethodPointer)b_S_r4r4r4r4_, b_S_r4r4r4r4__Invoker},
-    {"S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_", (Il2CppMethodPointer)b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_, b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker},
+    {"S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_", (Il2CppMethodPointer)b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_, b_S_r4r4r4r4_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker},
     {"S_r4r4r4r4_S_r4r4r4r4_", (Il2CppMethodPointer)b_S_r4r4r4r4_S_r4r4r4r4_, b_S_r4r4r4r4_S_r4r4r4r4__Invoker},
     {"S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_r4", (Il2CppMethodPointer)b_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_r4, b_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_r4_Invoker},
     {"S_r4r4r4r4_i4", (Il2CppMethodPointer)b_S_r4r4r4r4_i4, b_S_r4r4r4r4_i4_Invoker},
@@ -98135,11 +101647,14 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"S_si4_oo", (Il2CppMethodPointer)b_S_si4_oo, b_S_si4_oo_Invoker},
     {"S_si4i4ooo_S_ooS_si4i4ooo__", (Il2CppMethodPointer)b_S_si4i4ooo_S_ooS_si4i4ooo__, b_S_si4i4ooo_S_ooS_si4i4ooo___Invoker},
     {"S_soS_oou1__S_sbb_", (Il2CppMethodPointer)b_S_soS_oou1__S_sbb_, b_S_soS_oou1__S_sbb__Invoker},
+    {"S_u1_", (Il2CppMethodPointer)b_S_u1_, b_S_u1__Invoker},
+    {"S_u1_O", (Il2CppMethodPointer)b_S_u1_O, b_S_u1_O_Invoker},
     {"S_u1o_oS_oou1_S_oou1_PS_bu1ooo_b", (Il2CppMethodPointer)b_S_u1o_oS_oou1_S_oou1_PS_bu1ooo_b, b_S_u1o_oS_oou1_S_oou1_PS_bu1ooo_b_Invoker},
     {"S_u1o_ooS_oou1_PS_bu1ooo_b", (Il2CppMethodPointer)b_S_u1o_ooS_oou1_PS_bu1ooo_b, b_S_u1o_ooS_oou1_PS_bu1ooo_b_Invoker},
     {"S_u4_", (Il2CppMethodPointer)b_S_u4_, b_S_u4__Invoker},
     {"S_u4i4_", (Il2CppMethodPointer)b_S_u4i4_, b_S_u4i4__Invoker},
     {"S_u4i4_O", (Il2CppMethodPointer)b_S_u4i4_O, b_S_u4i4_O_Invoker},
+    {"S_u4u4u4u4_", (Il2CppMethodPointer)b_S_u4u4u4u4_, b_S_u4u4u4u4__Invoker},
     {"S_u4u4u8_", (Il2CppMethodPointer)b_S_u4u4u8_, b_S_u4u4u8__Invoker},
     {"S_u8_PvPv", (Il2CppMethodPointer)b_S_u8_PvPv, b_S_u8_PvPv_Invoker},
     {"S_u8_S_u8_pPv", (Il2CppMethodPointer)b_S_u8_S_u8_pPv, b_S_u8_S_u8_pPv_Invoker},
@@ -98150,6 +101665,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"S_u8i4i4p_oS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_r4r4r4_r4r4i4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4i4i4S_u8_u4u8u2u1i4i4p_S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__p", (Il2CppMethodPointer)b_S_u8i4i4p_oS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_r4r4r4_r4r4i4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4i4i4S_u8_u4u8u2u1i4i4p_S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__p, b_S_u8i4i4p_oS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_r4r4r4_r4r4i4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4i4i4S_u8_u4u8u2u1i4i4p_S_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__p_Invoker},
     {"b", (Il2CppMethodPointer)b_b, b_b_Invoker},
     {"bN_bS_S_o_o__", (Il2CppMethodPointer)b_bN_bS_S_o_o__, b_bN_bS_S_o_o___Invoker},
+    {"bN_bS_pPvS_pi4i4___", (Il2CppMethodPointer)b_bN_bS_pPvS_pi4i4___, b_bN_bS_pPvS_pi4i4____Invoker},
     {"bO", (Il2CppMethodPointer)b_bO, b_bO_Invoker},
     {"bOO", (Il2CppMethodPointer)b_bOO, b_bOO_Invoker},
     {"bOooi4", (Il2CppMethodPointer)b_bOooi4, b_bOooi4_Invoker},
@@ -98180,7 +101696,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_Pvi4i4i4i4S_pi4i4__", (Il2CppMethodPointer)b_bS_Pvi4i4i4i4S_pi4i4__, b_bS_Pvi4i4i4i4S_pi4i4___Invoker},
     {"bS_S_Oi4i4__", (Il2CppMethodPointer)b_bS_S_Oi4i4__, b_bS_S_Oi4i4___Invoker},
     {"bS_S_Pvi4i4i4S_pi4i4_i4_i4_", (Il2CppMethodPointer)b_bS_S_Pvi4i4i4S_pi4i4_i4_i4_, b_bS_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker},
-    {"bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
+    {"bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_bS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
     {"bS_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4____", (Il2CppMethodPointer)b_bS_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4____, b_bS_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4_____Invoker},
     {"bS_S_S_pPvS_pi4i4__S_S_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_i4i4_S_i4_i4i4S_u8_i4S_u8_i4S_u8_i4i4i4u1_S_S_i4i4_i4u4u4i4i4S_i2i2__S_i4_bN_bS_Pvi4i4i4S_pi4i4_i4__N_bS_Pvi4i4i4S_pi4i4_i4___S_pu4u4u4u4__", (Il2CppMethodPointer)b_bS_S_S_pPvS_pi4i4__S_S_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_i4i4_S_i4_i4i4S_u8_i4S_u8_i4S_u8_i4i4i4u1_S_S_i4i4_i4u4u4i4i4S_i2i2__S_i4_bN_bS_Pvi4i4i4S_pi4i4_i4__N_bS_Pvi4i4i4S_pi4i4_i4___S_pu4u4u4u4__, b_bS_S_S_pPvS_pi4i4__S_S_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_i4i4_S_i4_i4i4S_u8_i4S_u8_i4S_u8_i4i4i4u1_S_S_i4i4_i4u4u4i4i4S_i2i2__S_i4_bN_bS_Pvi4i4i4S_pi4i4_i4__N_bS_Pvi4i4i4S_pi4i4_i4___S_pu4u4u4u4___Invoker},
     {"bS_S_S_p__i4ppi4_", (Il2CppMethodPointer)b_bS_S_S_p__i4ppi4_, b_bS_S_S_p__i4ppi4__Invoker},
@@ -98197,7 +101713,9 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_S_i4_u1_", (Il2CppMethodPointer)b_bS_S_i4_u1_, b_bS_S_i4_u1__Invoker},
     {"bS_S_i4i4_i4_", (Il2CppMethodPointer)b_bS_S_i4i4_i4_, b_bS_S_i4i4_i4__Invoker},
     {"bS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_bS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___, b_bS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4____Invoker},
+    {"bS_S_i4i4i4i4_i4i4_", (Il2CppMethodPointer)b_bS_S_i4i4i4i4_i4i4_, b_bS_S_i4i4i4i4_i4i4__Invoker},
     {"bS_S_i4oS_u8oi4__S_ou1_b_", (Il2CppMethodPointer)b_bS_S_i4oS_u8oi4__S_ou1_b_, b_bS_S_i4oS_u8oi4__S_ou1_b__Invoker},
+    {"bS_S_i4r4i4r4i4_i4_", (Il2CppMethodPointer)b_bS_S_i4r4i4r4i4_i4_, b_bS_S_i4r4i4r4i4_i4__Invoker},
     {"bS_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_", (Il2CppMethodPointer)b_bS_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_, b_bS_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4__Invoker},
     {"bS_S_o_S_o_S_ooob_ooS_o__", (Il2CppMethodPointer)b_bS_S_o_S_o_S_ooob_ooS_o__, b_bS_S_o_S_o_S_ooob_ooS_o___Invoker},
     {"bS_S_o_i4i4b_", (Il2CppMethodPointer)b_bS_S_o_i4i4b_, b_bS_S_o_i4i4b__Invoker},
@@ -98216,6 +101734,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_", (Il2CppMethodPointer)b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_, b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4__Invoker},
     {"bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_", (Il2CppMethodPointer)b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_, b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4__Invoker},
     {"bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__", (Il2CppMethodPointer)b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__, b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8___Invoker},
+    {"bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_", (Il2CppMethodPointer)b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_, b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker},
     {"bS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__", (Il2CppMethodPointer)b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__, b_bS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4___Invoker},
     {"bS_S_r4r4r4_S_r4r4r4__", (Il2CppMethodPointer)b_bS_S_r4r4r4_S_r4r4r4__, b_bS_S_r4r4r4_S_r4r4r4___Invoker},
     {"bS_S_r4r4r4_S_r4r4r4_r4i4b_", (Il2CppMethodPointer)b_bS_S_r4r4r4_S_r4r4r4_r4i4b_, b_bS_S_r4r4r4_S_r4r4r4_r4i4b__Invoker},
@@ -98227,6 +101746,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_i4i4S_u8_S_u8_i4_", (Il2CppMethodPointer)b_bS_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_i4i4S_u8_S_u8_i4_, b_bS_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_i4i4S_u8_S_u8_i4__Invoker},
     {"bS_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4_ooi4S_r4r4_b_", (Il2CppMethodPointer)b_bS_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4_ooi4S_r4r4_b_, b_bS_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4_ooi4S_r4r4_b__Invoker},
     {"bS_S_s_s_", (Il2CppMethodPointer)b_bS_S_s_s_, b_bS_S_s_s__Invoker},
+    {"bS_S_s_so_", (Il2CppMethodPointer)b_bS_S_s_so_, b_bS_S_s_so__Invoker},
     {"bS_S_ss_S_o__", (Il2CppMethodPointer)b_bS_S_ss_S_o__, b_bS_S_ss_S_o___Invoker},
     {"bS_S_ss_S_ss_S_ss_sssS_oi4i4_S_oi4i4_S_oi4i4_S_oi4i4_u4u4u4S_i4_i4i4S_i4bcu1i1i2u2i4u4i8u8r4r8_S_i4bcu1i1i2u2i4u4i8u8r4r8_S_i4bcu1i1i2u2i4u4i8u8r4r8__", (Il2CppMethodPointer)b_bS_S_ss_S_ss_S_ss_sssS_oi4i4_S_oi4i4_S_oi4i4_S_oi4i4_u4u4u4S_i4_i4i4S_i4bcu1i1i2u2i4u4i8u8r4r8_S_i4bcu1i1i2u2i4u4i8u8r4r8_S_i4bcu1i1i2u2i4u4i8u8r4r8__, b_bS_S_ss_S_ss_S_ss_sssS_oi4i4_S_oi4i4_S_oi4i4_S_oi4i4_u4u4u4S_i4_i4i4S_i4bcu1i1i2u2i4u4i8u8r4r8_S_i4bcu1i1i2u2i4u4i8u8r4r8_S_i4bcu1i1i2u2i4u4i8u8r4r8___Invoker},
     {"bS_S_u1o_S_u1o_S_ooooi4N_bi4__u1_", (Il2CppMethodPointer)b_bS_S_u1o_S_u1o_S_ooooi4N_bi4__u1_, b_bS_S_u1o_S_u1o_S_ooooi4N_bi4__u1__Invoker},
@@ -98262,11 +101782,12 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_bssos_", (Il2CppMethodPointer)b_bS_bssos_, b_bS_bssos__Invoker},
     {"bS_i2S_O__", (Il2CppMethodPointer)b_bS_i2S_O__, b_bS_i2S_O___Invoker},
     {"bS_i4S_Pvi4s__", (Il2CppMethodPointer)b_bS_i4S_Pvi4s__, b_bS_i4S_Pvi4s___Invoker},
-    {"bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_", (Il2CppMethodPointer)b_bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_, b_bS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker},
+    {"bS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_", (Il2CppMethodPointer)b_bS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_, b_bS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker},
     {"bS_i4S_i4_S_u4__", (Il2CppMethodPointer)b_bS_i4S_i4_S_u4__, b_bS_i4S_i4_S_u4___Invoker},
     {"bS_i4S_i4_i4i4u2_", (Il2CppMethodPointer)b_bS_i4S_i4_i4i4u2_, b_bS_i4S_i4_i4i4u2__Invoker},
     {"bS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_bS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__, b_bS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4___Invoker},
     {"bS_i4S_i4i4__", (Il2CppMethodPointer)b_bS_i4S_i4i4__, b_bS_i4S_i4i4___Invoker},
+    {"bS_i4S_i4i4i4i4_b_", (Il2CppMethodPointer)b_bS_i4S_i4i4i4i4_b_, b_bS_i4S_i4i4i4i4_b__Invoker},
     {"bS_i4S_i4oO__", (Il2CppMethodPointer)b_bS_i4S_i4oO__, b_bS_i4S_i4oO___Invoker},
     {"bS_i4S_oi4__", (Il2CppMethodPointer)b_bS_i4S_oi4__, b_bS_i4S_oi4___Invoker},
     {"bS_i4S_r4r4r4r4_soS_r4r4r4r4_oo_", (Il2CppMethodPointer)b_bS_i4S_r4r4r4r4_soS_r4r4r4r4_oo_, b_bS_i4S_r4r4r4r4_soS_r4r4r4r4_oo__Invoker},
@@ -98292,20 +101813,23 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_i4i4i4i4i4i4S_u8_i4_", (Il2CppMethodPointer)b_bS_i4i4i4i4i4i4S_u8_i4_, b_bS_i4i4i4i4i4i4S_u8_i4__Invoker},
     {"bS_i4i4i4i4i4i4_", (Il2CppMethodPointer)b_bS_i4i4i4i4i4i4_, b_bS_i4i4i4i4i4i4__Invoker},
     {"bS_i4i4i4i4o_", (Il2CppMethodPointer)b_bS_i4i4i4i4o_, b_bS_i4i4i4i4o__Invoker},
+    {"bS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___", (Il2CppMethodPointer)b_bS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___, b_bS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker},
     {"bS_i4i4i4u2u2o_", (Il2CppMethodPointer)b_bS_i4i4i4u2u2o_, b_bS_i4i4i4u2u2o__Invoker},
     {"bS_i4i4o_", (Il2CppMethodPointer)b_bS_i4i4o_, b_bS_i4i4o__Invoker},
-    {"bS_i4i4oo_", (Il2CppMethodPointer)b_bS_i4i4oo_, b_bS_i4i4oo__Invoker},
-    {"bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_bS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
+    {"bS_i4i4ooi4_", (Il2CppMethodPointer)b_bS_i4i4ooi4_, b_bS_i4i4ooi4__Invoker},
+    {"bS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_bS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_bS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
     {"bS_i4i4r4r4_", (Il2CppMethodPointer)b_bS_i4i4r4r4_, b_bS_i4i4r4r4__Invoker},
     {"bS_i4i4sb_", (Il2CppMethodPointer)b_bS_i4i4sb_, b_bS_i4i4sb__Invoker},
     {"bS_i4i4u8_", (Il2CppMethodPointer)b_bS_i4i4u8_, b_bS_i4i4u8__Invoker},
     {"bS_i4oO_", (Il2CppMethodPointer)b_bS_i4oO_, b_bS_i4oO__Invoker},
-    {"bS_i4oOi4_", (Il2CppMethodPointer)b_bS_i4oOi4_, b_bS_i4oOi4__Invoker},
+    {"bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___, b_bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker},
     {"bS_i4o_", (Il2CppMethodPointer)b_bS_i4o_, b_bS_i4o__Invoker},
     {"bS_i4oo_", (Il2CppMethodPointer)b_bS_i4oo_, b_bS_i4oo__Invoker},
+    {"bS_i4ooo_", (Il2CppMethodPointer)b_bS_i4ooo_, b_bS_i4ooo__Invoker},
     {"bS_i4oor4_", (Il2CppMethodPointer)b_bS_i4oor4_, b_bS_i4oor4__Invoker},
     {"bS_i4r4_", (Il2CppMethodPointer)b_bS_i4r4_, b_bS_i4r4__Invoker},
     {"bS_i4r4i4i4i4i4S_r4r4_S_r4r4__", (Il2CppMethodPointer)b_bS_i4r4i4i4i4i4S_r4r4_S_r4r4__, b_bS_i4r4i4i4i4i4S_r4r4_S_r4r4___Invoker},
+    {"bS_i4r4i4r4i4_", (Il2CppMethodPointer)b_bS_i4r4i4r4i4_, b_bS_i4r4i4r4i4__Invoker},
     {"bS_i4r8i4s_", (Il2CppMethodPointer)b_bS_i4r8i4s_, b_bS_i4r8i4s__Invoker},
     {"bS_i4sS_S_i4_S_i4___", (Il2CppMethodPointer)b_bS_i4sS_S_i4_S_i4___, b_bS_i4sS_S_i4_S_i4____Invoker},
     {"bS_i4sS_i4_i4s_", (Il2CppMethodPointer)b_bS_i4sS_i4_i4s_, b_bS_i4sS_i4_i4s__Invoker},
@@ -98317,7 +101841,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_i4ss_", (Il2CppMethodPointer)b_bS_i4ss_, b_bS_i4ss__Invoker},
     {"bS_i4ssb_", (Il2CppMethodPointer)b_bS_i4ssb_, b_bS_i4ssb__Invoker},
     {"bS_i4sso_", (Il2CppMethodPointer)b_bS_i4sso_, b_bS_i4sso__Invoker},
-    {"bS_i4sssosS_u8_N_bS_u8___", (Il2CppMethodPointer)b_bS_i4sssosS_u8_N_bS_u8___, b_bS_i4sssosS_u8_N_bS_u8____Invoker},
     {"bS_i4u1_", (Il2CppMethodPointer)b_bS_i4u1_, b_bS_i4u1__Invoker},
     {"bS_i4u1u1_", (Il2CppMethodPointer)b_bS_i4u1u1_, b_bS_i4u1u1__Invoker},
     {"bS_i4u1u1u1u1_", (Il2CppMethodPointer)b_bS_i4u1u1u1u1_, b_bS_i4u1u1u1u1__Invoker},
@@ -98347,6 +101870,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_oS_bb__", (Il2CppMethodPointer)b_bS_oS_bb__, b_bS_oS_bb___Invoker},
     {"bS_oS_i4__", (Il2CppMethodPointer)b_bS_oS_i4__, b_bS_oS_i4___Invoker},
     {"bS_oS_i4i4__", (Il2CppMethodPointer)b_bS_oS_i4i4__, b_bS_oS_i4i4___Invoker},
+    {"bS_oS_i4i4i4i4_S_r4r4r4r4_r4_", (Il2CppMethodPointer)b_bS_oS_i4i4i4i4_S_r4r4r4r4_r4_, b_bS_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker},
     {"bS_oS_i4oS_u8oi4___", (Il2CppMethodPointer)b_bS_oS_i4oS_u8oi4___, b_bS_oS_i4oS_u8oi4____Invoker},
     {"bS_oS_i8__", (Il2CppMethodPointer)b_bS_oS_i8__, b_bS_oS_i8___Invoker},
     {"bS_oS_oS_S_ou1_S_oou1____", (Il2CppMethodPointer)b_bS_oS_oS_S_ou1_S_oou1____, b_bS_oS_oS_S_ou1_S_oou1_____Invoker},
@@ -98369,13 +101893,13 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_oS_r4r4r4r4_bbo_", (Il2CppMethodPointer)b_bS_oS_r4r4r4r4_bbo_, b_bS_oS_r4r4r4r4_bbo__Invoker},
     {"bS_oS_u4_S_u4_S_u4_u4S_u4__", (Il2CppMethodPointer)b_bS_oS_u4_S_u4_S_u4_u4S_u4__, b_bS_oS_u4_S_u4_S_u4_u4S_u4___Invoker},
     {"bS_oS_u4u4_o_", (Il2CppMethodPointer)b_bS_oS_u4u4_o_, b_bS_oS_u4u4_o__Invoker},
-    {"bS_oS_u8__", (Il2CppMethodPointer)b_bS_oS_u8__, b_bS_oS_u8___Invoker},
+    {"bS_oS_u8_bi8i8i4_", (Il2CppMethodPointer)b_bS_oS_u8_bi8i8i4_, b_bS_oS_u8_bi8i8i4__Invoker},
     {"bS_oS_u8u8_i4i4_", (Il2CppMethodPointer)b_bS_oS_u8u8_i4i4_, b_bS_oS_u8u8_i4i4__Invoker},
     {"bS_o_", (Il2CppMethodPointer)b_bS_o_, b_bS_o__Invoker},
     {"bS_ob_", (Il2CppMethodPointer)b_bS_ob_, b_bS_ob__Invoker},
     {"bS_obb_", (Il2CppMethodPointer)b_bS_obb_, b_bS_obb__Invoker},
     {"bS_obi4_", (Il2CppMethodPointer)b_bS_obi4_, b_bS_obi4__Invoker},
-    {"bS_obi4i8_", (Il2CppMethodPointer)b_bS_obi4i8_, b_bS_obi4i8__Invoker},
+    {"bS_obi4i8b_", (Il2CppMethodPointer)b_bS_obi4i8b_, b_bS_obi4i8b__Invoker},
     {"bS_oi4S_i4i4__", (Il2CppMethodPointer)b_bS_oi4S_i4i4__, b_bS_oi4S_i4i4___Invoker},
     {"bS_oi4_", (Il2CppMethodPointer)b_bS_oi4_, b_bS_oi4__Invoker},
     {"bS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_", (Il2CppMethodPointer)b_bS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_, b_bS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4__Invoker},
@@ -98384,11 +101908,13 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_oi4o_", (Il2CppMethodPointer)b_bS_oi4o_, b_bS_oi4o__Invoker},
     {"bS_oi4oi4_", (Il2CppMethodPointer)b_bS_oi4oi4_, b_bS_oi4oi4__Invoker},
     {"bS_oi4s_", (Il2CppMethodPointer)b_bS_oi4s_, b_bS_oi4s__Invoker},
+    {"bS_oi4sbosb_", (Il2CppMethodPointer)b_bS_oi4sbosb_, b_bS_oi4sbosb__Invoker},
     {"bS_ooS_S_o_S_o_S_o_S_o_i4u1b__", (Il2CppMethodPointer)b_bS_ooS_S_o_S_o_S_o_S_o_i4u1b__, b_bS_ooS_S_o_S_o_S_o_S_o_i4u1b___Invoker},
     {"bS_ooS_S_u8u8_o__", (Il2CppMethodPointer)b_bS_ooS_S_u8u8_o__, b_bS_ooS_S_u8u8_o___Invoker},
     {"bS_ooS_o__", (Il2CppMethodPointer)b_bS_ooS_o__, b_bS_ooS_o___Invoker},
     {"bS_oo_", (Il2CppMethodPointer)b_bS_oo_, b_bS_oo__Invoker},
     {"bS_oob_", (Il2CppMethodPointer)b_bS_oob_, b_bS_oob__Invoker},
+    {"bS_ooi4Ob_", (Il2CppMethodPointer)b_bS_ooi4Ob_, b_bS_ooi4Ob__Invoker},
     {"bS_ooi4_", (Il2CppMethodPointer)b_bS_ooi4_, b_bS_ooi4__Invoker},
     {"bS_ooi4b_", (Il2CppMethodPointer)b_bS_ooi4b_, b_bS_ooi4b__Invoker},
     {"bS_ooi4i4_", (Il2CppMethodPointer)b_bS_ooi4i4_, b_bS_ooi4i4__Invoker},
@@ -98398,8 +101924,10 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_ooo_o", (Il2CppMethodPointer)b_bS_ooo_o, b_bS_ooo_o_Invoker},
     {"bS_oooi4_", (Il2CppMethodPointer)b_bS_oooi4_, b_bS_oooi4__Invoker},
     {"bS_oooi4s_", (Il2CppMethodPointer)b_bS_oooi4s_, b_bS_oooi4s__Invoker},
+    {"bS_oooo_", (Il2CppMethodPointer)b_bS_oooo_, b_bS_oooo__Invoker},
     {"bS_ooooi4N_bi4__", (Il2CppMethodPointer)b_bS_ooooi4N_bi4__, b_bS_ooooi4N_bi4___Invoker},
     {"bS_ooooi4b_", (Il2CppMethodPointer)b_bS_ooooi4b_, b_bS_ooooi4b__Invoker},
+    {"bS_ooooso_", (Il2CppMethodPointer)b_bS_ooooso_, b_bS_ooooso__Invoker},
     {"bS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_", (Il2CppMethodPointer)b_bS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_, b_bS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo__Invoker},
     {"bS_oos_", (Il2CppMethodPointer)b_bS_oos_, b_bS_oos__Invoker},
     {"bS_oou1_", (Il2CppMethodPointer)b_bS_oou1_, b_bS_oou1__Invoker},
@@ -98443,6 +101971,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_sS_ssob_so_", (Il2CppMethodPointer)b_bS_sS_ssob_so_, b_bS_sS_ssob_so__Invoker},
     {"bS_sS_sssso__", (Il2CppMethodPointer)b_bS_sS_sssso__, b_bS_sS_sssso___Invoker},
     {"bS_sS_u1S_o_bb__", (Il2CppMethodPointer)b_bS_sS_u1S_o_bb__, b_bS_sS_u1S_o_bb___Invoker},
+    {"bS_sS_u4u4u4u4__", (Il2CppMethodPointer)b_bS_sS_u4u4u4u4__, b_bS_sS_u4u4u4u4___Invoker},
     {"bS_sS_u8__", (Il2CppMethodPointer)b_bS_sS_u8__, b_bS_sS_u8___Invoker},
     {"bS_sS_u8_i4bb_", (Il2CppMethodPointer)b_bS_sS_u8_i4bb_, b_bS_sS_u8_i4bb__Invoker},
     {"bS_s_", (Il2CppMethodPointer)b_bS_s_, b_bS_s__Invoker},
@@ -98487,6 +102016,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_ssb_", (Il2CppMethodPointer)b_bS_ssb_, b_bS_ssb__Invoker},
     {"bS_ssi4_", (Il2CppMethodPointer)b_bS_ssi4_, b_bS_ssi4__Invoker},
     {"bS_ssi4i4i4i4i4i4i4i4i4sssi4r4i4b_", (Il2CppMethodPointer)b_bS_ssi4i4i4i4i4i4i4i4i4sssi4r4i4b_, b_bS_ssi4i4i4i4i4i4i4i4i4sssi4r4i4b__Invoker},
+    {"bS_ssi4s_", (Il2CppMethodPointer)b_bS_ssi4s_, b_bS_ssi4s__Invoker},
     {"bS_sso_", (Il2CppMethodPointer)b_bS_sso_, b_bS_sso__Invoker},
     {"bS_ssob_", (Il2CppMethodPointer)b_bS_ssob_, b_bS_ssob__Invoker},
     {"bS_ssoo_", (Il2CppMethodPointer)b_bS_ssoo_, b_bS_ssoo__Invoker},
@@ -98531,6 +102061,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_u4i4s_", (Il2CppMethodPointer)b_bS_u4i4s_, b_bS_u4i4s__Invoker},
     {"bS_u4o_", (Il2CppMethodPointer)b_bS_u4o_, b_bS_u4o__Invoker},
     {"bS_u4u2u2i4i4i4i4_", (Il2CppMethodPointer)b_bS_u4u2u2i4i4i4i4_, b_bS_u4u2u2i4i4i4i4__Invoker},
+    {"bS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_", (Il2CppMethodPointer)b_bS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_, b_bS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker},
     {"bS_u4u4S_u4_i4_", (Il2CppMethodPointer)b_bS_u4u4S_u4_i4_, b_bS_u4u4S_u4_i4__Invoker},
     {"bS_u4u4_", (Il2CppMethodPointer)b_bS_u4u4_, b_bS_u4u4__Invoker},
     {"bS_u4u4i4_", (Il2CppMethodPointer)b_bS_u4u4i4_, b_bS_u4u4i4__Invoker},
@@ -98540,6 +102071,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bS_u8_S_u8_", (Il2CppMethodPointer)b_bS_u8_S_u8_, b_bS_u8_S_u8__Invoker},
     {"bS_u8b_", (Il2CppMethodPointer)b_bS_u8b_, b_bS_u8b__Invoker},
     {"bS_u8i4i4S_u4u4_S_i4i4i4i4_sr4_", (Il2CppMethodPointer)b_bS_u8i4i4S_u4u4_S_i4i4i4i4_sr4_, b_bS_u8i4i4S_u4u4_S_i4i4i4i4_sr4__Invoker},
+    {"bS_u8o_", (Il2CppMethodPointer)b_bS_u8o_, b_bS_u8o__Invoker},
     {"bS_u8oo_", (Il2CppMethodPointer)b_bS_u8oo_, b_bS_u8oo__Invoker},
     {"bS_u8u4_", (Il2CppMethodPointer)b_bS_u8u4_, b_bS_u8u4__Invoker},
     {"bS_u8u8_", (Il2CppMethodPointer)b_bS_u8u8_, b_bS_u8u8__Invoker},
@@ -98550,7 +102082,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"bi4b", (Il2CppMethodPointer)b_bi4b, b_bi4b_Invoker},
     {"bi4bo", (Il2CppMethodPointer)b_bi4bo, b_bi4bo_Invoker},
     {"bi4i4", (Il2CppMethodPointer)b_bi4i4, b_bi4i4_Invoker},
-    {"bi4i4i4po", (Il2CppMethodPointer)b_bi4i4i4po, b_bi4i4i4po_Invoker},
     {"bi4o", (Il2CppMethodPointer)b_bi4o, b_bi4o_Invoker},
     {"bi8", (Il2CppMethodPointer)b_bi8, b_bi8_Invoker},
     {"bo", (Il2CppMethodPointer)b_bo, b_bo_Invoker},
@@ -98612,6 +102143,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4", (Il2CppMethodPointer)b_i4, b_i4_Invoker},
     {"i4N_bS_S_o_o__N_bS_S_o_o__", (Il2CppMethodPointer)b_i4N_bS_S_o_o__N_bS_S_o_o__, b_i4N_bS_S_o_o__N_bS_S_o_o___Invoker},
     {"i4N_bS___", (Il2CppMethodPointer)b_i4N_bS___, b_i4N_bS____Invoker},
+    {"i4N_bS_pPvS_pi4i4___N_bS_pPvS_pi4i4___", (Il2CppMethodPointer)b_i4N_bS_pPvS_pi4i4___N_bS_pPvS_pi4i4___, b_i4N_bS_pPvS_pi4i4___N_bS_pPvS_pi4i4____Invoker},
     {"i4O", (Il2CppMethodPointer)b_i4O, b_i4O_Invoker},
     {"i4OO", (Il2CppMethodPointer)b_i4OO, b_i4OO_Invoker},
     {"i4PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_", (Il2CppMethodPointer)b_i4PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv_, b_i4PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_PvS_u2u2__S_pi4i4__PS_S_pi4i4_i4Pv__Invoker},
@@ -98630,7 +102162,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_S_Oi4i4__S_S_Oi4i4__", (Il2CppMethodPointer)b_i4S_S_Oi4i4__S_S_Oi4i4__, b_i4S_S_Oi4i4__S_S_Oi4i4___Invoker},
     {"i4S_S_Oi4i4i4i4oi4_S_r4r4__", (Il2CppMethodPointer)b_i4S_S_Oi4i4i4i4oi4_S_r4r4__, b_i4S_S_Oi4i4i4i4oi4_S_r4r4___Invoker},
     {"i4S_S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4_i4_", (Il2CppMethodPointer)b_i4S_S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4_i4_, b_i4S_S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker},
-    {"i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
+    {"i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_i4S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_S_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
     {"i4S_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4____S_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4____", (Il2CppMethodPointer)b_i4S_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4____S_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4____, b_i4S_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4____S_S_S_ou1_S_oou1__S_bS_i4oS_u8oi4_____Invoker},
     {"i4S_S_S_p__i4ppi4_S_S_S_p__i4ppi4_", (Il2CppMethodPointer)b_i4S_S_S_p__i4ppi4_S_S_S_p__i4ppi4_, b_i4S_S_S_p__i4ppi4_S_S_S_p__i4ppi4__Invoker},
     {"i4S_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_S_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_", (Il2CppMethodPointer)b_i4S_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_S_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_, b_i4S_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_S_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o__Invoker},
@@ -98645,7 +102177,9 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_S_i4_u1_S_S_i4_u1_", (Il2CppMethodPointer)b_i4S_S_i4_u1_S_S_i4_u1_, b_i4S_S_i4_u1_S_S_i4_u1__Invoker},
     {"i4S_S_i4i4_i4_S_S_i4i4_i4_", (Il2CppMethodPointer)b_i4S_S_i4i4_i4_S_S_i4i4_i4_, b_i4S_S_i4i4_i4_S_S_i4i4_i4__Invoker},
     {"i4S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_i4S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___, b_i4S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___S_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4____Invoker},
+    {"i4S_S_i4i4i4i4_i4i4_S_S_i4i4i4i4_i4i4_", (Il2CppMethodPointer)b_i4S_S_i4i4i4i4_i4i4_S_S_i4i4i4i4_i4i4_, b_i4S_S_i4i4i4i4_i4i4_S_S_i4i4i4i4_i4i4__Invoker},
     {"i4S_S_i4oS_u8oi4__S_ou1_b_S_S_i4oS_u8oi4__S_ou1_b_", (Il2CppMethodPointer)b_i4S_S_i4oS_u8oi4__S_ou1_b_S_S_i4oS_u8oi4__S_ou1_b_, b_i4S_S_i4oS_u8oi4__S_ou1_b_S_S_i4oS_u8oi4__S_ou1_b__Invoker},
+    {"i4S_S_i4r4i4r4i4_i4_S_S_i4r4i4r4i4_i4_", (Il2CppMethodPointer)b_i4S_S_i4r4i4r4i4_i4_S_S_i4r4i4r4i4_i4_, b_i4S_S_i4r4i4r4i4_i4_S_S_i4r4i4r4i4_i4__Invoker},
     {"i4S_S_o_S_o_S_ooob_ooS_o__S_S_o_S_o_S_ooob_ooS_o__", (Il2CppMethodPointer)b_i4S_S_o_S_o_S_ooob_ooS_o__S_S_o_S_o_S_ooob_ooS_o__, b_i4S_S_o_S_o_S_ooob_ooS_o__S_S_o_S_o_S_ooob_ooS_o___Invoker},
     {"i4S_S_o_i4i4b_S_S_o_i4i4b_", (Il2CppMethodPointer)b_i4S_S_o_i4i4b_S_S_o_i4i4b_, b_i4S_S_o_i4i4b_S_S_o_i4i4b__Invoker},
     {"i4S_S_oi4_i4_S_S_oi4_i4_", (Il2CppMethodPointer)b_i4S_S_oi4_i4_S_S_oi4_i4_, b_i4S_S_oi4_i4_S_S_oi4_i4__Invoker},
@@ -98662,6 +102196,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_", (Il2CppMethodPointer)b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_, b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4__Invoker},
     {"i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_", (Il2CppMethodPointer)b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_, b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4__Invoker},
     {"i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__", (Il2CppMethodPointer)b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__, b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8___Invoker},
+    {"i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_", (Il2CppMethodPointer)b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_, b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker},
     {"i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__", (Il2CppMethodPointer)b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__, b_i4S_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__S_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4___Invoker},
     {"i4S_S_r4r4r4_S_r4r4r4__S_S_r4r4r4_S_r4r4r4__", (Il2CppMethodPointer)b_i4S_S_r4r4r4_S_r4r4r4__S_S_r4r4r4_S_r4r4r4__, b_i4S_S_r4r4r4_S_r4r4r4__S_S_r4r4r4_S_r4r4r4___Invoker},
     {"i4S_S_r4r4r4_S_r4r4r4_r4i4b_S_S_r4r4r4_S_r4r4r4_r4i4b_", (Il2CppMethodPointer)b_i4S_S_r4r4r4_S_r4r4r4_r4i4b_S_S_r4r4r4_S_r4r4r4_r4i4b_, b_i4S_S_r4r4r4_S_r4r4r4_r4i4b_S_S_r4r4r4_S_r4r4r4_r4i4b__Invoker},
@@ -98703,11 +102238,12 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_boo_S_boo_", (Il2CppMethodPointer)b_i4S_boo_S_boo_, b_i4S_boo_S_boo__Invoker},
     {"i4S_bssos_S_bssos_", (Il2CppMethodPointer)b_i4S_bssos_S_bssos_, b_i4S_bssos_S_bssos__Invoker},
     {"i4S_i2S_O__S_i2S_O__", (Il2CppMethodPointer)b_i4S_i2S_O__S_i2S_O__, b_i4S_i2S_O__S_i2S_O___Invoker},
-    {"i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_", (Il2CppMethodPointer)b_i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_, b_i4S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker},
+    {"i4S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_", (Il2CppMethodPointer)b_i4S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_, b_i4S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker},
     {"i4S_i4S_i4_S_u4__S_i4S_i4_S_u4__", (Il2CppMethodPointer)b_i4S_i4S_i4_S_u4__S_i4S_i4_S_u4__, b_i4S_i4S_i4_S_u4__S_i4S_i4_S_u4___Invoker},
     {"i4S_i4S_i4_i4i4u2_S_i4S_i4_i4i4u2_", (Il2CppMethodPointer)b_i4S_i4S_i4_i4i4u2_S_i4S_i4_i4i4u2_, b_i4S_i4S_i4_i4i4u2_S_i4S_i4_i4i4u2__Invoker},
     {"i4S_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__S_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_i4S_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__S_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__, b_i4S_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__S_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4___Invoker},
     {"i4S_i4S_i4i4__S_i4S_i4i4__", (Il2CppMethodPointer)b_i4S_i4S_i4i4__S_i4S_i4i4__, b_i4S_i4S_i4i4__S_i4S_i4i4___Invoker},
+    {"i4S_i4S_i4i4i4i4_b_S_i4S_i4i4i4i4_b_", (Il2CppMethodPointer)b_i4S_i4S_i4i4i4i4_b_S_i4S_i4i4i4i4_b_, b_i4S_i4S_i4i4i4i4_b_S_i4S_i4i4i4i4_b__Invoker},
     {"i4S_i4S_i4oO__S_i4S_i4oO__", (Il2CppMethodPointer)b_i4S_i4S_i4oO__S_i4S_i4oO__, b_i4S_i4S_i4oO__S_i4S_i4oO___Invoker},
     {"i4S_i4S_oi4__S_i4S_oi4__", (Il2CppMethodPointer)b_i4S_i4S_oi4__S_i4S_oi4__, b_i4S_i4S_oi4__S_i4S_oi4___Invoker},
     {"i4S_i4S_r4r4r4r4_soS_r4r4r4r4_oo_S_i4S_r4r4r4r4_soS_r4r4r4r4_oo_", (Il2CppMethodPointer)b_i4S_i4S_r4r4r4r4_soS_r4r4r4r4_oo_S_i4S_r4r4r4r4_soS_r4r4r4r4_oo_, b_i4S_i4S_r4r4r4r4_soS_r4r4r4r4_oo_S_i4S_r4r4r4r4_soS_r4r4r4r4_oo__Invoker},
@@ -98736,20 +102272,24 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_i4i4i4i4i4i4S_u8_i4_S_i4i4i4i4i4i4S_u8_i4_", (Il2CppMethodPointer)b_i4S_i4i4i4i4i4i4S_u8_i4_S_i4i4i4i4i4i4S_u8_i4_, b_i4S_i4i4i4i4i4i4S_u8_i4_S_i4i4i4i4i4i4S_u8_i4__Invoker},
     {"i4S_i4i4i4i4i4i4_S_i4i4i4i4i4i4_", (Il2CppMethodPointer)b_i4S_i4i4i4i4i4i4_S_i4i4i4i4i4i4_, b_i4S_i4i4i4i4i4i4_S_i4i4i4i4i4i4__Invoker},
     {"i4S_i4i4i4i4o_S_i4i4i4i4o_", (Il2CppMethodPointer)b_i4S_i4i4i4i4o_S_i4i4i4i4o_, b_i4S_i4i4i4i4o_S_i4i4i4i4o__Invoker},
+    {"i4S_i4i4i4i4u8_i4", (Il2CppMethodPointer)b_i4S_i4i4i4i4u8_i4, b_i4S_i4i4i4i4u8_i4_Invoker},
+    {"i4S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___", (Il2CppMethodPointer)b_i4S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___, b_i4S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___S_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker},
     {"i4S_i4i4i4u2u2o_S_i4i4i4u2u2o_", (Il2CppMethodPointer)b_i4S_i4i4i4u2u2o_S_i4i4i4u2u2o_, b_i4S_i4i4i4u2u2o_S_i4i4i4u2u2o__Invoker},
     {"i4S_i4i4o_S_i4i4o_", (Il2CppMethodPointer)b_i4S_i4i4o_S_i4i4o_, b_i4S_i4i4o_S_i4i4o__Invoker},
-    {"i4S_i4i4oo_S_i4i4oo_", (Il2CppMethodPointer)b_i4S_i4i4oo_S_i4i4oo_, b_i4S_i4i4oo_S_i4i4oo__Invoker},
-    {"i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_i4S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
+    {"i4S_i4i4ooi4_S_i4i4ooi4_", (Il2CppMethodPointer)b_i4S_i4i4ooi4_S_i4i4ooi4_, b_i4S_i4i4ooi4_S_i4i4ooi4__Invoker},
+    {"i4S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_i4S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_i4S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__S_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
     {"i4S_i4i4r4r4_S_i4i4r4r4_", (Il2CppMethodPointer)b_i4S_i4i4r4r4_S_i4i4r4r4_, b_i4S_i4i4r4r4_S_i4i4r4r4__Invoker},
     {"i4S_i4i4sb_S_i4i4sb_", (Il2CppMethodPointer)b_i4S_i4i4sb_S_i4i4sb_, b_i4S_i4i4sb_S_i4i4sb__Invoker},
     {"i4S_i4i4u8_S_i4i4u8_", (Il2CppMethodPointer)b_i4S_i4i4u8_S_i4i4u8_, b_i4S_i4i4u8_S_i4i4u8__Invoker},
     {"i4S_i4oO_S_i4oO_", (Il2CppMethodPointer)b_i4S_i4oO_S_i4oO_, b_i4S_i4oO_S_i4oO__Invoker},
-    {"i4S_i4oOi4_S_i4oOi4_", (Il2CppMethodPointer)b_i4S_i4oOi4_S_i4oOi4_, b_i4S_i4oOi4_S_i4oOi4__Invoker},
+    {"i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___, b_i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker},
     {"i4S_i4o_S_i4o_", (Il2CppMethodPointer)b_i4S_i4o_S_i4o_, b_i4S_i4o_S_i4o__Invoker},
     {"i4S_i4oo_S_i4oo_", (Il2CppMethodPointer)b_i4S_i4oo_S_i4oo_, b_i4S_i4oo_S_i4oo__Invoker},
+    {"i4S_i4ooo_S_i4ooo_", (Il2CppMethodPointer)b_i4S_i4ooo_S_i4ooo_, b_i4S_i4ooo_S_i4ooo__Invoker},
     {"i4S_i4oor4_S_i4oor4_", (Il2CppMethodPointer)b_i4S_i4oor4_S_i4oor4_, b_i4S_i4oor4_S_i4oor4__Invoker},
     {"i4S_i4r4_S_i4r4_", (Il2CppMethodPointer)b_i4S_i4r4_S_i4r4_, b_i4S_i4r4_S_i4r4__Invoker},
     {"i4S_i4r4i4i4i4i4S_r4r4_S_r4r4__S_i4r4i4i4i4i4S_r4r4_S_r4r4__", (Il2CppMethodPointer)b_i4S_i4r4i4i4i4i4S_r4r4_S_r4r4__S_i4r4i4i4i4i4S_r4r4_S_r4r4__, b_i4S_i4r4i4i4i4i4S_r4r4_S_r4r4__S_i4r4i4i4i4i4S_r4r4_S_r4r4___Invoker},
+    {"i4S_i4r4i4r4i4_S_i4r4i4r4i4_", (Il2CppMethodPointer)b_i4S_i4r4i4r4i4_S_i4r4i4r4i4_, b_i4S_i4r4i4r4i4_S_i4r4i4r4i4__Invoker},
     {"i4S_i4r8i4s_S_i4r8i4s_", (Il2CppMethodPointer)b_i4S_i4r8i4s_S_i4r8i4s_, b_i4S_i4r8i4s_S_i4r8i4s__Invoker},
     {"i4S_i4sS_S_i4_S_i4___S_i4sS_S_i4_S_i4___", (Il2CppMethodPointer)b_i4S_i4sS_S_i4_S_i4___S_i4sS_S_i4_S_i4___, b_i4S_i4sS_S_i4_S_i4___S_i4sS_S_i4_S_i4____Invoker},
     {"i4S_i4s_S_i4s_", (Il2CppMethodPointer)b_i4S_i4s_S_i4s_, b_i4S_i4s_S_i4s__Invoker},
@@ -98759,7 +102299,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_i4sr4S_r4i4_b_S_i4sr4S_r4i4_b_", (Il2CppMethodPointer)b_i4S_i4sr4S_r4i4_b_S_i4sr4S_r4i4_b_, b_i4S_i4sr4S_r4i4_b_S_i4sr4S_r4i4_b__Invoker},
     {"i4S_i4ss_S_i4ss_", (Il2CppMethodPointer)b_i4S_i4ss_S_i4ss_, b_i4S_i4ss_S_i4ss__Invoker},
     {"i4S_i4sso_S_i4sso_", (Il2CppMethodPointer)b_i4S_i4sso_S_i4sso_, b_i4S_i4sso_S_i4sso__Invoker},
-    {"i4S_i4sssosS_u8_N_bS_u8___S_i4sssosS_u8_N_bS_u8___", (Il2CppMethodPointer)b_i4S_i4sssosS_u8_N_bS_u8___S_i4sssosS_u8_N_bS_u8___, b_i4S_i4sssosS_u8_N_bS_u8___S_i4sssosS_u8_N_bS_u8____Invoker},
     {"i4S_i4u1_S_i4u1_", (Il2CppMethodPointer)b_i4S_i4u1_S_i4u1_, b_i4S_i4u1_S_i4u1__Invoker},
     {"i4S_i4u1u1_S_i4u1u1_", (Il2CppMethodPointer)b_i4S_i4u1u1_S_i4u1u1_, b_i4S_i4u1u1_S_i4u1u1__Invoker},
     {"i4S_i4u1u1u1u1_S_i4u1u1u1u1_", (Il2CppMethodPointer)b_i4S_i4u1u1u1u1_S_i4u1u1u1u1_, b_i4S_i4u1u1u1u1_S_i4u1u1u1u1__Invoker},
@@ -98787,6 +102326,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_oS_bb__S_oS_bb__", (Il2CppMethodPointer)b_i4S_oS_bb__S_oS_bb__, b_i4S_oS_bb__S_oS_bb___Invoker},
     {"i4S_oS_i4__S_oS_i4__", (Il2CppMethodPointer)b_i4S_oS_i4__S_oS_i4__, b_i4S_oS_i4__S_oS_i4___Invoker},
     {"i4S_oS_i4i4__S_oS_i4i4__", (Il2CppMethodPointer)b_i4S_oS_i4i4__S_oS_i4i4__, b_i4S_oS_i4i4__S_oS_i4i4___Invoker},
+    {"i4S_oS_i4i4i4i4_S_r4r4r4r4_r4_S_oS_i4i4i4i4_S_r4r4r4r4_r4_", (Il2CppMethodPointer)b_i4S_oS_i4i4i4i4_S_r4r4r4r4_r4_S_oS_i4i4i4i4_S_r4r4r4r4_r4_, b_i4S_oS_i4i4i4i4_S_r4r4r4r4_r4_S_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker},
     {"i4S_oS_i4oS_u8oi4___S_oS_i4oS_u8oi4___", (Il2CppMethodPointer)b_i4S_oS_i4oS_u8oi4___S_oS_i4oS_u8oi4___, b_i4S_oS_i4oS_u8oi4___S_oS_i4oS_u8oi4____Invoker},
     {"i4S_oS_i8__S_oS_i8__", (Il2CppMethodPointer)b_i4S_oS_i8__S_oS_i8__, b_i4S_oS_i8__S_oS_i8___Invoker},
     {"i4S_oS_oS_S_ou1_S_oou1____S_oS_oS_S_ou1_S_oou1____", (Il2CppMethodPointer)b_i4S_oS_oS_S_ou1_S_oou1____S_oS_oS_S_ou1_S_oou1____, b_i4S_oS_oS_S_ou1_S_oou1____S_oS_oS_S_ou1_S_oou1_____Invoker},
@@ -98806,13 +102346,13 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_oS_r4r4r4r4_bbo_S_oS_r4r4r4r4_bbo_", (Il2CppMethodPointer)b_i4S_oS_r4r4r4r4_bbo_S_oS_r4r4r4r4_bbo_, b_i4S_oS_r4r4r4r4_bbo_S_oS_r4r4r4r4_bbo__Invoker},
     {"i4S_oS_u4_S_u4_S_u4_u4S_u4__S_oS_u4_S_u4_S_u4_u4S_u4__", (Il2CppMethodPointer)b_i4S_oS_u4_S_u4_S_u4_u4S_u4__S_oS_u4_S_u4_S_u4_u4S_u4__, b_i4S_oS_u4_S_u4_S_u4_u4S_u4__S_oS_u4_S_u4_S_u4_u4S_u4___Invoker},
     {"i4S_oS_u4u4_o_S_oS_u4u4_o_", (Il2CppMethodPointer)b_i4S_oS_u4u4_o_S_oS_u4u4_o_, b_i4S_oS_u4u4_o_S_oS_u4u4_o__Invoker},
-    {"i4S_oS_u8__S_oS_u8__", (Il2CppMethodPointer)b_i4S_oS_u8__S_oS_u8__, b_i4S_oS_u8__S_oS_u8___Invoker},
+    {"i4S_oS_u8_bi8i8i4_S_oS_u8_bi8i8i4_", (Il2CppMethodPointer)b_i4S_oS_u8_bi8i8i4_S_oS_u8_bi8i8i4_, b_i4S_oS_u8_bi8i8i4_S_oS_u8_bi8i8i4__Invoker},
     {"i4S_oS_u8u8_i4i4_S_oS_u8u8_i4i4_", (Il2CppMethodPointer)b_i4S_oS_u8u8_i4i4_S_oS_u8u8_i4i4_, b_i4S_oS_u8u8_i4i4_S_oS_u8u8_i4i4__Invoker},
     {"i4S_o_S_o_", (Il2CppMethodPointer)b_i4S_o_S_o_, b_i4S_o_S_o__Invoker},
     {"i4S_ob_S_ob_", (Il2CppMethodPointer)b_i4S_ob_S_ob_, b_i4S_ob_S_ob__Invoker},
     {"i4S_obb_S_obb_", (Il2CppMethodPointer)b_i4S_obb_S_obb_, b_i4S_obb_S_obb__Invoker},
     {"i4S_obi4_S_obi4_", (Il2CppMethodPointer)b_i4S_obi4_S_obi4_, b_i4S_obi4_S_obi4__Invoker},
-    {"i4S_obi4i8_S_obi4i8_", (Il2CppMethodPointer)b_i4S_obi4i8_S_obi4i8_, b_i4S_obi4i8_S_obi4i8__Invoker},
+    {"i4S_obi4i8b_S_obi4i8b_", (Il2CppMethodPointer)b_i4S_obi4i8b_S_obi4i8b_, b_i4S_obi4i8b_S_obi4i8b__Invoker},
     {"i4S_oi4S_i4i4__S_oi4S_i4i4__", (Il2CppMethodPointer)b_i4S_oi4S_i4i4__S_oi4S_i4i4__, b_i4S_oi4S_i4i4__S_oi4S_i4i4___Invoker},
     {"i4S_oi4_S_oi4_", (Il2CppMethodPointer)b_i4S_oi4_S_oi4_, b_i4S_oi4_S_oi4__Invoker},
     {"i4S_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_S_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_", (Il2CppMethodPointer)b_i4S_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_S_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_, b_i4S_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_S_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4__Invoker},
@@ -98820,10 +102360,12 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_oi4i4i4i4_S_oi4i4i4i4_", (Il2CppMethodPointer)b_i4S_oi4i4i4i4_S_oi4i4i4i4_, b_i4S_oi4i4i4i4_S_oi4i4i4i4__Invoker},
     {"i4S_oi4o_S_oi4o_", (Il2CppMethodPointer)b_i4S_oi4o_S_oi4o_, b_i4S_oi4o_S_oi4o__Invoker},
     {"i4S_oi4s_S_oi4s_", (Il2CppMethodPointer)b_i4S_oi4s_S_oi4s_, b_i4S_oi4s_S_oi4s__Invoker},
+    {"i4S_oi4sbosb_S_oi4sbosb_", (Il2CppMethodPointer)b_i4S_oi4sbosb_S_oi4sbosb_, b_i4S_oi4sbosb_S_oi4sbosb__Invoker},
     {"i4S_ooS_S_o_S_o_S_o_S_o_i4u1b__S_ooS_S_o_S_o_S_o_S_o_i4u1b__", (Il2CppMethodPointer)b_i4S_ooS_S_o_S_o_S_o_S_o_i4u1b__S_ooS_S_o_S_o_S_o_S_o_i4u1b__, b_i4S_ooS_S_o_S_o_S_o_S_o_i4u1b__S_ooS_S_o_S_o_S_o_S_o_i4u1b___Invoker},
     {"i4S_ooS_o__S_ooS_o__", (Il2CppMethodPointer)b_i4S_ooS_o__S_ooS_o__, b_i4S_ooS_o__S_ooS_o___Invoker},
     {"i4S_oo_S_oo_", (Il2CppMethodPointer)b_i4S_oo_S_oo_, b_i4S_oo_S_oo__Invoker},
     {"i4S_oob_S_oob_", (Il2CppMethodPointer)b_i4S_oob_S_oob_, b_i4S_oob_S_oob__Invoker},
+    {"i4S_ooi4Ob_S_ooi4Ob_", (Il2CppMethodPointer)b_i4S_ooi4Ob_S_ooi4Ob_, b_i4S_ooi4Ob_S_ooi4Ob__Invoker},
     {"i4S_ooi4_S_ooi4_", (Il2CppMethodPointer)b_i4S_ooi4_S_ooi4_, b_i4S_ooi4_S_ooi4__Invoker},
     {"i4S_ooi4b_S_ooi4b_", (Il2CppMethodPointer)b_i4S_ooi4b_S_ooi4b_, b_i4S_ooi4b_S_ooi4b__Invoker},
     {"i4S_ooi4s_S_ooi4s_", (Il2CppMethodPointer)b_i4S_ooi4s_S_ooi4s_, b_i4S_ooi4s_S_ooi4s__Invoker},
@@ -98832,8 +102374,10 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_ooo_o", (Il2CppMethodPointer)b_i4S_ooo_o, b_i4S_ooo_o_Invoker},
     {"i4S_oooi4_S_oooi4_", (Il2CppMethodPointer)b_i4S_oooi4_S_oooi4_, b_i4S_oooi4_S_oooi4__Invoker},
     {"i4S_oooi4s_S_oooi4s_", (Il2CppMethodPointer)b_i4S_oooi4s_S_oooi4s_, b_i4S_oooi4s_S_oooi4s__Invoker},
+    {"i4S_oooo_S_oooo_", (Il2CppMethodPointer)b_i4S_oooo_S_oooo_, b_i4S_oooo_S_oooo__Invoker},
     {"i4S_ooooi4N_bi4__S_ooooi4N_bi4__", (Il2CppMethodPointer)b_i4S_ooooi4N_bi4__S_ooooi4N_bi4__, b_i4S_ooooi4N_bi4__S_ooooi4N_bi4___Invoker},
     {"i4S_ooooi4b_S_ooooi4b_", (Il2CppMethodPointer)b_i4S_ooooi4b_S_ooooi4b_, b_i4S_ooooi4b_S_ooooi4b__Invoker},
+    {"i4S_ooooso_S_ooooso_", (Il2CppMethodPointer)b_i4S_ooooso_S_ooooso_, b_i4S_ooooso_S_ooooso__Invoker},
     {"i4S_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_S_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_", (Il2CppMethodPointer)b_i4S_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_S_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_, b_i4S_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_S_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo__Invoker},
     {"i4S_oos_S_oos_", (Il2CppMethodPointer)b_i4S_oos_S_oos_, b_i4S_oos_S_oos__Invoker},
     {"i4S_oou1_S_oou1_", (Il2CppMethodPointer)b_i4S_oou1_S_oou1_, b_i4S_oou1_S_oou1__Invoker},
@@ -98874,6 +102418,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_sS_ssob_so_S_sS_ssob_so_", (Il2CppMethodPointer)b_i4S_sS_ssob_so_S_sS_ssob_so_, b_i4S_sS_ssob_so_S_sS_ssob_so__Invoker},
     {"i4S_sS_sssso__S_sS_sssso__", (Il2CppMethodPointer)b_i4S_sS_sssso__S_sS_sssso__, b_i4S_sS_sssso__S_sS_sssso___Invoker},
     {"i4S_sS_u1S_o_bb__S_sS_u1S_o_bb__", (Il2CppMethodPointer)b_i4S_sS_u1S_o_bb__S_sS_u1S_o_bb__, b_i4S_sS_u1S_o_bb__S_sS_u1S_o_bb___Invoker},
+    {"i4S_sS_u4u4u4u4__S_sS_u4u4u4u4__", (Il2CppMethodPointer)b_i4S_sS_u4u4u4u4__S_sS_u4u4u4u4__, b_i4S_sS_u4u4u4u4__S_sS_u4u4u4u4___Invoker},
     {"i4S_sS_u8__S_sS_u8__", (Il2CppMethodPointer)b_i4S_sS_u8__S_sS_u8__, b_i4S_sS_u8__S_sS_u8___Invoker},
     {"i4S_sS_u8_i4bb_S_sS_u8_i4bb_", (Il2CppMethodPointer)b_i4S_sS_u8_i4bb_S_sS_u8_i4bb_, b_i4S_sS_u8_i4bb_S_sS_u8_i4bb__Invoker},
     {"i4S_s_S_s_", (Il2CppMethodPointer)b_i4S_s_S_s_, b_i4S_s_S_s__Invoker},
@@ -98951,6 +102496,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_u4i4s_S_u4i4s_", (Il2CppMethodPointer)b_i4S_u4i4s_S_u4i4s_, b_i4S_u4i4s_S_u4i4s__Invoker},
     {"i4S_u4o_S_u4o_", (Il2CppMethodPointer)b_i4S_u4o_S_u4o_, b_i4S_u4o_S_u4o__Invoker},
     {"i4S_u4u2u2i4i4i4i4_S_u4u2u2i4i4i4i4_", (Il2CppMethodPointer)b_i4S_u4u2u2i4i4i4i4_S_u4u2u2i4i4i4i4_, b_i4S_u4u2u2i4i4i4i4_S_u4u2u2i4i4i4i4__Invoker},
+    {"i4S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_", (Il2CppMethodPointer)b_i4S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_, b_i4S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_S_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker},
     {"i4S_u4u4S_u4_i4_S_u4u4S_u4_i4_", (Il2CppMethodPointer)b_i4S_u4u4S_u4_i4_S_u4u4S_u4_i4_, b_i4S_u4u4S_u4_i4_S_u4u4S_u4_i4__Invoker},
     {"i4S_u4u4_S_u4u4_", (Il2CppMethodPointer)b_i4S_u4u4_S_u4u4_, b_i4S_u4u4_S_u4u4__Invoker},
     {"i4S_u4u4i4_S_u4u4i4_", (Il2CppMethodPointer)b_i4S_u4u4i4_S_u4u4i4_, b_i4S_u4u4i4_S_u4u4i4__Invoker},
@@ -98961,6 +102507,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i4S_u8_sb", (Il2CppMethodPointer)b_i4S_u8_sb, b_i4S_u8_sb_Invoker},
     {"i4S_u8b_S_u8b_", (Il2CppMethodPointer)b_i4S_u8b_S_u8b_, b_i4S_u8b_S_u8b__Invoker},
     {"i4S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_", (Il2CppMethodPointer)b_i4S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_, b_i4S_u8i4i4S_u4u4_S_i4i4i4i4_sr4_S_u8i4i4S_u4u4_S_i4i4i4i4_sr4__Invoker},
+    {"i4S_u8o_S_u8o_", (Il2CppMethodPointer)b_i4S_u8o_S_u8o_, b_i4S_u8o_S_u8o__Invoker},
     {"i4S_u8oo_S_u8oo_", (Il2CppMethodPointer)b_i4S_u8oo_S_u8oo_, b_i4S_u8oo_S_u8oo__Invoker},
     {"i4S_u8u4_S_u8u4_", (Il2CppMethodPointer)b_i4S_u8u4_S_u8u4_, b_i4S_u8u4_S_u8u4__Invoker},
     {"i4S_u8u8_S_u8u8_", (Il2CppMethodPointer)b_i4S_u8u8_S_u8u8_, b_i4S_u8u8_S_u8u8__Invoker},
@@ -99022,6 +102569,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"i8pi4i8", (Il2CppMethodPointer)b_i8pi4i8, b_i8pi4i8_Invoker},
     {"i8pp", (Il2CppMethodPointer)b_i8pp, b_i8pp_Invoker},
     {"o", (Il2CppMethodPointer)b_o, b_o_Invoker},
+    {"oN_bS_pPvS_pi4i4___", (Il2CppMethodPointer)b_oN_bS_pPvS_pi4i4___, b_oN_bS_pPvS_pi4i4____Invoker},
     {"oO", (Il2CppMethodPointer)b_oO, b_oO_Invoker},
     {"oOo", (Il2CppMethodPointer)b_oOo, b_oOo_Invoker},
     {"oOs", (Il2CppMethodPointer)b_oOs, b_oOs_Invoker},
@@ -99040,7 +102588,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_Pvi4i4i4i4S_pi4i4__", (Il2CppMethodPointer)b_oS_Pvi4i4i4i4S_pi4i4__, b_oS_Pvi4i4i4i4S_pi4i4___Invoker},
     {"oS_S_Oi4i4__", (Il2CppMethodPointer)b_oS_S_Oi4i4__, b_oS_S_Oi4i4___Invoker},
     {"oS_S_Pvi4i4i4S_pi4i4_i4_i4_", (Il2CppMethodPointer)b_oS_S_Pvi4i4i4S_pi4i4_i4_i4_, b_oS_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker},
-    {"oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
+    {"oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_oS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
     {"oS_S_S_p__i4ppi4_", (Il2CppMethodPointer)b_oS_S_S_p__i4ppi4_, b_oS_S_S_p__i4ppi4__Invoker},
     {"oS_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_", (Il2CppMethodPointer)b_oS_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_, b_oS_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o__Invoker},
     {"oS_S_S_r4r4r4_S_r4r4r4__i4i4i4i4i4i4_", (Il2CppMethodPointer)b_oS_S_S_r4r4r4_S_r4r4r4__i4i4i4i4i4i4_, b_oS_S_S_r4r4r4_S_r4r4r4__i4i4i4i4i4i4__Invoker},
@@ -99051,9 +102599,11 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_S_i4S_i4i4__o_", (Il2CppMethodPointer)b_oS_S_i4S_i4i4__o_, b_oS_S_i4S_i4i4__o__Invoker},
     {"oS_S_i4_o_", (Il2CppMethodPointer)b_oS_S_i4_o_, b_oS_S_i4_o__Invoker},
     {"oS_S_i4_u1_", (Il2CppMethodPointer)b_oS_S_i4_u1_, b_oS_S_i4_u1__Invoker},
-    {"oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__", (Il2CppMethodPointer)b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p__, b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbi4p___Invoker},
+    {"oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__", (Il2CppMethodPointer)b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b__, b_oS_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_S_S_i4S_r4r4r4_r4r4i4_S_u1_i4i4S_u1_u4u8u8S_r4_i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_r4r4i4i4S_S_r4r4r4r4_S_r4r4r4_r4r4r4r4r4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4u4S_u1_S_u1_r4S_r4r4r4_S_r4_i4S_i4u4S_u8__u4i4i4b_r4i4S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_r4i4bi4_or4i4i4pi4i4bbbbu4u4bbi4S_r4r4r4r4_S_r4r4r4r4_S_pi4S_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_i4i4bS_i4i4S_u8_pi4i4i4_S_i4i4i4i4i4i4i4i4i4i4i4i4i4_bbbi4pi4i4b___Invoker},
     {"oS_S_i4i4_i4_", (Il2CppMethodPointer)b_oS_S_i4i4_i4_, b_oS_S_i4i4_i4__Invoker},
     {"oS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_oS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___, b_oS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4____Invoker},
+    {"oS_S_i4i4i4i4_i4i4_", (Il2CppMethodPointer)b_oS_S_i4i4i4i4_i4i4_, b_oS_S_i4i4i4i4_i4i4__Invoker},
+    {"oS_S_i4r4i4r4i4_i4_", (Il2CppMethodPointer)b_oS_S_i4r4i4r4i4_i4_, b_oS_S_i4r4i4r4i4_i4__Invoker},
     {"oS_S_o_S_o_S_ooob_ooS_o__", (Il2CppMethodPointer)b_oS_S_o_S_o_S_ooob_ooS_o__, b_oS_S_o_S_o_S_ooob_ooS_o___Invoker},
     {"oS_S_o_i4i4b_", (Il2CppMethodPointer)b_oS_S_o_i4i4b_, b_oS_S_o_i4i4b__Invoker},
     {"oS_S_oi4_i4_", (Il2CppMethodPointer)b_oS_S_oi4_i4_, b_oS_S_oi4_i4__Invoker},
@@ -99072,6 +102622,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_", (Il2CppMethodPointer)b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_, b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4__Invoker},
     {"oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_", (Il2CppMethodPointer)b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_, b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4__Invoker},
     {"oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__", (Il2CppMethodPointer)b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__, b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8___Invoker},
+    {"oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_", (Il2CppMethodPointer)b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_, b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker},
     {"oS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__", (Il2CppMethodPointer)b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__, b_oS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4___Invoker},
     {"oS_S_r4r4r4_S_r4r4r4__", (Il2CppMethodPointer)b_oS_S_r4r4r4_S_r4r4r4__, b_oS_S_r4r4r4_S_r4r4r4___Invoker},
     {"oS_S_r4r4r4_S_r4r4r4_r4i4b_", (Il2CppMethodPointer)b_oS_S_r4r4r4_S_r4r4r4_r4i4b_, b_oS_S_r4r4r4_S_r4r4r4_r4i4b__Invoker},
@@ -99110,11 +102661,12 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_boo_", (Il2CppMethodPointer)b_oS_boo_, b_oS_boo__Invoker},
     {"oS_bssos_", (Il2CppMethodPointer)b_oS_bssos_, b_oS_bssos__Invoker},
     {"oS_i2S_O__", (Il2CppMethodPointer)b_oS_i2S_O__, b_oS_i2S_O___Invoker},
-    {"oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_", (Il2CppMethodPointer)b_oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_, b_oS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker},
+    {"oS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_", (Il2CppMethodPointer)b_oS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_, b_oS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker},
     {"oS_i4S_i4_S_u4__", (Il2CppMethodPointer)b_oS_i4S_i4_S_u4__, b_oS_i4S_i4_S_u4___Invoker},
     {"oS_i4S_i4_i4i4u2_", (Il2CppMethodPointer)b_oS_i4S_i4_i4i4u2_, b_oS_i4S_i4_i4i4u2__Invoker},
     {"oS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_oS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__, b_oS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4___Invoker},
     {"oS_i4S_i4i4__", (Il2CppMethodPointer)b_oS_i4S_i4i4__, b_oS_i4S_i4i4___Invoker},
+    {"oS_i4S_i4i4i4i4_b_", (Il2CppMethodPointer)b_oS_i4S_i4i4i4i4_b_, b_oS_i4S_i4i4i4i4_b__Invoker},
     {"oS_i4S_oi4__", (Il2CppMethodPointer)b_oS_i4S_oi4__, b_oS_i4S_oi4___Invoker},
     {"oS_i4S_r4r4r4r4_soS_r4r4r4r4_oo_", (Il2CppMethodPointer)b_oS_i4S_r4r4r4r4_soS_r4r4r4r4_oo_, b_oS_i4S_r4r4r4r4_soS_r4r4r4r4_oo__Invoker},
     {"oS_i4S_u4_S_u4__", (Il2CppMethodPointer)b_oS_i4S_u4_S_u4__, b_oS_i4S_u4_S_u4___Invoker},
@@ -99144,19 +102696,22 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_i4i4i4i4i4i4S_u8_i4_", (Il2CppMethodPointer)b_oS_i4i4i4i4i4i4S_u8_i4_, b_oS_i4i4i4i4i4i4S_u8_i4__Invoker},
     {"oS_i4i4i4i4i4i4_", (Il2CppMethodPointer)b_oS_i4i4i4i4i4i4_, b_oS_i4i4i4i4i4i4__Invoker},
     {"oS_i4i4i4i4o_", (Il2CppMethodPointer)b_oS_i4i4i4i4o_, b_oS_i4i4i4i4o__Invoker},
+    {"oS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___", (Il2CppMethodPointer)b_oS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___, b_oS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker},
     {"oS_i4i4i4u2u2o_", (Il2CppMethodPointer)b_oS_i4i4i4u2u2o_, b_oS_i4i4i4u2u2o__Invoker},
-    {"oS_i4i4oo_", (Il2CppMethodPointer)b_oS_i4i4oo_, b_oS_i4i4oo__Invoker},
-    {"oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_oS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
+    {"oS_i4i4ooi4_", (Il2CppMethodPointer)b_oS_i4i4ooi4_, b_oS_i4i4ooi4__Invoker},
+    {"oS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_oS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_oS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
     {"oS_i4i4r4r4_", (Il2CppMethodPointer)b_oS_i4i4r4r4_, b_oS_i4i4r4r4__Invoker},
     {"oS_i4i4sb_", (Il2CppMethodPointer)b_oS_i4i4sb_, b_oS_i4i4sb__Invoker},
     {"oS_i4i4u8_", (Il2CppMethodPointer)b_oS_i4i4u8_, b_oS_i4i4u8__Invoker},
     {"oS_i4oO_", (Il2CppMethodPointer)b_oS_i4oO_, b_oS_i4oO__Invoker},
-    {"oS_i4oOi4_", (Il2CppMethodPointer)b_oS_i4oOi4_, b_oS_i4oOi4__Invoker},
+    {"oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___, b_oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker},
     {"oS_i4o_", (Il2CppMethodPointer)b_oS_i4o_, b_oS_i4o__Invoker},
     {"oS_i4oo_", (Il2CppMethodPointer)b_oS_i4oo_, b_oS_i4oo__Invoker},
+    {"oS_i4ooo_", (Il2CppMethodPointer)b_oS_i4ooo_, b_oS_i4ooo__Invoker},
     {"oS_i4oor4_", (Il2CppMethodPointer)b_oS_i4oor4_, b_oS_i4oor4__Invoker},
     {"oS_i4r4_", (Il2CppMethodPointer)b_oS_i4r4_, b_oS_i4r4__Invoker},
     {"oS_i4r4i4i4i4i4S_r4r4_S_r4r4__", (Il2CppMethodPointer)b_oS_i4r4i4i4i4i4S_r4r4_S_r4r4__, b_oS_i4r4i4i4i4i4S_r4r4_S_r4r4___Invoker},
+    {"oS_i4r4i4r4i4_", (Il2CppMethodPointer)b_oS_i4r4i4r4i4_, b_oS_i4r4i4r4i4__Invoker},
     {"oS_i4r8i4s_", (Il2CppMethodPointer)b_oS_i4r8i4s_, b_oS_i4r8i4s__Invoker},
     {"oS_i4sS_S_i4_S_i4___", (Il2CppMethodPointer)b_oS_i4sS_S_i4_S_i4___, b_oS_i4sS_S_i4_S_i4____Invoker},
     {"oS_i4s_", (Il2CppMethodPointer)b_oS_i4s_, b_oS_i4s__Invoker},
@@ -99166,7 +102721,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_i4sr4S_r4i4_b_", (Il2CppMethodPointer)b_oS_i4sr4S_r4i4_b_, b_oS_i4sr4S_r4i4_b__Invoker},
     {"oS_i4ss_", (Il2CppMethodPointer)b_oS_i4ss_, b_oS_i4ss__Invoker},
     {"oS_i4sso_", (Il2CppMethodPointer)b_oS_i4sso_, b_oS_i4sso__Invoker},
-    {"oS_i4sssosS_u8_N_bS_u8___", (Il2CppMethodPointer)b_oS_i4sssosS_u8_N_bS_u8___, b_oS_i4sssosS_u8_N_bS_u8____Invoker},
     {"oS_i4u1_", (Il2CppMethodPointer)b_oS_i4u1_, b_oS_i4u1__Invoker},
     {"oS_i4u1u1_", (Il2CppMethodPointer)b_oS_i4u1u1_, b_oS_i4u1u1__Invoker},
     {"oS_i4u1u1u1u1_", (Il2CppMethodPointer)b_oS_i4u1u1u1u1_, b_oS_i4u1u1u1u1__Invoker},
@@ -99195,6 +102749,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_oS_bb__", (Il2CppMethodPointer)b_oS_oS_bb__, b_oS_oS_bb___Invoker},
     {"oS_oS_i4__", (Il2CppMethodPointer)b_oS_oS_i4__, b_oS_oS_i4___Invoker},
     {"oS_oS_i4i4__", (Il2CppMethodPointer)b_oS_oS_i4i4__, b_oS_oS_i4i4___Invoker},
+    {"oS_oS_i4i4i4i4_S_r4r4r4r4_r4_", (Il2CppMethodPointer)b_oS_oS_i4i4i4i4_S_r4r4r4r4_r4_, b_oS_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker},
     {"oS_oS_i4oS_u8oi4___", (Il2CppMethodPointer)b_oS_oS_i4oS_u8oi4___, b_oS_oS_i4oS_u8oi4____Invoker},
     {"oS_oS_i8__", (Il2CppMethodPointer)b_oS_oS_i8__, b_oS_oS_i8___Invoker},
     {"oS_oS_oS_S_ou1_S_oou1____", (Il2CppMethodPointer)b_oS_oS_oS_S_ou1_S_oou1____, b_oS_oS_oS_S_ou1_S_oou1_____Invoker},
@@ -99214,7 +102769,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_oS_r4r4r4r4_bbo_", (Il2CppMethodPointer)b_oS_oS_r4r4r4r4_bbo_, b_oS_oS_r4r4r4r4_bbo__Invoker},
     {"oS_oS_u4_S_u4_S_u4_u4S_u4__", (Il2CppMethodPointer)b_oS_oS_u4_S_u4_S_u4_u4S_u4__, b_oS_oS_u4_S_u4_S_u4_u4S_u4___Invoker},
     {"oS_oS_u4u4_o_", (Il2CppMethodPointer)b_oS_oS_u4u4_o_, b_oS_oS_u4u4_o__Invoker},
-    {"oS_oS_u8__", (Il2CppMethodPointer)b_oS_oS_u8__, b_oS_oS_u8___Invoker},
+    {"oS_oS_u8_bi8i8i4_", (Il2CppMethodPointer)b_oS_oS_u8_bi8i8i4_, b_oS_oS_u8_bi8i8i4__Invoker},
     {"oS_oS_u8u8_i4i4_", (Il2CppMethodPointer)b_oS_oS_u8u8_i4i4_, b_oS_oS_u8u8_i4i4__Invoker},
     {"oS_o_", (Il2CppMethodPointer)b_oS_o_, b_oS_o__Invoker},
     {"oS_o_i4", (Il2CppMethodPointer)b_oS_o_i4, b_oS_o_i4_Invoker},
@@ -99224,7 +102779,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_ob_", (Il2CppMethodPointer)b_oS_ob_, b_oS_ob__Invoker},
     {"oS_obb_", (Il2CppMethodPointer)b_oS_obb_, b_oS_obb__Invoker},
     {"oS_obi4_", (Il2CppMethodPointer)b_oS_obi4_, b_oS_obi4__Invoker},
-    {"oS_obi4i8_", (Il2CppMethodPointer)b_oS_obi4i8_, b_oS_obi4i8__Invoker},
+    {"oS_obi4i8b_", (Il2CppMethodPointer)b_oS_obi4i8b_, b_oS_obi4i8b__Invoker},
     {"oS_oi4S_i4i4__", (Il2CppMethodPointer)b_oS_oi4S_i4i4__, b_oS_oi4S_i4i4___Invoker},
     {"oS_oi4_", (Il2CppMethodPointer)b_oS_oi4_, b_oS_oi4__Invoker},
     {"oS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_", (Il2CppMethodPointer)b_oS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_, b_oS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4__Invoker},
@@ -99232,12 +102787,14 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_oi4i4i4i4_", (Il2CppMethodPointer)b_oS_oi4i4i4i4_, b_oS_oi4i4i4i4__Invoker},
     {"oS_oi4o_", (Il2CppMethodPointer)b_oS_oi4o_, b_oS_oi4o__Invoker},
     {"oS_oi4s_", (Il2CppMethodPointer)b_oS_oi4s_, b_oS_oi4s__Invoker},
+    {"oS_oi4sbosb_", (Il2CppMethodPointer)b_oS_oi4sbosb_, b_oS_oi4sbosb__Invoker},
     {"oS_ooS_S_o_S_o_S_o_S_o_i4u1b__", (Il2CppMethodPointer)b_oS_ooS_S_o_S_o_S_o_S_o_i4u1b__, b_oS_ooS_S_o_S_o_S_o_S_o_i4u1b___Invoker},
     {"oS_ooS_o__", (Il2CppMethodPointer)b_oS_ooS_o__, b_oS_ooS_o___Invoker},
     {"oS_oo_", (Il2CppMethodPointer)b_oS_oo_, b_oS_oo__Invoker},
     {"oS_oo_o", (Il2CppMethodPointer)b_oS_oo_o, b_oS_oo_o_Invoker},
     {"oS_oo_oo", (Il2CppMethodPointer)b_oS_oo_oo, b_oS_oo_oo_Invoker},
     {"oS_oob_", (Il2CppMethodPointer)b_oS_oob_, b_oS_oob__Invoker},
+    {"oS_ooi4Ob_", (Il2CppMethodPointer)b_oS_ooi4Ob_, b_oS_ooi4Ob__Invoker},
     {"oS_ooi4_", (Il2CppMethodPointer)b_oS_ooi4_, b_oS_ooi4__Invoker},
     {"oS_ooi4b_", (Il2CppMethodPointer)b_oS_ooi4b_, b_oS_ooi4b__Invoker},
     {"oS_ooi4s_", (Il2CppMethodPointer)b_oS_ooi4s_, b_oS_ooi4s__Invoker},
@@ -99246,8 +102803,11 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_ooo_o", (Il2CppMethodPointer)b_oS_ooo_o, b_oS_ooo_o_Invoker},
     {"oS_oooi4_", (Il2CppMethodPointer)b_oS_oooi4_, b_oS_oooi4__Invoker},
     {"oS_oooi4s_", (Il2CppMethodPointer)b_oS_oooi4s_, b_oS_oooi4s__Invoker},
+    {"oS_oooo_", (Il2CppMethodPointer)b_oS_oooo_, b_oS_oooo__Invoker},
+    {"oS_oooo_o", (Il2CppMethodPointer)b_oS_oooo_o, b_oS_oooo_o_Invoker},
     {"oS_ooooi4N_bi4__", (Il2CppMethodPointer)b_oS_ooooi4N_bi4__, b_oS_ooooi4N_bi4___Invoker},
     {"oS_ooooi4b_", (Il2CppMethodPointer)b_oS_ooooi4b_, b_oS_ooooi4b__Invoker},
+    {"oS_ooooso_", (Il2CppMethodPointer)b_oS_ooooso_, b_oS_ooooso__Invoker},
     {"oS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_", (Il2CppMethodPointer)b_oS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_, b_oS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo__Invoker},
     {"oS_oos_", (Il2CppMethodPointer)b_oS_oos_, b_oS_oos__Invoker},
     {"oS_oou1_", (Il2CppMethodPointer)b_oS_oou1_, b_oS_oou1__Invoker},
@@ -99270,6 +102830,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_r4_", (Il2CppMethodPointer)b_oS_r4_, b_oS_r4__Invoker},
     {"oS_r4i4_", (Il2CppMethodPointer)b_oS_r4i4_, b_oS_r4i4__Invoker},
     {"oS_r4r4_", (Il2CppMethodPointer)b_oS_r4r4_, b_oS_r4r4__Invoker},
+    {"oS_r4r4_i4", (Il2CppMethodPointer)b_oS_r4r4_i4, b_oS_r4r4_i4_Invoker},
     {"oS_r4r4r4_", (Il2CppMethodPointer)b_oS_r4r4r4_, b_oS_r4r4r4__Invoker},
     {"oS_r4r4r4r4_", (Il2CppMethodPointer)b_oS_r4r4r4r4_, b_oS_r4r4r4r4__Invoker},
     {"oS_r4r4r4r4_o", (Il2CppMethodPointer)b_oS_r4r4r4r4_o, b_oS_r4r4r4r4_o_Invoker},
@@ -99293,6 +102854,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_sS_u4u4__", (Il2CppMethodPointer)b_oS_sS_u4u4__, b_oS_sS_u4u4___Invoker},
     {"oS_sS_u4u4__o", (Il2CppMethodPointer)b_oS_sS_u4u4__o, b_oS_sS_u4u4__o_Invoker},
     {"oS_sS_u4u4__oo", (Il2CppMethodPointer)b_oS_sS_u4u4__oo, b_oS_sS_u4u4__oo_Invoker},
+    {"oS_sS_u4u4u4u4__", (Il2CppMethodPointer)b_oS_sS_u4u4u4u4__, b_oS_sS_u4u4u4u4___Invoker},
     {"oS_sS_u8__", (Il2CppMethodPointer)b_oS_sS_u8__, b_oS_sS_u8___Invoker},
     {"oS_sS_u8_i4bb_", (Il2CppMethodPointer)b_oS_sS_u8_i4bb_, b_oS_sS_u8_i4bb__Invoker},
     {"oS_s_", (Il2CppMethodPointer)b_oS_s_, b_oS_s__Invoker},
@@ -99373,6 +102935,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_u4S_u4_S_u4_i4i4i4_", (Il2CppMethodPointer)b_oS_u4S_u4_S_u4_i4i4i4_, b_oS_u4S_u4_S_u4_i4i4i4__Invoker},
     {"oS_u4i4S_u4_S_u4_i4_", (Il2CppMethodPointer)b_oS_u4i4S_u4_S_u4_i4_, b_oS_u4i4S_u4_S_u4_i4__Invoker},
     {"oS_u4o_", (Il2CppMethodPointer)b_oS_u4o_, b_oS_u4o__Invoker},
+    {"oS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_", (Il2CppMethodPointer)b_oS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_, b_oS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker},
     {"oS_u4u4S_u4_i4_", (Il2CppMethodPointer)b_oS_u4u4S_u4_i4_, b_oS_u4u4S_u4_i4__Invoker},
     {"oS_u4u4_", (Il2CppMethodPointer)b_oS_u4u4_, b_oS_u4u4__Invoker},
     {"oS_u4u4i4_", (Il2CppMethodPointer)b_oS_u4u4i4_, b_oS_u4u4i4__Invoker},
@@ -99381,6 +102944,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oS_u8_", (Il2CppMethodPointer)b_oS_u8_, b_oS_u8__Invoker},
     {"oS_u8b_", (Il2CppMethodPointer)b_oS_u8b_, b_oS_u8b__Invoker},
     {"oS_u8i4i4S_u4u4_S_i4i4i4i4_sr4_", (Il2CppMethodPointer)b_oS_u8i4i4S_u4u4_S_i4i4i4i4_sr4_, b_oS_u8i4i4S_u4u4_S_i4i4i4i4_sr4__Invoker},
+    {"oS_u8o_", (Il2CppMethodPointer)b_oS_u8o_, b_oS_u8o__Invoker},
     {"oS_u8oo_", (Il2CppMethodPointer)b_oS_u8oo_, b_oS_u8oo__Invoker},
     {"oS_u8u4_", (Il2CppMethodPointer)b_oS_u8u4_, b_oS_u8u4__Invoker},
     {"oS_u8u8_", (Il2CppMethodPointer)b_oS_u8u8_, b_oS_u8u8__Invoker},
@@ -99388,8 +102952,10 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oc", (Il2CppMethodPointer)b_oc, b_oc_Invoker},
     {"ocb", (Il2CppMethodPointer)b_ocb, b_ocb_Invoker},
     {"oci4", (Il2CppMethodPointer)b_oci4, b_oci4_Invoker},
+    {"oci4i4", (Il2CppMethodPointer)b_oci4i4, b_oci4i4_Invoker},
     {"oi2", (Il2CppMethodPointer)b_oi2, b_oi2_Invoker},
     {"oi4", (Il2CppMethodPointer)b_oi4, b_oi4_Invoker},
+    {"oi4S_r4r4r4_S_r4r4_i4i4i4i4", (Il2CppMethodPointer)b_oi4S_r4r4r4_S_r4r4_i4i4i4i4, b_oi4S_r4r4r4_S_r4r4_i4i4i4i4_Invoker},
     {"oi4S_r4r4r4_r4", (Il2CppMethodPointer)b_oi4S_r4r4r4_r4, b_oi4S_r4r4r4_r4_Invoker},
     {"oi4o", (Il2CppMethodPointer)b_oi4o, b_oi4o_Invoker},
     {"oi4oo", (Il2CppMethodPointer)b_oi4oo, b_oi4oo_Invoker},
@@ -99400,7 +102966,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oo", (Il2CppMethodPointer)b_oo, b_oo_Invoker},
     {"ooO", (Il2CppMethodPointer)b_ooO, b_ooO_Invoker},
     {"ooS_i4_", (Il2CppMethodPointer)b_ooS_i4_, b_ooS_i4__Invoker},
-    {"ooS_o_", (Il2CppMethodPointer)b_ooS_o_, b_ooS_o__Invoker},
     {"ooS_oo_", (Il2CppMethodPointer)b_ooS_oo_, b_ooS_oo__Invoker},
     {"ooS_osS_oN_bS_u8__S_o_oooi4__", (Il2CppMethodPointer)b_ooS_osS_oN_bS_u8__S_o_oooi4__, b_ooS_osS_oN_bS_u8__S_o_oooi4___Invoker},
     {"ooS_r4r4_", (Il2CppMethodPointer)b_ooS_r4r4_, b_ooS_r4r4__Invoker},
@@ -99505,6 +103070,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"sS_Oi4i4_o", (Il2CppMethodPointer)b_sS_Oi4i4_o, b_sS_Oi4i4_o_Invoker},
     {"sS_Oi4i4_s", (Il2CppMethodPointer)b_sS_Oi4i4_s, b_sS_Oi4i4_s_Invoker},
     {"sS_Oi4i4_so", (Il2CppMethodPointer)b_sS_Oi4i4_so, b_sS_Oi4i4_so_Invoker},
+    {"sS_i4si4i8_", (Il2CppMethodPointer)b_sS_i4si4i8_, b_sS_i4si4i8__Invoker},
     {"sS_oS_S_S_u8___osS_i4u1u1u1u1__", (Il2CppMethodPointer)b_sS_oS_S_S_u8___osS_i4u1u1u1u1__, b_sS_oS_S_S_u8___osS_i4u1u1u1u1___Invoker},
     {"sS_ooo_o", (Il2CppMethodPointer)b_sS_ooo_o, b_sS_ooo_o_Invoker},
     {"si4", (Il2CppMethodPointer)b_si4, b_si4_Invoker},
@@ -99564,18 +103130,20 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"u8ou4u4", (Il2CppMethodPointer)b_u8ou4u4, b_u8ou4u4_Invoker},
     {"u8pp", (Il2CppMethodPointer)b_u8pp, b_u8pp_Invoker},
     {"v", (Il2CppMethodPointer)b_v, b_v_Invoker},
+    {"vN_bS_pPvS_pi4i4___", (Il2CppMethodPointer)b_vN_bS_pPvS_pi4i4___, b_vN_bS_pPvS_pi4i4____Invoker},
     {"vO", (Il2CppMethodPointer)b_vO, b_vO_Invoker},
     {"vOO", (Il2CppMethodPointer)b_vOO, b_vOO_Invoker},
     {"vOS_Oi4_", (Il2CppMethodPointer)b_vOS_Oi4_, b_vOS_Oi4__Invoker},
     {"vOS_Oi4_o", (Il2CppMethodPointer)b_vOS_Oi4_o, b_vOS_Oi4_o_Invoker},
     {"vOS_S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s__", (Il2CppMethodPointer)b_vOS_S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s__, b_vOS_S_S_S_i4si4O_S_i4si4O_S_i4si4O_S_i4si4O_oi4_s___Invoker},
+    {"vOS_obob_", (Il2CppMethodPointer)b_vOS_obob_, b_vOS_obob__Invoker},
     {"vOb", (Il2CppMethodPointer)b_vOb, b_vOb_Invoker},
     {"vOi4", (Il2CppMethodPointer)b_vOi4, b_vOi4_Invoker},
     {"vOo", (Il2CppMethodPointer)b_vOo, b_vOo_Invoker},
     {"vOoi4", (Il2CppMethodPointer)b_vOoi4, b_vOoi4_Invoker},
     {"vOsO", (Il2CppMethodPointer)b_vOsO, b_vOsO_Invoker},
     {"vPS_PvS_pi4i4_S_u2u2__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_Pv", (Il2CppMethodPointer)b_vPS_PvS_pi4i4_S_u2u2__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_Pv, b_vPS_PvS_pi4i4_S_u2u2__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_Pv_Invoker},
-    {"vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_", (Il2CppMethodPointer)b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_, b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4__Invoker},
+    {"vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_", (Il2CppMethodPointer)b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4_, b_vPS_PvS_pi4i4_S_u2u2__PS_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_i2_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_u8_S_u8_S_u8_S_u8_S_u8_S_i2__PvPS_u8_bPS_Pvi4i4i4S_pi4i4_i4__Invoker},
     {"vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__", (Il2CppMethodPointer)b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__, b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4___Invoker},
     {"vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_", (Il2CppMethodPointer)b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_, b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv__Invoker},
     {"vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__", (Il2CppMethodPointer)b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4__, b_vPS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_PvS_u2u2__S_pi4i4__PS_PvS_pi4i4___Invoker},
@@ -99584,7 +103152,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vPS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_S_PvS_u2u2__S_pi4i4__", (Il2CppMethodPointer)b_vPS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_S_PvS_u2u2__S_pi4i4__, b_vPS_Pvi4i4i4S_pi4i4_i4_PvPS_S_PvS_pi4i4_S_u2u2__S_PvS_pi4i4_S_u2u2__S_S_pi4i4_i4Pv_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_i4S_Pvi4i4i4S_pi4i4_i4_i4_S_S_Pvi4i4i4S_pi4i4_i4__S_S_PvS_u2u2__S_pi4i4___PS_S_PvS_u2u2__S_pi4i4___Invoker},
     {"vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_i4", (Il2CppMethodPointer)b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_i4, b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_PS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_PS_S_pi4i4_i4Pv_i4_Invoker},
     {"vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_i4PS_S_pi4i4_i4Pv_", (Il2CppMethodPointer)b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_i4PS_S_pi4i4_i4Pv_, b_vPS_S_PvS_u2u2__S_pi4i4__PS_Pvi4i4i4S_pi4i4_i4_i4PS_S_pi4i4_i4Pv__Invoker},
-    {"vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__, b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4___Invoker},
+    {"vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__, b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4___Invoker},
     {"vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_b_", (Il2CppMethodPointer)b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_b_, b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_b__Invoker},
     {"vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__, b_vPS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4___Invoker},
     {"vPS_S_S_p_i4_S_i4i4S_oo___N_bS___", (Il2CppMethodPointer)b_vPS_S_S_p_i4_S_i4i4S_oo___N_bS___, b_vPS_S_S_p_i4_S_i4i4S_oo___N_bS____Invoker},
@@ -99641,6 +103209,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_OS_i4i4__", (Il2CppMethodPointer)b_vS_OS_i4i4__, b_vS_OS_i4i4___Invoker},
     {"vS_OS_oi4__", (Il2CppMethodPointer)b_vS_OS_oi4__, b_vS_OS_oi4___Invoker},
     {"vS_Oi4_", (Il2CppMethodPointer)b_vS_Oi4_, b_vS_Oi4__Invoker},
+    {"vS_Oi4o_", (Il2CppMethodPointer)b_vS_Oi4o_, b_vS_Oi4o__Invoker},
     {"vS_Oi8_", (Il2CppMethodPointer)b_vS_Oi8_, b_vS_Oi8__Invoker},
     {"vS_Oi8i8S_r4r4r4r4__", (Il2CppMethodPointer)b_vS_Oi8i8S_r4r4r4r4__, b_vS_Oi8i8S_r4r4r4r4___Invoker},
     {"vS_Oo_", (Il2CppMethodPointer)b_vS_Oo_, b_vS_Oo__Invoker},
@@ -99652,7 +103221,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_S_Oi4i4__", (Il2CppMethodPointer)b_vS_S_Oi4i4__, b_vS_S_Oi4i4___Invoker},
     {"vS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_vS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__, b_vS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4___Invoker},
     {"vS_S_Pvi4i4i4S_pi4i4_i4_i4_", (Il2CppMethodPointer)b_vS_S_Pvi4i4i4S_pi4i4_i4_i4_, b_vS_S_Pvi4i4i4S_pi4i4_i4_i4__Invoker},
-    {"vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
+    {"vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_", (Il2CppMethodPointer)b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4_, b_vS_S_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_S_i4i4_i4_S_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_S_i4i4i4i4_i4_S_i4i4_S_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_S_S_u4u4i4_i4i4i4_i4_S_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_S_S_u4u4i4_i4i4bi4i4_i4_i4i4i4i4i4i4i4i4i4i4i4i4bbbi4i4i4i4__Invoker},
     {"vS_S_S_p__i4ppi4_", (Il2CppMethodPointer)b_vS_S_S_p__i4ppi4_, b_vS_S_S_p__i4ppi4__Invoker},
     {"vS_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_", (Il2CppMethodPointer)b_vS_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o_, b_vS_S_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4_S_S_r4r4r4_S_r4r4r4__o__Invoker},
     {"vS_S_S_r4r4r4_S_r4r4r4__i4i4i4i4i4i4_", (Il2CppMethodPointer)b_vS_S_S_r4r4r4_S_r4r4r4__i4i4i4i4i4i4_, b_vS_S_S_r4r4r4_S_r4r4r4__i4i4i4i4i4i4__Invoker},
@@ -99668,6 +103237,8 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_S_i4_o_", (Il2CppMethodPointer)b_vS_S_i4_o_, b_vS_S_i4_o__Invoker},
     {"vS_S_i4_u1_", (Il2CppMethodPointer)b_vS_S_i4_u1_, b_vS_S_i4_u1__Invoker},
     {"vS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_vS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4___, b_vS_S_i4i4i4_i4oooooooooooi4i4i4ooS_S_r4r4r4_S_r4r4r4____Invoker},
+    {"vS_S_i4i4i4i4_i4i4_", (Il2CppMethodPointer)b_vS_S_i4i4i4i4_i4i4_, b_vS_S_i4i4i4i4_i4i4__Invoker},
+    {"vS_S_i4r4i4r4i4_i4_", (Il2CppMethodPointer)b_vS_S_i4r4i4r4i4_i4_, b_vS_S_i4r4i4r4i4_i4__Invoker},
     {"vS_S_o_S_o_b_", (Il2CppMethodPointer)b_vS_S_o_S_o_b_, b_vS_S_o_S_o_b__Invoker},
     {"vS_S_o_ooooooS_o__", (Il2CppMethodPointer)b_vS_S_o_ooooooS_o__, b_vS_S_o_ooooooS_o___Invoker},
     {"vS_S_oi4_i4_", (Il2CppMethodPointer)b_vS_S_oi4_i4_, b_vS_S_oi4_i4__Invoker},
@@ -99686,6 +103257,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_", (Il2CppMethodPointer)b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4_, b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_i4u1u1u1u1_u4u4r4r4i4r4r4u4__Invoker},
     {"vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_", (Il2CppMethodPointer)b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4_, b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8_S_u8_r4__Invoker},
     {"vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__", (Il2CppMethodPointer)b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8__, b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_S_u8___Invoker},
+    {"vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_", (Il2CppMethodPointer)b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4_, b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4_r4r4r4r4__Invoker},
     {"vS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__", (Il2CppMethodPointer)b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4__, b_vS_S_r4r4r4_S_r4r4r4_S_r4r4r4r4_S_i4u1u1u1u1_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4_S_r4r4r4r4___Invoker},
     {"vS_S_r4r4r4_S_r4r4r4__", (Il2CppMethodPointer)b_vS_S_r4r4r4_S_r4r4r4__, b_vS_S_r4r4r4_S_r4r4r4___Invoker},
     {"vS_S_r4r4r4_S_r4r4r4_r4i4b_", (Il2CppMethodPointer)b_vS_S_r4r4r4_S_r4r4r4_r4i4b_, b_vS_S_r4r4r4_S_r4r4r4_r4i4b__Invoker},
@@ -99731,7 +103303,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_i4S_S_S_oi4_i4_o__", (Il2CppMethodPointer)b_vS_i4S_S_S_oi4_i4_o__, b_vS_i4S_S_S_oi4_i4_o___Invoker},
     {"vS_i4S_S_S_oo_o_o__", (Il2CppMethodPointer)b_vS_i4S_S_S_oo_o_o__, b_vS_i4S_S_S_oo_o_o___Invoker},
     {"vS_i4S_S_i2S_O__o__", (Il2CppMethodPointer)b_vS_i4S_S_i2S_O__o__, b_vS_i4S_S_i2S_O__o___Invoker},
-    {"vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_", (Il2CppMethodPointer)b_vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_, b_vS_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o__Invoker},
+    {"vS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_", (Il2CppMethodPointer)b_vS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_, b_vS_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o__Invoker},
     {"vS_i4S_S_i8i4_o__", (Il2CppMethodPointer)b_vS_i4S_S_i8i4_o__, b_vS_i4S_S_i8i4_o___Invoker},
     {"vS_i4S_S_oS_O__o__", (Il2CppMethodPointer)b_vS_i4S_S_oS_O__o__, b_vS_i4S_S_oS_O__o___Invoker},
     {"vS_i4S_S_oS_S_i4oS_u8oi4__b__o__", (Il2CppMethodPointer)b_vS_i4S_S_oS_S_i4oS_u8oi4__b__o__, b_vS_i4S_S_oS_S_i4oS_u8oi4__b__o___Invoker},
@@ -99763,6 +103335,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_i4S_i4_S_u4__", (Il2CppMethodPointer)b_vS_i4S_i4_S_u4__, b_vS_i4S_i4_S_u4___Invoker},
     {"vS_i4S_i4_i4i4u2_", (Il2CppMethodPointer)b_vS_i4S_i4_i4i4u2_, b_vS_i4S_i4_i4i4u2__Invoker},
     {"vS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_vS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4__, b_vS_i4S_i4i4_S_Pvi4i4i4S_pi4i4_i4_i4S_Pvi4i4i4S_pi4i4_i4_S_i4i4_S_i4i4_oi4oboS_Pvi4i4i4S_pi4i4_i4___Invoker},
+    {"vS_i4S_i4i4i4i4_b_", (Il2CppMethodPointer)b_vS_i4S_i4i4i4i4_b_, b_vS_i4S_i4i4i4i4_b__Invoker},
     {"vS_i4S_oo__", (Il2CppMethodPointer)b_vS_i4S_oo__, b_vS_i4S_oo___Invoker},
     {"vS_i4S_r4r4_i4_", (Il2CppMethodPointer)b_vS_i4S_r4r4_i4_, b_vS_i4S_r4r4_i4__Invoker},
     {"vS_i4S_r4r4r4r4_soS_r4r4r4r4_oo_", (Il2CppMethodPointer)b_vS_i4S_r4r4r4r4_soS_r4r4r4r4_oo_, b_vS_i4S_r4r4r4r4_soS_r4r4r4r4_oo__Invoker},
@@ -99782,8 +103355,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_i4i4S_u4__", (Il2CppMethodPointer)b_vS_i4i4S_u4__, b_vS_i4i4S_u4___Invoker},
     {"vS_i4i4S_u8_pi4i4i4_o", (Il2CppMethodPointer)b_vS_i4i4S_u8_pi4i4i4_o, b_vS_i4i4S_u8_pi4i4i4_o_Invoker},
     {"vS_i4i4_", (Il2CppMethodPointer)b_vS_i4i4_, b_vS_i4i4__Invoker},
-    {"vS_i4i4_S_Pvi4S_pi4i4__", (Il2CppMethodPointer)b_vS_i4i4_S_Pvi4S_pi4i4__, b_vS_i4i4_S_Pvi4S_pi4i4___Invoker},
-    {"vS_i4i4_S_Pvi4i4i4S_pi4i4_i4_", (Il2CppMethodPointer)b_vS_i4i4_S_Pvi4i4i4S_pi4i4_i4_, b_vS_i4i4_S_Pvi4i4i4S_pi4i4_i4__Invoker},
     {"vS_i4i4_i4", (Il2CppMethodPointer)b_vS_i4i4_i4, b_vS_i4i4_i4_Invoker},
     {"vS_i4i4bi4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4bbbbbbbb_", (Il2CppMethodPointer)b_vS_i4i4bi4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4bbbbbbbb_, b_vS_i4i4bi4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4i4bbbbbbbb__Invoker},
     {"vS_i4i4i4_", (Il2CppMethodPointer)b_vS_i4i4i4_, b_vS_i4i4i4__Invoker},
@@ -99792,14 +103363,17 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_i4i4i4i4i4b_", (Il2CppMethodPointer)b_vS_i4i4i4i4i4b_, b_vS_i4i4i4i4i4b__Invoker},
     {"vS_i4i4i4i4i4i4S_u8_i4_", (Il2CppMethodPointer)b_vS_i4i4i4i4i4i4S_u8_i4_, b_vS_i4i4i4i4i4i4S_u8_i4__Invoker},
     {"vS_i4i4i4i4i4i4_", (Il2CppMethodPointer)b_vS_i4i4i4i4i4i4_, b_vS_i4i4i4i4i4i4__Invoker},
+    {"vS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___", (Il2CppMethodPointer)b_vS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4___, b_vS_i4i4i4r4S_r4r4_i4i4S_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4_S_S_r4r4r4r4_r4i4____Invoker},
     {"vS_i4i4oo_", (Il2CppMethodPointer)b_vS_i4i4oo_, b_vS_i4i4oo__Invoker},
-    {"vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_vS_i4i4r4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
+    {"vS_i4i4ooi4_", (Il2CppMethodPointer)b_vS_i4i4ooi4_, b_vS_i4i4ooi4__Invoker},
+    {"vS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__", (Il2CppMethodPointer)b_vS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4__, b_vS_i4i4r4i4S_r4i4_S_r4r4r4r4_S_i4S_r4i4__S_i4i4___Invoker},
     {"vS_i4i4r4r4_", (Il2CppMethodPointer)b_vS_i4i4r4r4_, b_vS_i4i4r4r4__Invoker},
     {"vS_i4i4sb_", (Il2CppMethodPointer)b_vS_i4i4sb_, b_vS_i4i4sb__Invoker},
+    {"vS_i4i4ssoN_bi4_S_u8__", (Il2CppMethodPointer)b_vS_i4i4ssoN_bi4_S_u8__, b_vS_i4i4ssoN_bi4_S_u8___Invoker},
     {"vS_i4i4u8_", (Il2CppMethodPointer)b_vS_i4i4u8_, b_vS_i4i4u8__Invoker},
     {"vS_i4i8_", (Il2CppMethodPointer)b_vS_i4i8_, b_vS_i4i8__Invoker},
     {"vS_i4i8_o", (Il2CppMethodPointer)b_vS_i4i8_o, b_vS_i4i8_o_Invoker},
-    {"vS_i4oOi4_", (Il2CppMethodPointer)b_vS_i4oOi4_, b_vS_i4oOi4__Invoker},
+    {"vS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___", (Il2CppMethodPointer)b_vS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4___, b_vS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S_r4r4r4____Invoker},
     {"vS_i4o_", (Il2CppMethodPointer)b_vS_i4o_, b_vS_i4o__Invoker},
     {"vS_i4oo_", (Il2CppMethodPointer)b_vS_i4oo_, b_vS_i4oo__Invoker},
     {"vS_i4ooo_", (Il2CppMethodPointer)b_vS_i4ooo_, b_vS_i4ooo__Invoker},
@@ -99807,6 +103381,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_i4osS_u8_S_i8__", (Il2CppMethodPointer)b_vS_i4osS_u8_S_i8__, b_vS_i4osS_u8_S_i8___Invoker},
     {"vS_i4r4_", (Il2CppMethodPointer)b_vS_i4r4_, b_vS_i4r4__Invoker},
     {"vS_i4r4i4i4i4i4S_r4r4_S_r4r4__", (Il2CppMethodPointer)b_vS_i4r4i4i4i4i4S_r4r4_S_r4r4__, b_vS_i4r4i4i4i4i4S_r4r4_S_r4r4___Invoker},
+    {"vS_i4r4i4r4i4_", (Il2CppMethodPointer)b_vS_i4r4i4r4i4_, b_vS_i4r4i4r4i4__Invoker},
     {"vS_i4r4r4_", (Il2CppMethodPointer)b_vS_i4r4r4_, b_vS_i4r4r4__Invoker},
     {"vS_i4r8i4s_", (Il2CppMethodPointer)b_vS_i4r8i4s_, b_vS_i4r8i4s__Invoker},
     {"vS_i4sS_S_i4_S_i4___", (Il2CppMethodPointer)b_vS_i4sS_S_i4_S_i4___, b_vS_i4sS_S_i4_S_i4____Invoker},
@@ -99818,7 +103393,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_i4ss_", (Il2CppMethodPointer)b_vS_i4ss_, b_vS_i4ss__Invoker},
     {"vS_i4ssb_", (Il2CppMethodPointer)b_vS_i4ssb_, b_vS_i4ssb__Invoker},
     {"vS_i4sso_", (Il2CppMethodPointer)b_vS_i4sso_, b_vS_i4sso__Invoker},
-    {"vS_i4sssosS_u8_N_bS_u8___", (Il2CppMethodPointer)b_vS_i4sssosS_u8_N_bS_u8___, b_vS_i4sssosS_u8_N_bS_u8____Invoker},
     {"vS_i4u1_", (Il2CppMethodPointer)b_vS_i4u1_, b_vS_i4u1__Invoker},
     {"vS_i4u1u1_", (Il2CppMethodPointer)b_vS_i4u1u1_, b_vS_i4u1u1__Invoker},
     {"vS_i4u1u1u1u1_", (Il2CppMethodPointer)b_vS_i4u1u1u1u1_, b_vS_i4u1u1u1u1__Invoker},
@@ -99849,6 +103423,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_oS_bb__", (Il2CppMethodPointer)b_vS_oS_bb__, b_vS_oS_bb___Invoker},
     {"vS_oS_i4__", (Il2CppMethodPointer)b_vS_oS_i4__, b_vS_oS_i4___Invoker},
     {"vS_oS_i4i4__", (Il2CppMethodPointer)b_vS_oS_i4i4__, b_vS_oS_i4i4___Invoker},
+    {"vS_oS_i4i4i4i4_S_r4r4r4r4_r4_", (Il2CppMethodPointer)b_vS_oS_i4i4i4i4_S_r4r4r4r4_r4_, b_vS_oS_i4i4i4i4_S_r4r4r4r4_r4__Invoker},
     {"vS_oS_i4oS_u8oi4___", (Il2CppMethodPointer)b_vS_oS_i4oS_u8oi4___, b_vS_oS_i4oS_u8oi4____Invoker},
     {"vS_oS_i8__", (Il2CppMethodPointer)b_vS_oS_i8__, b_vS_oS_i8___Invoker},
     {"vS_oS_oS_S_ou1_S_oou1____", (Il2CppMethodPointer)b_vS_oS_oS_S_ou1_S_oou1____, b_vS_oS_oS_S_ou1_S_oou1_____Invoker},
@@ -99863,13 +103438,14 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_oS_r4r4r4r4_bbo_", (Il2CppMethodPointer)b_vS_oS_r4r4r4r4_bbo_, b_vS_oS_r4r4r4r4_bbo__Invoker},
     {"vS_oS_u4_S_u4_S_u4_u4S_u4__", (Il2CppMethodPointer)b_vS_oS_u4_S_u4_S_u4_u4S_u4__, b_vS_oS_u4_S_u4_S_u4_u4S_u4___Invoker},
     {"vS_oS_u4u4_o_", (Il2CppMethodPointer)b_vS_oS_u4u4_o_, b_vS_oS_u4u4_o__Invoker},
-    {"vS_oS_u8__", (Il2CppMethodPointer)b_vS_oS_u8__, b_vS_oS_u8___Invoker},
+    {"vS_oS_u8_bi8i8i4_", (Il2CppMethodPointer)b_vS_oS_u8_bi8i8i4_, b_vS_oS_u8_bi8i8i4__Invoker},
     {"vS_oS_u8u8_i4i4_", (Il2CppMethodPointer)b_vS_oS_u8u8_i4i4_, b_vS_oS_u8u8_i4i4__Invoker},
     {"vS_o_", (Il2CppMethodPointer)b_vS_o_, b_vS_o__Invoker},
+    {"vS_o_S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__", (Il2CppMethodPointer)b_vS_o_S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__, b_vS_o_S_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4___Invoker},
     {"vS_o_o", (Il2CppMethodPointer)b_vS_o_o, b_vS_o_o_Invoker},
     {"vS_ob_", (Il2CppMethodPointer)b_vS_ob_, b_vS_ob__Invoker},
     {"vS_obi4_", (Il2CppMethodPointer)b_vS_obi4_, b_vS_obi4__Invoker},
-    {"vS_obi4i8_", (Il2CppMethodPointer)b_vS_obi4i8_, b_vS_obi4i8__Invoker},
+    {"vS_obi4i8b_", (Il2CppMethodPointer)b_vS_obi4i8b_, b_vS_obi4i8b__Invoker},
     {"vS_oi4_", (Il2CppMethodPointer)b_vS_oi4_, b_vS_oi4__Invoker},
     {"vS_oi4_oO", (Il2CppMethodPointer)b_vS_oi4_oO, b_vS_oi4_oO_Invoker},
     {"vS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_", (Il2CppMethodPointer)b_vS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4_, b_vS_oi4i4S_r4r4_S_r4r4_S_r4r4_S_r4r4_r4__Invoker},
@@ -99878,12 +103454,14 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_oi4o_", (Il2CppMethodPointer)b_vS_oi4o_, b_vS_oi4o__Invoker},
     {"vS_oi4s_", (Il2CppMethodPointer)b_vS_oi4s_, b_vS_oi4s__Invoker},
     {"vS_oi4s_o", (Il2CppMethodPointer)b_vS_oi4s_o, b_vS_oi4s_o_Invoker},
+    {"vS_oi4sbosb_", (Il2CppMethodPointer)b_vS_oi4sbosb_, b_vS_oi4sbosb__Invoker},
     {"vS_oi4u4_", (Il2CppMethodPointer)b_vS_oi4u4_, b_vS_oi4u4__Invoker},
     {"vS_oo_", (Il2CppMethodPointer)b_vS_oo_, b_vS_oo__Invoker},
     {"vS_oob_", (Il2CppMethodPointer)b_vS_oob_, b_vS_oob__Invoker},
+    {"vS_ooi4Ob_", (Il2CppMethodPointer)b_vS_ooi4Ob_, b_vS_ooi4Ob__Invoker},
     {"vS_ooi4_", (Il2CppMethodPointer)b_vS_ooi4_, b_vS_ooi4__Invoker},
     {"vS_ooi4b_", (Il2CppMethodPointer)b_vS_ooi4b_, b_vS_ooi4b__Invoker},
-    {"vS_ooi4oo_", (Il2CppMethodPointer)b_vS_ooi4oo_, b_vS_ooi4oo__Invoker},
+    {"vS_ooi4ooo_", (Il2CppMethodPointer)b_vS_ooi4ooo_, b_vS_ooi4ooo__Invoker},
     {"vS_ooi4s_", (Il2CppMethodPointer)b_vS_ooi4s_, b_vS_ooi4s__Invoker},
     {"vS_oooObS_r4r4r4r4_bb_", (Il2CppMethodPointer)b_vS_oooObS_r4r4r4r4_bb_, b_vS_oooObS_r4r4r4r4_bb__Invoker},
     {"vS_oooObS_r4r4r4r4_bb_o", (Il2CppMethodPointer)b_vS_oooObS_r4r4r4r4_bb_o, b_vS_oooObS_r4r4r4r4_bb_o_Invoker},
@@ -99901,10 +103479,12 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_oooi4s_", (Il2CppMethodPointer)b_vS_oooi4s_, b_vS_oooi4s__Invoker},
     {"vS_ooooS_o__", (Il2CppMethodPointer)b_vS_ooooS_o__, b_vS_ooooS_o___Invoker},
     {"vS_ooooS_o_o_", (Il2CppMethodPointer)b_vS_ooooS_o_o_, b_vS_ooooS_o_o__Invoker},
+    {"vS_oooo_", (Il2CppMethodPointer)b_vS_oooo_, b_vS_oooo__Invoker},
     {"vS_ooooi4b_", (Il2CppMethodPointer)b_vS_ooooi4b_, b_vS_ooooi4b__Invoker},
     {"vS_oooooS_o__", (Il2CppMethodPointer)b_vS_oooooS_o__, b_vS_oooooS_o___Invoker},
     {"vS_ooooooS_o__", (Il2CppMethodPointer)b_vS_ooooooS_o__, b_vS_ooooooS_o___Invoker},
     {"vS_oooooooS_o__", (Il2CppMethodPointer)b_vS_oooooooS_o__, b_vS_oooooooS_o___Invoker},
+    {"vS_ooooso_", (Il2CppMethodPointer)b_vS_ooooso_, b_vS_ooooso__Invoker},
     {"vS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_", (Il2CppMethodPointer)b_vS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo_, b_vS_oor4r4i4i4i4i4i4S_r4r4r4_S_r4r4r4_S_r4r4r4_S_r4r4_i4oo__Invoker},
     {"vS_or4_", (Il2CppMethodPointer)b_vS_or4_, b_vS_or4__Invoker},
     {"vS_or4bb_", (Il2CppMethodPointer)b_vS_or4bb_, b_vS_or4bb__Invoker},
@@ -99947,6 +103527,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_sS_r4r4r4r4_bbS_r4r4r4r4_S_r4r4_S_r4r4__", (Il2CppMethodPointer)b_vS_sS_r4r4r4r4_bbS_r4r4r4r4_S_r4r4_S_r4r4__, b_vS_sS_r4r4r4r4_bbS_r4r4r4r4_S_r4r4_S_r4r4___Invoker},
     {"vS_sS_ssob_so_", (Il2CppMethodPointer)b_vS_sS_ssob_so_, b_vS_sS_ssob_so__Invoker},
     {"vS_sS_sssso__", (Il2CppMethodPointer)b_vS_sS_sssso__, b_vS_sS_sssso___Invoker},
+    {"vS_sS_u4u4u4u4__", (Il2CppMethodPointer)b_vS_sS_u4u4u4u4__, b_vS_sS_u4u4u4u4___Invoker},
     {"vS_sS_u8__", (Il2CppMethodPointer)b_vS_sS_u8__, b_vS_sS_u8___Invoker},
     {"vS_sS_u8_i4bb_", (Il2CppMethodPointer)b_vS_sS_u8_i4bb_, b_vS_sS_u8_i4bb__Invoker},
     {"vS_s_", (Il2CppMethodPointer)b_vS_s_, b_vS_s__Invoker},
@@ -100007,6 +103588,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_u2u2S_u4__", (Il2CppMethodPointer)b_vS_u2u2S_u4__, b_vS_u2u2S_u4___Invoker},
     {"vS_u2u2_", (Il2CppMethodPointer)b_vS_u2u2_, b_vS_u2u2__Invoker},
     {"vS_u2u2_PS_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4__", (Il2CppMethodPointer)b_vS_u2u2_PS_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4__, b_vS_u2u2_PS_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4_S_pi4i4___Invoker},
+    {"vS_u2u2_i4i4", (Il2CppMethodPointer)b_vS_u2u2_i4i4, b_vS_u2u2_i4i4_Invoker},
     {"vS_u2u2_r4", (Il2CppMethodPointer)b_vS_u2u2_r4, b_vS_u2u2_r4_Invoker},
     {"vS_u2u2i4S_u4__", (Il2CppMethodPointer)b_vS_u2u2i4S_u4__, b_vS_u2u2i4S_u4___Invoker},
     {"vS_u2u2i4_", (Il2CppMethodPointer)b_vS_u2u2i4_, b_vS_u2u2i4__Invoker},
@@ -100018,8 +103600,11 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_u4_i4o", (Il2CppMethodPointer)b_vS_u4_i4o, b_vS_u4_i4o_Invoker},
     {"vS_u4i4S_u4_S_u4_i4_", (Il2CppMethodPointer)b_vS_u4i4S_u4_S_u4_i4_, b_vS_u4i4S_u4_S_u4_i4__Invoker},
     {"vS_u4o_", (Il2CppMethodPointer)b_vS_u4o_, b_vS_u4o__Invoker},
+    {"vS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_", (Il2CppMethodPointer)b_vS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b_, b_vS_u4u4S_i4S_i4i4__S_Pvi4i4i4S_pi4i4_i4_b__Invoker},
     {"vS_u4u4S_u4_i4_", (Il2CppMethodPointer)b_vS_u4u4S_u4_i4_, b_vS_u4u4S_u4_i4__Invoker},
     {"vS_u4u4_", (Il2CppMethodPointer)b_vS_u4u4_, b_vS_u4u4__Invoker},
+    {"vS_u4u4_S_Pvi4S_pi4i4__", (Il2CppMethodPointer)b_vS_u4u4_S_Pvi4S_pi4i4__, b_vS_u4u4_S_Pvi4S_pi4i4___Invoker},
+    {"vS_u4u4_S_Pvi4i4i4S_pi4i4_i4_", (Il2CppMethodPointer)b_vS_u4u4_S_Pvi4i4i4S_pi4i4_i4_, b_vS_u4u4_S_Pvi4i4i4S_pi4i4_i4__Invoker},
     {"vS_u4u4i4_", (Il2CppMethodPointer)b_vS_u4u4i4_, b_vS_u4u4i4__Invoker},
     {"vS_u4u4i4i4_", (Il2CppMethodPointer)b_vS_u4u4i4i4_, b_vS_u4u4i4i4__Invoker},
     {"vS_u4u4u4u4_", (Il2CppMethodPointer)b_vS_u4u4u4u4_, b_vS_u4u4u4u4__Invoker},
@@ -100029,10 +103614,12 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vS_u8b_", (Il2CppMethodPointer)b_vS_u8b_, b_vS_u8b__Invoker},
     {"vS_u8i4i4S_u4u4_S_i4i4i4i4_sr4_", (Il2CppMethodPointer)b_vS_u8i4i4S_u4u4_S_i4i4i4i4_sr4_, b_vS_u8i4i4S_u4u4_S_i4i4i4i4_sr4__Invoker},
     {"vS_u8i4i4p_PS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_r4r4r4_r4r4i4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4i4i4S_u8_u4u8u2u1i4i4p_PS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__", (Il2CppMethodPointer)b_vS_u8i4i4p_PS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_r4r4r4_r4r4i4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4i4i4S_u8_u4u8u2u1i4i4p_PS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4__, b_vS_u8i4i4p_PS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4_S_i4S_r4r4r4_r4r4i4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4i4i4S_u8_u4u8u2u1i4i4p_PS_S_Pvi4i4i4S_pi4i4_i4_S_Pvi4i4i4S_pi4i4_i4___Invoker},
+    {"vS_u8o_", (Il2CppMethodPointer)b_vS_u8o_, b_vS_u8o__Invoker},
     {"vS_u8oo_", (Il2CppMethodPointer)b_vS_u8oo_, b_vS_u8oo__Invoker},
     {"vS_u8u4_", (Il2CppMethodPointer)b_vS_u8u4_, b_vS_u8u4__Invoker},
     {"vS_u8u8_", (Il2CppMethodPointer)b_vS_u8u8_, b_vS_u8u8__Invoker},
     {"vb", (Il2CppMethodPointer)b_vb, b_vb_Invoker},
+    {"vbO", (Il2CppMethodPointer)b_vbO, b_vbO_Invoker},
     {"vbbi4", (Il2CppMethodPointer)b_vbbi4, b_vbbi4_Invoker},
     {"vbo", (Il2CppMethodPointer)b_vbo, b_vbo_Invoker},
     {"vbs", (Il2CppMethodPointer)b_vbs, b_vbs_Invoker},
@@ -100048,7 +103635,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vi4b", (Il2CppMethodPointer)b_vi4b, b_vi4b_Invoker},
     {"vi4i4", (Il2CppMethodPointer)b_vi4i4, b_vi4i4_Invoker},
     {"vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_", (Il2CppMethodPointer)b_vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv_, b_vi4i4i4bPS_Pvi4i4i4S_pi4i4_i4_PS_S_pi4i4_i4Pv__Invoker},
-    {"vi4i4i4p", (Il2CppMethodPointer)b_vi4i4i4p, b_vi4i4i4p_Invoker},
     {"vi4i4soo", (Il2CppMethodPointer)b_vi4i4soo, b_vi4i4soo_Invoker},
     {"vi4i8i8b", (Il2CppMethodPointer)b_vi4i8i8b, b_vi4i8i8b_Invoker},
     {"vi4o", (Il2CppMethodPointer)b_vi4o, b_vi4o_Invoker},
@@ -100066,12 +103652,13 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"voO", (Il2CppMethodPointer)b_voO, b_voO_Invoker},
     {"voOoo", (Il2CppMethodPointer)b_voOoo, b_voOoo_Invoker},
     {"voPS_si4i4u1_", (Il2CppMethodPointer)b_voPS_si4i4u1_, b_voPS_si4i4u1__Invoker},
+    {"voPooob", (Il2CppMethodPointer)b_voPooob, b_voPooob_Invoker},
     {"voS_Oi4i4_", (Il2CppMethodPointer)b_voS_Oi4i4_, b_voS_Oi4i4__Invoker},
     {"voS_Pv_", (Il2CppMethodPointer)b_voS_Pv_, b_voS_Pv__Invoker},
     {"voS_Pvi4i4i4S_pi4i4_i4_", (Il2CppMethodPointer)b_voS_Pvi4i4i4S_pi4i4_i4_, b_voS_Pvi4i4i4S_pi4i4_i4__Invoker},
     {"voS_S_S_u8___", (Il2CppMethodPointer)b_voS_S_S_u8___, b_voS_S_S_u8____Invoker},
     {"voS_S_S_u8___ob", (Il2CppMethodPointer)b_voS_S_S_u8___ob, b_voS_S_S_u8___ob_Invoker},
-    {"voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_", (Il2CppMethodPointer)b_voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4_, b_voS_S_i4S_S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4__S_i4r4S_r4r4r4r4___i4o_i4bbr4__Invoker},
+    {"voS_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__", (Il2CppMethodPointer)b_voS_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4__, b_voS_S_i4S_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4_S_i4r4S_r4r4r4r4_i4__i4o_i4bbr4S_r4r4___Invoker},
     {"voS__", (Il2CppMethodPointer)b_voS__, b_voS___Invoker},
     {"voS_i4i2i2u1u1u1u1u1u1u1u1_", (Il2CppMethodPointer)b_voS_i4i2i2u1u1u1u1u1u1u1u1_, b_voS_i4i2i2u1u1u1u1u1u1u1u1__Invoker},
     {"voS_i4i4i4i4_b", (Il2CppMethodPointer)b_voS_i4i4i4i4_b, b_voS_i4i4i4i4_b_Invoker},
@@ -100112,7 +103699,6 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"voooooooo", (Il2CppMethodPointer)b_voooooooo, b_voooooooo_Invoker},
     {"vooooooooo", (Il2CppMethodPointer)b_vooooooooo, b_vooooooooo_Invoker},
     {"vooou4", (Il2CppMethodPointer)b_vooou4, b_vooou4_Invoker},
-    {"voor4", (Il2CppMethodPointer)b_voor4, b_voor4_Invoker},
     {"voos", (Il2CppMethodPointer)b_voos, b_voos_Invoker},
     {"voou4", (Il2CppMethodPointer)b_voou4, b_voou4_Invoker},
     {"vor4", (Il2CppMethodPointer)b_vor4, b_vor4_Invoker},
@@ -100122,7 +103708,9 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vos", (Il2CppMethodPointer)b_vos, b_vos_Invoker},
     {"vosS_i4i4i4i4_b", (Il2CppMethodPointer)b_vosS_i4i4i4i4_b, b_vosS_i4i4i4i4_b_Invoker},
     {"vosb", (Il2CppMethodPointer)b_vosb, b_vosb_Invoker},
+    {"vosbbb", (Il2CppMethodPointer)b_vosbbb, b_vosbbb_Invoker},
     {"vosbsr4oo", (Il2CppMethodPointer)b_vosbsr4oo, b_vosbsr4oo_Invoker},
+    {"vosi4", (Il2CppMethodPointer)b_vosi4, b_vosi4_Invoker},
     {"voso", (Il2CppMethodPointer)b_voso, b_voso_Invoker},
     {"voss", (Il2CppMethodPointer)b_voss, b_voss_Invoker},
     {"vosu4r8", (Il2CppMethodPointer)b_vosu4r8, b_vosu4r8_Invoker},
@@ -100154,6 +103742,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"vsOb", (Il2CppMethodPointer)b_vsOb, b_vsOb_Invoker},
     {"vsS_i4i2i2u1u1u1u1u1u1u1u1_o", (Il2CppMethodPointer)b_vsS_i4i2i2u1u1u1u1u1u1u1u1_o, b_vsS_i4i2i2u1u1u1u1u1u1u1u1_o_Invoker},
     {"vsS_r4r4r4r4_", (Il2CppMethodPointer)b_vsS_r4r4r4r4_, b_vsS_r4r4r4r4__Invoker},
+    {"vsS_u8_", (Il2CppMethodPointer)b_vsS_u8_, b_vsS_u8__Invoker},
     {"vsb", (Il2CppMethodPointer)b_vsb, b_vsb_Invoker},
     {"vsbS_S_Pvi4i4i4S_pi4i4_i4_i4i4i4_", (Il2CppMethodPointer)b_vsbS_S_Pvi4i4i4S_pi4i4_i4_i4i4i4_, b_vsbS_S_Pvi4i4i4S_pi4i4_i4_i4i4i4__Invoker},
     {"vsbs", (Il2CppMethodPointer)b_vsbs, b_vsbs_Invoker},
