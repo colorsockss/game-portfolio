@@ -1125,19 +1125,6 @@ void UMmoEntitySubsystem::PlayCast(uint32 Id, int32 Skill, const FRotator& Direc
 			View->StarLens = Shape;
 		}
 	}
-	else if (Skill == 102 && Shape)
-	{
-		// 수호 문양의 방패가 왼손을 따라 앞으로 나간다. 정면이 뒤집히지 않도록 손의 비틀림은 받지 않는다.
-		const FName Hand(TEXT("hand_l"));
-		USkeletalMeshComponent* Body = ComponentsOf(*Actor).Key;
-		Shape->GetRootComponent()->SetAbsolute(false, true, true);
-		const FAttachmentTransformRules PositionOnly(EAttachmentRule::SnapToTarget, EAttachmentRule::KeepWorld,
-			EAttachmentRule::KeepWorld, false);
-		if (!Body || !Body->DoesSocketExist(Hand) || !Shape->AttachToComponent(Body, PositionOnly, Hand))
-		{
-			Shape->Destroy();
-		}
-	}
 }
 
 void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const MmoData::FGameData& Data)
@@ -1459,7 +1446,10 @@ void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, con
 	{
 		Cues().Play(EMmoCue::SkillApproach, 0, PreviewSkill, ChestOf(*Self) + Forward, Self->GetActorRotation(), Cast);
 	}
-	TrySkillMotion(World.SelfId(), PreviewSkill);
+	if (!TrySkillMotion(World.SelfId(), PreviewSkill))
+	{
+		PlayAction(World.SelfId(), &FMmoEntityVisual::Skill, PreviewSkill);
+	}
 	UE_LOG(LogTemp, Display, TEXT("FxPreview: skill %d"), PreviewSkill);
 	PreviewCastAt = Now + Cast;
 	PreviewHitAt = PreviewCastAt + (Skill ? Skill->hit_delay_ms() / 1000.0 : 0.0);
@@ -1567,7 +1557,8 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 				}
 			}
 		}
-		MmoCharacterLook::PlayAction(Mesh, Sequence);
+		// 회오리는 골반부터 돈다. 움직이는 중에 상체만 틀면 돌지 않으므로 한 바퀴를 도는 동안은 온몸으로 튼다.
+		MmoCharacterLook::PlayAction(Mesh, Sequence, false, SkillId == 104 ? 20.f / 30.f : 0.f);
 		if (Sequence && Action == &FMmoEntityVisual::Skill && SkillId == 301)
 		{
 			if (FMmoEntityView* View = Views.Find(Id))
@@ -1576,7 +1567,7 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 			}
 		}
 		// 내려치기와 공격용 베기만 표본을 모은다. 방어 자세나 무기를 벗은 상태에 잔상을 남기지 않는다.
-		const bool bSlash = SkillId == 101 || SkillId == 104 || SkillId == 105;
+		const bool bSlash = SkillId == 101 || SkillId == 102 || SkillId == 104 || SkillId == 105;
 		if (Sequence && (Action == &FMmoEntityVisual::Attack || bSlash) &&
 			Mesh.DoesSocketExist(UMmoEntityVisuals::SwordPoint))
 		{

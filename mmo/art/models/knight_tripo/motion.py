@@ -55,8 +55,8 @@ def head(name):
     return np.array(bones[name].head_local) * SCALE
 
 
-def first_pose(name):
-    """동작의 첫 자세: 뼈의 기본 변환, 쉬는 자세에서 돈 월드 회전, 관절 위치."""
+def first_pose(name, hilt=False):
+    """동작의 첫 자세: 뼈의 기본 변환, 쉬는 자세에서 돈 월드 회전, 관절 위치. hilt면 두 손으로 자루를 쥔 손가락을 그대로 둔다."""
     rig.animation_data.action = bpy.data.actions[name]
     rig.animation_data.action_slot = rig.animation_data.action.slots[0]
     bpy.context.scene.frame_set(1)
@@ -64,8 +64,8 @@ def first_pose(name):
     pose = rig.pose.bones
     basis = {b.name: b.matrix_basis.copy() for b in pose}
     for bone, matrix in basis.items():
-        # 손가락은 손에 붙어 있어야 한다. 양손 검격에서 자루까지 옮겨 둔 위치가 남으면 손바닥에서 떨어진다.
-        if bone.startswith(FINGERS):
+        # 손가락은 손에 붙어 있어야 한다. 양손 검격에서 자루까지 옮겨 둔 위치가 한 손 동작에 남으면 손바닥에서 떨어진다.
+        if not hilt and bone.startswith(FINGERS):
             matrix.translation = (0, 0, 0)
     return (basis,
             {b.name: np.array(b.matrix.to_3x3().normalized()) @ rest(b.name).T for b in pose},
@@ -79,6 +79,18 @@ def left_fist(basis):
         if name.endswith("_l") and name.startswith(FINGERS):
             w, x, y, z = basis[name[:-1] + "r"].to_quaternion()
             fist[name] = Quaternion((w, x, -y, -z))
+    return fist
+
+
+def clenched_fist():
+    """자루 없이 꽉 말아 쥔 왼손. 손가락은 손너비를 축으로 손바닥 쪽으로 접고 엄지는 그 위를 덮는다."""
+    across = unit(head("pinky_01_l") - head("index_01_l"))
+    curls = {f"{finger}_0{k}_l": (across, angle) for finger in ("index", "middle", "ring", "pinky") for k, angle in ((1, 78), (2, 82), (3, 48))}
+    curls.update({"thumb_01_l": ((-.93, .37, 0), 16), "thumb_02_l": ((.94, -.35, .04), 26), "thumb_03_l": ((.94, -.34, .04), 27)})
+    fist = {}
+    for name, (axis, angle) in curls.items():
+        rest_pose = bones[name].matrix_local.to_quaternion()
+        fist[name] = rest_pose.inverted() @ Quaternion(axis, math.radians(angle)) @ rest_pose
     return fist
 
 
@@ -111,8 +123,9 @@ def leg(side, hip, ankle, pole):
     return knee, aim(unit(shin - thigh), unit(knee - hip)), aim(unit(foot - shin), unit(ankle - knee))
 
 
-def swing_cape(anchor, facing, lean, joints, parts, wind=0, low=(8, 2, 0, -4), laps=2):
-    """어깨에 매달린 망토 네 마디를 중력, 공기 저항, 천의 뻣뻣함으로 흔든다. low는 몸을 뚫지 않게 막는 마디별 최소 각도(도)."""
+def swing_cape(anchor, facing, lean, joints, parts, wind=0, low=(8, 2, 0, -4), laps=2, floor=None):
+    """어깨에 매달린 망토 네 마디를 중력, 공기 저항, 천의 뻣뻣함으로 흔든다. low는 몸을 뚫지 않게 막는 마디별 최소 각도(도).
+    floor: 밑단이 내려갈 수 있는 가장 낮은 높이(m). 낮게 앉으면 바닥에 닿는 만큼 뒤로 퍼진다."""
     n = len(anchor)
     lengths = np.linalg.norm(np.diff(joints, axis=0), axis=-1)
     shape = unit(np.diff(joints, axis=0))
@@ -134,15 +147,19 @@ def swing_cape(anchor, facing, lean, joints, parts, wind=0, low=(8, 2, 0, -4), l
                 force = np.array((0, 0, -9.8)) - 9 * (speed - np.array((0, wind, 0))) + (want - now) * np.array((0, 190, 120, 85, 65))[:, None]
                 moved = now + speed * dt + force * dt * dt
                 moved[0] = root
-                for m in range(4):
-                    x_, y_, z_ = frame.T @ (moved[m + 1] - moved[m])
-                    down = max(math.hypot(y_, z_), 1e-6)
-                    # 상체를 숙이면 엉덩이와 뒷다리가 뒤로 나온 만큼 자락도 물러난다.
-                    least = back_limit[m][0] + math.radians(max(0, lean[i])) * (1, 1, .9, .7)[m]
-                    lift = np.clip(math.atan2(y_, -z_), least, max(least, back_limit[m][1]))
-                    tilt = side_limit[m] * math.tanh(math.atan2(x_, down) / side_limit[m])
-                    d = np.array((math.sin(tilt), math.cos(tilt) * math.sin(lift), -math.cos(tilt) * math.cos(lift)))
-                    moved[m + 1] = moved[m] + frame @ d * lengths[m]
+                free = moved.copy()
+                for spread in range(45 if floor is not None else 1):
+                    for m in range(4):
+                        x_, y_, z_ = frame.T @ (free[m + 1] - moved[m])
+                        down = max(math.hypot(y_, z_), 1e-6)
+                        # 상체를 숙이면 엉덩이와 뒷다리가 뒤로 나온 만큼 자락도 물러난다.
+                        least = back_limit[m][0] + math.radians(max(0, lean[i])) * (1, 1, .9, .7)[m]
+                        lift = np.clip(math.atan2(y_, -z_), least, max(least, back_limit[m][1])) + math.radians(spread) * (.3, .7, 1, 1.2)[m]
+                        tilt = side_limit[m] * math.tanh(math.atan2(x_, down) / side_limit[m])
+                        d = np.array((math.sin(tilt), math.cos(tilt) * math.sin(lift), -math.cos(tilt) * math.cos(lift)))
+                        moved[m + 1] = moved[m] + frame @ d * lengths[m]
+                    if floor is None or moved[4][2] >= floor:
+                        break
                 speed = (moved - now) / dt
                 now = moved
             out[f] = now

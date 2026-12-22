@@ -13,6 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from field_motions import CUTS, MOTIONS, SHOTS, check_cut_arm, check_diagonal_cut, check_gauntlet_stretch
 
 
+# 기사 스킬에서 칼날이 진행 방향을 봐야 하는 프레임. 한 손 동작은 기본 공격과 같은 장착점을 쓴다.
+SKILL_CUTS = {"Skill": (8, 11), "Bash": (8, 10), "Whirl": (8, 19), "Hamstring": (8, 11)}
+TWO_HANDS = ("Skill", "Bash", "Aegis", *CUTS)
+
+
 def check_sword_entry(entries):
     """대기·달리기에서 기본 공격으로 섞을 때 칼끝이 위로 솟는지 검사한다."""
     # 양 끝의 검 방향만 보간하면 팔꿈치와 손목 회전이 더해질 때 생기는 뒤집힘을 놓친다.
@@ -47,13 +52,17 @@ def check_blade(action, samples, first, last, parts):
             start = (first - 1) * parts // stride
             stop = (last - 1) * parts // stride + 1
             check_edge(action, dense[::stride], slice(start, stop))
-    if action == "Skill":
-        # 검을 머리 위로 올린 뒤 타격면을 지난다. 잔상이 순간 이동으로 판정될 만큼 검끝이 뛰어서는 안 된다.
-        tip = points[:, 3]
-        if not (tip[4, 2] > 2.25 and tip[8, 1] < -1.35 and tip[10, 2] < 1.0
-                and np.all(np.diff(tip[window, 2]) < 0)
-                and np.max(np.linalg.norm(np.diff(tip, axis=0), axis=1)) < 1.52):
-            raise RuntimeError("Knight Skill: expected a continuous overhead cut")
+    tip = points[:, 3]
+    if action in SKILL_CUTS and np.max(np.linalg.norm(np.diff(tip, axis=0), axis=1)) >= 1.52:
+        raise RuntimeError(f"Knight {action}: the wake would break where the tip jumps")
+    # 스킬은 0.28초(9.4프레임)에 맞는다. 설명에 맞는 궤적인지 앞뒤의 검끝으로 잰다. 앞은 -Y, 왼쪽은 +X다.
+    if action == "Skill" and not (tip[5, 2] > 1.95 and tip[5, 0] < -.5 and tip[9, 1] < -1.4 and tip[12, 2] < .75 and tip[12, 0] > .6):
+        raise RuntimeError("Knight Skill: expected a full cut from the right shoulder to the lower left")
+    if action == "Bash" and not (tip[5, 2] > 2.1 and tip[9, 1] < -1.4 and tip[11, 2] < .65
+                                 and np.all(np.diff(tip[6:11, 2]) < 0) and np.ptp(tip[4:19, 0]) < .3):
+        raise RuntimeError("Knight Bash: expected a straight overhead smash")
+    if action == "Hamstring" and not (tip[window, 2].max() < .75 and tip[11, 0] - tip[7, 0] > 1.8):
+        raise RuntimeError("Knight Hamstring: expected a wide cut at leg height")
     check_edge(action, points, window)
 
 
@@ -93,15 +102,25 @@ def check_arm_path(pose, scale, previous, label):
         raise RuntimeError(f"{label}: crossed forearms")
 
 
-def check_two_hands(pose, weapon, scale, label):
-    # 태양검 양손 파지에서 손목 기준으로 잰 장갑 안쪽 중심이다. 두 손이 자루를 따라 10.5cm 떨어진다.
-    def center(side, offset):
-        hand = pose["hand_" + side]
-        rotation = hand.matrix.to_quaternion() @ hand.bone.matrix_local.to_quaternion().inverted()
-        return hand.head * scale + rotation @ Vector(offset)
+def grip_center(pose, side, scale):
+    # 태양검 양손 파지에서 손목 기준으로 잰 장갑 안쪽 중심이다.
+    hand = pose["hand_" + side]
+    rotation = hand.matrix.to_quaternion() @ hand.bone.matrix_local.to_quaternion().inverted()
+    return hand.head * scale + rotation @ Vector((-.0039, -.0627, -.1134) if side == "r" else (-.0061, -.0097, -.1031))
 
-    front = center("r", (-.0039, -.0627, -.1134))
-    rear = center("l", (-.0061, -.0097, -.1031))
+
+def check_regrip(pose, weapon, scale, label):
+    # 자루를 고쳐 쥐는 동안에도 자루는 손바닥 중심을 지나야 한다. 한 손의 비스듬한 파지는 7.6mm 떨어져 있다.
+    along = Vector(weapon[61] - weapon[60]).normalized()
+    offset = grip_center(pose, "r", scale) - Vector(weapon[60])
+    gap = (offset - along * offset.dot(along)).length
+    if not math.isfinite(gap) or gap > .01:
+        raise RuntimeError(f"{label}: hilt is {gap * 1000:.1f} mm off the palm")
+
+
+def check_two_hands(pose, weapon, scale, label):
+    # 두 손이 자루를 따라 10.5cm 떨어진다.
+    front, rear = grip_center(pose, "r", scale), grip_center(pose, "l", scale)
     axis = Vector(weapon[61] - weapon[60]).normalized()
     error = (front - rear - .105 * axis).length
     if not math.isfinite(error) or error > .005:
@@ -240,7 +259,7 @@ def check_motion(name, rig, body, gear):
     edges = np.array([e.vertices[:] for e in body.data.edges]).T
     rest = np.array([v.co[:] for v in body.data.vertices]) * scale
     lengths = np.linalg.norm(rest[edges[0]] - rest[edges[1]], axis=1)
-    strikes = {"Attack": (14, 15), "Skill": (7, 11), "Whirl": (16, 18), **CUTS} if name == "Knight" else {}
+    strikes = {"Attack": (14, 15), **SKILL_CUTS, **CUTS} if name == "Knight" else {}
     # 앞꿈치 본이 없는 리그도 장화의 실제 표면으로 디딤을 판별한다. 앞은 -Y다.
     foot_groups = [dominant(body, i) for i in range(len(rest))]
     boots = []
@@ -336,9 +355,11 @@ def check_motion(name, rig, body, gear):
                 if on_back and pose[socket].head.y <= pose[mount].head.y:
                     raise RuntimeError(f"{label}: expected weapon behind torso")
                 # 양손 검격은 칼날을 잡는 각도가 다르다. 나머지 동작은 공통 장착점을 유지한다.
-                grip = grips.setdefault(action.name if on_back or (action.name in strikes and action.name != "Attack") else None, relative)
-                if (grip.translation - relative.translation).length * scale > .0005 or abs(
-                        grip.to_quaternion().dot(relative.to_quaternion())) < .99999:
+                grip = grips.setdefault(action.name if on_back or (name == "Knight" and action.name in TWO_HANDS) else None, relative)
+                # 분노는 도중에 자루를 고쳐 쥐므로 처음과 끝만 공통 장착점과 맞춘다. 사이는 check_regrip이 본다.
+                turning = name == "Knight" and action.name == "Fury" and 0 < step < parts * (int(action.frame_range.y) - 1)
+                if not turning and ((grip.translation - relative.translation).length * scale > .0005 or abs(
+                        grip.to_quaternion().dot(relative.to_quaternion())) < .99999):
                     raise RuntimeError(f"{label}: weapon moved relative to {mount}")
                 if shooting and draw_start <= 1 + step / parts <= release:
                     # 중지가 시위를 거는 첫 관절을 잰다.
@@ -352,15 +373,17 @@ def check_motion(name, rig, body, gear):
                 for side, (start, end, baseline) in gloves.items():
                     extension = np.linalg.norm(xyz[start] - xyz[end], axis=1) - baseline
                     check_gauntlet_stretch(extension.max(), f"{label} {side}")
+            if name == "Knight" and action.name == "Fury":
+                check_regrip(pose, weapon, scale, label)
+            if name == "Knight" and action.name in TWO_HANDS:
+                error, _ = check_two_hands(pose, weapon, scale, label)
+                grip_error = max(grip_error, error)
             if action.name in strikes:
                 frame = 1 + step / parts
                 if action.name == "Attack":
                     a, b, c = (pose[bone].head for bone in ("upperarm_r", "lowerarm_r", "hand_r"))
                     check_cut_arm(frame, (c - pose["hand_l"].head).length * scale,
                                   (a - c).length / ((a - b).length + (b - c).length))
-                else:
-                    error, _ = check_two_hands(pose, weapon, scale, label)
-                    grip_error = max(grip_error, error)
                 # 태양검의 두 번째 단면 양 끝과 검신의 뿌리, 검끝 순서다.
                 blade_samples.append(weapon[[12, 19, 60, 61]])
                 hips = pose["thigh_l"].head - pose["thigh_r"].head
@@ -416,7 +439,9 @@ def check_motion(name, rig, body, gear):
                 print(f"[export] Knight Attack: max wrist bend {max_bend:.2f} deg")
             check_blade(action.name, blade_samples, *strikes[action.name], parts)
             sweep = math.degrees(np.ptp(np.unwrap(hip_angles)))
-            if not math.isfinite(sweep) or sweep > 100:
+            # 회오리는 골반까지 한 바퀴를 돈다. 나머지는 하체를 남긴다.
+            low, high = (355, 420) if action.name == "Whirl" else (0, 100)
+            if not low <= sweep <= high:
                 raise RuntimeError(f"Knight {action.name}: excessive hip rotation {sweep:.1f} deg")
             print(f"[export] Knight {action.name}: hip range {sweep:.1f} deg, grip error {grip_error * 1000:.2f} mm")
         if speed is not None:
@@ -453,7 +478,7 @@ def export(name):
     if name == "Archer":
         actions.update({"Rain", "Hawk"})
     if name == "Knight":
-        actions.update({"Bash", "Whirl", "Aegis", "Fury"})
+        actions.update({"Bash", "Whirl", "Aegis", "Hamstring", "Fury"})
     if name == "Mage":
         actions.update({"Bolt", "Frost", "Meteor", "Pyro", "Heal", "Spirit"})
     if name == "Knight":

@@ -172,9 +172,9 @@ for class_name, source_name in CLASSES.items():
     import_file(os.path.join(ART, f"{source_name}.fbx"), folder, options)
 
     if class_name == "Knight":
-        # 대기와 달리기의 골반 이동, 걷기와 기본 공격의 접지를 보존한다.
+        # 대기와 달리기의 골반 이동, 걷기·기본 공격·스킬의 접지와 두 손의 파지를 보존한다.
         compression = unreal.load_asset("/Engine/Animation/DefaultRecorderBoneCompression")
-        for name in ("Idle", "Walk", "Run", "Attack"):
+        for name in ("Idle", "Walk", "Run", "Attack", "Skill", "Bash", "Aegis", "Whirl", "Hamstring", "Fury"):
             sequence = unreal.load_asset(f"{folder}/{source_name}_Anim_Armature_{name}")
             if not sequence or not compression:
                 raise RuntimeError(f"Missing Knight {name} or recorder bone compression settings")

@@ -57,8 +57,8 @@ namespace MmoCharacterLook
 	/** 속도(언리얼 단위/초)로 대기와 달리기를 섞는다. 0이 대기, 600(6 m/s)이 달리기다. */
 	void SetSpeed(USkeletalMeshComponent& Mesh, double Speed);
 
-	/** 공격·피격 같은 동작을 한 번 튼다. 모습을 아직 입히지 않았으면(자리 표시) 아무것도 하지 않는다. */
-	void PlayAction(USkeletalMeshComponent& Mesh, UAnimSequenceBase* Sequence, bool bLoop = false);
+	/** 공격·피격 같은 동작을 한 번 튼다. EntrySeconds까지는 움직이는 중에도 온몸으로 튼다. 모습을 아직 입히지 않았으면(자리 표시) 아무것도 하지 않는다. */
+	void PlayAction(USkeletalMeshComponent& Mesh, UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f);
 
 	/** 트는 동작을 끊는다(시전의 끝과 취소). */
 	void StopAction(USkeletalMeshComponent& Mesh);

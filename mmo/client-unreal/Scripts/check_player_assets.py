@@ -156,12 +156,49 @@ def check_knight_compression(seq, scale, clip):
     unreal.log(f"COMPRESSION_CHECK {report}")
 
 
+# 기사 스킬(art/models/knight_tripo/skills.py)의 디딤: 내딛는 발, 떼기 직전·디딘 뒤·거두기 직전·돌아온 뒤의 프레임(1부터), 디딘 거리(mm).
+# 반대쪽 발은 앞꿈치를 축으로 돈다.
+KNIGHT_STEPS = {
+    "Skill": ("r", "l", 3.5, 10, 21, 29.5, 220),
+    "Bash": ("r", "l", 2.5, 10, 21, 29.5, 240),
+    "Aegis": ("r", "l", 3, 11, 31, 38.5, 140),
+    "Whirl": ("l", "r", 4, 21.5, 25, 32, 90),
+    "Hamstring": ("l", "r", 2, 10, 19, 28.5, 520),
+    "Fury": ("r", "l", 7, 14, 33, 40.5, 110),
+}
+
+
+def check_knight_step(seq, scale, clip):
+    pivot, step, leave, land, lift, home, reach = KNIGHT_STEPS[clip]
+    options = unreal.AnimPoseEvaluationOptions()
+    options.set_editor_property("evaluation_type", unreal.AnimDataEvalType.COMPRESSED)
+    duration = seq.get_play_length()
+    samples = round(duration * 60)
+    drift = far = 0.0
+    contacts = {}
+    for i in range(samples + 1):
+        pose = poses.get_anim_pose_at_time(seq, duration * i / samples, options)
+        names = {str(bone).lower(): bone for bone in poses.get_bone_names(pose)}
+        frame = 1 + i / 2
+        phase = 0 if frame <= leave or frame >= home else 1 if land <= frame <= lift else None
+        for key, bone in ((("pivot", 0), f"ball_{pivot}"), (("step", phase), f"foot_{step}")):
+            if key[1] is None:
+                continue
+            point = poses.get_bone_pose(pose, names[bone], space).translation
+            contacts.setdefault(key, point)
+            drift = max(drift, (point - contacts[key]).length() * scale)
+    far = (contacts["step", 1] - contacts["step", 0]).length() * scale
+    unreal.log(f"STEP_CHECK knight {clip} step {far:.1f} mm, drift {drift:.2f} mm")
+    if far < reach or drift > 3:
+        raise RuntimeError(f"knight: {clip} short step or sliding foot {far:.1f}, {drift:.2f} mm")
+
+
 def check_motion(mesh, folder, slug):
     clips = ["SelectionIdle", "Idle", "Walk", "Run", "Attack", "Skill", "Hit", "Gather", "Death"]
     if slug != "knight":
         clips.append("Cast")
     if slug == "knight":
-        clips.extend(["Bash", "Whirl", "Aegis", "Fury"])
+        clips.extend(["Bash", "Whirl", "Hamstring", "Aegis", "Fury"])
     if slug == "archer":
         clips.extend(["Rain", "Hawk"])
     if slug == "mage":
@@ -179,7 +216,6 @@ def check_motion(mesh, folder, slug):
         duration = seq.get_play_length()
         rate = 50 if slug == "mage" else 30
         sweep = (slug, clip) == ("knight", "Attack")
-        overhead = (slug, clip) == ("knight", "Skill")
         shot = (slug, clip) == ("archer", "Attack")
         volley = (slug, clip) == ("archer", "Skill")
         if slug == "knight" and clip in ("Idle", "Run", "Attack", "Skill"):
@@ -199,17 +235,18 @@ def check_motion(mesh, folder, slug):
             raise RuntimeError(f"{slug}: empty clip {clip}")
         if slug == "knight" and clip in ("Idle", "Run", "Attack"):
             check_knight_compression(seq, scale, clip)
+        if slug == "knight" and clip in KNIGHT_STEPS:
+            check_knight_step(seq, scale, clip)
         first = None
         recovery = []
         movement = 0.0
         # 지지발과 의도적으로 드는 발을 구분한다. 드는 발도 착지한 뒤에는 같은 허용치를 쓴다.
-        sword = slug == "knight" and clip in ("Attack", "Skill", "Whirl", *CUTS)
-        planted = ((slug == "knight" and clip in ("Idle", "Whirl"))
+        sword = slug == "knight" and clip in ("Attack", "Skill", "Bash", "Aegis", *CUTS)
+        planted = ((slug == "knight" and clip == "Idle")
                    or (slug == "archer" and clip in ("Idle", "Rain"))
                    or (slug == "mage" and clip in ("SelectionIdle", "Idle", "Attack", "Skill", "Bolt", "Pyro")))
-        # 검사 표본은 0번부터 센다. 기사 기본 공격은 60Hz, 마법사는 50Hz다. 이륙 직전과 착지 이후는 양발을 검사한다.
+        # 검사 표본은 0번부터 센다. 마법사는 50Hz다. 이륙 직전과 착지 이후는 양발을 검사한다.
         step = {
-            ("knight", "Skill"): ("foot_r", 4, 16),
             ("mage", "Frost"): ("foot_l", 5, 29),
             ("mage", "Meteor"): ("foot_l", 17, 69),
         }.get((slug, clip))
@@ -348,8 +385,7 @@ def check_motion(mesh, folder, slug):
             unreal.log(f"GRIP_CHECK knight {clip} max wrist separation {max_wrist_gap:.2f} mm")
         if step:
             unreal.log(f"STEP_CHECK {slug} {clip} lift {peak_lift:.2f} mm, drop {peak_drop:.2f} mm")
-            low, high, drop = (70, 98, 90) if overhead else (140, 270, 120)
-            if not (low <= peak_lift <= high and peak_drop >= drop):
+            if not (140 <= peak_lift <= 270 and peak_drop >= 120):
                 raise RuntimeError(f"{slug}: {clip} missing lift or weight transfer")
         if sweep:
             unreal.log(f"SWEEP_CHECK knight transfer {transfer:.2f} mm, drop {peak_drop:.2f} mm")

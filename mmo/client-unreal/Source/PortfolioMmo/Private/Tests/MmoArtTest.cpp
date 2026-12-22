@@ -1109,10 +1109,11 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 		Pyro->Layers[1].Mesh.Get()->GetNumTriangles(0) == 408);
 	const FMmoCueRow* Bash = Cues->Find(EMmoCue::SkillCast, 0, 102);
 	const auto* Knight = Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::KnightKey());
-	UAnimSequence* Push = Knight ? Knight->SkillMotions.FindRef(102).LoadSynchronous() : nullptr;
-	TestTrue(TEXT("The projected shield covers the impact frame"), Push && Push->GetName().EndsWith(TEXT("_Bash")) &&
-		Bash && Bash->Key == 102 && Bash->Layers.Num() == 1 && Bash->Layers[0].Delay < .28f &&
-		Bash->Layers[0].Delay + Bash->Layers[0].Duration > .28f && Bash->Layers[0].Mesh.LoadSynchronous());
+	UAnimSequence* Smash = Knight ? Knight->SkillMotions.FindRef(102).LoadSynchronous() : nullptr;
+	UAnimSequence* Low = Knight ? Knight->SkillMotions.FindRef(105).LoadSynchronous() : nullptr;
+	TestTrue(TEXT("Hamstring has its own low sweep"), Low && Low->GetName().EndsWith(TEXT("_Hamstring")) && Low->GetPlayLength() > .9f);
+	TestTrue(TEXT("The smash shows the sword instead of a shield"), Smash && Smash->GetName().EndsWith(TEXT("_Bash")) &&
+		Bash && Bash->Key == 102 && Bash->Layers.IsEmpty());
 	for (EMmoCue Cue : { EMmoCue::Snared, EMmoCue::Dazed })
 	{
 		const FMmoCueRow* State = Cues->Find(Cue, 0, 0);

@@ -31,17 +31,18 @@ void UMmoSwordWake::BeginSwing(UAnimSequenceBase* Sequence, uint32 SkillId)
 		TraceEnd = 15.f / 30.f;
 		End = 17.5f / 30.f;
 	}
-	else if (SkillId == 101)
+	else if (SkillId == 104)
 	{
-		Start = 4.f / 30.f;
-		TraceEnd = 9.f / 30.f;
-		End = 17.f / 30.f;
+		// 한 바퀴를 도는 내내 따라간다.
+		Start = 5.5f / 30.f;
+		TraceEnd = End = 22.f / 30.f;
 	}
 	else
 	{
-		Start = (SkillId == 104 ? 12.f : 5.f) / 30.f;
-		End = (SkillId == 104 ? 21.f : 14.f) / 30.f;
-		TraceEnd = End;
+		// 101 베기, 102 강타, 105 절단: 0.28초에 맞는 한 번의 휘두름이다. 멈춰 버티는 동안 궤적만 흐려진다.
+		Start = 5.5f / 30.f;
+		TraceEnd = (SkillId == 102 ? 10.f : 11.5f) / 30.f;
+		End = 16.5f / 30.f;
 	}
 	SetComponentTickEnabled(true);
 }

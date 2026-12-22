@@ -571,6 +571,7 @@ namespace
 			{ UMmoEntityVisuals::KnightKey(), 102, TEXT("Bash") },
 			{ UMmoEntityVisuals::KnightKey(), 103, TEXT("Aegis") },
 			{ UMmoEntityVisuals::KnightKey(), 104, TEXT("Whirl") },
+			{ UMmoEntityVisuals::KnightKey(), 105, TEXT("Hamstring") },
 			{ UMmoEntityVisuals::KnightKey(), 106, TEXT("Fury") },
 			{ UMmoEntityVisuals::MageKey(), 201, TEXT("Bolt") },
 			{ UMmoEntityVisuals::MageKey(), 202, TEXT("Meteor") },

@@ -165,36 +165,6 @@ UStaticMesh* BuildHawk(UMaterialInterface& Material)
 	return Batch.Finish(TEXT("/Game/Effects/SM_Hawk"), Material);
 }
 
-
-bool BuildBash(UMmoCues& Cues, UMaterialInterface& Surface)
-{
-	FMmoCueRow* Motion = Cues.Rows.FindByPredicate([](const FMmoCueRow& Row)
-	{
-		return Row.Cue == EMmoCue::SkillCast && Row.Kind == 0 && Row.Key == 102;
-	});
-	// 앞의 여섯 칸은 수호용이다. 일곱 번째 칸은 손목 앞에서 펼치는 단일 방패다.
-	FSkillStrips Batch;
-	Batch.Strip({15.f, 0.f, -61.f}, {15.f, 0.f, 46.f}, {0.f, 52.f, 0.f}, 6);
-	UStaticMesh* Shield = Batch.Finish(TEXT("/Game/Effects/SM_Bash"), Surface);
-	if (!Motion || !Shield)
-	{
-		return false;
-	}
-	FMmoFxLayer Plate;
-	Plate.Mesh = Shield;
-	Plate.Material = &Surface;
-	Plate.Color = FLinearColor(.77f, 3.13f, 6.86f);
-	Plate.From = FVector(6.f, 0.f, 0.f);
-	Plate.Delay = .036f;
-	Plate.Duration = .605f;
-	Plate.StartScale = FVector(.42);
-	Plate.EndScale = FVector(1.13);
-	Plate.FadeIn = .135f;
-	Plate.FadeOut = .255f;
-	Motion->Layers = { Plate };
-	return true;
-}
-
 bool RefinePlayerBoons(UMmoCues& Cues)
 {
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
@@ -220,7 +190,7 @@ bool RefinePlayerBoons(UMmoCues& Cues)
 			return false;
 		}
 		UStaticMesh* Shape = bKnight ? BuildAegis(*Surface) : bHeal ? BuildWellspring(*Surface) : BuildHawk(*Surface);
-		if (!Shape || (bKnight && !BuildBash(Cues, *Surface)))
+		if (!Shape)
 		{
 			return false;
 		}
