@@ -156,8 +156,9 @@ def check_knight_compression(seq, scale, clip):
     unreal.log(f"COMPRESSION_CHECK {report}")
 
 
-# 기사와 궁수 스킬(art/models의 knight_tripo/skills.py, archer_tripo/skills.py)의 디딤: 내딛는 발, 떼기 직전·디딘 뒤·거두기 직전·돌아온 뒤의 프레임(1부터), 디딘 거리(mm).
+# 직업 스킬(art/models의 knight_tripo, archer_tripo, mage_tripo의 skills.py)의 디딤: 내딛는 발, 떼기 직전·디딘 뒤·거두기 직전·돌아온 뒤의 프레임(1부터), 디딘 거리(mm).
 # 기사의 반대쪽 발은 앞꿈치를 축으로 돈다. 궁수는 앞꿈치 뼈가 없고 발목까지 고정한다. Star는 쏜 뒤 뒤꿈치를 들므로 그전까지 잰다.
+# 마법사도 발목까지 고정하고, 프레임은 50fps로 센다.
 STEPS = {
     "Skill": ("r", "l", 3.5, 10, 21, 29.5, 220),
     "Bash": ("r", "l", 2.5, 10, 21, 29.5, 240),
@@ -169,6 +170,11 @@ STEPS = {
     "Rain": ("l", "r", 1, 7, 24, 32, 180),
     "Silence": ("l", "r", 1, 9, 28, 38, 230),
     "Star": ("l", "r", 1, 10, 16, 40, 540),
+    "Bolt": ("r", "l", 17, 27, 43, 57, 330),
+    "Meteor": ("r", "l", 60, 74, 92, 108, 330),
+    "Heal": ("r", "l", 1, 17, 70, 86, 120),
+    "Pyro": ("r", "l", 88, 100, 118, 135, 350),
+    "Spirit": ("l", "r", 1, 24, 66, 92, 250),
 }
 
 
@@ -178,7 +184,7 @@ def check_step(seq, scale, slug, clip):
     options = unreal.AnimPoseEvaluationOptions()
     options.set_editor_property("evaluation_type", unreal.AnimDataEvalType.COMPRESSED)
     duration = seq.get_play_length()
-    samples = round(duration * 60)
+    samples = round(duration * (100 if slug == "mage" else 60))
     drift = far = 0.0
     contacts = {}
     for i in range(samples + 1):
@@ -240,7 +246,7 @@ def check_motion(mesh, folder, slug):
             raise RuntimeError(f"{slug}: empty clip {clip}")
         if slug == "knight" and clip in ("Idle", "Run", "Attack"):
             check_knight_compression(seq, scale, clip)
-        if (slug == "archer" and clip in ("Snare", "Rain", "Silence", "Star")) or (slug == "knight" and clip in STEPS):
+        if (slug == "archer" and clip in ("Snare", "Rain", "Silence", "Star")) or (slug == "knight" and clip in STEPS) or (slug == "mage" and clip in STEPS and clip != "Skill"):
             check_step(seq, scale, slug, clip)
         first = None
         recovery = []
@@ -249,13 +255,9 @@ def check_motion(mesh, folder, slug):
         sword = slug == "knight" and clip in ("Attack", "Skill", "Bash", "Aegis", *CUTS)
         planted = ((slug == "knight" and clip == "Idle")
                    or (slug == "archer" and clip in ("Idle", "Hawk"))
-                   or (slug == "mage" and clip in ("SelectionIdle", "Idle", "Attack", "Skill", "Bolt", "Pyro")))
-        # 검사 표본은 0번부터 센다. 마법사는 50Hz다. 이륙 직전과 착지 이후는 양발을 검사한다.
-        step = {
-            ("mage", "Frost"): ("foot_l", 5, 29),
-            ("mage", "Meteor"): ("foot_l", 17, 69),
-        }.get((slug, clip))
-        peak_lift = peak_drop = 0.0
+                   or (slug == "mage" and clip in ("SelectionIdle", "Idle", "Attack", "Skill")))
+        peak_drop = 0.0
+        frost = (slug, clip) == ("mage", "Frost")
         rear_contact = None
         rear_lifts = [0.0, 0.0]
         max_wrist_gap = 0.0
@@ -305,12 +307,19 @@ def check_motion(mesh, folder, slug):
                 if (i == 14 and reach < 150) or (i == 20 and reach > 0):
                     raise RuntimeError(f"mage: invalid left-hand attack at sample {i}: {reach:.2f} mm")
                 unreal.log(f"PALM_CHECK mage {i} relative wrist height {reach:.2f} mm")
-            # 0.56초에 발사한 뒤 오른손이 머리보다 높아져야 한다.
-            if bolt and i in (28, 36):
-                reach = (joints["hand_r"].z - joints["head"].z) * scale
-                if (i == 28 and abs(reach) > 180) or (i == 36 and reach < 200):
-                    raise RuntimeError(f"mage: invalid bolt release or follow-through at sample {i}: {reach:.2f} mm")
-                unreal.log(f"BOLT_CHECK mage {i} relative wrist height {reach:.2f} mm")
+            # 0.56초에 마력탄은 지팡이를 앞으로 내지르고, 냉기는 몸을 낮추며 지팡이를 내리찍는다.
+            if (bolt or frost) and i == 21:
+                wound = joints
+            if bolt and i == 28:
+                reach = (joints["hand_r"].y - wound["hand_r"].y) * scale
+                unreal.log(f"BOLT_CHECK mage thrust {reach:.2f} mm")
+                if reach < 450:
+                    raise RuntimeError(f"mage: weak bolt thrust {reach:.2f} mm")
+            if frost and i == 28:
+                fall = {bone: (wound[bone].z - joints[bone].z) * scale for bone in ("hand_r", "pelvis")}
+                unreal.log(f"FROST_CHECK mage hand {fall['hand_r']:.2f} mm, pelvis {fall['pelvis']:.2f} mm")
+                if fall["hand_r"] < 450 or fall["pelvis"] < 200:
+                    raise RuntimeError(f"mage: weak frost slam {fall}")
             if sword:
                 # 기본 공격의 좌우 손목 간격은 위의 압축 자세 검사에서 구간별로 확인한다.
                 wrist_gap = (joints["hand_l"] - joints["hand_r"]).length() * scale
@@ -367,14 +376,6 @@ def check_motion(mesh, folder, slug):
                     k = 0 if i < land else 1
                     rear_lifts[k] = max(rear_lifts[k], (joints[rear].z - first[rear].z) * scale)
                 peak_drop = max(peak_drop, (first["pelvis"].z - joints["pelvis"].z) * scale)
-            if step:
-                lifted, takeoff, landing = step
-                for bone in feet:
-                    if bone == lifted and takeoff < i + 1 < landing:
-                        peak_lift = max(peak_lift, (joints[bone].z - first[bone].z) * scale)
-                    else:
-                        max_drift = max(max_drift, distances[bone])
-                peak_drop = max(peak_drop, (first["pelvis"].z - joints["pelvis"].z) * scale)
         low_angle, high_angle = min(torso_angles), max(torso_angles)
         unreal.log(f"BODY_CHECK {slug} {clip} {len(names)} bones, lean {low_angle:.2f}..{high_angle:.2f} deg, "
                    f"lateral {min(side_angles):.2f}..{max(side_angles):.2f} deg, "
@@ -382,16 +383,12 @@ def check_motion(mesh, folder, slug):
                    f"local {local_peak[1]} {local_peak[0]:.2f} deg at {local_peak[2]}")
         if clip == "Run" and low_angle < 12:
             raise RuntimeError(f"{slug}: import lost running lean")
-        if clip in ("Run", "Attack", "Skill", "Bolt"):
+        if clip in ("Run", "Attack", "Skill", "Bolt", "Meteor", "Heal", "Frost", "Pyro", "Spirit"):
             for mode, (degrees, bone, sample) in (("component", peak), ("local", local_peak)):
                 if degrees > 90:
                     raise RuntimeError(f"{slug}: {clip} sudden {mode} rotation of {bone} at sample {sample}")
         if sword:
             unreal.log(f"GRIP_CHECK knight {clip} max wrist separation {max_wrist_gap:.2f} mm")
-        if step:
-            unreal.log(f"STEP_CHECK {slug} {clip} lift {peak_lift:.2f} mm, drop {peak_drop:.2f} mm")
-            if not (140 <= peak_lift <= 270 and peak_drop >= 120):
-                raise RuntimeError(f"{slug}: {clip} missing lift or weight transfer")
         if sweep:
             unreal.log(f"SWEEP_CHECK knight transfer {transfer:.2f} mm, drop {peak_drop:.2f} mm")
             if not (270 <= transfer <= 390 and 155 <= peak_drop <= 230):
@@ -404,7 +401,7 @@ def check_motion(mesh, folder, slug):
             unreal.log(f"VOLLEY_CHECK archer lift {rear_lifts} mm, drop {peak_drop:.2f} mm")
             if not (60 <= min(rear_lifts) <= max(rear_lifts) <= 100 and peak_drop >= 40):
                 raise RuntimeError("archer: missing weight transfer or recovery step")
-        if planted or step or sweep or shot or volley:
+        if planted or sweep or shot or volley:
             if max_drift > 3.0:
                 raise RuntimeError(f"{slug}: {clip} planted foot drift {max_drift:.3f} mm")
             unreal.log(f"FOOT_CHECK {slug} {clip} max drift {max_drift:.3f} mm")

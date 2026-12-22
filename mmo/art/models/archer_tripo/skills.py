@@ -14,49 +14,9 @@ from mathutils import Quaternion
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "knight_tripo"))
-from motion import FINGERS, Layer, between, first_pose, head, leg, point, rig, rotvec, save, turn, unit
+from motion import FINGERS, Stance, between, first_pose, head, keyed, retime, rig, save, turn, unit
 
 ARM = float(np.linalg.norm(head("lowerarm_l") - head("upperarm_l")) + np.linalg.norm(head("hand_l") - head("lowerarm_l")))
-FEET = [part + side for part in ("thigh_", "calf_", "foot_") for side in "lr"]
-
-
-def keyed(keys, f):
-    """정한 값을 넘치지 않게 잇는다. 묶은 시각 (a, b)는 그동안 멈춘다."""
-    flat = {t: v for k, v in keys.items() for t in (k if isinstance(k, tuple) else (k,))}
-    x = np.array(sorted(flat), float)
-    y = np.array([flat[k] for k in sorted(flat)], float).reshape(len(x), -1)
-    h = np.diff(x)[:, None]
-    d = np.diff(y, axis=0) / h
-    m = np.zeros_like(y)
-    same = d[:-1] * d[1:] > 0
-    a, b = np.where(same, d[:-1], 1), np.where(same, d[1:], 1)
-    w1, w2 = 2 * h[1:] + h[:-1], h[1:] + 2 * h[:-1]
-    m[1:-1] = np.where(same, (w1 + w2) / (w1 / a + w2 / b), 0)
-    i = np.clip(np.searchsorted(x, f, "right") - 1, 0, len(x) - 2)
-    s = np.clip((f - x[i]) / h[i, 0], 0, 1)[:, None]
-    out = ((1 + 2 * s) * (1 - s) ** 2 * y[i] + s * (1 - s) ** 2 * h[i] * m[i]
-           + s * s * (3 - 2 * s) * y[i + 1] + s * s * (s - 1) * h[i] * m[i + 1])
-    return out[:, 0] if out.shape[1] == 1 else out
-
-
-def retime(action, frames, when):
-    """시위, 화살, 손가락까지 새 시각으로 옮긴 복사본. when은 {새 프레임: 원래 프레임}이다."""
-    new = action.copy()
-    at = np.arange((frames - 1) * 4 + 1) / 4 + 1
-    old = np.interp(at, sorted(when), [when[k] for k in sorted(when)])
-    for bag in (b for layer in new.layers for strip in layer.strips for b in strip.channelbags):
-        for curve in bag.fcurves:
-            if len(curve.keyframe_points) < 2:
-                continue
-            values = [curve.evaluate(t) for t in old]
-            keep = at if np.ptp(values) > 1e-6 else at[[0, -1]]
-            curve.keyframe_points.clear()
-            curve.keyframe_points.add(len(keep))
-            curve.keyframe_points.foreach_set("co", np.stack([keep, values if len(keep) > 2 else values[:2]], -1).ravel())
-            for key in curve.keyframe_points:
-                key.interpolation = "LINEAR"
-            curve.update()
-    return new
 
 
 def frame(yaw, pitch, cant):
@@ -91,32 +51,13 @@ def bow_frame():
 GRIP, NOCK = bow_frame()
 
 
-class Clip:
+class Clip(Stance):
     def __init__(self, name, frames, when=None):
-        self.name = name
-        self.base = retime(bpy.data.actions["Attack"], frames, when or {1: 1, 31: 31})
-        self.c = c = Layer(self.base)
-        self.f = c.F
+        super().__init__(name, retime(bpy.data.actions["Attack"], frames, when or {1: 1, 31: 31}), bpy.data.objects["archer"])
+        c = self.c
         # 활을 든 손과 시위를 당기는 손의 관계는 기본 공격 그대로 쓴다.
         held = np.swapaxes(c.R["hand_l"], -1, -2)
         self.pull = held @ c.R["hand_r"], np.einsum("nij,nj->ni", held, c.P["hand_r"] - c.P["hand_l"])
-        self.R0 = {n: c.R[n][0].copy() for n in c.names}
-        self.P0 = {n: c.P[n][0].copy() for n in c.names}
-
-    def k(self, keys):
-        return keyed(keys, self.f)
-
-    def body(self, pelvis, hips, waist, chest, neck, face):
-        """pelvis는 첫 자세에서 옮긴 거리, 나머지는 첫 자세에서 더 돈 (좌우, 앞 숙임, 오른쪽 기울기)다."""
-        c = self.c
-        for n in c.names:
-            c.R[n] = np.repeat(self.R0[n][None], len(self.f), 0)
-        c.P["pelvis"] = self.P0["pelvis"] + self.k(pelvis)
-        parts = {"pelvis": (hips, ("pelvis", "hem_l", "hem_r")), "Abdomen": (waist, ("Abdomen",)), "neck_01": (neck, ("neck_01",)), "head": (face, ("head", "hair")),
-                 "spine_03": (chest, ("spine_03", *(p + s for p in ("clavicle_", "upperarm_", "lowerarm_", "hand_") for s in "lr")))}
-        for keys, names in parts.values():
-            yaw, pitch, roll = self.k(keys).T
-            c.turn(names, turn(0, pitch, roll) @ turn(yaw))
 
     def hang(self, hair, hem):
         """머리카락과 옷자락이 더 흔들리는 (좌우, 뒤로 들림). 앞 숙임과 반대로 처진다."""
@@ -125,43 +66,6 @@ class Clip:
         c.turn(["hair"], turn(yaw, lift))
         for s in "lr":
             c.turn(["hem_" + s], turn(0, self.k(hem)))
-
-    def stand(self, right, left=None):
-        """발은 (옆, 앞뒤, 높이, 좌우 회전, 뒤꿈치를 든 각도)를 첫 자세에서 더한다. 뒤꿈치를 들면 앞코가 제자리에 남는다."""
-        c = self.c
-        still = {1: (0, 0, 0, 0, 0), 2: (0, 0, 0, 0, 0)}
-        c.place()
-        feet = {}
-        body = bpy.data.objects["archer"]
-        group = {g.index: g.name for g in body.vertex_groups}
-        for s, keys in (("r", right), ("l", left or still)):
-            x, y, z, yaw, heel = self.k(keys).T
-            foot = "foot_" + s
-            sole = np.array([v.co for v in body.data.vertices if group[max(v.groups, key=lambda g: g.weight).group] == foot]) - head(foot)
-            turned = turn(yaw) @ self.R0[foot]
-            across = unit(np.einsum("nij,j->ni", turned, (1, 0, 0)) * (1, 1, 0))
-            c.R[foot] = rotvec(np.radians(heel)[:, None] * across) @ turned
-            toe = sole[sole[:, 1] < sole[:, 1].min() + .03].mean(0)
-            ankle = self.P0[foot] + np.stack([x, y, 0 * z], -1)
-            ankle += (turned - c.R[foot]) @ toe
-            low = lambda R: np.einsum("nij,kj->nki", R, sole)[..., 2].min(1)
-            ankle[:, 2] = self.P0[foot][2] + low(self.R0[foot][None]) - low(c.R[foot]) + z
-            feet[s] = ankle, turned
-        # 다리가 다 펴지며 튀지 않게 골반을 모자란 만큼만 부드럽게 낮춘다.
-        full = .99 * (np.linalg.norm(head("calf_l") - head("thigh_l")) + np.linalg.norm(head("foot_l") - head("calf_l")))
-        need = np.max([c.P["thigh_" + s][:, 2] - a[:, 2] - np.sqrt(np.maximum(full ** 2 - ((c.P["thigh_" + s] - a)[:, :2] ** 2).sum(-1), 0)) for s, (a, _) in feet.items()] + [0 * self.f], 0)
-        wide = 8
-        top = np.max([np.pad(need, wide * 2, "edge")[k:k + len(need) + 2 * wide] for k in range(2 * wide + 1)], 0)
-        window = np.hanning(2 * wide + 3)[1:-1]
-        c.P["pelvis"][:, 2] -= np.convolve(top, window / window.sum(), "valid") * np.clip(np.minimum(self.f - 1, self.f[-1] - self.f) / 2, 0, 1)
-        c.place()
-        for s, (ankle, turned) in feet.items():
-            foot = "foot_" + s
-            knee = unit(np.einsum("nij,j->ni", c.R["pelvis"], (0, -1, 0)) + 1.4 * np.einsum("nij,j->ni", turned, (0, -1, 0)))
-            made = leg(s, c.P["thigh_" + s], ankle, knee)
-            c.P["calf_" + s], c.P[foot] = made[0], ankle
-            for n, end, R in (("thigh_" + s, "calf_" + s, made[1]), ("calf_" + s, foot, made[2])):
-                c.R[n] = point(R @ R[0].T @ self.R0[n], unit(head(end) - head(n)), unit(c.P[end] - c.P[n]))
 
     def shoot(self, aim, line, reach, on, release, loose):
         """aim: (좌우, 위, 눕힘). line: 화살이 지나는 곳을 목에서 (오른쪽, 위)로 잰다. reach: 왼팔을 편 비율. on: 활을 겨눈 비율.
@@ -233,17 +137,6 @@ class Clip:
                 for t, k in ((1, 0), (start, .8), (end, .8), (self.f[-1], 0)):
                     pb.rotation_quaternion = bent.slerp(Quaternion(), k)
                     pb.keyframe_insert("rotation_quaternion", frame=t, group=pb.name)
-
-    def store(self):
-        """처음과 끝을 기본 공격의 첫 자세에 정확히 맞춰 저장한다."""
-        c = self.c
-        for n in c.names:
-            off = c.R[n][0].T @ self.R0[n]
-            near = np.clip(1 - (self.f - 1) / 5, 0, 1) + np.clip(1 - (self.f[-1] - self.f) / 5, 0, 1)
-            c.R[n] = between(c.R[n], c.R[n] @ off, near)
-        c.store(self.name)
-        bpy.data.actions.remove(self.base)
-
 
 STILL = (0, 0, 0)
 

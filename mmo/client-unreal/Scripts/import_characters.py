@@ -171,16 +171,19 @@ for class_name, source_name in CLASSES.items():
         animation.set_editor_property("custom_sample_rate", 120)
     import_file(os.path.join(ART, f"{source_name}.fbx"), folder, options)
 
-    if class_name == "Knight":
-        # 대기와 달리기의 골반 이동, 걷기·기본 공격·스킬의 접지와 두 손의 파지를 보존한다.
+    # 기사는 대기와 달리기의 골반 이동, 걷기·기본 공격·스킬의 접지와 두 손의 파지를, 마법사는 스킬의 접지를 보존한다.
+    precise = {
+        "Knight": ("Idle", "Walk", "Run", "Attack", "Skill", "Bash", "Aegis", "Whirl", "Hamstring", "Fury"),
+        "Mage": ("Bolt", "Meteor", "Heal", "Frost", "Pyro", "Spirit"),
+    }.get(class_name, ())
+    for name in precise:
         compression = unreal.load_asset("/Engine/Animation/DefaultRecorderBoneCompression")
-        for name in ("Idle", "Walk", "Run", "Attack", "Skill", "Bash", "Aegis", "Whirl", "Hamstring", "Fury"):
-            sequence = unreal.load_asset(f"{folder}/{source_name}_Anim_Armature_{name}")
-            if not sequence or not compression:
-                raise RuntimeError(f"Missing Knight {name} or recorder bone compression settings")
-            sequence.set_editor_property("compression_error_threshold_scale", 18.0)
-            sequence.set_editor_property("bone_compression_settings", compression)
-            save(sequence)
+        sequence = unreal.load_asset(f"{folder}/{source_name}_Anim_Armature_{name}")
+        if not sequence or not compression:
+            raise RuntimeError(f"Missing {class_name} {name} or recorder bone compression settings")
+        sequence.set_editor_property("compression_error_threshold_scale", 18.0)
+        sequence.set_editor_property("bone_compression_settings", compression)
+        save(sequence)
 
     mesh = unreal.load_asset(f"{folder}/{source_name}")
     slots = []

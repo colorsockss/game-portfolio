@@ -16,6 +16,8 @@ from field_motions import CUTS, MOTIONS, SHOTS, check_cut_arm, check_diagonal_cu
 # 기사 스킬에서 칼날이 진행 방향을 봐야 하는 프레임. 한 손 동작은 기본 공격과 같은 장착점을 쓴다.
 SKILL_CUTS = {"Skill": (8, 11), "Bash": (8, 10), "Whirl": (8, 19), "Hamstring": (8, 11)}
 TWO_HANDS = ("Skill", "Bash", "Aegis", *CUTS)
+# 마법사의 스킬에서 지팡이를 감아쥐거나 밀어 쥐는 손이다. 이 손만 지팡이에 닿을 수 있다.
+STAFF_HANDS = {"Bolt": "lr", "Frost": "lr", "Meteor": "r", "Heal": "r", "Pyro": "r", "Spirit": "r"}
 
 
 def check_sword_entry(entries):
@@ -116,6 +118,18 @@ def check_regrip(pose, weapon, scale, label):
     gap = (offset - along * offset.dot(along)).length
     if not math.isfinite(gap) or gap > .01:
         raise RuntimeError(f"{label}: hilt is {gap * 1000:.1f} mm off the palm")
+
+
+def check_staff_slide(pose, weapon, home, label):
+    # 밀어 쥐는 동안에도 지팡이는 제 축을 따라서만 움직여야 손바닥에서 떨어지지 않는다.
+    hand = pose["hand_r"].matrix
+    relative = hand.inverted() @ pose["Weapon_R"].matrix
+    axis = Vector(np.linalg.svd(weapon - weapon.mean(0), full_matrices=False)[2][0].tolist())
+    moved = hand.to_3x3() @ (relative.translation - home.translation)
+    gap = (moved - axis * moved.dot(axis)).length
+    turned = abs(home.to_quaternion().dot(relative.to_quaternion()))
+    if not math.isfinite(gap) or gap > .004 or turned < .99999:
+        raise RuntimeError(f"{label}: staff is {gap * 1000:.1f} mm off the palm")
 
 
 def check_two_hands(pose, weapon, scale, label):
@@ -244,6 +258,9 @@ def check_motion(name, rig, body, gear):
         legs = [tuple(f.vertices) for f in body.data.polygons if mask.data[f.index].value == 2]
         if not robe or not legs:
             raise RuntimeError("Incomplete robe and leg faces")
+        fingers = ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
+        joints = [dominant(body, i) for i in range(len(body.data.vertices))]
+        palms = {side: {f.index for f in body.data.polygons if any(joints[i].startswith(fingers) and joints[i].endswith(side) for i in f.vertices)} for side in "lr"}
 
     # 양쪽을 한 쌍씩 기록한다. 앞꿈치가 따로 있는 기사는 한쪽만 빠져도 검사를 통과할 수 없다.
     segments = ("calf", "foot", "ball") if name == "Knight" else ("calf", "foot")
@@ -419,6 +436,9 @@ def check_motion(name, rig, body, gear):
             hits = body_tree.overlap(BVHTree.FromObject(gear, graph))
             if shooting:
                 hits = [(i, j) for i, j in hits if i not in touch or j not in drawing]
+            if name == "Mage" and action.name in STAFF_HANDS:
+                check_staff_slide(pose, weapon, grips.setdefault("staff", pose["hand_r"].matrix.inverted() @ pose["Weapon_R"].matrix), label)
+                hits = [(i, j) for i, j in hits if not any(i in palms[side] for side in STAFF_HANDS[action.name])]
             if hits:
                 raise RuntimeError(f"{label}: {gear.name} intersects body at {hits[0]}")
             if speed is None or step % parts:
