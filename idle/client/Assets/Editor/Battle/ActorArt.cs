@@ -20,22 +20,8 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>프레임 한 변의 최소 픽셀 수. 가로로 넓은 동작은 더 큰 정사각 여백을 쓴다.</summary>
         private const int MinimumFrameSize = 16;
 
-        /// <summary>
-        /// 월드보다 촘촘하게 그린 묶음의 PPU. 영웅은 48칸 격자(키 45픽셀)로 그려 25 PPU로 보인다(화면 키 약 32텍셀).
-        /// 없는 묶음은 월드 PPU다.
-        /// </summary>
-        private static readonly Dictionary<string, int> s_pixelsPerUnit = new Dictionary<string, int> { ["hero"] = 25 };
-
-        /// <summary>묶음의 그림을 임포트할 PPU.</summary>
-        /// <param name="set">클립 묶음의 이름.</param>
-        /// <returns>그 묶음의 PPU. 따로 정하지 않았으면 월드 PPU.</returns>
-        internal static int PixelsPerUnit(string set) =>
-            s_pixelsPerUnit.TryGetValue(set, out int pixelsPerUnit) ? pixelsPerUnit : BattleArt.WorldPixelsPerUnit;
-
-        /// <summary>이 묶음의 그림이 있는지.</summary>
-        /// <param name="set">클립 묶음의 이름.</param>
-        /// <returns>그림 폴더가 있으면 true.</returns>
-        internal static bool Has(string set) => AssetDatabase.IsValidFolder($"{Folder}/{set}");
+        /// <summary>손에 드는 무기의 그림 폴더. 하위 폴더가 무기 하나이고 파일 이름이 그린 각도다.</summary>
+        internal const string WeaponFolder = "Assets/Battle/Weapons";
 
         /// <summary>그림이 있는 묶음의 이름(그림 폴더의 하위 폴더 이름).</summary>
         /// <returns>묶음의 이름. 그림 폴더가 없으면 비어 있다.</returns>
@@ -70,6 +56,17 @@ namespace PortfolioIdleRpg.Editor
             }
         }
 
+        /// <summary>시트의 너비와 높이로 센 정사각 프레임의 수.</summary>
+        internal static int FrameCount(string set, string clip)
+        {
+            string path = $"{Folder}/{set}/{clip}.png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null)
+                throw new FileNotFoundException($"No actor picture {path}");
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            return width / height;
+        }
+
         /// <summary>
         /// 클립 하나의 그림을 임포트 설정과 프레임 자르기까지 맞추고 프레임을 차례로 돌려준다. 다시 해도 같은 이름의 프레임은
         /// 같은 스프라이트 ID를 써서 묶음의 참조가 그대로다.
@@ -92,9 +89,40 @@ namespace PortfolioIdleRpg.Editor
             if (groundRow > frameSize)
                 throw new InvalidDataException($"Idle ground row {groundRow} is outside {path}.");
 
+            Configure(importer, SpriteImportMode.Multiple);
+            Slice(importer, set, clip, frames, frameSize, groundRow);
+            importer.SaveAndReimport();
+
+            Dictionary<string, Sprite> sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>()
+                .ToDictionary(sprite => sprite.name);
+            return Enumerable.Range(0, frames).Select(i => sprites[FrameName(set, clip, i)]).ToArray();
+        }
+
+        /// <summary>무기 그림 한 장을 배우와 같은 격자로 임포트한다. 자루를 쥐는 칸이 정가운데인 홀수 정사각형이다.</summary>
+        /// <param name="name">무기 폴더 아래의 경로(sword/27 등). 확장자는 뺀다.</param>
+        /// <returns>피벗이 자루에 있는 스프라이트.</returns>
+        internal static Sprite ImportWeapon(string name)
+        {
+            string path = $"{WeaponFolder}/{name}.png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null)
+                throw new FileNotFoundException($"No weapon picture {path}");
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            if ((width != height) || (width % 2 == 0))
+                throw new InvalidDataException($"{path} is {width}x{height}, expected an odd square centered on the grip");
+
+            Configure(importer, SpriteImportMode.Single);
+            importer.spritePivot = new Vector2(0.5f, 0.5f);
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>배우와 무기의 픽셀 아트가 함께 쓰는 임포트 설정.</summary>
+        private static void Configure(TextureImporter importer, SpriteImportMode mode)
+        {
             importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.spritePixelsPerUnit = PixelsPerUnit(set);
+            importer.spriteImportMode = mode;
+            importer.spritePixelsPerUnit = BattleArt.WorldPixelsPerUnit;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
@@ -102,12 +130,6 @@ namespace PortfolioIdleRpg.Editor
             importer.filterMode = FilterMode.Point;
             // 작은 픽셀 아트 시트의 색과 외곽선을 보존한다.
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            Slice(importer, set, clip, frames, frameSize, groundRow);
-            importer.SaveAndReimport();
-
-            Dictionary<string, Sprite> sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>()
-                .ToDictionary(sprite => sprite.name);
-            return Enumerable.Range(0, frames).Select(i => sprites[FrameName(set, clip, i)]).ToArray();
         }
 
         /// <summary>그림을 왼쪽부터 프레임 칸으로 자르고 피벗을 픽셀 경계에 둔다.</summary>

@@ -21,7 +21,7 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>묶음을 두는 폴더.</summary>
         internal const string Folder = "Assets/Battle/Clips";
 
-        /// <summary>프레임 한 변의 픽셀 수. 몸 밖의 휘두름 자국과 반짝임이 들어갈 만큼 몸보다 크다.</summary>
+        /// <summary>프레임 한 변의 픽셀 수. 몸 밖의 휘두름 자국이 들어갈 만큼 몸보다 크다.</summary>
         private const int FrameSize = 24;
 
         /// <summary>아래에서 센 몸의 바닥이자 세로 피벗의 픽셀 줄.</summary>
@@ -64,12 +64,6 @@ namespace PortfolioIdleRpg.Editor
             /// <summary>앞쪽의 휘두름 자국.</summary>
             Swipe,
 
-            /// <summary>머리 위의 반짝임(시전 준비).</summary>
-            Sparkle,
-
-            /// <summary>사방으로 퍼지는 빛(시전 타격).</summary>
-            Burst,
-
             /// <summary>머리 위의 가시(보스 전용).</summary>
             Spikes,
 
@@ -84,7 +78,7 @@ namespace PortfolioIdleRpg.Editor
             CreateFolders(Folder);
             var sets = new List<SpriteClipSet>
             {
-                ActorArt.Has("hero") ? SaveArt("hero", Hero()) : Save("hero", Hero()),
+                SaveArt("hero", Hero()),
                 Save("monster", Monster()),
                 Save("boss", Boss()),
                 Save("summon", Monster()),
@@ -92,7 +86,7 @@ namespace PortfolioIdleRpg.Editor
             foreach (string name in ActorArt.Sets().Where(name => !Names.Contains(name)))
             {
                 List<ClipSpec> clips = File.Exists($"{ActorArt.Folder}/{name}/special.png") ? Boss() : Monster();
-                clips.Add(Walk());
+                clips.Add(Walk(name));
                 sets.Add(SaveArt(name, clips));
             }
             return sets.ToArray();
@@ -115,22 +109,19 @@ namespace PortfolioIdleRpg.Editor
             return set;
         }
 
-        /// <summary>영웅: 걷기, 공격, 시전, 피격, 사망. 화면 밖에서 나오지 않아 등장 클립이 없다.</summary>
+        /// <summary>
+        /// 영웅: 대기, 걷기, 공격, 시전, 피격, 사망. 언제나 그림을 쓰므로 프레임 수만 정한다. 화면 밖에서 나오지 않아 등장
+        /// 클립이 없다.
+        /// </summary>
         /// <returns>클립의 명세.</returns>
         private static List<ClipSpec> Hero() => new List<ClipSpec>
         {
-            Idle(),
-            Walk(),
-            Attack(),
-            new ClipSpec("cast", 10f, false, 2)
-            {
-                new Frame(14, 15, 0, 0, Eyes.Open, Mark.Sparkle),
-                new Frame(13, 16, 0, 0, Eyes.Closed, Mark.Sparkle),
-                new Frame(16, 15, 1, 0, Eyes.Open, Mark.Burst),
-                new Frame(14, 14, 0, 0, Eyes.Open, Mark.None),
-            },
-            Hit(),
-            Die(),
+            new ClipSpec("idle", 5f, true, -1, 4),
+            new ClipSpec("walk", 12f, true, -1, 6),
+            new ClipSpec("attack", 12f, false, 2, 5),
+            new ClipSpec("cast", 10f, false, 2, 5),
+            new ClipSpec("hit", 12f, false, -1, 2),
+            new ClipSpec("die", 8f, false, -1, 4),
         };
 
         /// <summary>몬스터: 등장(뛰어 옴. 걷기도 이것으로 대신한다), 공격, 피격, 사망. 시전은 공격으로 대신한다.</summary>
@@ -168,15 +159,14 @@ namespace PortfolioIdleRpg.Editor
             new Frame(14, 14, 0, 0, Eyes.Open, Mark.None),
         };
 
-        /// <summary>몸이 오르내리는 걷기(반복).</summary>
+        /// <summary>시트의 모든 프레임으로 좌우 한 걸음씩을 도는 걷기(반복). 프레임 수가 달라도 한 바퀴는 0.5초다.</summary>
+        /// <param name="name">묶음의 이름.</param>
         /// <returns>클립의 명세.</returns>
-        private static ClipSpec Walk() => new ClipSpec("walk", 8f, true, -1)
+        private static ClipSpec Walk(string name)
         {
-            new Frame(14, 13, 0, 1, Eyes.Open, Mark.None),
-            new Frame(14, 14, 0, 0, Eyes.Open, Mark.None),
-            new Frame(14, 13, 0, 1, Eyes.Open, Mark.None),
-            new Frame(14, 14, 0, 0, Eyes.Open, Mark.None),
-        };
+            int frames = ActorArt.FrameCount(name, "walk");
+            return new ClipSpec("walk", frames / 0.5f, true, -1, frames);
+        }
 
         /// <summary>깡충 뛰며 오는 등장(반복).</summary>
         /// <returns>클립의 명세.</returns>
@@ -297,7 +287,8 @@ namespace PortfolioIdleRpg.Editor
             {
                 ClipSpec clip = clips[c];
                 Sprite[] frames = ActorArt.Import(name, clip.Name, clip.Frames.Count, groundRow);
-                SetClip(list.GetArrayElementAtIndex(c), clip, frames, ReadLaunchPoints(name, clip.Name, frames));
+                SetClip(list.GetArrayElementAtIndex(c), clip, frames, ReadLaunchPoints(name, clip.Name, frames),
+                    ReadWeapons(name, clip.Name, frames));
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(set);
@@ -338,14 +329,16 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="clip">클립의 명세.</param>
         /// <param name="sprites">프레임 스프라이트.</param>
         /// <param name="launchPoints">프레임별 손 위치. 없으면 대기 실루엣에서 정한다.</param>
+        /// <param name="weapons">프레임별로 손에 든 무기. 없으면 무기 없이 보인다.</param>
         private static void SetClip(
-            SerializedProperty entry, ClipSpec clip, Sprite[] sprites, SpriteClip.LaunchPoint[] launchPoints = null) =>
-            SetClip(entry, clip.Name, clip.FramesPerSecond, clip.Loop, clip.ImpactFrame, sprites, launchPoints);
+            SerializedProperty entry, ClipSpec clip, Sprite[] sprites, SpriteClip.LaunchPoint[] launchPoints = null,
+            SpriteClip.WeaponPose[] weapons = null) =>
+            SetClip(entry, clip.Name, clip.FramesPerSecond, clip.Loop, clip.ImpactFrame, sprites, launchPoints, weapons);
 
         /// <summary>배우와 시트에서 임포트한 효과가 같은 직렬화 형식으로 저장된다.</summary>
         private static void SetClip(
             SerializedProperty entry, string name, float framesPerSecond, bool loop, int impactFrame,
-            Sprite[] sprites, SpriteClip.LaunchPoint[] launchPoints)
+            Sprite[] sprites, SpriteClip.LaunchPoint[] launchPoints, SpriteClip.WeaponPose[] weapons = null)
         {
             entry.FindPropertyRelative("Name").stringValue = name;
             entry.FindPropertyRelative("FramesPerSecond").floatValue = framesPerSecond;
@@ -361,6 +354,10 @@ namespace PortfolioIdleRpg.Editor
                 point.FindPropertyRelative(nameof(SpriteClip.LaunchPoint.X)).intValue = launchPoints[i].X;
                 point.FindPropertyRelative(nameof(SpriteClip.LaunchPoint.Y)).intValue = launchPoints[i].Y;
             }
+            SerializedProperty poses = entry.FindPropertyRelative(nameof(SpriteClip._weapons));
+            poses.arraySize = weapons?.Length ?? 0;
+            for (int i = 0; i < poses.arraySize; i++)
+                poses.GetArrayElementAtIndex(i).boxedValue = weapons[i];
         }
 
         /// <summary>시트와 같은 폴더의 선택적인 손 좌표를 읽고 프레임 범위와 픽셀 위치를 확인한다.</summary>
@@ -383,6 +380,46 @@ namespace PortfolioIdleRpg.Editor
                     throw new InvalidDataException($"Launch pixel outside frame {point.Frame} in {path}.");
             }
             return data.Points;
+        }
+
+        /// <summary>시트와 같은 폴더의 선택적인 무기 좌표를 읽는다. 프레임마다 하나씩 차례로 있어야 한다.</summary>
+        private static SpriteClip.WeaponPose[] ReadWeapons(string actor, string clip, Sprite[] frames)
+        {
+            string path = $"{ActorArt.Folder}/{actor}/{clip}.weapon.json";
+            if (!File.Exists(path))
+                return null;
+            ActorWeaponData data = JsonUtility.FromJson<ActorWeaponData>(File.ReadAllText(path));
+            if (data?.Points?.Length != frames.Length)
+                throw new InvalidDataException($"{path} needs one weapon point for each of the {frames.Length} frames.");
+            Dictionary<string, Sprite> weapons = data.Points.Select(point => point.Sprite).Distinct()
+                .ToDictionary(sprite => sprite, ActorArt.ImportWeapon);
+            return data.Points.Select(point => new SpriteClip.WeaponPose
+            {
+                Sprite = weapons[point.Sprite],
+                X = point.X,
+                Y = point.Y,
+                FlipX = point.FlipX,
+                FlipY = point.FlipY,
+            }).ToArray();
+        }
+
+        /// <summary>프레임마다 손에 든 무기의 목록.</summary>
+        [System.Serializable]
+        private sealed class ActorWeaponData
+        {
+            /// <summary>클립의 프레임 순서대로 하나씩인 무기 자리.</summary>
+            public WeaponPoint[] Points = null;
+
+            /// <summary>무기 그림의 경로(sword/27 등)와 자루를 쥔 픽셀, 뒤집는 방향.</summary>
+            [System.Serializable]
+            public struct WeaponPoint
+            {
+                public string Sprite;
+                public int X;
+                public int Y;
+                public bool FlipX;
+                public bool FlipY;
+            }
         }
 
         /// <summary>손 위치가 지정된 프레임의 목록.</summary>
@@ -442,7 +479,6 @@ namespace PortfolioIdleRpg.Editor
                 }
             }
 
-            int middle = (x0 + x1) / 2;
             int tip = x1 + 1;
             switch (frame.Mark)
             {
@@ -457,18 +493,6 @@ namespace PortfolioIdleRpg.Editor
                         for (int x = front - 2; x <= front + 1; x++)
                             Put(texture, left, x, eyeY - 3, s_feature);
                     }
-                    break;
-                case Mark.Sparkle:
-                    Put(texture, left, middle, y1 + 2, Color.white);
-                    Put(texture, left, middle - 1, y1 + 2, Color.white);
-                    Put(texture, left, middle, y1 + 1, Color.white);
-                    break;
-                case Mark.Burst:
-                    Put(texture, left, x0 - 1, y1 + 1, Color.white);
-                    Put(texture, left, x1 + 1, y1 + 1, Color.white);
-                    Put(texture, left, middle, y1 + 2, Color.white);
-                    Put(texture, left, x0 - 1, y0 + 2, Color.white);
-                    Put(texture, left, x1 + 1, y0 + 2, Color.white);
                     break;
                 case Mark.Spikes:
                     for (int x = x0 + 2; x <= x1 - 2; x += 3)
@@ -512,12 +536,14 @@ namespace PortfolioIdleRpg.Editor
             /// <param name="framesPerSecond">초당 프레임 수.</param>
             /// <param name="loop">반복하는지.</param>
             /// <param name="impactFrame">타격 프레임 번호. 타격이 없으면 -1이다.</param>
-            public ClipSpec(string name, float framesPerSecond, bool loop, int impactFrame)
+            /// <param name="artFrames">임시 그림 없이 시트만 쓰는 클립의 프레임 수.</param>
+            public ClipSpec(string name, float framesPerSecond, bool loop, int impactFrame, int artFrames = 0)
             {
                 Name = name;
                 FramesPerSecond = framesPerSecond;
                 Loop = loop;
                 ImpactFrame = impactFrame;
+                Frames.AddRange(new Frame[artFrames]);
             }
 
             /// <summary>상태 이름.</summary>

@@ -130,10 +130,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -150,12 +150,12 @@ TextureImporter:
       name: goblin_scout_die_1
       rect:
         serializedVersion: 2
-        x: 42
+        x: 48
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: goblin_scout_die_2
       rect:
         serializedVersion: 2
-        x: 84
+        x: 96
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -212,3 +212,4 @@ TextureImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

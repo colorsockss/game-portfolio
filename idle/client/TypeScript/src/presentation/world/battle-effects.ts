@@ -29,6 +29,9 @@ export const CASTS: Readonly<Partial<Record<number, CastEffect>>> = {
   1011: "cast-wolf",
 };
 
+/** 영웅의 기본 공격. 검으로 찌르므로 베기 대신 찌르기 섬광(cast-arrow는 pixelfx의 melee/thrust)을 칼끝에 낸다. */
+export const HERO_STRIKE: CastEffect = "cast-arrow";
+
 /** 발사체가 있는 스킬은 Projectiles.clip으로 시전 효과를 고른다. */
 export const RELEASES: Readonly<Partial<Record<string, CastEffect>>> = {
   arrow: "cast-arrow",
@@ -48,11 +51,16 @@ export const IMPACTS: Readonly<Record<SkillElement, ImpactEffect>> = {
 };
 
 /** pixelfx act의 접촉 프레임에서 멈추는 시간. 시뮬레이션 틱과 배우 선딜레이는 기존대로 흐른다. */
-export const CRIT_FREEZE: Readonly<Partial<Record<CastEffect, number>>> = { slash: 0.14, slam: 0.2 };
+export const CRIT_FREEZE: Readonly<Partial<Record<CastEffect, number>>> = { slash: 0.14, [HERO_STRIKE]: 0.14, slam: 0.2 };
 
 export type BannerEffect = "wave" | "boss-start" | "boss-win" | "boss-lose" | "clear";
 export type ActorEffect = CastEffect | ImpactEffect | "heal" | "cleanse" | "shield-break"
   | "dot-burn" | "dot-poison" | "dot-heal" | "death" | "summon" | "summon-leave" | "revive" | "level";
+
+/** 배우의 발사점(손, 찌르는 칼끝)에 놓는 시전 효과. */
+export const LAUNCH_EFFECTS: ReadonlySet<ActorEffect> = new Set([
+  "cast-wolf", "cast-heal", "cast-arrow", "cast-fire", "cast-poison", "cast-meteor",
+]);
 
 /** 지면을 기준으로 그린 공격 동작과 즉시 회복 효과. */
 export const GROUND_ACTION_EFFECTS: ReadonlySet<ActorEffect> = new Set([

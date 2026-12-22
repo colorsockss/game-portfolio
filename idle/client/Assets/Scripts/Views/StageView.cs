@@ -52,7 +52,7 @@ namespace PortfolioIdleRpg.Views
         private const int EffectLimit = 32;
 
         /// <summary>배경 위, 배우 그림자 아래에 그리는 효과.</summary>
-        private const int BehindActors = -3;
+        private const int BehindActors = -4;
 
         /// <summary>발사체 위, 무대의 막 아래에 그리는 효과.</summary>
         private const int InFrontOfActors = 7;
@@ -175,6 +175,17 @@ namespace PortfolioIdleRpg.Views
                 return;
             Acquire()?.Play(asset, actor.EffectAnchor(atFeet), flip,
                 behind ? BehindActors : InFrontOfActors, grounded);
+        }
+
+        /// <summary>배우의 지금 발사점(손이나 찌르는 칼끝)에 효과를 한 번 재생한다.</summary>
+        [Preserve]
+        public void PlayLaunchEffect(string clip, ActorView actor, bool flip, bool grounded)
+        {
+            if ((actor == null) || !actor.isActiveAndEnabled)
+                return;
+            SpriteClip asset = FindEffect(clip, false);
+            if (asset != null)
+                Acquire()?.Play(asset, actor.LaunchAnchor, flip, InFrontOfActors, grounded);
         }
 
         /// <summary>배너 자리에서 막 위에 효과를 한 번 재생한다.</summary>

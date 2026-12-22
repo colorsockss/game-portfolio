@@ -727,6 +727,7 @@ MonoBehaviour:
     Loop: 1
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
   - Name: enter
     Frames:
     - {fileID: 953327718296285545}
@@ -735,6 +736,7 @@ MonoBehaviour:
     Loop: 1
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
   - Name: attack
     Frames:
     - {fileID: -6836626967039440817}
@@ -745,6 +747,7 @@ MonoBehaviour:
     Loop: 0
     ImpactFrame: 2
     _launchPoints: []
+    _weapons: []
   - Name: hit
     Frames:
     - {fileID: 4346607224445162234}
@@ -753,6 +756,7 @@ MonoBehaviour:
     Loop: 0
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
   - Name: die
     Frames:
     - {fileID: 5216999091890004373}
@@ -762,6 +766,7 @@ MonoBehaviour:
     Loop: 0
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
 --- !u!213 &45492331226500904
 Sprite:
   serializedVersion: 2

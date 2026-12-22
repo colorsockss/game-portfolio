@@ -130,10 +130,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -150,12 +150,12 @@ TextureImporter:
       name: goblin_shaman_walk_1
       rect:
         serializedVersion: 2
-        x: 42
+        x: 48
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: goblin_shaman_walk_2
       rect:
         serializedVersion: 2
-        x: 84
+        x: 96
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: goblin_shaman_walk_3
       rect:
         serializedVersion: 2
-        x: 126
+        x: 144
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -208,6 +208,50 @@ TextureImporter:
       bones: []
       spriteID: bcccaa9a28c07492d9e7e905e417288f
       internalID: -533089238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: goblin_shaman_walk_4
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 48
+        height: 48
+      alignment: 9
+      pivot: {x: 0.5, y: 0.083333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4c6c9b249dbe484db8df910497be750
+      internalID: 1689175439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: goblin_shaman_walk_5
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 0
+        width: 48
+        height: 48
+      alignment: 9
+      pivot: {x: 0.5, y: 0.083333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 820b3f0843cfe440f992e960c18a2126
+      internalID: 410554859
       vertices: []
       indices: 
       edges: []
@@ -230,8 +274,11 @@ TextureImporter:
       goblin_shaman_walk_1: 745460859
       goblin_shaman_walk_2: -485883586
       goblin_shaman_walk_3: -533089238
+      goblin_shaman_walk_4: 1689175439
+      goblin_shaman_walk_5: 410554859
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

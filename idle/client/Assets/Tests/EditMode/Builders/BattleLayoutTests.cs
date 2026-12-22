@@ -57,8 +57,10 @@ namespace PortfolioIdleRpg.Editor.Tests
                 var animator = root.AddComponent<SpriteAnimator>();
                 var icons = root.AddComponent<EffectIcons>();
                 SpriteRenderer body = AddRenderer(root.transform, "Body");
-                Fields.Wire(animator, ("_renderer", body));
-                Fields.Wire(icons, ("_icons", System.Array.Empty<SpriteRenderer>()));
+                SpriteRenderer weapon = AddRenderer(body.transform, "Weapon");
+                Fields.Wire(animator, ("_renderer", body), ("_weapon", weapon));
+                Fields.Wire(icons, ("_icons", new[] { AddRenderer(root.transform, "Icon") }),
+                    ("_bars", new[] { AddRenderer(root.transform, "Bar") }));
                 Fields.Wire(actor, ("_body", body), ("_animator", animator), ("_clipSets", new[] { set }),
                     ("_shadow", AddRenderer(root.transform, "Shadow")), ("_effects", icons),
                     ("_hpBack", AddRenderer(root.transform, "HealthBar")));
@@ -92,6 +94,24 @@ namespace PortfolioIdleRpg.Editor.Tests
                 animator.Play(cast, 0.15f);
                 var hand = new Vector3(3.5f + (facing * 5.5f / density), 1f + (6.5f / density));
                 Assert.That((actor.LaunchAnchor - hand).magnitude, Is.LessThan(0.0001f));
+
+                var attack = new SpriteClip
+                {
+                    Frames = new[] { sprite },
+                    _weapons = new[] { new SpriteClip.WeaponPose { Sprite = sprite, X = 15, Y = 8, FlipX = true, FlipY = true } },
+                };
+                animator.Play(attack);
+                Assert.That((weapon.transform.position - hand).magnitude, Is.LessThan(0.0001f));
+                Assert.That(weapon.sprite, Is.EqualTo(sprite));
+                Assert.That(weapon.flipX, Is.EqualTo(facing > 0f));
+                Assert.That(weapon.flipY, Is.True);
+                animator.Play(cast);
+                Assert.That(weapon.sprite == null, Is.True);
+
+                // 영웅(0)과 무기(-1)는 줄을 서는 나머지 배우보다 앞이다.
+                Assert.That(body.sortingOrder, Is.Zero);
+                actor.SetFormation(actor, false, 0f);
+                Assert.That(body.sortingOrder, Is.LessThan(-1));
             }
             finally
             {

@@ -21,6 +21,7 @@ MonoBehaviour:
     Loop: 1
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
   - Name: enter
     Frames:
     - {fileID: -138164820, guid: 761174993272b4bf687ea5bfb7d6161c, type: 3}
@@ -29,6 +30,7 @@ MonoBehaviour:
     Loop: 1
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
   - Name: attack
     Frames:
     - {fileID: -534693474, guid: 3f6166e8c8a234a04acf11f8236e08c3, type: 3}
@@ -39,6 +41,7 @@ MonoBehaviour:
     Loop: 0
     ImpactFrame: 2
     _launchPoints: []
+    _weapons: []
   - Name: hit
     Frames:
     - {fileID: -995751281, guid: 51ba9f6cc5f57456a83d5b45184c77ee, type: 3}
@@ -47,6 +50,7 @@ MonoBehaviour:
     Loop: 0
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
   - Name: die
     Frames:
     - {fileID: 1115049193, guid: c61e54994d8144298a8da132b9a85985, type: 3}
@@ -56,6 +60,7 @@ MonoBehaviour:
     Loop: 0
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []
   - Name: walk
     Frames:
     - {fileID: 1311821375, guid: 2abd92aaa58f34ba5a6f659d0618e5f1, type: 3}
@@ -66,3 +71,4 @@ MonoBehaviour:
     Loop: 1
     ImpactFrame: -1
     _launchPoints: []
+    _weapons: []

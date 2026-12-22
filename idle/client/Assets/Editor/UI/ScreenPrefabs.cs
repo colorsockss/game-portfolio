@@ -646,9 +646,7 @@ namespace PortfolioIdleRpg.Editor
             SpriteClip idle = hero.Find("idle");
             Sprite standing = idle.Frames[0];
             float artPixel = UiTheme.LoginArtPixel;
-            // 월드보다 촘촘하게 그린 영웅(25 PPU)은 전투와 같은 크기로 줄인다.
-            float heroPixel = artPixel * BattleArt.WorldPixelsPerUnit / standing.pixelsPerUnit;
-            float feet = UiTheme.LoginHeroY + (standing.pivot.y - (standing.rect.height * 0.5f)) * heroPixel;
+            float feet = UiTheme.LoginHeroY + (standing.pivot.y - (standing.rect.height * 0.5f)) * artPixel;
             float sceneryBottom = feet - (far.rect.height - BattleArt.MeadowGroundRow) * artPixel;
             Image ground = UiPrefabs.AddImage(root, "GroundExtension", BattleArt.s_meadowGround);
             ground.raycastTarget = false;
@@ -662,13 +660,18 @@ namespace PortfolioIdleRpg.Editor
             shade.raycastTarget = false;
             UiPrefabs.Stretch(shade.rectTransform, Vector2.zero, Vector2.zero);
 
+            Image weapon = UiPrefabs.AddImage(root, "IdleHeroWeapon", Color.white);
+            weapon.raycastTarget = false;
             Image image = UiPrefabs.AddImage(root, "IdleHero", Color.white);
             image.raycastTarget = false;
             image.sprite = standing;
             UiPrefabs.Place(image, Vector2.one * 0.5f, new Vector2(0f, UiTheme.LoginHeroY),
-                image.sprite.rect.size * heroPixel);
-            Fields.Wire(image.gameObject.AddComponent<LoginHero>(), ("_image", image),
-                ("_idle.Frames", idle.Frames), ("_idle.FramesPerSecond", idle.FramesPerSecond), ("_idle.Loop", true));
+                image.sprite.rect.size * artPixel);
+            var view = image.gameObject.AddComponent<LoginHero>();
+            Fields.Wire(view, ("_image", image), ("_weapon", weapon));
+            using var serialized = new SerializedObject(view);
+            serialized.FindProperty("_idle").boxedValue = idle;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>원본 한 픽셀을 UI 격자 한 칸에 맞추고 풍경을 옆으로만 반복한다.</summary>

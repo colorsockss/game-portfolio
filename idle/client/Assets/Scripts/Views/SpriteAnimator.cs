@@ -13,6 +13,10 @@ namespace PortfolioIdleRpg.Views
         [SerializeField]
         private SpriteRenderer _renderer;
 
+        /// <summary>손에 든 무기를 넣을 렌더러. 무기를 들지 않는 발사체에는 없다.</summary>
+        [SerializeField]
+        private SpriteRenderer _weapon;
+
         /// <summary>재생 중인 클립. 아직 없으면 null이다.</summary>
         private SpriteClip _clip;
 
@@ -63,6 +67,23 @@ namespace PortfolioIdleRpg.Views
                 return;
             _shown = frame;
             _renderer.sprite = _clip.Frames[frame];
+            if (_weapon != null)
+                ShowWeapon(frame);
+        }
+
+        /// <summary>프레임의 손 위치에 무기를 놓는다. 몸을 뒤집었으면 함께 뒤집고, 무기가 없는 클립이면 비운다.</summary>
+        private void ShowWeapon(int frame)
+        {
+            if (!_clip.TryGetWeapon(frame, out SpriteClip.WeaponPose pose, out Vector2 offset))
+            {
+                _weapon.sprite = null;
+                return;
+            }
+            bool mirrored = _renderer.flipX;
+            _weapon.sprite = pose.Sprite;
+            _weapon.flipX = pose.FlipX != mirrored;
+            _weapon.flipY = pose.FlipY;
+            _weapon.transform.localPosition = new Vector3(mirrored ? -offset.x : offset.x, offset.y, 0f);
         }
     }
 }

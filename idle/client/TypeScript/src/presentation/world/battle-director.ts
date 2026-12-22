@@ -5,7 +5,7 @@ import type { BattleService, ShownEvent, UpcomingAttack } from "../../applicatio
 import type { Audio } from "../audio/audio.js";
 import { formatBig } from "../format/big.js";
 import type { Translate } from "../text.js";
-import { AURAS, CASTS, CRIT_FREEZE, IMPACTS, RELEASES, type ActorEffect, type Aura, type BannerEffect } from "./battle-effects.js";
+import { AURAS, CASTS, CRIT_FREEZE, HERO_STRIKE, IMPACTS, RELEASES, type ActorEffect, type Aura, type BannerEffect } from "./battle-effects.js";
 
 /** 배우의 클립 묶음과 색, HP 바·그림자 배치 크기. */
 export interface ActorLook {
@@ -332,7 +332,8 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
       case "impact": {
         const skill = data.skills.get(event.skillId);
         const projectile = skill?.projectileId == null ? undefined : data.projectiles.get(skill.projectileId);
-        const cast = projectile ? RELEASES[projectile.clip] : CASTS[event.skillId];
+        const cast = projectile ? RELEASES[projectile.clip]
+          : event.by === HERO_ID && skill?.cooldownSeconds === 0 ? HERO_STRIKE : CASTS[event.skillId];
         const impact = event.type === "impact" && projectile?.clip === "rock"
           ? "meteor-impact" : IMPACTS[skill?.element ?? SkillElement.Physical];
         const directions: Direction[] = [

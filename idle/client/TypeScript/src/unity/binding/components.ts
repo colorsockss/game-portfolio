@@ -111,6 +111,7 @@ export interface StageTarget {
   Cover(r: number, g: number, b: number): void;
   Scroll(distance: number, seconds: number): void;
   PlayActorEffect(clip: string, actor: ActorTarget, atFeet: boolean, flip: boolean, behind: boolean, grounded: boolean): void;
+  PlayLaunchEffect(clip: string, actor: ActorTarget, flip: boolean, grounded: boolean): void;
   PlayBannerEffect(clip: string, x: number, y: number): void;
   SetAura(clip: string, actor: ActorTarget, active: boolean, behind: boolean, atFeet: boolean, headOffset: number): void;
 }

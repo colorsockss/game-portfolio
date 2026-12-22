@@ -24,9 +24,6 @@ namespace PortfolioIdleRpg.Views
         /// <summary>피격 깜빡임이 이어지는 시간(초).</summary>
         private const float FlashSeconds = 0.1f;
 
-        /// <summary>쓰러지며 사라지는 데 걸리는 시간(초).</summary>
-        private const float DieSeconds = 0.3f;
-
         /// <summary>쓰러지지 않고 물러나며(소환수의 만료) 흐려지는 데 걸리는 시간(초).</summary>
         private const float LeaveSeconds = 0.3f;
 
@@ -69,6 +66,10 @@ namespace PortfolioIdleRpg.Views
         /// <summary>클립의 프레임을 보이는 몸. 색은 프레임에 곱해진다.</summary>
         [SerializeField]
         private SpriteRenderer _body;
+
+        /// <summary>몸의 자식이며 바로 뒤에 그리는, 손에 든 무기.</summary>
+        [SerializeField]
+        private SpriteRenderer _weapon;
 
         /// <summary>몸에 클립의 프레임을 넣는다.</summary>
         [SerializeField]
@@ -241,7 +242,7 @@ namespace PortfolioIdleRpg.Views
             _hpBack.size = new Vector2((_barFillWidth + (2 * BarBorder)) * Pixel, (BarFillHeight + (2 * BarBorder)) * Pixel);
             _body.transform.localScale = Vector3.one;
             _body.sortingOrder = 0;
-            _shadow.sortingOrder = -2;
+            _shadow.sortingOrder = -3;
             _lungeStop = float.NegativeInfinity;
             _facing = (facing >= 0f) ? 1f : -1f;
             _body.flipX = (_facing < 0f) != BattleArt.FacesLeft(_clips.name);
@@ -299,7 +300,7 @@ namespace PortfolioIdleRpg.Views
             _shadow.transform.localPosition = BattleArt.Snap(new Vector3(shadowX, 0f, 0f));
         }
 
-        /// <summary>영웅과 사이에 둘 표시 거리를 반환하고, 아군 소환수 몸을 영웅보다 뒤에 그린다.</summary>
+        /// <summary>영웅과 사이에 둘 표시 거리를 반환하고, 몸을 영웅과 그 무기보다 뒤에 그린다. 찌르는 검이 적에 가려지지 않는다.</summary>
         /// <param name="hero">거리의 기준이 되는 영웅.</param>
         /// <param name="behind">영웅 뒤에 서는 아군 소환수인지.</param>
         /// <param name="laneY">이전 브리지 호출과 호환하기 위한 줄 높이.</param>
@@ -307,7 +308,7 @@ namespace PortfolioIdleRpg.Views
         [Preserve]
         public float SetFormation(ActorView hero, bool behind, float laneY)
         {
-            _body.sortingOrder = behind ? -1 : 0;
+            _body.sortingOrder = -2;
             if (behind)
             {
                 // 낮은 소환수의 바는 소환수 높이를 따르며 영웅 HP 바와 가로 공간을 나눈다.
@@ -401,7 +402,7 @@ namespace PortfolioIdleRpg.Views
             PlaceIndicators();
         }
 
-        /// <summary>사망 클립을 재생하며 0.3초 동안 흐려진다. 예약한 공격과 효과 칸은 버린다.</summary>
+        /// <summary>사망 클립을 재생하며 그 길이 동안 흐려진다. 예약한 공격과 효과 칸은 버린다.</summary>
         [Preserve]
         public void Die()
         {
@@ -517,6 +518,9 @@ namespace PortfolioIdleRpg.Views
             }
         }
 
+        /// <summary>쓰러지며 사라지는 데 걸리는 시간(초), 곧 사망 클립의 길이.</summary>
+        private float DieSeconds => _clips.Find("die").Duration;
+
         /// <summary>지금 상태의 바탕 클립: 걷는 중이면 걷기, 아니면 대기.</summary>
         /// <returns>바탕 클립.</returns>
         private SpriteClip BaseClip() => _clips.Find(_walking ? "walk" : "idle");
@@ -587,6 +591,8 @@ namespace PortfolioIdleRpg.Views
             float alpha = _leaving ? (1f - (_leaveElapsed / LeaveSeconds)) :
                 _dead ? (1f - (_dieElapsed / DieSeconds)) : 1f;
             _body.color = new Color(body.r, body.g, body.b, alpha);
+            if (_weapon != null)
+                _weapon.color = _body.color;
             _shadow.color = new Color(_shadowColor.r, _shadowColor.g, _shadowColor.b, _shadowColor.a * alpha);
             if (_hpBack != null)
             {

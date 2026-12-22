@@ -41,7 +41,7 @@ const SLIME = { clips: "green_slime", color: [1, 1, 1], size: 0.45 } as const;
 const BOSS = { clips: "boss", color: [0.9, 0.2, 0.2], size: 1.6 } as const;
 // 화면은 영웅을 기준으로 그린다: 영웅은 늘 화면 x -2에 서고, 다른 배우는 영웅과의 거리만큼 떨어져 선다. 여기서는 영웅의
 // 시뮬레이션 x도 -2라서 화면 x가 시뮬레이션 x와 같다. 적 1(x 1.2, HP 절반)과 적 2(x 2). 영웅은 actor1, 적은 actor2(0번 줄),
-// actor3(1번 줄)이 된다.
+// actor3(1번 줄)이 된다. 대형에서 뒤에 선 적은 앞의 적보다 0.75씩 뒤로 물러 보인다.
 const withEnemies: Direction = {
   type: "reset",
   stageId: 3001,
@@ -131,7 +131,7 @@ test("a reset stands the hero and the enemies at their x, the enemies in lanes i
   expect(t.log).toEqual([
     "actor1.setActive(true)", "stage1.Show(meadow)", `actor1.Setup(hero, ${r}, ${g}, ${b}, 1, 1, 1)`, "actor1.Place(-2, 0)", "actor1.Revive(1)",
     "actor2.setActive(true)", "actor2.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor2.Place(1.2, 0)", "actor2.Revive(0.5)",
-    "actor3.setActive(true)", "actor3.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor3.Place(2, 0.2)", "actor3.Revive(1)",
+    "actor3.setActive(true)", "actor3.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor3.Place(2.75, 0.2)", "actor3.Revive(1)",
   ]);
 
   t.log.length = 0;
@@ -152,10 +152,23 @@ test("enemy lanes stay close together and every ally lane is behind the hero", a
     summons: Array.from({ length: 3 }, (_, i) => ({ id: i + 7, look: WOLF, ally: true, hpRatio: 1, x: -2 })),
   });
   expect(t.log.filter(call => call.includes(".Place("))).toEqual([
-    "actor1.Place(-2, 0)", "actor2.Place(1, 0)", "actor3.Place(1, 0.2)", "actor4.Place(1, -0.2)",
-    "actor5.Place(1, 0.1)", "actor6.Place(1, -0.1)", "actor7.Place(1, 0)",
+    "actor1.Place(-2, 0)", "actor2.Place(1, 0)", "actor3.Place(1.75, 0.2)", "actor4.Place(2.5, -0.2)",
+    "actor5.Place(2.5, 0.1)", "actor6.Place(2.5, -0.1)", "actor7.Place(2.5, 0)",
     "actor8.Place(-3.25, 0.28)", "actor9.Place(-3.25, 0.33)", "actor10.Place(-3.25, 0.22)",
   ]);
+});
+
+test("enemies stopped at the same range stand one behind another, and a melee enemy takes the front", async () => {
+  const t = setUp();
+  const at = (id: number, x: number) => ({ id, look: SLIME, boss: false, hpRatio: 1, x });
+  await t.frame({ ...withEnemies, enemies: [at(1, 1), at(2, 1), at(3, 1.2)] });
+  t.log.length = 0;
+  // 틱 차이만큼 앞선 것은 자리를 바꾸지 않는다.
+  await t.frame({ type: "move", places: [{ id: 2, x: 0.8, moving: false }] });
+  expect(t.log).toEqual(["actor3.MoveTo(1.55, 0.2, 0.1, false)"]);
+  t.log.length = 0;
+  await t.frame({ type: "move", places: [{ id: 3, x: -1, moving: false }] });
+  expect(t.log.map(call => call.replace(/, [^,]+, [^,]+, true\)$/, ""))).toEqual(["actor2.MoveTo(1.75", "actor3.MoveTo(2.3", "actor4.MoveTo(-1"]);
 });
 
 test("large enemies keep their visual clearance through movement and reset", async () => {
@@ -185,7 +198,7 @@ test("a later reset keeps the actors and shots still there, moving them to their
   // 적 9는 물러나는 적 2(actor3)가 아직 풀에 돌아오지 않아 새 배우(actor4)에 선다.
   expect(t.log).toEqual([
     "stage1.Show(meadow)", "actor1.SetHp(0.8)", "actor3.Leave()", "actor2.SetHp(0.25)",
-    "actor4.setActive(true)", "actor4.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor4.Place(3.5, 0.2)", "actor4.Revive(1)",
+    "actor4.setActive(true)", "actor4.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor4.Place(4.25, 0.2)", "actor4.Revive(1)",
   ]);
 });
 
@@ -216,23 +229,23 @@ test("a reset with the hero walked ahead still stands it at -2 and the others by
   expect(t.log.filter(call => call.includes(".Place("))).toEqual(["actor1.Place(-2, 0)", "actor2.Place(0, 0)"]);
 });
 
-test("an enemy that dies goes back to the pool 0.3 s later, the others keep their places, and the next one appears at its x in the first free lane", async () => {
+test("an enemy that dies goes back to the pool 0.3 s later, the one behind steps forward, and the next one appears behind it in the first free lane", async () => {
   const t = setUp();
   await t.frame(withEnemies);
   t.log.length = 0;
   await t.frame({ type: "death", id: 1 });
-  // 쓰러지기 직전 배우의 접지선에서 연기가 터진다.
-  expect(t.log).toEqual(["stage1.PlayActorEffect(death, actor2, true, true, false, true)", "actor2.Die()"]);
+  // 쓰러지기 직전 배우의 접지선에서 연기가 터지고, 뒤에 서 있던 적이 빈 앞자리로 걸어 나온다.
+  expect(t.log).toEqual(["stage1.PlayActorEffect(death, actor2, true, true, false, true)", "actor2.Die()", "actor3.MoveTo(2, 0.2, 0.125, true)"]);
   t.clock.now += 299;
   await t.frame();
-  expect(t.log).toHaveLength(2);
+  expect(t.log).toHaveLength(3);
   t.clock.now += 1;
   await t.frame();
-  expect(t.log.slice(2)).toEqual(["actor2.setActive(false)"]);
+  expect(t.log.slice(3)).toEqual(["actor2.setActive(false)"]);
 
   t.log.length = 0;
   await t.frame({ type: "monsterAppear", id: 3, look: BOSS, boss: true, x: 3.5 });
-  expect(t.log).toEqual(["actor2.setActive(true)", "actor2.Setup(boss, 0.9, 0.2, 0.2, 1.6, 1, -1)", "actor2.Place(3.5, 0)"]);
+  expect(t.log).toEqual(["actor2.setActive(true)", "actor2.Setup(boss, 0.9, 0.2, 0.2, 1.6, 1, -1)", "actor2.Place(4.25, 0)"]);
 });
 
 test("a retreat takes every enemy away", async () => {
@@ -455,7 +468,7 @@ test("a reset stands the summons and flies the projectiles still in flight", asy
   expect(t.log.slice(13)).toEqual([
     "actor4.setActive(true)", "actor4.Setup(summon, 0.8, 0.75, 0.6, 0.7, 1, 1)", "actor4.Place(-3.25, 0.28)", "actor4.Revive(0.5)",
     // 적이 부른 소환수는 적의 다음 줄에 선다.
-    "actor5.setActive(true)", "actor5.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor5.Place(2.3, -0.2)", "actor5.Revive(1)",
+    "actor5.setActive(true)", "actor5.Setup(green_slime, 1, 1, 1, 0.45, 1, -1)", "actor5.Place(3.8, -0.2)", "actor5.Revive(1)",
     "shot1.setActive(true)", "shot1.Fly(arrow, actor1, actor2, false, 0.2)",
   ]);
 });
@@ -511,7 +524,7 @@ test("goblin arrows and magic use the same actor anchor path as the hero's shots
   ]);
 });
 
-test("cast and shield break use the body while the heal is grounded", async () => {
+test("cast uses the launch point and shield break the body while the heal is grounded", async () => {
   const t = setUp();
   await t.frame(withEnemies);
   t.log.length = 0;
@@ -521,7 +534,7 @@ test("cast and shield break use the body while the heal is grounded", async () =
     { type: "fx", target: HERO_ID, clip: "heal" },
   );
   expect(t.log).toEqual([
-    "stage1.PlayActorEffect(cast-fire, actor1, false, false, false, false)",
+    "stage1.PlayLaunchEffect(cast-fire, actor1, false, false)",
     "stage1.PlayActorEffect(shield-break, actor2, false, true, false, true)",
     "stage1.PlayActorEffect(heal, actor1, true, false, false, false)",
   ]);
@@ -556,20 +569,21 @@ test("the hero walks in place while the stage scrolls by its step and the others
   // 영웅이 앞으로 걸은 만큼 배경이 흐르고, 걷지 않은 적 2도 화면에서 그만큼 뒤로 간다(걷지 않는 채로).
   const step = -1.8 - -2;
   expect(t.log).toEqual([
-    "actor1.MoveTo(-2, 0, 0.1, true)", `stage1.Scroll(${step}, 0.1)`, `actor2.MoveTo(${1.1 - step}, 0, 0.1, true)`, `actor3.MoveTo(${2 - step}, 0.2, 0.1, false)`,
+    "actor1.MoveTo(-2, 0, 0.1, true)", `stage1.Scroll(${step}, 0.1)`, `actor2.MoveTo(${1.1 - step}, 0, 0.1, true)`, `actor3.MoveTo(${2 - step + 0.75}, 0.2, 0.1, false)`,
   ]);
-  // 한 번에 멀리 옮겨지면 거리 ÷ 6초 동안 걸어간다.
+  // 한 번에 멀리 옮겨지면 거리 ÷ 6초 동안 걸어간다. 적 1을 앞질렀으므로 앞자리에 서고 적 1이 뒤로 물러난다.
   t.log.length = 0;
   await t.frame({ type: "move", places: [{ id: 2, x: -1, moving: false }] }, { type: "hit", by: HERO_ID, target: 2, hpRatio: 1, text: "1", crit: false, fx: "hit" });
   expect(t.log).toEqual([
-    `actor3.MoveTo(${-1 - step}, 0.2, ${Math.abs(-1 - step - (2 - step)) / 6}, true)`, "actor3.Hit(1)", "stage1.PlayActorEffect(hit, actor3, false, false, false, true)",
+    `actor2.MoveTo(${1.1 - step + 0.75}, 0, 0.125, true)`,
+    `actor3.MoveTo(${-1 - step}, 0.2, ${Math.abs(-1 - step - (2 - step + 0.75)) / 6}, true)`, "actor3.Hit(1)", "stage1.PlayActorEffect(hit, actor3, false, false, false, true)",
     "text1.setActive(true)", "text1.ShowOnActor(1, 1, 1, 1, actor3, 0, true)",
   ]);
   t.log.length = 0;
   // 경계에서 영웅이 제자리로 돌아가는 것은 배경을 흘리지 않는다.
   t.log.length = 0;
   await t.frame({ type: "move", places: [{ id: HERO_ID, x: -2, moving: false }] });
-  expect(t.log).toEqual(["actor1.MoveTo(-2, 0, 0.1, false)", "actor2.MoveTo(1.1, 0, 0.1, true)", "actor3.MoveTo(-1, 0.2, 0.1, false)"]);
+  expect(t.log).toEqual(["actor1.MoveTo(-2, 0, 0.1, false)", "actor2.MoveTo(1.85, 0, 0.1, true)", "actor3.MoveTo(-1, 0.2, 0.1, false)"]);
 });
 
 test("a hit stop and a shake go to the world's camera", async () => {
@@ -594,7 +608,7 @@ test("removing an aura stops its loop and a returning actor cannot inherit the o
   expect(t.log).toEqual([
     "stage1.PlayActorEffect(death, actor2, true, true, false, true)",
     "stage1.SetAura(aura-slow, actor2, false, true, false, 0.44)",
-    "actor2.Die()",
+    "actor2.Die()", "actor3.MoveTo(2, 0.2, 0.125, true)",
   ]);
   t.clock.now += 300;
   await t.frame({ type: "monsterAppear", id: 3, look: SLIME, boss: false, x: 3 });

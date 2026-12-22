@@ -130,10 +130,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -150,12 +150,12 @@ TextureImporter:
       name: goblin_scout_walk_1
       rect:
         serializedVersion: 2
-        x: 42
+        x: 48
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -172,12 +172,12 @@ TextureImporter:
       name: goblin_scout_walk_2
       rect:
         serializedVersion: 2
-        x: 84
+        x: 96
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: goblin_scout_walk_3
       rect:
         serializedVersion: 2
-        x: 126
+        x: 144
         y: 0
-        width: 42
-        height: 42
+        width: 48
+        height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.26190478}
+      pivot: {x: 0.5, y: 0.083333336}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -208,6 +208,50 @@ TextureImporter:
       bones: []
       spriteID: d85d62acf5624440680e40d7dbaef071
       internalID: -1235229659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: goblin_scout_walk_4
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 48
+        height: 48
+      alignment: 9
+      pivot: {x: 0.5, y: 0.083333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c33cff0abb0564c83b51f405c90a7a81
+      internalID: -1899291516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: goblin_scout_walk_5
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 0
+        width: 48
+        height: 48
+      alignment: 9
+      pivot: {x: 0.5, y: 0.083333336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4158e439aff164fb18ce0a788ac7bca0
+      internalID: -430664941
       vertices: []
       indices: 
       edges: []
@@ -230,8 +274,11 @@ TextureImporter:
       goblin_scout_walk_1: -1222774929
       goblin_scout_walk_2: 954828980
       goblin_scout_walk_3: -1235229659
+      goblin_scout_walk_4: -1899291516
+      goblin_scout_walk_5: -430664941
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

@@ -451,7 +451,7 @@ test("every skill has a release cue and a meteor keeps its landing on a crit", (
   const t = setUp();
   const hit = attack(HERO_ID, [[1, 10, 90]]) as Extract<ShownEvent, { type: "attack" }>;
   const cues = new Map<number, string>([
-    [1001, "slash"], [1002, "claw"], [1003, "cast-poison"], [1004, "cast-arrow"], [1005, "cast-fire"],
+    [1001, "cast-arrow"], [1002, "claw"], [1003, "cast-poison"], [1004, "cast-arrow"], [1005, "cast-fire"],
     [1006, "cast-heal"], [1007, "slam"], [1008, "frost-cast"], [1009, "cast-meteor"], [1010, "roar"],
     [1011, "cast-wolf"], [1012, "cast-arrow"],
   ]);
@@ -463,6 +463,9 @@ test("every skill has a release cue and a meteor keeps its landing on a crit", (
   for (const [skillId, seconds] of [[1001, 0.14], [1007, 0.2]]) {
     expect(t.frame({ events: [{ ...hit, skillId, crit: true }] })).toContainEqual({ type: "hitStop", seconds });
   }
+  // 몬스터의 기본 공격은 베기다.
+  expect(t.frame({ events: [{ ...attack(1, [[HERO_ID, 10, 90]]), skillId: 1001 } as ShownEvent] }))
+    .toContainEqual({ type: "fx", target: 1, clip: "slash" });
   expect(t.frame({ events: [{ ...hit, type: "impact", id: 5, skillId: 1009, crit: true }] })).toContainEqual(
     expect.objectContaining({ type: "hit", fx: "meteor-impact", crit: true }),
   );

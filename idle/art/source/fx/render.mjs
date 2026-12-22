@@ -94,14 +94,17 @@ function decodeSheet(png) {
   return { width, pixels };
 }
 
-function prepareClip({ id, startSeconds, playbackSpeed }, metadata, sheet) {
+// drop은 제작 때 몸 위쪽에 그려진 효과를 기준점까지 내리는 18 PPU 픽셀 수다.
+function prepareClip({ id, startSeconds, playbackSpeed, drop = 0 }, metadata, sheet) {
   const { fps, loop, pivot } = metadata.meta.pixelfx;
   const first = Math.round(startSeconds * fps);
   if (loop && (first !== 0 || playbackSpeed !== 1)) throw new Error(`Loop ${id} must keep every exported frame`);
   const frames = [];
   for (let step = 0; first + Math.round(step * playbackSpeed) < metadata.frames.length; step++) {
     const { frame } = metadata.frames[first + Math.round(step * playbackSpeed)];
-    frames.push(cropFrame(frame, sheet, pivot));
+    const cropped = cropFrame(frame, sheet, pivot);
+    cropped.rect.pivotY -= drop;
+    frames.push(cropped);
   }
   if (frames.length < 2) throw new Error(`Effect ${id} has fewer than two frames`);
   return { id, fps, loop, frames };

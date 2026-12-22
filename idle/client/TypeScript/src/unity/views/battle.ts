@@ -3,7 +3,7 @@ import { createPool, type Pool } from "../../presentation/pool.js";
 import type { ViewRoot } from "../../presentation/ui/ports.js";
 import { HERO_ID, TICK_MS } from "@idle/game-core";
 import { type ActorLook, type BattleDirector, type Color, type Direction, type EffectIcon, type Flight } from "../../presentation/world/battle-director.js";
-import { GROUND_ACTION_EFFECTS, type ActorEffect, type Aura } from "../../presentation/world/battle-effects.js";
+import { GROUND_ACTION_EFFECTS, LAUNCH_EFFECTS, type ActorEffect, type Aura } from "../../presentation/world/battle-effects.js";
 import type { WorldInstance } from "../../presentation/world/ports.js";
 import type { World, WorldView } from "../../presentation/world/world.js";
 import type { ActorTarget, EffectIconsTarget, FloatingTextTarget, ProjectileTarget, StageTarget } from "../binding/components.js";
@@ -18,6 +18,10 @@ const HERO_X = -2;
  * 적이 서는 줄의 y. 나온 차례대로 비어 있는 첫 줄에 서고, 다 차면 겹친다. 간격을 최대 ±0.2유닛으로 좁혀 한 줄처럼 보인다.
  */
 const ENEMY_LANES: readonly number[] = [0, 0.2, -0.2, 0.1, -0.1];
+/** 대형에서 앞의 적보다 이만큼씩 뒤에 선다. 같은 사거리에서 멈춘 적들이 한 자리에 겹치지 않고 얼굴이 보인다. 셋째부터는 같은 자리다. */
+const ENEMY_GAP = { x: 0.75, ranks: 2 };
+/** 뒤에 서던 적의 시뮬레이션 x가 이보다 더 앞서면 대형의 자리를 바꾼다. 틱 단위로 멈춰 생기는 차이로는 바꾸지 않는다. */
+const OVERTAKE = 0.3;
 /** 아군 소환수의 발은 영웅보다 4–6 월드 픽셀 뒤의 줄에 놓는다. */
 const ALLY_LANES: readonly number[] = [0.28, 0.33, 0.22];
 /** 한 move 지시로 옮겨 가는 시간: 시뮬레이션 한 틱. */
@@ -117,8 +121,24 @@ export const battleView = {
     let heroStood = false;
     let heroDown = false;
     let stageId: number | undefined;
-    const formationX = (x: number, ally: boolean, offset: number) =>
-      ally ? HERO_X + offset : Math.max(x - (heroX - HERO_X), HERO_X + offset);
+    // 적이 대형에 선 순서(앞이 먼저). 화면 자리만 정하고 시뮬레이션에는 영향을 주지 않는다.
+    const line: Standing[] = [];
+    const formationX = (standing: Pick<Standing, "x" | "ally" | "formationOffset">, rank: number) =>
+      standing.ally ? HERO_X + standing.formationOffset
+        : Math.max(standing.x - (heroX - HERO_X), HERO_X + standing.formationOffset) + Math.min(rank, ENEMY_GAP.ranks) * ENEMY_GAP.x;
+
+    // 앞지른 적의 순서를 바꾸고 모두를 화면 자리로 옮긴다. `placed`는 화면 자리가 그대로여도 옮길 배우다.
+    function arrange(placed: ReadonlySet<number> = new Set()): void {
+      for (let i = 1; i < line.length; i++) {
+        for (let j = i; j > 0 && line[j].x < line[j - 1].x - OVERTAKE; j--) [line[j - 1], line[j]] = [line[j], line[j - 1]];
+      }
+      for (const [id, standing] of [...enemies, ...allies]) {
+        const from = standing.screenX;
+        standing.screenX = formationX(standing, line.indexOf(standing));
+        if (placed.has(id) || standing.screenX !== from)
+          moveTo(standing.pooled.view.actor, from, standing.screenX, standing.y, standing.moving);
+      }
+    }
     const stage = world.spawn("Battle/Stage", scope).then(instance =>
       instance && !scope.disposed ? readRefs(viewRefs(instance.root), stageRefs).stage : undefined);
 
@@ -194,8 +214,10 @@ export const battleView = {
       setup(actor, look, ally);
       const y = lanes[lane];
       const formationOffset = heroView ? actor.SetFormation(heroView, ally, y) : 0;
-      const screenX = formationX(x, ally, formationOffset);
-      side.set(id, { pooled, lane, y, ally, formationOffset, x, screenX, moving: false });
+      const screenX = formationX({ x, ally, formationOffset }, line.length);
+      const standing = { pooled, lane, y, ally, formationOffset, x, screenX, moving: false };
+      side.set(id, standing);
+      if (!ally) line.push(standing);
       actor.Place(screenX, y);
       return actor;
     }
@@ -206,6 +228,7 @@ export const battleView = {
       const standing = side.get(id);
       if (!standing) return;
       side.delete(id);
+      if (!standing.ally) line.splice(line.indexOf(standing), 1);
       const actor = standing.pooled.view.actor;
       syncAuras(stageView, actor, []);
       actor[how]();
@@ -304,12 +327,10 @@ export const battleView = {
             }
             const { actor } = standing.pooled.view;
             actor.SetHp(hpRatio);
-            const from = standing.screenX;
             standing.x = x;
-            standing.screenX = formationX(x, standing.ally, standing.formationOffset);
             standing.moving = false;
-            if (standing.screenX !== from) moveTo(actor, from, standing.screenX, standing.y, false);
           }
+          arrange();
           for (const flight of direction.projectiles) if (!flights.has(flight.id)) await launch(flight, actorOf);
           return;
         }
@@ -326,6 +347,7 @@ export const battleView = {
         case "summonLeave":
           play("summon-leave", direction.id, { atFeet: true });
           remove(stageView, direction.id, "Leave");
+          arrange();
           return;
         case "move": {
           // 영웅은 제자리에서 걷고 배경이 걸은 만큼 흐르며, 다른 배우는 시뮬레이션의 자리가 그대로여도 화면에서 그만큼 뒤로
@@ -341,16 +363,11 @@ export const battleView = {
           }
           for (const [id, standing] of [...enemies, ...allies]) {
             const place = places.get(id);
-            const from = standing.screenX;
-            if (place) {
-              standing.x = place.x;
-              standing.moving = place.moving;
-            }
-            const to = formationX(standing.x, standing.ally, standing.formationOffset);
-            standing.screenX = to;
-            if (place || to !== from)
-              moveTo(standing.pooled.view.actor, from, to, standing.y, standing.moving);
+            if (!place) continue;
+            standing.x = place.x;
+            standing.moving = place.moving;
           }
+          arrange(new Set(places.keys()));
           return;
         }
         case "launch":
@@ -368,6 +385,11 @@ export const battleView = {
           return;
         }
         case "fx":
+          if (LAUNCH_EFFECTS.has(direction.clip)) {
+            const actor = actorOf(direction.target);
+            if (actor) stageView?.PlayLaunchEffect(direction.clip, actor, !ally(direction.target), direction.target !== HERO_ID);
+            return;
+          }
           play(direction.clip, direction.target, { atFeet: GROUND_ACTION_EFFECTS.has(direction.clip) });
           return;
         case "dot": {
@@ -400,6 +422,7 @@ export const battleView = {
             heroDown = true;
           } else {
             remove(stageView, direction.id, "Die");
+            arrange();
           }
           return;
         case "retreat":

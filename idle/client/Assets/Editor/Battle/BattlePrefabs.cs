@@ -43,7 +43,7 @@ namespace PortfolioIdleRpg.Editor
             "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
         /// <summary>배우 발밑 그림자의 그리는 순서. 모든 배우의 몸(0) 아래, 배경 근경(-10) 위다.</summary>
-        private const int ShadowOrder = -2;
+        private const int ShadowOrder = -3;
 
         /// <summary>배경 근경의 그리는 순서. 배우(0~4)보다 아래다.</summary>
         private const int NearOrder = -10;
@@ -101,12 +101,14 @@ namespace PortfolioIdleRpg.Editor
                 SpriteRenderer hpFill = AddSprite(
                     root.transform, "HpFill", new Color(0.35f, 0.85f, 0.35f), 2);
                 var animator = body.gameObject.AddComponent<SpriteAnimator>();
-                Fields.Wire(animator, ("_renderer", body));
+                // 영웅 뒤에 서는 소환수의 몸(-2)보다는 앞이다.
+                SpriteRenderer weapon = AddSprite(body.transform, "Weapon", Color.white, -1);
+                Fields.Wire(animator, ("_renderer", body), ("_weapon", weapon));
 
                 var view = root.GetComponent<ActorView>();
                 EffectIcons effects = AddEffectIcons(root.transform, effectIcons);
                 Fields.Wire(
-                    view, ("_body", body), ("_animator", animator), ("_clipSets", clipSets),
+                    view, ("_body", body), ("_weapon", weapon), ("_animator", animator), ("_clipSets", clipSets),
                     ("_effects", effects), ("_shadow", shadow), ("_hpBack", hpBack), ("_hpFill", hpFill));
                 using var serialized = new SerializedObject(view);
                 SerializedProperty silhouettes = serialized.FindProperty("_silhouettes");
