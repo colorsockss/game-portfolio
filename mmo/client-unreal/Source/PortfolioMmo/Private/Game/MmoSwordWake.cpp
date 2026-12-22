@@ -24,6 +24,9 @@ void UMmoSwordWake::BeginSwing(UAnimSequenceBase* Sequence, uint32 SkillId)
 	StopSwing();
 	Motion = Sequence;
 	bSlashing = SkillId != 0;
+	// 잔상의 색과 길이를 스킬의 참격 이펙트에 맞춘다.
+	Color = SkillId == 105 ? FLinearColor(6.f, 0.f, .34f) : SkillId == 104 ? FLinearColor(5.8f, .9f, 0.f) : FLinearColor(5.8f, 1.35f, 0.f);
+	Reach = bSlashing ? 1.42 : 1.26;
 	// 기본 공격은 준비가 끝난 뒤 오른손 내려베기 한 번만 따라간다. 검을 거두기 전에 궤적을 고정한다.
 	if (!bSlashing)
 	{
@@ -114,7 +117,7 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	SetWorldLocation(Center);
 	const float FadeStart = bSlashing ? End - .096f : TraceEnd;
 	const float Gain = FMath::SmoothStep(Start, Start + .05f, Time) * (1.f - FMath::SmoothStep(FadeStart, End, Time));
-	const FLinearColor Light = bSlashing ? FLinearColor(5.3f, .83f, .14f) : FLinearColor(4.4f, 1.82f, .32f);
+	const FLinearColor& Light = Color;
 	TArray<float, TInlineAllocator<36>> Points;
 	Points.Append({ Light.R, Light.G, Light.B, Gain });
 	int32 Newer = History.Num() - 1;
@@ -138,6 +141,7 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 			const double Length = FMath::Lerp((A.Tip - A.Root).Size(), (B.Tip - B.Root).Size(), T);
 			Outer = Inner + Axis * Length;
 		}
+		Outer = Inner + (Outer - Inner) * Reach;
 		for (FVector Point : { Inner, Outer })
 		{
 			const FVector3f P(Point - Center);

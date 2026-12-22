@@ -25,7 +25,8 @@ public:
 	void Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight, bool bEndAtHold);
 
 	/** 발사체는 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
-	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail);
+	/** Aura가 있으면(연출 표의 Projectile 줄) 화살촉에서 뒤로 꼬이는 빛을 두른다. */
+	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura);
 	void StartBolt(const FMmoFxLayer& Bolt);
 	void MoveHoming(const FVector& Position, const FVector& Target, double Travel);
 	void SetLaunchOffset(const FVector& Offset);
@@ -62,6 +63,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> ArrowTrail;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> ArrowAura;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> BoltBody;

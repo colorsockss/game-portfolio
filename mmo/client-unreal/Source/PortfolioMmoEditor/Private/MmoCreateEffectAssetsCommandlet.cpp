@@ -546,7 +546,7 @@ namespace
 	}
 
 	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, bool bSword = false, EBlendMode Blend = BLEND_Additive,
-		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr)
+		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false)
 	{
 		UMaterial* Material = CreateSimple<UMaterial>(Name);
 		Material->BlendMode = Blend;
@@ -609,13 +609,21 @@ namespace
 			FCustomInput& Time = Motion->Inputs.AddDefaulted_GetRef();
 			Time.InputName = TEXT("Phase");
 			Time.Input.Connect(0, Progress);
-			auto* ToWorld = NewObject<UMaterialExpressionTransform>(Material);
-			ToWorld->TransformSourceType = TRANSFORMSOURCE_Local;
-			ToWorld->TransformType = TRANSFORM_World;
-			ToWorld->Input.Connect(0, Motion);
 			Material->GetExpressionCollection().AddExpression(Motion);
-			Material->GetExpressionCollection().AddExpression(ToWorld);
-			Material->GetEditorOnlyData()->WorldPositionOffset.Connect(0, ToWorld);
+			if (bWorldTravel)
+			{
+				// 카메라를 보는 띠는 셰이더가 이미 월드 방향으로 계산했다.
+				Material->GetEditorOnlyData()->WorldPositionOffset.Connect(0, Motion);
+			}
+			else
+			{
+				auto* ToWorld = NewObject<UMaterialExpressionTransform>(Material);
+				ToWorld->TransformSourceType = TRANSFORMSOURCE_Local;
+				ToWorld->TransformType = TRANSFORM_World;
+				ToWorld->Input.Connect(0, Motion);
+				Material->GetExpressionCollection().AddExpression(ToWorld);
+				Material->GetEditorOnlyData()->WorldPositionOffset.Connect(0, ToWorld);
+			}
 		}
 		else if (ViewOffset > 0.f)
 		{
@@ -655,10 +663,8 @@ namespace
 		return SaveSimple(Material) ? Material : nullptr;
 	}
 
-#include "MmoPlayerAreas.inl"
-#include "MmoPlayerBoons.inl"
-#include "MmoPlayerFlares.inl"
 #include "MmoConditions.inl"
+#include "MmoPlayerVfx.inl"
 
 	/** 무작위로 기울인 절단면의 교집합을 구한다. 면의 중심은 식은 돌이고 경계가 달아오른다. */
 	UStaticMesh* MakeMeteorRock(UMaterialInterface& Material)
@@ -731,223 +737,11 @@ namespace
 		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_MeteorRock"), Points, UVs, Triangles, &Material, false);
 	}
 
-	/** 암석을 감싸며 위로 좁아지는 화염과 따로 떨어져 나오는 가는 불티를 묶어 한 번에 그린다. */
-	UStaticMesh* MakeMeteorPlume(UMaterialInterface& Material)
-	{
-		TArray<FVector3f> Points;
-		TArray<FVector2f> UVs;
-		TArray<int32> Triangles;
-		FRandomStream Rng(4202);
-		for (int32 I = 0; I < 33; ++I)
-		{
-			const bool bFire = I < 11;
-			const float Width = bFire ? Rng.FRandRange(13.f, 24.f) : Rng.FRandRange(1.f, 2.7f);
-			const float Height = bFire ? Rng.FRandRange(138.f, 255.f) : Rng.FRandRange(40.f, 140.f);
-			const float Start = bFire ? -31.f : Rng.FRandRange(6.f, 155.f);
-			const float Angle = I * 2.3999632f;
-			const float Drift = bFire ? .87f : Rng.FRandRange(-.24f, .24f);
-			const float Offset = bFire ? 0.f : Rng.FRandRange(8.f, 48.f);
-			const int32 Steps = bFire ? 14 : 3;
-			const float Seed = Rng.FRand();
-			for (int32 J = 0; J <= Steps; ++J)
-			{
-				const float T = static_cast<float>(J) / Steps;
-				const float Phi = Angle + Drift * T;
-				const FVector3f Axis(FMath::Cos(Phi), FMath::Sin(Phi), 0.f);
-				const FVector3f Across(-Axis.Y, Axis.X, 0.f);
-				const float Radius = bFire ? 36.f + 21.f * FMath::Sin(T * 8.f) * (1.f - T) - 23.f * T : 45.f + Offset * (.55f + T);
-				const FVector3f Center = Radius * Axis + FVector3f(0.f, 0.f, Start + Height * T);
-				const int32 N = Points.Num();
-				for (float Sign : {-1.f, 1.f})
-				{
-					Points.Add(Center + Across * (Sign * Width * (1.f - .95f * T)));
-					UVs.Emplace(T + (bFire ? 0.f : 2.f), FMath::Floor(Seed * 9.f) * 4.f + Sign + 1.f);
-				}
-				if (J)
-				{
-					Triangles.Append({N-2, N-1, N, N, N-1, N+1});
-				}
-			}
-		}
-		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_MeteorPlume"), Points, UVs, Triangles, &Material, false);
-	}
 
-	/** 각 파편이 뻗는 벡터에 높이 차를 둔다. 공통 중력으로 떨어지므로 높이 솟은 파편이 오래 남는다. */
-	UStaticMesh* MakeMeteorShards(UMaterialInterface& Material)
-	{
-		TArray<FVector3f> Points;
-		TArray<FVector2f> UVs;
-		TArray<int32> Triangles;
-		FRandomStream Rng(22702);
-		for (int32 I = 0; I < 78; ++I)
-		{
-			const float Angle = 2.399963f * I + Rng.FRandRange(-.21f, .21f);
-			const FVector3f Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
-			const FVector3f Side(-Out.Y, Out.X, 0.f);
-			const float Distance = Rng.FRandRange(104.f, 351.f);
-			const float Height = Rng.FRandRange(55.f, 296.f);
-			const bool bChip = I % 3 == 0;
-			const float Length = bChip ? Rng.FRandRange(7.f, 14.f) : Rng.FRandRange(13.f, 31.f);
-			const float Width = bChip ? Rng.FRandRange(3.f, 8.f) : Rng.FRandRange(.9f, 2.2f);
-			const FVector3f Center = Out * Distance + FVector3f(0.f, 0.f, Height);
-			const FVector3f Along = Length * Center.GetSafeNormal();
-			const FVector3f Up = (Side ^ Along).GetSafeNormal() * Width;
-			const int32 N = Points.Num();
-			// 두께가 있는 뾰족한 파편. UV의 V는 잔불의 밝기와 식는 시간이다.
-			const float Seed = Rng.FRandRange(.04f, .99f);
-			Points.Add(Center + Along);
-			Points.Add(Center - Along);
-			Points.Add(Center - Side * Width + Up * .46f);
-			Points.Add(Center + Side * Width + Up * .7f);
-			Points.Add(Center - Up);
-			UVs.Append({FVector2f(1.f, Seed), FVector2f(0.f, Seed), FVector2f(.66f, Seed),
-				FVector2f(.59f, Seed + .008f), FVector2f(.52f, Seed - .011f)});
-			Triangles.Append({N, N+2, N+3, N, N+3, N+4, N, N+4, N+2, N+1, N+3, N+2, N+1, N+4, N+3, N+1, N+2, N+4});
-		}
-		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_MeteorShards"), Points, UVs, Triangles, &Material, false);
-	}
 
-	bool BuildMeteorImpact(FMmoCueRow& Hit)
-	{
-		const FMmoFxLayer* Glow = Hit.Layers.FindByPredicate([](const FMmoFxLayer& Layer)
-		{
-			return Layer.Material.ToSoftObjectPath().GetAssetName() == TEXT("MI_Fx_light_01") &&
-				Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("Plane");
-		});
-		if (!Glow)
-		{
-			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Missing the meteor impact light"));
-			return false;
-		}
-		UMaterial* Cinder = MakeStreakMaterial(TEXT("M_MeteorShards"), TEXT(
-			"float u = saturate(UV.x), heat = .36+.64*UV.y;\n"
-			"float life = 1.-smoothstep(.29+.28*UV.y,.63+.37*UV.y,Phase);\n"
-			"float3 ember = lerp(float3(.64,.046,.002), Tint, saturate(life*heat));\n"
-			"float3 flare = float3(1.,.88,.45)*smoothstep(.63,1.,u)*life;\n"
-			"return Power*life*(.17+u*u*1.82)*(ember+flare);"));
-		// 반경 4m 안에서 충격파가 먼저 퍼진다. 느린 흐름과 잘게 타는 불씨에 같은 노이즈를 서로 다른 축척으로 쓴다.
-		UTexture2D* Noise = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Effects/Textures/noise.noise"));
-		if (!Noise)
-		{
-			return false;
-		}
-		UMaterial* Scorch = MakeStreakMaterial(TEXT("M_MeteorWash"), TEXT(
-			"float2 p = UV*2.-1.;\n"
-			"float r = length(p);\n"
-			"float3 broad = Texture2DSample(Noise,NoiseSampler,UV*1.24).rgb;\n"
-			"float2 q = p+(broad.xy-.25)*.092;\n"
-			"float3 flecks = Texture2DSample(Noise,NoiseSampler,3.9*q).rgb;\n"
-			"float grit = saturate(flecks.r+flecks.g*.62+broad.z*.44);\n"
-			"float radial = length(q)+.017*(grit-.5);\n"
-			"float reach = saturate(Phase*3.67);\n"
-			"float d = radial - (.12+.85*reach*(2.-reach));\n"
-			"float band = exp2(-1100.*d*d)+.25*exp2(-97.*d*d);\n"
-			"float shock = band*(1.-smoothstep(.06,.28,Phase))*(.13+1.07*grit*grit);\n"
-			"float dust = smoothstep(.47,.84,flecks.b+.25*broad.g)*smoothstep(.12,.73,grit);\n"
-			"float cooling = (1.-smoothstep(.19,.86,radial))*(1.-smoothstep(.16,.83,Phase+.17*grit));\n"
-			"float glow = cooling*(1.-smoothstep(-.09,.04,d))*(.055+.16*grit*grit+3.24*dust);\n"
-			"return Power*(1.-smoothstep(.88,1.,r))*(Tint*shock+float3(4.57,.55,.018)*glow);"), 0.f, false, BLEND_Additive, Noise);
-		if (!Cinder || !Scorch)
-		{
-			return false;
-		}
-		FMmoFxLayer Flash = *Glow;
-		Flash.StartScale = FVector(1.58, 1.58, 1.);
-		Flash.EndScale = FVector(4.6, 4.6, 1.);
-		Flash.Duration = .18f;
-		Flash.Delay = 0.f;
-		Flash.FadeIn = .015f;
-		Flash.FadeOut = .135f;
-		FMmoFxLayer Chips;
-		Chips.Material = Cinder;
-		Chips.Mesh = MakeMeteorShards(*Cinder);
-		if (Chips.Mesh.IsNull())
-		{
-			return false;
-		}
-		Chips.Color = FLinearColor(8.2f, 1.78f, .118f);
-		Chips.From.Z = -38.;
-		Chips.To.Z = -414.;
-		Chips.StartScale = FVector(.125);
-		Chips.Duration = .69f;
-		Chips.FadeIn = .021f;
-		Chips.FadeOut = .28f;
-		FMmoFxLayer Wave;
-		Wave.Material = Scorch;
-		Wave.Mesh = Flash.Mesh;
-		Wave.Color = FLinearColor(4.38f, 1.13f, .12f);
-		Wave.From.Z = Wave.To.Z = -96.;
-		Wave.StartScale = Wave.EndScale = FVector(8., 8., 1.);
-		Wave.bGround = true;
-		Wave.Duration = 1.26f;
-		Wave.FadeIn = .028f;
-		Wave.FadeOut = .53f;
-		Hit.Layers = { Flash, Chips, Wave };
-		Hit.Light.Delay = 0.f;
-		Hit.Light.Intensity = 19.f;
-		Hit.Light.Duration = .65f;
-		return true;
-	}
+#include "MmoPlayerVfxCues.inl"
 
-	bool RefineMeteor(UMmoCues& Cues)
-	{
-		FMmoCueRow* Hit = Cues.Rows.FindByPredicate([](const FMmoCueRow& Item)
-		{
-			return Item.Cue == EMmoCue::SkillHit && Item.Kind == 0 && Item.Key == 202;
-		});
-		if (!Hit || !BuildMeteorImpact(*Hit))
-		{
-			return false;
-		}
-		UMaterial* Coal = MakeStreakMaterial(TEXT("M_MeteorRock"), TEXT(
-			"float u = saturate(UV.x), v = UV.y;\n"
-			"float fleck = .5+.5*sin(71.*u+402.*v)*cos(59.*u-153.*v);\n"
-			"float hot = .53+.32*sin(31.*v+5.*u)+.15*cos(72.*v+Phase*8.);\n"
-			"float crack = smoothstep(.69+.17*fleck,.99,u);\n"
-			"float3 stone = float3(.052,.028,.023)*(.35+2.*fleck+.55*sin(v*16.));\n"
-			"return stone + Power*(Tint*(.23*hot*hot+crack*(.3+1.43*hot)) + float3(1.,.8,.11)*smoothstep(.92,1.,u)*hot);"), 0.f, false, BLEND_Opaque);
-		UMaterial* Ember = MakeStreakMaterial(TEXT("M_MeteorPlume"), TEXT(
-			"float t = saturate(UV.x - (UV.x>1.5?2.:0.));\n"
-			"float seed = floor(UV.y*.25), v = UV.y-seed*4.-1.;\n"
-			"float wave = 19.*t-Phase*37.+seed*2.;\n"
-			"float shell = saturate(1.-abs(v+.21*sin(wave)*t));\n"
-			"float fire = (.66+.31*sin(wave+3.*v))*(1.-t)*smoothstep(0.,.18,t);\n"
-			"float spark = exp2(-110.*(t-frac(seed*.38+Phase*2.4))*(t-frac(seed*.38+Phase*2.4)));\n"
-			"float burn = UV.x<1.5 ? fire : (spark+.07)*sin(3.14159*t);\n"
-			"return Power*burn*shell*(Tint*(.89+.28*shell)+float3(.55,.85,.34)*shell*shell);"));
-		if (!Coal || !Ember)
-		{
-			return false;
-		}
-		FMmoFxLayer Rock;
-		Rock.Mesh = MakeMeteorRock(*Coal);
-		Rock.Material = Coal;
-		Rock.Color = FLinearColor(4.2f, .53f, .028f);
-		Rock.From = FVector(-136., 0., 465.);
-		Rock.To = FVector(0., 0., -41.);
-		Rock.StartScale = FVector(.02);
-		Rock.EndScale = FVector(1.32);
-		Rock.Spin = 232.f;
-		Rock.Duration = .49f;
-		Rock.FadeIn = .08f;
-		Rock.FadeOut = .015f;
-		FMmoFxLayer Plume = Rock;
-		Plume.Mesh = MakeMeteorPlume(*Ember);
-		Plume.Material = Ember;
-		Plume.Rotation = FRotator(15., 0., 0.);
-		Plume.Spin = 0.f;
-		Plume.Color = FLinearColor(5.7f, 1.04f, .036f);
-		if (Rock.Mesh.IsNull() || Plume.Mesh.IsNull())
-		{
-			return false;
-		}
-		Cues.Rows.RemoveAll([](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::SkillApproach && Row.Key == 202; });
-		FMmoCueRow& Fall = Cues.Rows.AddDefaulted_GetRef();
-		Fall.Cue = EMmoCue::SkillApproach;
-		Fall.Key = 202;
-		Fall.Layers = { Rock, Plume };
-		return true;
-	}
+
 
 	/** 중심부와 그 주위를 감는 세 가닥을 한 메시로 그린다. Phase는 비행 거리(m)다. */
 	UMaterial* MakeBoltMaterial()
@@ -1127,32 +921,6 @@ namespace
 	}
 
 	// 마법사의 기존 발광탄과 같은 메시·재질을 쓴다. 긴 주문은 지면 문양과 수정을 따로 움직인다.
-	bool RefineCasting(UMmoCues& Cues)
-	{
-		const auto* Base = Cues.Find(EMmoCue::SpellFocus, UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::MageKey());
-		if (!Base || Base->Layers.Num() != 1)
-		{
-			return false;
-		}
-		const FMmoFxLayer Light = Base->Layers[0];
-		Cues.Rows.RemoveAll([](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::SpellFocus && Row.Kind == 0 && Row.Key > 0; });
-		const auto Color = [&](int32 Spell, FLinearColor Tint, double Size)
-		{
-			FMmoCueRow& Row = Cues.Rows.AddDefaulted_GetRef();
-			Row.Cue = EMmoCue::SpellFocus;
-			Row.Key = Spell;
-			FMmoFxLayer& Jewel = Row.Layers.Add_GetRef(Light);
-			Jewel.Color = Tint;
-			Jewel.StartScale = FVector(Size * .46);
-			Jewel.EndScale = FVector(Size);
-			Jewel.Spin = 53.f;
-		};
-		Color(202, FLinearColor(4.58f, .65f, .17f), 1.);
-		Color(203, FLinearColor(.46f, 3.7f, 1.48f), .93);
-		Color(205, FLinearColor(6.6f, 1.29f, .14f), 1.18);
-		Color(206, FLinearColor(.34f, 3.73f, 3.56f), 1.06);
-		return true;
-	}
 
 	bool RefineProjectiles(UMmoCues& Cues)
 	{
@@ -1164,7 +932,7 @@ namespace
 		{
 			return false;
 		}
-		Cues.Rows.RemoveAll([](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::SpellFocus; });
+		Cues.Rows.RemoveAll([](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::SpellFocus && Row.Kind == UMmoEntityVisuals::MonsterKind(); });
 		// 개별 발사체는 공격자 종류와 템플릿으로 구별한다. 화살은 표현 표의 메시와 전용 잔상을 우선한다.
 		const auto Set = [&](int32 Kind, int32 Key, FLinearColor Color)
 		{
@@ -1208,8 +976,7 @@ namespace
 		Set(Monster, 0, FLinearColor(4.8f, .85f, .19f));
 		Set(Monster, 22, FLinearColor(5.2f, .26f, 1.33f));
 		Set(Monster, 23, FLinearColor(1.76f, 4.5f, .29f));
-		Set(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::MageKey(), FLinearColor(.39f, 2.3f, 6.3f));
-		return RefineCasting(Cues);
+		return true;
 	}
 
 
@@ -1359,14 +1126,14 @@ namespace
 			"float wire = exp2(-3900.*(v-.667)*(v-.667)) + .6*exp2(-1240.*(v-.37)*(v-.37));\n"
 			"float grain = .72 + .28*sin(v*79.+u*2.4)*sin(v*41.-u*2.8);\n"
 			"float ember = saturate(.48+.52*cos(49.*u+v*17.));\n"
-			// 검끝을 따르는 백금색 날과 안쪽의 붉은 기운은 서로 다른 속도로 사라진다.
+			// 검끝을 따르는 밝은 날과 안쪽의 색 띠는 서로 다른 속도로 사라진다.
 			"float star = exp2(-118.*(v-.874)*(v-.874))*smoothstep(.13,.76,ember);\n"
 			"float span = 1.-smoothstep(.18,.91,u);\n"
-			"float3 edge = float3(9.8,6.3,2.55)*outer*(.86+.62*span);\n"
+			"float3 edge = (Tint*.9+float3(5.2,4.6,3.6))*outer*(.86+.62*span);\n"
 			"float3 veil = Tint*(cut*(.12+.24*grain)+.44*wire*ember+.13*star);\n"
 			// 밝은 흙과 눈 위에서도 검끝이 지나간 궤적의 안쪽은 얇게 그늘진다.
 			"float bevel = exp2(-455.*(v-.90)*(v-.90));\n"
-			"float3 light = veil + edge + float3(1.56,.88,.31)*span*wire;\n"
+			"float3 light = veil + edge + Tint*.32*span*wire;\n"
 			"return Power*tail*float4(light,.43*bevel+.24*cut);"), 0.f, true, BLEND_AlphaComposite);
 		if (!Light)
 		{
@@ -1394,18 +1161,6 @@ namespace
 		if (!Cues.SwordWake)
 		{
 			return false;
-		}
-		// 대상 중심의 고정 호를 겹치지 않는다. 타격점에서 흩어지는 불꽃과 스킬의 범위 효과는 남긴다.
-		for (FMmoCueRow& Row : Cues.Rows)
-		{
-			if ((Row.Cue == EMmoCue::Hit && Row.Kind == UMmoEntityVisuals::PlayerKind() && Row.Key == UMmoEntityVisuals::KnightKey()) ||
-				(Row.Cue == EMmoCue::SkillHit && (Row.Key == 101 || Row.Key == 105)))
-			{
-				Row.Layers.RemoveAll([](const FMmoFxLayer& Layer)
-				{
-					return Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("SM_FxArc");
-				});
-			}
 		}
 		return true;
 	}
@@ -1457,76 +1212,38 @@ namespace
 		int32 Updated = 0;
 		for (FMmoCueRow& Row : Cues.Rows)
 		{
-			if (Row.Cue != EMmoCue::Hit || Row.Layers.IsEmpty() || Row.Kind == UMmoEntityVisuals::SummonKind())
+			if (Row.Cue != EMmoCue::Hit || Row.Layers.IsEmpty() || Row.Kind == UMmoEntityVisuals::SummonKind() || Row.Kind == UMmoEntityVisuals::PlayerKind())
 			{
 				continue;
 			}
-			const bool bPlayer = Row.Kind == UMmoEntityVisuals::PlayerKind();
-			const bool bMage = bPlayer && Row.Key == UMmoEntityVisuals::MageKey();
-			const bool bArcher = bPlayer && Row.Key == UMmoEntityVisuals::ArcherKey();
-			const bool bKnight = bPlayer && Row.Key == UMmoEntityVisuals::KnightKey();
-			const FLinearColor Color = bMage ? FLinearColor(3.2f, 1.45f, 8.3f)
-				: bArcher ? FLinearColor(2.55f, 5.2f, 2.35f)
-				: bKnight ? FLinearColor(6.4f, 3.4f, 1.0f) : FLinearColor(3.3f, 1.1f, .35f);
+			const FLinearColor Color(3.3f, 1.1f, .35f);
 			Row.Effect.Reset();
 			Row.Layers.RemoveAll([](const FMmoFxLayer& Layer)
 			{
 				return Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("SM_HitSplinters");
 			});
 			FMmoFxLayer& Core = Row.Layers[0];
-			Core.Color = bPlayer ? FLinearColor(1.55f, 1.31f, .93f) + Color * .79f
-				: FLinearColor(.74f, .65f, .50f) + Color * .53f;
+			Core.Color = FLinearColor(.74f, .65f, .50f) + Color * .53f;
 			Core.Duration = .135f;
 			Core.FadeOut = .106f;
 			Core.StartScale = FVector(.38, .38, 1.);
-			Core.EndScale = bPlayer ? FVector(.94, .94, 1.) : FVector(1.18, 1.18, 1.);
+			Core.EndScale = FVector(1.18, 1.18, 1.);
 			FMmoFxLayer& Fly = Row.Layers.AddDefaulted_GetRef();
 			Fly.Mesh = Chips;
 			Fly.Material = Material;
 			Fly.Color = Color;
-			Fly.Duration = bMage ? .465f : bPlayer ? .34f : .28f;
+			Fly.Duration = .28f;
 			Fly.FadeIn = .018f;
 			Fly.FadeOut = Fly.Duration * .45f;
 			Fly.StartScale = FVector(.14);
-			Fly.EndScale = bMage ? FVector(.97, 1.12, 1.14) : bArcher ? FVector(1.10, .52, .61)
-				: bKnight ? FVector(.70, 1.04, .67) : FVector(.57);
+			Fly.EndScale = FVector(.57);
 			Fly.To.Z = -490. * Fly.Duration * Fly.Duration;
-			Fly.Rotation.Roll = bKnight ? 31. : bMage ? -20. : 0.;
 			++Updated;
 		}
 		UE_LOG(LogMmoCreateEffectAssets, Display, TEXT("Updated %d impact cues"), Updated);
-		return Updated >= 5 && RefineSpirit(Cues);
+		return Updated >= 2 && RefineSpirit(Cues);
 	}
 
-	/**
-	 * 휘두름의 호(105): 앞(+X)을 가운데로 Degrees만큼 도는 띠(안쪽 반지름 Inner, 바깥 0.5 m. 판처럼 지름 1 m라 크기가 지름 m).
-	 * U는 도는 쪽(0 → 1, 위에서 볼 때 시계 방향), V는 안(0) → 바깥(1)이다.
-	 */
-	UStaticMesh* CreateArcMesh(UMaterialInterface* Material)
-	{
-		constexpr int32 Segments = 24;
-		constexpr double Degrees = 180.0;
-		constexpr double Inner = 0.55;
-		TArray<FVector3f> Positions;
-		TArray<FVector2f> UVs;
-		TArray<int32> Triangles;
-		for (int32 Index = 0; Index <= Segments; ++Index)
-		{
-			const double U = static_cast<double>(Index) / Segments;
-			const double Angle = FMath::DegreesToRadians((U - 0.5) * Degrees);
-			for (const double Radius : { Inner, 1.0 })
-			{
-				Positions.Add(FVector3f(FMath::Cos(Angle) * Radius * 50.0, FMath::Sin(Angle) * Radius * 50.0, 0.0));
-				UVs.Add(FVector2f(U, Radius == 1.0 ? 1.0 : 0.0));
-			}
-			if (Index > 0)
-			{
-				const int32 A = (Index - 1) * 2;
-				Triangles.Append({ A, A + 2, A + 1, A + 1, A + 2, A + 3 });
-			}
-		}
-		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_FxArc"), Positions, UVs, Triangles, Material, false);
-	}
 
 	/** 길이가 다른 섬광과 꼬리에서 떨어진 파편을 한 메시로 그린다. UV는 빛 텍스처의 중심을 따라 펼친다. */
 	UStaticMesh* CreateImpactMesh(UMaterialInterface* Material)
@@ -1561,8 +1278,8 @@ namespace
 	}
 
 	/**
-	 * 스킬마다 다른 연출(104). 모양 겹(M_Fx의 인스턴스를 입힌 엔진 도형)과 색을 입힌 파티클(템플릿의 복사본)로, 직업의 색(기사는 강철·금,
-	 * 마법사는 원소)과 스킬의 모양(베기, 땅의 고리, 기둥, 방패, 떨어지는 운석, 시전의 마법진)을 나눈다. 부활과 레벨 업의 줄에도 겹을 더한다.
+	 * 연출 표의 줄(104). 직업 스킬은 소리만 넣고, 보스의 내려찍기와 부활, 레벨 업에는 모양 겹(M_Fx의 인스턴스를 입힌 엔진 도형)과 색을 입힌
+	 * 파티클(템플릿의 복사본)을 더한다.
 	 * 땅은 연출의 자리(가슴)에서 Z −98이다.
 	 */
 	bool AddSkillCues(UMmoCues& Cues, TFunctionRef<UTexture2D*(const TCHAR*)> SpriteOf, USoundBase* CastSound, USoundBase* HitSound, USoundBase* ReviveSound)
@@ -1609,44 +1326,19 @@ namespace
 
 		const FLinearColor Steel(2.2f, 2.6f, 3.4f);
 		const FLinearColor Gold(4.0f, 2.7f, 0.7f);
-		const FLinearColor Shield(0.7f, 1.7f, 4.5f);
-		const FLinearColor Blood(3.6f, 0.35f, 0.25f);
 		const FLinearColor Fire(5.0f, 1.5f, 0.25f);
-		const FLinearColor Arcane(2.4f, 0.9f, 5.0f);
-		const FLinearColor Heal(1.0f, 4.0f, 1.2f);
-		const FLinearColor Frost(1.0f, 2.6f, 5.0f);
-		const FLinearColor Spirit(0.5f, 3.4f, 3.0f);
 		const FLinearColor Dust(1.4f, 1.0f, 0.6f);
 
 		const TSoftObjectPtr<UMaterialInterface> Ring = Shape(TEXT("circle_02"), 0.0f, 0.0f, 0.0f);
-		const TSoftObjectPtr<UMaterialInterface> ThickRing = Shape(TEXT("circle_03"), 0.0f, 0.0f, 0.0f);
 		const TSoftObjectPtr<UMaterialInterface> Disc = Shape(TEXT("circle_05"), 0.0f, 0.0f, 0.0f);
 		const TSoftObjectPtr<UMaterialInterface> Glow = Shape(TEXT("light_01"), 0.0f, 0.0f, 0.0f);
-		const TSoftObjectPtr<UMaterialInterface> RuneA = Shape(TEXT("magic_01"), 0.0f, 0.0f, 0.0f);
 		const TSoftObjectPtr<UMaterialInterface> RuneB = Shape(TEXT("magic_02"), 0.0f, 0.0f, 0.0f);
-		const TSoftObjectPtr<UMaterialInterface> Crescent = Shape(TEXT("slash_02"), 0.0f, 0.0f, 0.0f);
-		const TSoftObjectPtr<UMaterialInterface> Arc = Shape(TEXT("slash_03"), 0.0f, 0.0f, 0.0f);
-		const TSoftObjectPtr<UMaterialInterface> Swirl = Shape(TEXT("twirl_02"), 0.0f, 0.0f, 0.0f);
 		const TSoftObjectPtr<UMaterialInterface> Star = Shape(TEXT("star_06"), 0.0f, 0.0f, 0.0f);
-		const TSoftObjectPtr<UMaterialInterface> FlameFlow = Shape(TEXT("flame_01"), 1.4f, 1.0f, 0.0f, 0.07f);
 		const TSoftObjectPtr<UMaterialInterface> MistFlow = Shape(TEXT("smoke_01"), 0.8f, 1.0f, 0.0f, 0.05f);
-		const TSoftObjectPtr<UMaterialInterface> ShieldRim = Shape(TEXT("smoke_01"), 0.25f, 0.0f, 1.0f);
 
-		const TSoftObjectPtr<UMaterialInterface> Trail = Shape(TEXT("smoke_01"), 0.0f, 0.0f, 0.0f, 0.02f, 1.0f);
-		const TSoftObjectPtr<UStaticMesh> ArcMesh(Trail.Get() ? CreateArcMesh(Trail.Get()) : nullptr);
 		const TSoftObjectPtr<UStaticMesh> ImpactMesh(Glow.Get() ? CreateImpactMesh(Glow.Get()) : nullptr);
-		bFailed |= ArcMesh.IsNull() || ImpactMesh.IsNull();
+		bFailed |= ImpactMesh.IsNull();
 
-		const TSoftObjectPtr<UNiagaraSystem> SteelSparks = Burst(TEXT("NS_Steel"), TEXT("RadialBurst"), TEXT("spark_01"), Steel);
-		const TSoftObjectPtr<UNiagaraSystem> GoldStars = Burst(TEXT("NS_Gold"), TEXT("RadialBurst"), TEXT("star_01"), Gold);
-		const TSoftObjectPtr<UNiagaraSystem> ShieldStars = Burst(TEXT("NS_Shield"), TEXT("DirectionalBurst"), TEXT("star_06"), Shield);
-		const TSoftObjectPtr<UNiagaraSystem> BloodSparks = Burst(TEXT("NS_Blood"), TEXT("RadialBurst"), TEXT("spark_01"), Blood);
-		const TSoftObjectPtr<UNiagaraSystem> Embers = Burst(TEXT("NS_Embers"), TEXT("DirectionalBurst"), TEXT("flame_01"), Fire);
-		const TSoftObjectPtr<UNiagaraSystem> ArcaneSparks = Burst(TEXT("NS_Arcane"), TEXT("RadialBurst"), TEXT("star_01"), Arcane);
-		const TSoftObjectPtr<UNiagaraSystem> FireBurst = Burst(TEXT("NS_Fire"), TEXT("RadialBurst"), TEXT("flame_01"), Fire);
-		const TSoftObjectPtr<UNiagaraSystem> HealStars = Burst(TEXT("NS_Heal"), TEXT("DirectionalBurst"), TEXT("star_06"), Heal);
-		const TSoftObjectPtr<UNiagaraSystem> FrostStars = Burst(TEXT("NS_Frost"), TEXT("RadialBurst"), TEXT("star_06"), Frost);
-		const TSoftObjectPtr<UNiagaraSystem> SpiritStars = Burst(TEXT("NS_Spirit"), TEXT("DirectionalBurst"), TEXT("star_01"), Spirit);
 		const TSoftObjectPtr<UNiagaraSystem> DustCloud = Burst(TEXT("NS_Dust"), TEXT("RadialBurst"), TEXT("smoke_01"), Dust * 0.4f);
 		if (bFailed)
 		{
@@ -1654,7 +1346,6 @@ namespace
 		}
 
 		const TSoftObjectPtr<UStaticMesh> Plane(FSoftObjectPath(TEXT("/Engine/BasicShapes/Plane.Plane")));
-		const TSoftObjectPtr<UStaticMesh> Sphere(FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 		constexpr double Floor = -98.0;
 		const auto Layer = [](const TSoftObjectPtr<UStaticMesh>& Mesh, const TSoftObjectPtr<UMaterialInterface>& Material, const FLinearColor& Color, float Duration)
 		{
@@ -1710,34 +1401,9 @@ namespace
 			}
 			return Out;
 		};
-		const auto Hold = [](FMmoFxLayer Out, float Spin)
-		{
-			Out.bHold = true;
-			Out.Spin = Spin;
-			Out.FadeIn = 0.2f;
-			Out.FadeOut = 0.25f;
-			return Out;
-		};
-		const auto Delayed = [](FMmoFxLayer Out, float Delay)
-		{
-			Out.Delay = Delay;
-			return Out;
-		};
 		const auto Add = [&Cues](EMmoCue Cue, int32 Key, const TSoftObjectPtr<UNiagaraSystem>& Effect, USoundBase* Sound, TArray<FMmoFxLayer> Layers)
 		{
 			Cues.Rows.Add({ Cue, 0, Key, Effect, Sound, MoveTemp(Layers) });
-		};
-		// 105: 휘두름의 궤적. 연출의 자리(대상의 가슴)를 지나도록 호의 가운데를 시전자 쪽으로 물려, 지름 Size m의 반원을 Duration 동안
-		// 머리에서 꼬리로 긋는다. Roll로 비스듬히 벤다.
-		const auto Swing = [&](const FLinearColor& Color, double Size, float Duration, double Roll)
-		{
-			FMmoFxLayer Out = Layer(ArcMesh, Trail, Color, Duration);
-			Out.From = Out.To = FVector(-Size * 35.0, 0.0, -10.0);
-			Out.Rotation = FRotator(0.0, 0.0, Roll);
-			Out.StartScale = Out.EndScale = FVector(Size, Size, 1.0);
-			Out.FadeIn = 0.0f;
-			Out.FadeOut = Duration * 0.35f;
-			return Out;
 		};
 		// 105: 둘레를 비추는 빛(색은 HDR 색의 가장 큰 채널을 1로. 세기는 해(10)에 견준 가운데의 밝기)과 마지막에 더한 줄에 빛·흔들림을
 		// 붙이는 것.
@@ -1773,145 +1439,16 @@ namespace
 			Layers.Add(Rays);
 		};
 
-		// 기사 101 베기: 대상 앞을 가르는 초승달과 섬광, 강철빛 불꽃.
+		// 직업 스킬은 소리만 정한다. 겹과 빛은 MmoPlayerVfxCues.inl에 있다. 자신을 강화하거나 돕는 스킬에는 타격음이 없다.
+		for (const int32 First : { 101, 201, 301 })
 		{
-			FMmoFxLayer Second = Delayed(Flat(Arc, Gold * 1.2f, 2.6, 3.6, 0.3f), 0.05f);
-			Second.Rotation = FRotator(0.0, 0.0, 30.0);
-			Add(EMmoCue::SkillCast, 101, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 101, SteelSparks, HitSound, { Flat(Crescent, Steel * 1.8f, 3.2, 4.4, 0.3f), Second, Flat(Glow, Steel, 1.0, 2.6, 0.2f) });
-			AddImpact(Gold, 3.3, 0.0f, 34.0f);
-			Lit(Light(Steel, 8.0f, 4.0f, 0.25f));
+			for (int32 Id = First; Id < First + 6; ++Id)
+			{
+				const bool bSupport = Id == 103 || Id == 106 || Id == 203 || Id == 206 || Id == 303;
+				Add(EMmoCue::SkillCast, Id, nullptr, CastSound, {});
+				Add(EMmoCue::SkillHit, Id, nullptr, bSupport ? nullptr : HitSound, {});
+			}
 		}
-		// 102 방패 치기(기절): 발밑의 금빛 고리. 머리 위의 별은 실제 기절한 동안만 표시한다.
-		{
-			Add(EMmoCue::SkillCast, 102, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 102, GoldStars, HitSound, { Ground(Ring, Gold, 0.5, 2.4, 0.45f), Flat(Glow, Gold, 1.0, 2.5, 0.2f) });
-			AddImpact(Gold, 3.9, 0.0f, -30.0f);
-			Lit(Light(Gold, 10.0f, 5.0f, 0.35f), 6.0f);
-		}
-		// 103 수호(방어력 올림): 푸른 방패의 구와 발밑에서 도는 마법진.
-		{
-			FMmoFxLayer Dome = Layer(Sphere, ShieldRim, Shield * 0.8f, 1.3f);
-			Dome.From = Dome.To = FVector(0.0, 0.0, -10.0);
-			Dome.StartScale = FVector(2.2);
-			Dome.EndScale = FVector(2.6);
-			Dome.FadeIn = 0.15f;
-			Dome.FadeOut = 0.6f;
-			FMmoFxLayer Circle = Ground(RuneB, Shield, 1.6, 1.7, 1.3f);
-			Circle.Spin = 70.0f;
-			Circle.FadeOut = 0.5f;
-			Add(EMmoCue::SkillCast, 103, ShieldStars, CastSound, { Dome, Circle, Ground(Ring, Shield, 0.4, 2.2, 0.5f) });
-			AddImpact(Shield, 3.5, 0.05f, 100.0f);
-			Lit(Light(Shield, 6.0f, 5.0f, 1.2f));
-			Add(EMmoCue::SkillHit, 103, nullptr, nullptr, {});
-		}
-		// 104 회전 베기(자기 둘레 4 m): 빠르게 도는 소용돌이와 퍼지는 먼지.
-		{
-			FMmoFxLayer Whirl = Flat(Swirl, Shield * 0.48f, 3.0, 8.5, 0.45f);
-			Whirl.From = Whirl.To = FVector(0.0, 0.0, -50.0);
-			Whirl.Spin = 900.0f;
-			Whirl.FadeOut = 0.25f;
-			// 두 호가 마주 보며 돌아 한 바퀴를 긋는다.
-			FMmoFxLayer CutA = Swing(FLinearColor(1.2f, 3.7f, 6.0f), 6.1, 0.43f, 8.0);
-			CutA.From = CutA.To = FVector(0.0, 0.0, -30.0);
-			CutA.Spin = 540.0f;
-			FMmoFxLayer CutB = CutA;
-			CutB.Rotation.Yaw = 180.0;
-			CutB.Color = FLinearColor(3.7f, 1.7f, 5.6f);
-			CutB.Delay = 0.045f;
-			Add(EMmoCue::SkillCast, 104, nullptr, CastSound, { Whirl, CutA, CutB, Ground(Disc, Dust * 0.6f, 1.0, 4.2, 0.55f), Ground(Ring, Shield * 0.49f, 1.0, 4.2, 0.4f) });
-			AddImpact(Gold, 7.1, 0.07f, 120.0f);
-			Lit(Light(Steel, 8.0f, 6.0f, 0.45f), 7.0f);
-			Add(EMmoCue::SkillHit, 104, SteelSparks, HitSound, {});
-		}
-		// 105 힘줄 끊기(감속): 붉은 두 호와 조여 드는 보랏빛 고리.
-		{
-			FMmoFxLayer First = Flat(Arc, Blood * 1.8f, 2.8, 3.8, 0.3f);
-			First.Rotation = FRotator(0.0, 0.0, 40.0);
-			FMmoFxLayer Second = Delayed(Flat(Crescent, Blood * 1.4f, 2.4, 3.4, 0.28f), 0.05f);
-			Second.Rotation = FRotator(0.0, 180.0, 0.0);
-			FMmoFxLayer Slow = Ground(Ring, Arcane * 0.6f, 1.6, 0.8, 0.9f);
-			Slow.FadeIn = 0.1f;
-			Slow.FadeOut = 0.4f;
-			Add(EMmoCue::SkillCast, 105, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 105, BloodSparks, HitSound, { First, Second, Slow });
-			AddImpact(Blood, 3.7, 0.035f, -25.0f);
-			Lit(Light(Blood, 8.0f, 4.0f, 0.3f));
-		}
-		// 106 분노(공격력 올림): 솟는 불기둥과 붉은 고리.
-		Add(EMmoCue::SkillCast, 106, Embers, CastSound, Join({ Pillar(FlameFlow, Fire, 0.9, 3.2, 1.0f), { Ground(Disc, Fire * 0.5f, 0.6, 2.6, 0.6f), Ground(Ring, Fire, 0.5, 2.8, 0.45f) } }));
-		AddImpact(Gold, 4.1, 0.04f, 70.0f);
-		Lit(Light(Fire, 14.0f, 6.0f, 1.0f));
-		Add(EMmoCue::SkillHit, 106, nullptr, nullptr, {});
-
-		// 엘프 궁수는 짧은 빛과 잎빛 잔광으로 표적을 가리지 않는다.
-		Add(EMmoCue::SkillCast, 301, nullptr, CastSound, { Ground(Ring, Spirit, 0.55, 1.9, 0.26f) });
-		Add(EMmoCue::SkillHit, 301, SpiritStars, HitSound, { Flat(Glow, Spirit, 0.45, 1.1, 0.17f) });
-		Add(EMmoCue::SkillCast, 302, nullptr, CastSound, {});
-		Add(EMmoCue::SkillHit, 302, HealStars, HitSound, { Ground(RuneB, Heal, 1.65, 0.7, 0.65f) });
-		Add(EMmoCue::SkillCast, 303, HealStars, CastSound, { Ground(RuneA, Gold, 0.6, 2.3, 0.62f) });
-		Add(EMmoCue::SkillHit, 303, nullptr, nullptr, {});
-		Add(EMmoCue::SkillCast, 304, SpiritStars, CastSound, { Ground(Ring, Spirit, 0.6, 2.0, 0.32f) });
-		Add(EMmoCue::SkillHit, 304, SteelSparks, HitSound, { Ground(Disc, Spirit * 0.42f, 1.0, 4.0, 0.46f), Ground(Ring, Gold, 0.7, 3.8, 0.34f) });
-		Add(EMmoCue::SkillCast, 305, nullptr, CastSound, {});
-		Add(EMmoCue::SkillHit, 305, ArcaneSparks, HitSound, { Ground(RuneA, Arcane, 1.2, 1.55, 0.62f) });
-		Add(EMmoCue::SkillCast, 306, SteelSparks, CastSound, { Ground(RuneB, Gold, 1.65, 0.6, 0.46f) });
-		Add(EMmoCue::SkillHit, 306, SteelSparks, HitSound, { Flat(Glow, Gold, 0.45, 1.95, 0.21f), Ground(Ring, Spirit, 0.4, 2.7, 0.4f) });
-		Lit(Light(Gold, 7.0f, 3.5f, 0.28f));
-
-		// 마법사 201 마력탄: 손 앞에 서는 보랏빛 마법진(발사체는 마력의 흔적).
-		{
-			FMmoFxLayer Circle = Flat(RuneA, Arcane * 1.4f, 1.4, 2.6, 0.4f);
-			Circle.From = Circle.To = FVector(120.0, 0.0, 0.0);
-			Circle.Rotation = FRotator(90.0, 0.0, 0.0);
-			FMmoFxLayer Flash = Flat(Glow, Arcane, 0.6, 1.6, 0.2f);
-			Flash.From = Flash.To = Circle.From;
-			Flash.Rotation = Circle.Rotation;
-			Add(EMmoCue::SkillCast, 201, ArcaneSparks, CastSound, { Circle, Flash, Ground(Ring, Arcane, 0.5, 1.8, 0.35f) });
-			AddImpact(Arcane, 2.7, 0.01f, -120.0f);
-			Lit(Light(Arcane, 8.0f, 4.0f, 0.35f));
-		}
-		// 202 운석(대상 둘레 4 m, 시전 1.5초): 발밑의 불의 마법진, 떨어지는 불덩이, 퍼지는 불의 고리와 타는 땅.
-		{
-			FMmoFxLayer Flash = Flat(Glow, Fire * 1.2f, 3.0, 8.0, 0.3f);
-			Flash.From = Flash.To = FVector(0.0, 0.0, -40.0);
-			Add(EMmoCue::SkillCharge, 202, nullptr, nullptr, { Hold(Ground(RuneB, Fire * 0.8f, 1.6, 1.7, 1.5f), 45.0f), Hold(Ground(Glow, Fire * 0.35f, 1.2, 1.4, 1.5f), 0.0f) });
-			Add(EMmoCue::SkillCast, 202, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 202, nullptr, HitSound, { Flash });
-			Lit(Light(Fire, 25.0f, 9.0f, 0.9f, 0.0f), 22.0f);
-		}
-		// 203 치유(시전 1초): 발밑의 초록 마법진, 대상에 서는 빛기둥과 올라가는 고리.
-		{
-			FMmoFxLayer Rising = Ground(Ring, Heal, 1.0, 0.7, 1.0f);
-			Rising.To = FVector(0.0, 0.0, 120.0);
-			Add(EMmoCue::SkillCharge, 203, nullptr, nullptr, { Hold(Ground(RuneA, Heal * 0.8f, 1.4, 1.5, 1.0f), 40.0f) });
-			Add(EMmoCue::SkillCast, 203, nullptr, CastSound, {});
-			Add(EMmoCue::SkillHit, 203, HealStars, nullptr, Join({ Pillar(MistFlow, Heal, 0.8, 3.0, 1.1f), { Rising } }));
-			AddImpact(Heal, 2.4, 0.11f, 105.0f);
-			Lit(Light(Heal, 10.0f, 6.0f, 1.1f));
-		}
-		// 204 서리(자기 둘레 5 m, 감속): 퍼지는 얼음 고리와 서리 낀 땅.
-		{
-			FMmoFxLayer Frosted = Ground(Disc, Frost * 0.35f, 4.8, 5.0, 1.6f);
-			Frosted.FadeIn = 0.1f;
-			Frosted.FadeOut = 1.1f;
-			Add(EMmoCue::SkillCast, 204, nullptr, CastSound, { Ground(ThickRing, Frost, 1.0, 5.2, 0.5f), Frosted, Flat(Glow, Frost, 1.5, 4.0, 0.25f) });
-			AddImpact(Frost, 7.8, 0.025f, -45.0f);
-			Lit(Light(Frost, 12.0f, 7.0f, 0.6f), 5.0f);
-			Add(EMmoCue::SkillHit, 204, FrostStars, HitSound, {});
-		}
-		// 205 화염(시전 2초): 발밑의 불의 마법진, 대상에 치솟는 불기둥.
-		Add(EMmoCue::SkillCharge, 205, nullptr, nullptr, { Hold(Ground(RuneA, Fire * 0.8f, 1.4, 1.5, 2.0f), -60.0f), Hold(Ground(Ring, Fire * 0.5f, 1.6, 1.6, 2.0f), 0.0f) });
-		Add(EMmoCue::SkillCast, 205, nullptr, CastSound, {});
-		Add(EMmoCue::SkillHit, 205, FireBurst, HitSound, Join({ Pillar(FlameFlow, Fire * 1.2f, 1.0, 4.5, 1.0f), { Ground(Disc, Fire * 0.5f, 0.5, 2.4, 0.7f), Flat(Glow, Fire, 1.0, 4.0, 0.25f) } }));
-		AddImpact(Gold, 4.8, 0.02f, 70.0f);
-		Lit(Light(Fire, 18.0f, 7.0f, 1.0f), 10.0f);
-		// 206 정령 부르기(시전 2초): 청록의 마법진과 빛기둥.
-		Add(EMmoCue::SkillCharge, 206, nullptr, nullptr, { Hold(Ground(RuneB, Spirit * 0.8f, 1.9, 2.0, 2.0f), 30.0f) });
-		Add(EMmoCue::SkillCast, 206, nullptr, CastSound, {});
-		Add(EMmoCue::SkillHit, 206, SpiritStars, nullptr, Join({ Pillar(MistFlow, Spirit, 1.1, 4.0, 1.2f), { Ground(Ring, Spirit, 1.0, 3.0, 0.7f) } }));
-		AddImpact(Spirit, 4.2, 0.12f, -110.0f);
-		Lit(Light(Spirit, 10.0f, 6.0f, 1.2f));
 		// 보스 901 내려찍기(43): 퍼지는 흙먼지와 땅의 고리.
 		{
 			FMmoFxLayer Flash = Flat(Glow, Fire * 0.5f, 2.0, 6.0, 0.25f);
@@ -1921,7 +1458,7 @@ namespace
 			Lit(Light(Fire, 14.0f, 8.0f, 0.5f), 22.0f);
 		}
 
-		// 부활과 레벨 업의 줄(키 0)에 금빛 기둥과 고리를 더하고, 마법사의 발사체를 마력의 흔적으로 바꾼다. 기본 공격은 명중한 위치에서 짧게 번쩍인다.
+		// 부활과 레벨 업의 줄(키 0)에 금빛 기둥과 고리를 더하고, 기본 공격은 명중한 위치에서 짧게 번쩍인다.
 		const FLinearColor Impact(2.4f, 2.2f, 1.9f);
 		for (FMmoCueRow& Row : Cues.Rows)
 		{
@@ -2011,21 +1548,15 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	const bool bQuake = FParse::Param(*Params, TEXT("QuakeOnly"));
 	const bool bSword = FParse::Param(*Params, TEXT("SwordOnly"));
 	const bool bSpirit = FParse::Param(*Params, TEXT("SpiritOnly"));
-	const bool bMeteor = FParse::Param(*Params, TEXT("MeteorOnly"));
 	const bool bConditions = FParse::Param(*Params, TEXT("ConditionsOnly"));
-	const bool bCasting = FParse::Param(*Params, TEXT("CastingOnly"));
-	const bool bFlares = FParse::Param(*Params, TEXT("PlayerFlaresOnly"));
-	const bool bPlayerBoons = FParse::Param(*Params, TEXT("PlayerBoonsOnly"));
-	const bool bPlayerAreas = FParse::Param(*Params, TEXT("PlayerAreasOnly"));
-	if (bHit || bFlight || bQuake || bSword || bSpirit || bMeteor || bPlayerAreas || bPlayerBoons || bConditions || bFlares || bCasting)
+	const bool bPlayerVfx = FParse::Param(*Params, TEXT("PlayerVfxOnly"));
+	if (bHit || bFlight || bQuake || bSword || bSpirit || bConditions || bPlayerVfx)
 	{
 		// 사운드와 다른 스킬을 다시 가져오지 않고 요청한 줄만 갱신한다.
 		UMmoCues* Saved = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
 		if (!Saved || (bHit && !RefineHits(*Saved)) || (bSpirit && !bHit && !RefineSpirit(*Saved)) ||
-			(bFlight && !RefineProjectiles(*Saved)) || (bMeteor && !RefineMeteor(*Saved)) ||
-			(bPlayerAreas && !RefinePlayerAreas(*Saved)) || (bPlayerBoons && !RefinePlayerBoons(*Saved)) ||
-			(bFlares && !RefinePlayerFlares(*Saved)) || (bConditions && !RefineConditions(*Saved)) ||
-			(bCasting && !bFlight && !RefineCasting(*Saved)) || (bQuake && !RefineQuake(*Saved)) || (bSword && !RefineSword(*Saved)))
+			(bFlight && !RefineProjectiles(*Saved)) || (bConditions && !RefineConditions(*Saved)) ||
+			(bQuake && !RefineQuake(*Saved)) || (bSword && !RefineSword(*Saved)) || (bPlayerVfx && !RefinePlayerVfx(*Saved)))
 		{
 			return 1;
 		}
@@ -2191,7 +1722,6 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	{
 		return 1;
 	}
-	return RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) && RefineSword(*Cues) && RefineMeteor(*Cues) &&
-		RefinePlayerAreas(*Cues) && RefinePlayerBoons(*Cues) && RefineConditions(*Cues) &&
-		RefinePlayerFlares(*Cues) && SaveSimple(Cues) ? 0 : 1;
+	return RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) && RefineSword(*Cues) &&
+		RefineConditions(*Cues) && RefinePlayerVfx(*Cues) && SaveSimple(Cues) ? 0 : 1;
 }

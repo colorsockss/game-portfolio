@@ -1118,6 +1118,12 @@ void UMmoEntitySubsystem::PlayCast(uint32 Id, int32 Skill, const FRotator& Direc
 		return;
 	}
 	AMmoFxActor* Shape = Cues().Play(EMmoCue::SkillCast, 0, Skill, ChestOf(*Actor), Direction);
+	if (Shape && Skill != 306)
+	{
+		// 달리며 써도 몸을 따라간다. 방향은 쓴 순간의 것을 지킨다.
+		Shape->GetRootComponent()->SetAbsolute(false, true, true);
+		Shape->AttachToActor(Actor, FAttachmentTransformRules::KeepWorldTransform);
+	}
 	if (Skill == 306 && Shape)
 	{
 		if (FMmoEntityView* View = Views.Find(Id))

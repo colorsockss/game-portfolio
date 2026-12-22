@@ -239,7 +239,10 @@ AMmoFxActor* UMmoCueSubsystem::StartProjectile(int32 Kind, int32 Key, const FMmo
 	{
 		if (bArrow)
 		{
-			Shape->StartArrow(Look->Arrow, Look->ArrowTrail);
+			// 표의 기본 줄(몬스터의 탄)로 물러나지 않게 정확히 맞는 줄만 쓴다.
+			const FMmoCueRow* Aura = Row(EMmoCue::Projectile, Kind, Key);
+			const bool bOwn = Aura && Aura->Kind == Kind && Aura->Key == Key && !Aura->Layers.IsEmpty();
+			Shape->StartArrow(Look->Arrow, Look->ArrowTrail, bOwn ? &Aura->Layers[0] : nullptr);
 		}
 		else
 		{

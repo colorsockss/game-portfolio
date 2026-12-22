@@ -591,22 +591,17 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 
 ## 이펙트와 소리
 
-`M_SwordWake`와 `M_ArrowWake`는 알파 합성으로 밝은 궤적 주변의 지면을 살짝 눌러 밝은 바닥에서도 진행 방향을 읽을 수 있게 합니다. 서리는 고리와 얼음 모서리의 밝기를 따로 조절합니다. `MmoCreateEffectAssets -FlightOnly -ImpactOnly -SwordOnly -PlayerAreasOnly`로 관련 에셋을 갱신한 뒤 구릉의 밝은 길 위에서 발사 직후와 피격 순간을 나눠 확인합니다.
+`M_SwordWake`와 `M_ArrowWake`는 알파 합성으로 밝은 궤적 주변의 지면을 살짝 눌러 밝은 바닥에서도 진행 방향을 읽을 수 있게 합니다. `MmoCreateEffectAssets -FlightOnly -ImpactOnly -SwordOnly -PlayerVfxOnly`로 관련 에셋을 갱신한 뒤 구릉의 밝은 길 위에서 발사 직후와 피격 순간을 나눠 확인합니다.
 
 연출 표(`/Game/Effects/DA_Cues`)의 줄이 가리키는 것입니다. 에디터 모듈의 `MmoCreateEffectAssets`가 표와 소리를 만들고, 그림과 소리 파일은 backlog 91이 바꿉니다(2026-11-14, backlog 27).
 
 | 무엇 | 지금 | 출처 |
 |---|---|---|
-| 스킬마다의 연출(104) | 모양 겹의 가산 머티리얼 `M_Fx`와 인스턴스 `Fx/MI_Fx_<그림>`(판이나 구에 입힘), 색을 입힌 파티클 `M_ParticleTint`와 `NS_Steel`·`NS_Gold`·`NS_Shield`·`NS_Blood`·`NS_Embers`·`NS_Arcane`·`NS_Fire`·`NS_Heal`·`NS_Frost`·`NS_Spirit`·`NS_Dust`(템플릿 `RadialBurst`, `DirectionalBurst`의 복사본). 스킬마다의 모양과 색은 `MmoCreateEffectAssets`의 `AddSkillCues` | 그림은 Kenney Particle Pack(CC0, 91에 받은 `kenney_particlePack.zip`)의 `slash_02`, `slash_03`, `circle_02`, `circle_03`, `circle_05`, `light_01`, `magic_02`, `flame_01`, `smoke_01`, `star_06`, `twirl_02`를 256 px 회색으로 줄여 `mmo/art/effects/`에 더함(새로 받은 것은 없음) |
-| 연출의 질(105) | `M_Fx`의 노이즈는 땅의 `noise.png`(아래 "땅 텍스처")를 `/Game/Effects/Textures/noise`로 다시 가져와 같이 씀. 휘두름의 궤적 `SM_FxArc`(반원의 띠, 삼각형 48개)는 `MmoCreateEffectAssets`가 코드로 만듦 | 새 그림 없음 |
+| 보스·부활·레벨 업의 연출(104) | 모양 겹의 가산 머티리얼 `M_Fx`와 인스턴스 `Fx/MI_Fx_<그림>`(판이나 구에 입힘), 색을 입힌 파티클 `M_ParticleTint`와 `NS_Dust`(템플릿 `RadialBurst`, `DirectionalBurst`의 복사본). 보스의 내려찍기, 부활, 레벨 업이 씀. 모양과 색은 `MmoCreateEffectAssets`의 `AddSkillCues` | 그림은 Kenney Particle Pack(CC0, 91에 받은 `kenney_particlePack.zip`)의 `slash_02`, `slash_03`, `circle_02`, `circle_03`, `circle_05`, `light_01`, `magic_02`, `flame_01`, `smoke_01`, `star_06`, `twirl_02`를 256 px 회색으로 줄여 `mmo/art/effects/`에 더함(새로 받은 것은 없음) |
+| 연출의 질(105) | `M_Fx`의 노이즈는 땅의 `noise.png`(아래 "땅 텍스처")를 `/Game/Effects/Textures/noise`로 다시 가져와 같이 씀. | 새 그림 없음 |
 | 스킬 섬광 | `SM_FxImpact`는 길이가 다른 광선 28개와 파편 18개를 합친 92삼각형 메시. `MmoCreateEffectAssets`가 고정 시드로 생성하며 기존 `light_01`과 `star_06`을 사용합니다. | 새 그림 없음 |
-| 분노·화염 | `SM_Fury`는 기사 둘레에, `SM_Pyro`는 적의 중심에 불길 12줄과 불티 36개를 뿌립니다. 각각 408삼각형이고 `M_Forge` 재질을 공유합니다. | `MmoCreateEffectAssets -PlayerFlaresOnly` |
-| 별빛 관통 | `SM_Starlens`는 46삼각형입니다. 로컬 X축의 0 cm, 100 cm에 있는 고리 중심을 `MmoArrowFlight::Line`에서 계산한 화살의 두 위치에 맞춥니다. | `MmoCreateEffectAssets -PlayerFlaresOnly` |
+| 세 직업의 기본 공격과 스킬 | `SM_VfxDots`(조각 110개), `SM_VfxStrands`(가닥 24줄), `SM_VfxFlares`, `SM_VfxSlash`, `SM_VfxTube`, `SM_VfxCrystals`와 재질 `M_Vfx*`. 마법진 세 장과 균열은 `mmo/art/effects/`의 `seal_knight`, `seal_archer`, `seal_mage`, `cracks`(각 PNG)이고 고리마다 따로 돌게 색 채널을 나눴습니다. 운석의 바위 `SM_MeteorRock`은 기울인 절단면 37개로 빚습니다. [작업 기록](effects/player-vfx/README.md) | 직접 만듦. 그림은 [seals.py](../art/effects/seals.py)(Python, Pillow)가 그리고 메시와 재질은 `MmoCreateEffectAssets -PlayerVfxOnly`가 코드로 만듦. 받은 그림 없음(노이즈는 땅의 `noise.png`를 같이 씀) |
 | 감속·기절 | `SM_Binding`은 덩굴 세 줄과 잎 18장으로 216삼각형입니다. `SM_Daze`는 별 세 개와 꼬리를 포함해 12삼각형입니다. 직선 발사체 종료 신호만으로는 상태를 표시하지 않습니다. | `MmoCreateEffectAssets -ConditionsOnly` |
-| 수호·치유·매의 눈 | `SM_Aegis`는 여섯 방패로 12삼각형입니다. `SM_Wellspring`은 나선 세 줄과 빛 31개로 254삼각형, `SM_Hawk`는 양옆의 깃 14장으로 28삼각형입니다. 바닥과 공중의 두 겹이 같은 진행도를 씁니다. | `MmoCreateEffectAssets -PlayerBoonsOnly` |
-| 세 직업 광역기 | `SM_SunSweep`은 불티 34개로 68삼각형입니다. `SM_Hoarfrost`는 결정 36개와 균열 12개로 384삼각형입니다. `SM_WindRain`은 화살 23개와 깃 뒤의 빛, 착지점을 묶어 598삼각형입니다. 비취색 바깥 잔상과 금빛 중심선을 나누고 범위 테두리에는 물가에서도 보이는 그늘을 더했습니다. 한 번에 메시 하나씩 그리며 각 메시와 바닥은 같은 재질을 공유합니다. 정점 이동과 잔상은 같은 진행도와 낙하 시간을 씁니다. | `MmoCreateEffectAssets -PlayerAreasOnly` |
-| 운석 | `SM_MeteorRock`은 기울인 절단면 37개로 빚습니다. `SM_MeteorPlume`은 화염 11가닥과 불티 22개로 구성했습니다. 낙하는 시전 중에 보이고 섬광은 타격 시점에 나옵니다. `SM_MeteorShards`는 468삼각형으로 파편 78개를 그리며, `M_MeteorWash`는 `noise.png`를 두 축척으로 읽어 가장자리와 잔불을 흩습니다. | `MmoCreateEffectAssets -MeteorOnly` |
-| 긴 주문 | 운석, 치유, 화염, 정령 소환은 `SM_SpellFocus`를 지팡이 보석에 달고 주문별 색과 크기를 적용합니다. 바닥 마법진과 보석의 빛은 완료나 취소 때 함께 사라집니다. | `MmoCreateEffectAssets -CastingOnly` |
 | 발사 준비 | `SM_SpellFocus`에는 빛이 모이는 열두 갈래와 교차면 세 장이 있습니다. `M_SpellFocus`가 같은 계열의 마법탄 색을 받고 보석의 앞면에서 짧게 반짝입니다. | 새 그림 없음 |
 | 금빛 화살 | 고블린 궁수의 `MoonleafArrow`와 깃 뒤에 놓인 `MoonleafTrail`은 두 궁수가 공유합니다. `M_ArrowWake`가 비행 거리로 금빛 중심과 가장자리의 빛을 움직입니다. | 기존 장비 그림 |
 | 원거리 마법탄 | `SM_ArcFlight`의 면 102개에 `M_ArcFlight`를 씁니다. 세 방향의 중심광과 유선형 잔상 세 줄을 한 번에 그립니다. 발사 거리에 맞춰 회전하고 꼬리가 길어집니다. `SpellFocus`는 마법사의 가로 UV 8칸 중 뒤 2칸, 두 원거리 몬스터의 세로 UV 6칸 중 세 번째에서 얻은 경계 중심입니다. 각 메시에서 장비를 움직이는 본을 따릅니다. | 새 그림 없음 |

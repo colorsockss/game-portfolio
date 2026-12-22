@@ -76,9 +76,34 @@ AMmoCharacter::AMmoCharacter()
 	Camera->bOverrideAspectRatioAxisConstraint = true;
 	Camera->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
 	Camera->SetFieldOfView(FieldOfView);
-	// 달릴 때의 흐림만 끈다. 채도와 비네팅을 여기서 덮으면 지역 볼륨의 차이가 사라진다.
-	Camera->PostProcessSettings.bOverride_MotionBlurAmount = true;
-	Camera->PostProcessSettings.MotionBlurAmount = 0.f;
+	// 전체 채도와 비네팅은 지역 볼륨을 따른다. 여기서 덮으면 지역의 차이가 사라진다.
+	FPostProcessSettings& Lens = Camera->PostProcessSettings;
+	Lens.bOverride_MotionBlurAmount = true;
+	Lens.MotionBlurAmount = 0.f;
+	// 스킬의 빛이 튀어 보이려면 둘레가 어두워야 한다. 그림자를 밝히는 국소 노출을 끄고, 암부와 중간 밝기를 눌러 검정을 만든다.
+	// 엔진의 명부는 햇빛 받은 땅(0.5)부터라 그대로 채도를 올리면 모랫길에 샛노란 얼룩이 진다. 땅보다 밝은 스킬의 빛에서 시작하게 옮긴다.
+	Lens.bOverride_LocalExposureShadowContrastScale = true;
+	Lens.LocalExposureShadowContrastScale = 1.05f;
+	Lens.bOverride_LocalExposureHighlightContrastScale = true;
+	Lens.LocalExposureHighlightContrastScale = 1.f;
+	Lens.bOverride_ColorContrastShadows = true;
+	Lens.ColorContrastShadows = FVector4(1., 1., 1., 1.25);
+	Lens.bOverride_ColorContrastMidtones = true;
+	Lens.ColorContrastMidtones = FVector4(1., 1., 1., 1.15);
+	Lens.bOverride_ColorGainMidtones = true;
+	Lens.ColorGainMidtones = FVector4(1., 1., 1., .85);
+	Lens.bOverride_ColorSaturationShadows = true;
+	Lens.ColorSaturationShadows = FVector4(1., 1., 1., .7);
+	Lens.bOverride_ColorCorrectionHighlightsMin = true;
+	Lens.ColorCorrectionHighlightsMin = 1.f;
+	Lens.bOverride_ColorCorrectionHighlightsMax = true;
+	Lens.ColorCorrectionHighlightsMax = 2.5f;
+	Lens.bOverride_ColorSaturationHighlights = true;
+	Lens.ColorSaturationHighlights = FVector4(1., 1., 1., 1.4);
+	Lens.bOverride_FilmToe = true;
+	Lens.FilmToe = .62f;
+	Lens.bOverride_ColorOffset = true;
+	Lens.ColorOffset = FVector4(0., 0., 0., -.0035);
 
 	// 캡슐의 가운데가 원기둥의 가운데다.
 	Placeholder = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Placeholder"));
@@ -127,7 +152,7 @@ void AMmoCharacter::UpdateSideLight(bool bHigh, UStaticMeshComponent* Weapon)
 		SideLight->SetIntensityUnits(ELightUnits::Candelas);
 		// 밝은 설원과 어두운 숲 사이에서 반사광의 변화 폭만 완화한다.
 		SideLight->InverseExposureBlend = .3f;
-		SideLight->SetIntensity(18.f);
+		SideLight->SetIntensity(64.f);
 		SideLight->SetSourceWidth(64.f);
 		SideLight->SetSourceHeight(147.f);
 		SideLight->SetAttenuationRadius(366.f);

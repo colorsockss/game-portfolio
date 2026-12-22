@@ -361,6 +361,9 @@ bool FMmoFieldCameraTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Zone saturation reaches the final image"), Lens.bOverride_ColorSaturation != 0);
 	TestFalse(TEXT("Zone vignette reaches the final image"), Lens.bOverride_VignetteIntensity != 0);
 	TestTrue(TEXT("Keep movement clear"), Lens.bOverride_MotionBlurAmount && Lens.MotionBlurAmount == 0.f);
+	TestTrue(TEXT("Shadows stay dark around bright effects"), Lens.bOverride_LocalExposureShadowContrastScale && Lens.LocalExposureShadowContrastScale >= 1.f &&
+		Lens.bOverride_ColorContrastShadows && Lens.ColorContrastShadows.W > 1.);
+	TestTrue(TEXT("Only light brighter than sunlit ground gains saturation"), Lens.ColorSaturationHighlights.W > 1. && Lens.bOverride_ColorCorrectionHighlightsMin && Lens.ColorCorrectionHighlightsMin >= 1.f);
 	return true;
 }
 
@@ -893,14 +896,16 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 			continue;
 		}
 		const FMmoCueRow* Focus = Cues->Find(EMmoCue::SpellFocus, Key.Key, Key.Value);
-		if (!TestNotNull(TEXT("Spell focus cue loads"), Focus) || !TestEqual(TEXT("One focus layer"), Focus->Layers.Num(), 1))
+		if (!TestNotNull(TEXT("Spell focus cue loads"), Focus) || !TestFalse(TEXT("Focus has layers"), Focus->Layers.IsEmpty()))
 		{
 			return false;
 		}
-		const FMmoFxLayer& Rays = Focus->Layers[0];
-		TestTrue(TEXT("Focus matches projectile and uses launch timing"), Rays.Color == Layer.Color && Rays.bHold && !Rays.bGround);
-		TestNotNull(TEXT("Focus mesh is available"), Rays.Mesh.LoadSynchronous());
-		TestNotNull(TEXT("Focus material is available"), Rays.Material.LoadSynchronous());
+		for (const FMmoFxLayer& Rays : Focus->Layers)
+		{
+			TestTrue(TEXT("Focus matches projectile and uses launch timing"), Rays.Color == Layer.Color && Rays.bHold && !Rays.bGround);
+			TestNotNull(TEXT("Focus mesh is available"), Rays.Mesh.LoadSynchronous());
+			TestNotNull(TEXT("Focus material is available"), Rays.Material.LoadSynchronous());
+		}
 		FlightColors.Add((Layer.Color / Layer.Color.GetMax()).ToFColor(false));
 		const auto* Look = Visuals->Find(Key.Key, Key.Value);
 		const USkeletalMesh* Mesh = Look ? Look->Mesh.LoadSynchronous() : nullptr;
@@ -1017,7 +1022,7 @@ bool FMmoMeteorTest::RunTest(const FString& Parameters)
 	const UMmoCues* Cues = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
 	const FMmoCueRow* Approach = Cues ? Cues->Find(EMmoCue::SkillApproach, 0, 202) : nullptr;
 	const FMmoCueRow* Hit = Cues ? Cues->Find(EMmoCue::SkillHit, 0, 202) : nullptr;
-	if (!TestTrue(TEXT("Targeted descent and separate impact"), Approach && Approach->Layers.Num() == 2 && Hit))
+	if (!TestTrue(TEXT("Targeted descent and separate impact"), Approach && Approach->Layers.Num() >= 2 && Hit && Hit->Key == 202 && !Hit->Layers.IsEmpty()))
 	{
 		return false;
 	}
@@ -1028,23 +1033,8 @@ bool FMmoMeteorTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Wake follows the rock"), Rock.From == Plume.From && Rock.To == Plume.To &&
 		Rock.Duration == Plume.Duration && Rock.From.Z > 320. && Rock.To.Z < 0. && Rock.To.Size2D() < 1. &&
 		Rock.Duration > .3f && Rock.Duration < 1.5f);
-	for (const FMmoFxLayer& Layer : Approach->Layers)
-	{
-		UStaticMesh* Shape = Layer.Mesh.LoadSynchronous();
-		TestTrue(TEXT("Dedicated mesh and shader"), Shape && Shape->GetMaterial(0) && Shape->GetMaterial(0) == Layer.Material.LoadSynchronous());
-	}
-	if (TestEqual(TEXT("One flash, one debris mesh, one wave"), Hit->Layers.Num(), 3))
-	{
-		const FMmoFxLayer& Debris = Hit->Layers[1];
-		const FMmoFxLayer& Wave = Hit->Layers[2];
-		const UStaticMesh* Pieces = Debris.Mesh.LoadSynchronous();
-		TestTrue(TEXT("Shards land inside the blast"), Pieces && Pieces->GetNumTriangles(0) == 78 * 6 &&
-			Pieces->GetBoundingBox().Max.Z + Debris.To.Z < -100. && Debris.From.Z > -100.);
-		TestTrue(TEXT("Four metre radial wave"), Wave.bGround && Wave.Material.LoadSynchronous() &&
-			Wave.StartScale == Wave.EndScale && Wave.EndScale == FVector(8., 8., 1.) && Wave.Duration > Debris.Duration);
-	}
 	TestTrue(TEXT("Impact without second fall"), Hit->Light.Delay == 0.f && Hit->Light.Intensity > 0.f &&
-		!Hit->Layers.ContainsByPredicate([](const FMmoFxLayer& Layer) { return Layer.From.Z > 200. || Layer.Delay > .1f; }));
+		!Hit->Layers.ContainsByPredicate([](const FMmoFxLayer& Layer) { return Layer.From.Z > 280. || Layer.Delay > .1f; }));
 	return true;
 }
 
@@ -1058,11 +1048,11 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	const struct FBoon { int32 Key; int32 Id; const TCHAR* Clip; int32 Triangles; } Cases[] = {
-		{ UMmoEntityVisuals::KnightKey(), 103, TEXT("Aegis"), 12 },
-		{ UMmoEntityVisuals::KnightKey(), 106, TEXT("Fury"), 408 },
-		{ UMmoEntityVisuals::MageKey(), 203, TEXT("Heal"), 254 },
-		{ UMmoEntityVisuals::ArcherKey(), 303, TEXT("Hawk"), 28 }
+	const struct FBoon { int32 Key; int32 Id; const TCHAR* Clip; } Cases[] = {
+		{ UMmoEntityVisuals::KnightKey(), 103, TEXT("Aegis") },
+		{ UMmoEntityVisuals::KnightKey(), 106, TEXT("Fury") },
+		{ UMmoEntityVisuals::MageKey(), 203, TEXT("Heal") },
+		{ UMmoEntityVisuals::ArcherKey(), 303, TEXT("Hawk") }
 	};
 	for (const FBoon& Item : Cases)
 	{
@@ -1070,37 +1060,21 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 		UAnimSequence* Pose = Look ? Look->SkillMotions.FindRef(Item.Id).LoadSynchronous() : nullptr;
 		TestTrue(TEXT("Dedicated support pose"), Pose && Pose->GetName().EndsWith(FString(TEXT("_")) + Item.Clip) &&
 			Pose->GetPlayLength() > 1.f && Look->Skill.Get() != Pose);
-		const FMmoCueRow* Effect = Cues->Find(Item.Id == 203 ? EMmoCue::SkillHit : EMmoCue::SkillCast, 0, Item.Id);
-		if (!TestTrue(TEXT("Boon replaces the hit burst"), Effect && Effect->Key == Item.Id && Effect->Effect.IsNull() && Effect->Layers.Num() == 2))
-		{
-			return false;
-		}
-		const auto& Base = Effect->Layers[0];
-		const auto& Air = Effect->Layers[1];
-		const UStaticMesh* Mesh = Air.Mesh.LoadSynchronous();
-		const UMaterialInterface* Material = Air.Material.LoadSynchronous();
-		TestTrue(TEXT("Matching floor and upright layers"), Base.bGround && !Air.bGround && Base.Duration == Air.Duration &&
-			Material && Air.Material == Base.Material && Mesh && Mesh->GetMaterial(0) == Material &&
-			Material->GetBlendMode() == BLEND_AlphaComposite && Mesh->GetNumTriangles(0) == Item.Triangles);
 	}
 	const auto* Focus = Cues->Find(EMmoCue::SpellFocus, UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::MageKey());
 	TSet<FColor> Colors;
 	for (int32 Id : {202, 203, 205, 206})
 	{
 		const auto* Charge = Cues->Find(EMmoCue::SpellFocus, 0, Id);
-		if (!TestTrue(TEXT("Dedicated staff charge"), Charge && Charge->Key == Id && Charge->Layers.Num() == 1 &&
-			Focus && Focus->Layers.Num() == 1 && Charge->Layers[0].Mesh == Focus->Layers[0].Mesh && Charge->Layers[0].bHold))
+		if (!TestTrue(TEXT("Dedicated staff charge"), Charge && Charge->Key == Id && !Charge->Layers.IsEmpty() &&
+			Focus && !Focus->Layers.IsEmpty() && Charge->Layers[0].Mesh == Focus->Layers[0].Mesh && Charge->Layers[0].bHold))
 		{
 			return false;
 		}
 		const auto& Layer = Charge->Layers[0];
 		Colors.Add((Layer.Color / Layer.Color.GetMax()).ToFColor(false));
 	}
-	TestEqual(TEXT("Distinct staff colors"), Colors.Num(), 4);
-	const auto* Star = Cues->Find(EMmoCue::SkillCast, 0, 306);
-	TestTrue(TEXT("The lens spans arrow release"), Star && Star->Key == 306 && Star->Layers.Num() == 1 &&
-		Star->Layers[0].Duration > .5f && Star->Layers[0].Mesh.LoadSynchronous() &&
-		Star->Layers[0].Mesh.Get()->GetNumTriangles(0) == 46);
+	TestEqual(TEXT("Fire, life and spirit light the staff differently"), Colors.Num(), 3);
 	const auto* Archer = Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::ArcherKey());
 	for (const TPair<int32, const TCHAR*>& Shot : { TPair<int32, const TCHAR*>{302, TEXT("_Snare")}, {305, TEXT("_Silence")}, {306, TEXT("_Star")} })
 	{
@@ -1108,19 +1082,11 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 		UAnimSequence* Motion = Archer ? Archer->SkillMotions.FindRef(Shot.Key).LoadSynchronous() : nullptr;
 		TestTrue(TEXT("Each arrow skill has its own shot"), Motion && Motion->GetName().EndsWith(Shot.Value) && Motion->GetPlayLength() > 1.f);
 	}
-	const auto* Pyro = Cues->Find(EMmoCue::SkillHit, 0, 205);
-	const auto* Fire = Cues->Find(EMmoCue::SkillCharge, 0, 205);
-	TestTrue(TEXT("Fire at the target only on impact"), Pyro && Pyro->Key == 205 && Fire && Fire->Key == 205 &&
-		Pyro->Layers.Num() == 2 && Fire->Layers.Num() == 1 && Fire->Layers[0].bHold && Fire->Layers[0].bGround &&
-		Pyro->Layers[1].Material == Fire->Layers[0].Material && Pyro->Layers[1].Mesh.LoadSynchronous() &&
-		Pyro->Layers[1].Mesh.Get()->GetNumTriangles(0) == 408);
-	const FMmoCueRow* Bash = Cues->Find(EMmoCue::SkillCast, 0, 102);
 	const auto* Knight = Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::KnightKey());
 	UAnimSequence* Smash = Knight ? Knight->SkillMotions.FindRef(102).LoadSynchronous() : nullptr;
 	UAnimSequence* Low = Knight ? Knight->SkillMotions.FindRef(105).LoadSynchronous() : nullptr;
 	TestTrue(TEXT("Hamstring has its own low sweep"), Low && Low->GetName().EndsWith(TEXT("_Hamstring")) && Low->GetPlayLength() > .9f);
-	TestTrue(TEXT("The smash shows the sword instead of a shield"), Smash && Smash->GetName().EndsWith(TEXT("_Bash")) &&
-		Bash && Bash->Key == 102 && Bash->Layers.IsEmpty());
+	TestTrue(TEXT("The smash shows the sword instead of a shield"), Smash && Smash->GetName().EndsWith(TEXT("_Bash")));
 	for (EMmoCue Cue : { EMmoCue::Snared, EMmoCue::Dazed })
 	{
 		const FMmoCueRow* State = Cues->Find(Cue, 0, 0);
@@ -1151,43 +1117,68 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 			}
 		}
 	}
-	const FMmoCueRow* Charge = Cues->Find(EMmoCue::SkillCharge, 0, 203);
-	TestTrue(TEXT("Healing charge has only a held seal"), Charge && Charge->Key == 203 && Charge->Layers.Num() == 1 &&
-		Charge->Layers[0].bGround && Charge->Layers[0].bHold);
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoPlayerAreaTest, "Mmo.Art.PlayerAreaSkills", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoPlayerVfxTest, "Mmo.Art.PlayerVfx", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FMmoPlayerAreaTest::RunTest(const FString& Parameters)
+bool FMmoPlayerVfxTest::RunTest(const FString& Parameters)
 {
 	const UMmoCues* Cues = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
 	if (!TestNotNull(TEXT("Cue table"), Cues))
 	{
 		return false;
 	}
-	for (const int32 Id : {104, 204, 304})
+	// 판정이 원인 스킬의 지름(m).
+	const TMap<int32, double> Areas = { {104, 8.}, {202, 8.}, {204, 10.}, {304, 8.} };
+	const TSet<int32> Support = { 103, 106, 203, 206, 303 };
+	for (const int32 First : { 101, 201, 301 })
 	{
-		const FMmoCueRow* Cast = Cues->Find(EMmoCue::SkillCast, 0, Id);
-		const FMmoCueRow* Strike = Cues->Find(EMmoCue::SkillHit, 0, Id);
-		if (!TestTrue(TEXT("Distinct windup and impact"), Cast && Strike && Cast->Key == Id && Strike->Key == Id) ||
-			!TestEqual(TEXT("One ground and one airborne batch"), Strike->Layers.Num(), 2))
+		for (int32 Id = First; Id < First + 6; ++Id)
 		{
-			return false;
+			const FMmoCueRow* Cast = Cues->Find(EMmoCue::SkillCast, 0, Id);
+			const FMmoCueRow* Strike = Cues->Find(EMmoCue::SkillHit, 0, Id);
+			if (!TestTrue(*FString::Printf(TEXT("%d has its own rows"), Id), Cast && Strike && Cast->Key == Id && Strike->Key == Id))
+			{
+				return false;
+			}
+			TestTrue(*FString::Printf(TEXT("%d keeps its sounds"), Id), !Cast->Sound.IsNull() && Strike->Sound.IsNull() == Support.Contains(Id));
+			TestFalse(*FString::Printf(TEXT("%d is visible"), Id), Cast->Layers.IsEmpty() && Strike->Layers.IsEmpty());
+			for (const EMmoCue Cue : { EMmoCue::SkillCharge, EMmoCue::SkillCast, EMmoCue::SkillApproach, EMmoCue::SkillHit })
+			{
+				const FMmoCueRow* Row = Cues->Find(Cue, 0, Id);
+				if (!Row || Row->Key != Id)
+				{
+					continue;
+				}
+				TestTrue(*FString::Printf(TEXT("%d uses shapes only"), Id), Row->Effect.IsNull());
+				int32 Triangles = 0;
+				for (const FMmoFxLayer& Layer : Row->Layers)
+				{
+					const UStaticMesh* Shape = Layer.Mesh.LoadSynchronous();
+					const UMaterialInterface* Surface = Layer.Material.LoadSynchronous();
+					if (!TestTrue(*FString::Printf(TEXT("%d layer has a mesh and a player material"), Id), Shape && Surface && Surface->GetName().StartsWith(TEXT("M_Vfx"))))
+					{
+						return false;
+					}
+					// 가산으로 겹치면 톤 커브가 흰색으로 빼는 밝기를 금세 넘는다.
+					TestNotEqual(*FString::Printf(TEXT("%d %s covers what is behind it"), Id, *Surface->GetName()), static_cast<int32>(Surface->GetBlendMode()), static_cast<int32>(BLEND_Additive));
+					Triangles += Shape->GetNumTriangles(0);
+					TestEqual(*FString::Printf(TEXT("%d holds only while charging"), Id), Layer.bHold, Cue == EMmoCue::SkillCharge);
+					TestTrue(*FString::Printf(TEXT("%d ends soon"), Id), Layer.bHold || Layer.Delay + Layer.Duration <= 2.5f);
+				}
+				TestTrue(*FString::Printf(TEXT("%d stays within twelve layers and 5000 triangles (%d)"), Id, Triangles), Row->Layers.Num() <= 12 && Triangles <= 5000);
+			}
+			if (const double* Width = Areas.Find(Id))
+			{
+				double Reach = 0.;
+				for (const FMmoFxLayer& Layer : Strike->Layers)
+				{
+					Reach = Layer.bGround ? FMath::Max(Reach, Layer.EndScale.X) : Reach;
+				}
+				TestTrue(*FString::Printf(TEXT("%d shows its real area (%.1f m)"), Id, Reach), Reach >= *Width && Reach <= *Width * 1.35);
+			}
 		}
-		const FMmoFxLayer& Floor = Strike->Layers[0];
-		const FMmoFxLayer& Sky = Strike->Layers[1];
-		const double Width = Id == 204 ? 10. : 8.;
-		const int32 Expected = Id == 104 ? 34 * 2 : Id == 204 ? 36 * 10 + 12 * 2 : 23 * 26;
-		const UStaticMesh* Shape = Sky.Mesh.LoadSynchronous();
-		const UMaterialInterface* Surface = Sky.Material.LoadSynchronous();
-		TestTrue(TEXT("Slope aligned footprint"), Floor.Mesh.LoadSynchronous() && Floor.bGround && Sky.bGround &&
-			Floor.StartScale == Floor.EndScale && Floor.EndScale == FVector(Width, Width, 1.));
-		TestTrue(TEXT("Matched composite material and geometry"), Shape && Surface && Shape->GetMaterial(0) == Surface &&
-			Surface == Floor.Material.LoadSynchronous() && Surface->GetBlendMode() == BLEND_AlphaComposite &&
-			Shape->GetNumTriangles(0) == Expected);
-		TestTrue(TEXT("Both layers start on the hit"), Floor.Delay == 0.f && Sky.Delay == 0.f &&
-			Floor.Duration == Sky.Duration && Sky.Duration > 0.f && Sky.FadeOut < Sky.Duration);
 	}
 	return true;
 }
@@ -1222,10 +1213,6 @@ bool FMmoSwordTest::RunTest(const FString& Parameters)
 		{
 			return false;
 		}
-		for (const FMmoFxLayer& Layer : Row->Layers)
-		{
-			TestTrue(TEXT("No second arc at the target"), Layer.Mesh.ToSoftObjectPath().GetAssetName() != TEXT("SM_FxArc"));
-		}
 	}
 	return true;
 }
@@ -1255,6 +1242,19 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 		}
 		TestEqual(TEXT("Expected source kind"), Hit->Kind, Pair.Key);
 		TestEqual(TEXT("Expected source key"), Hit->Key, Pair.Value);
+		if (Pair.Key == Player)
+		{
+			if (!TestFalse(TEXT("Player hit has layers"), Hit->Layers.IsEmpty()))
+			{
+				return false;
+			}
+			for (const FMmoFxLayer& Layer : Hit->Layers)
+			{
+				TestTrue(TEXT("Short player hit"), !Layer.bHold && Layer.Delay + Layer.Duration <= .7f);
+			}
+			Colors.Add((Hit->Layers[0].Color / Hit->Layers[0].Color.GetMax()).ToFColor(false));
+			continue;
+		}
 		int32 Count = 0;
 		for (const FMmoFxLayer& Layer : Hit->Layers)
 		{
@@ -1266,10 +1266,6 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Impact uses chip material"), Layer.Material.ToSoftObjectPath() == FSoftObjectPath(Shader));
 			TestTrue(TEXT("Short independent burst"), Layer.Duration > .1f && Layer.Duration < .6f && !Layer.bHold);
 			TestTrue(TEXT("Gravity after ejection"), Layer.To.Z < Layer.From.Z && Layer.EndScale.Z > Layer.StartScale.Z);
-			if (Pair.Key == Player)
-			{
-				Colors.Add((Layer.Color / Layer.Color.GetMax()).ToFColor(false));
-			}
 		}
 		TestEqual(TEXT("One burst per hit"), Count, 1);
 	}

@@ -1,4 +1,41 @@
 // 서버에서 확인한 상태만 그린다. 같은 메시의 띠마다 UV.y의 정수부에 순번을 넣는다.
+
+/** 공중의 띠 묶음. UV.y의 정수부로 순서, 소수부로 폭을 정한다. */
+struct FSkillStrips
+{
+	TArray<FVector3f> Points;
+	TArray<FVector2f> UVs;
+	TArray<int32> Indices;
+
+	// 줄기 중간에 잎이나 불티가 추가돼도 직전 줄기의 두 점에만 이어 붙인다.
+	int32 Pair(const FVector3f& Center, const FVector3f& HalfWidth, float U, int32 Slot, int32 Previous)
+	{
+		const int32 I = Points.Num();
+		const float Y = 2.f * (Slot + 1);
+		Points.Append({ Center - HalfWidth, Center + HalfWidth });
+		UVs.Append({ {U, Y}, {U, Y + 1.f} });
+		if (Previous != INDEX_NONE)
+		{
+			Indices.Append({ Previous, Previous + 1, I, I, Previous + 1, I + 1 });
+		}
+		return I;
+	}
+
+	void Strip(const FVector3f& Base, const FVector3f& End, const FVector3f& HalfWidth, int32 Slot)
+	{
+		const int32 I = Points.Num();
+		const float Y = 2.f * (Slot + 1);
+		Points.Append({ Base - HalfWidth, Base + HalfWidth, End - HalfWidth, End + HalfWidth });
+		UVs.Append({ {0.f, Y}, {0.f, Y + 1.f}, {1.f, Y}, {1.f, Y + 1.f} });
+		Indices.Append({ I, I+1, I+2, I+2, I+1, I+3 });
+	}
+
+	UStaticMesh* Finish(const TCHAR* Path, UMaterialInterface& Material) const
+	{
+		return MmoMeshBuilder::Create(Path, Points, UVs, Indices, &Material, false);
+	}
+};
+
 UMaterial* BindingSurface()
 {
 	return MakeStreakMaterial(TEXT("M_Binding"), TEXT(

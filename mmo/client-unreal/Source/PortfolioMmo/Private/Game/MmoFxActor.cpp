@@ -87,15 +87,23 @@ void AMmoFxActor::StartBolt(const FMmoFxLayer& Bolt)
 {
 	BoltBody = AttachShot(Bolt.Mesh.Get());
 	BoltBody->SetMaterial(0, Bolt.Material.Get());
+	BoltBody->SetRelativeScale3D(Bolt.StartScale);
 	BoltBody->SetCustomPrimitiveDataVector4(0, FVector4(Bolt.Color.R, Bolt.Color.G, Bolt.Color.B, 1.));
 }
 
-void AMmoFxActor::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail)
+void AMmoFxActor::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura)
 {
 	AttachShot(Arrow);
 	ArrowTrail = AttachShot(Trail);
 	// 화살촉이 원점이다. 깃의 끝부분에 잔상의 시작을 고정해 청록색 깃을 가리지 않는다.
 	ArrowTrail->SetRelativeLocation(FVector(Arrow->GetBoundingBox().Min.X * .94, 0., 0.));
+	if (Aura && Aura->Mesh.IsValid() && Aura->Material.IsValid())
+	{
+		ArrowAura = AttachShot(Aura->Mesh.Get());
+		ArrowAura->SetMaterial(0, Aura->Material.Get());
+		ArrowAura->SetRelativeScale3D(Aura->StartScale);
+		ArrowAura->SetCustomPrimitiveDataVector4(0, FVector4(Aura->Color.R, Aura->Color.G, Aura->Color.B, 1.));
+	}
 }
 
 void AMmoFxActor::SetLaunchOffset(const FVector& Offset)
@@ -159,6 +167,10 @@ void AMmoFxActor::MoveFlight(const FVector& Position, const FVector& Direction, 
 	const double Width = bLine ? 1.22 : 1.;
 	ArrowTrail->SetCustomPrimitiveDataVector4(0, FVector4(4.1, 1.88, .19, bLine ? 1.7 : 1.));
 	ArrowTrail->SetCustomPrimitiveDataFloat(4, static_cast<float>(Travel * .01));
+	if (ArrowAura)
+	{
+		ArrowAura->SetCustomPrimitiveDataFloat(4, static_cast<float>(Travel * .01));
+	}
 	ArrowTrail->SetRelativeScale3D(FVector(FMath::Clamp(Travel / Length, .001, bLine ? 1.38 : 1.), Width, Width));
 }
 

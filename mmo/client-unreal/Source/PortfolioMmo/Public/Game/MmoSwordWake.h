@@ -32,6 +32,9 @@ private:
 	TWeakObjectPtr<UAnimSequenceBase> Motion;
 	TArray<FPair> History;
 	bool bSlashing = false;
+	FLinearColor Color = FLinearColor::White;
+	/** 잔상의 바깥쪽을 검 끝보다 멀리 뻗는 배율. */
+	double Reach = 1.;
 	float Start = 0.f;
 	float TraceEnd = 0.f;
 	float End = 0.f;
