@@ -223,6 +223,11 @@ struct FVfxKit
 	{
 		return Layer(TEXT("Flares"), TEXT("Flare"), Color, Duration, FVector(Size * .55), FVector(Size)).Fade(.02f, Duration * .7f);
 	}
+	/** 평타와 치명타가 맞는 순간의 섬광. 첫 프레임부터 가장 밝다. */
+	FVfx Flash(const FLinearColor& Color, double Size, float Duration) const
+	{
+		return Layer(TEXT("Flares"), TEXT("Flash"), Color, Duration, FVector(Size * .85), FVector(Size)).Fade(0.f, Duration * .5f);
+	}
 	/** 시전자의 몸에서 터지는 섬광. 캐릭터가 앞에 보인다. */
 	FVfx Halo(const FLinearColor& Color, double Size, float Duration) const
 	{
@@ -547,10 +552,20 @@ bool FVfxKit::Build()
 		"float rays = exp2(-95.*abs(q.x))*pow(saturate(1.-abs(q.y)),3.)+exp2(-95.*abs(q.y))*pow(saturate(1.-abs(q.x)),3.);\n"
 		"return Power*(Tint*(pow(d,4.)*.5+rays*1.2)+(pow(d,9.)*6.+rays*rays*1.8));");
 	// 크기에 비례해 카메라 쪽으로 당긴다. 제자리에 두면 아래쪽이 땅에 수평으로 잘린다.
-	Keep(TEXT("Flare"), MakeSwarm(TEXT("M_VfxFlare"), false, TEXT(
+	const TCHAR* Near = TEXT(
 		"float3 f = ResolvedView.ViewForward;\n"
 		"p = -55.*float3(dot(f,normalize(TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.)))),"
-		"dot(f,normalize(TransformLocalVectorToWorld(Parameters,float3(0.,1.,0.)))),dot(f,normalize(TransformLocalVectorToWorld(Parameters,float3(0.,0.,1.)))));"), TEXT("w = 100.; h = 100.;"), Burst));
+		"dot(f,normalize(TransformLocalVectorToWorld(Parameters,float3(0.,1.,0.)))),dot(f,normalize(TransformLocalVectorToWorld(Parameters,float3(0.,0.,1.)))));");
+	Keep(TEXT("Flare"), MakeSwarm(TEXT("M_VfxFlare"), false, Near, TEXT("w = 100.; h = 100.;"), Burst));
+	// 맞는 순간의 섬광. 가운데가 뾰족한 별로 하얗게 탔다가 오므라들고, 십자 빛줄기와 비스듬한 색 줄기가 남는다. 둥글면 전구처럼 보인다.
+	Keep(TEXT("Flash"), MakeSwarm(TEXT("M_VfxFlash"), false, Near, TEXT("w = 100.; h = 100.;"), TEXT(
+		"float2 q = float2(s*2.-1.,v); if (id > .5) q = float2(q.x-q.y,q.x+q.y)*1.2;\n"
+		"q = abs(q); float d = length(q), main_ = id > .5 ? 0. : 1.;\n"
+		"float2 tip = saturate(1.-q), thin = saturate(1.-q.yx/(.055*tip*tip+.0005));\n"
+		"float rays = dot(thin*thin,tip), wide = lerp(.60,.08,t);\n"
+		"float star = pow(pow(q.x+.0001,.62)+pow(q.y+.0001,.62),1.613);\n"
+		"float core = 1.-smoothstep(wide*.35,wide,star*(id > .5 ? 1.7 : 1.));\n"
+		"return Power*(Tint*(main_*pow(saturate(1.-d),4.)*.9+rays*1.3)+core*12.+main_*rays*rays*5.);")));
 	// 맵에 늘 놓여 있는 불과 빛(MmoMapCommandlets의 AddAmbient). 진행도 대신 시계로 되풀이하고, 진행도 칸은 물체마다 어긋나는 시차로 쓴다.
 	const auto Loop = [](const TCHAR* Rate) { return FString::Printf(TEXT("float y = frac(ResolvedView.GameTime*(%s)+r.z+t);\n"), Rate); };
 	const FString Hearth = Loop(TEXT(".55+.35*r.w")), Cinder = Loop(TEXT(".16+.12*r.w")), Mote = Loop(TEXT(".05+.05*r.w")), Mist = Loop(TEXT(".035+.02*r.w")), Drift = Loop(TEXT(".26+.22*r.w")), Smoke = Loop(TEXT(".10+.03*r.w"));

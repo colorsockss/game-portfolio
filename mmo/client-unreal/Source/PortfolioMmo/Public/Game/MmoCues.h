@@ -54,6 +54,8 @@ enum class EMmoCue : uint8
 	/** 서버가 확인한 감속과 기절. 표시 시간은 해당 효과의 남은 시간이다. */
 	Snared,
 	Dazed,
+	/** 치명타의 피해. Hit을 대신한다. 키는 공격자. */
+	Critical,
 };
 
 /**

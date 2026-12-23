@@ -96,6 +96,7 @@ struct FMmoEntityView
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> FlashMaterial;
 	TOptional<double> FlashUntil;
+	float FlashPeak = 0.f;
 
 	/** 보이는 정도(0 안 보임 ~ 1 다 보임). 처음 그리기 전에는 비어 있고, 내 캐릭터는 쓰지 않는다(59). */
 	TOptional<float> Shown;
@@ -240,7 +241,7 @@ private:
 	void DrawFacingAndFlashes(double Now, float DeltaTime, const MmoData::FGameData& Data, const AActor* Viewer, uint32 Selected);
 
 	/** 맞은 개체를 0.1초 번쩍인다(보이는 메시에 번쩍임 머티리얼을 덮음). */
-	void FlashHit(uint32 Id, double Now);
+	void FlashHit(uint32 Id, double Now, float Peak);
 
 	/** 바닥에 겹치는 전투 표시는 외곽, 진행도, 선택 표식 순으로 그린다. */
 	AStaticMeshActor* SpawnMarker(const TCHAR* MaterialPath, int32 SortPriority);

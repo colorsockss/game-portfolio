@@ -62,6 +62,7 @@ private:
 		float Age = 0.0f;
 		bool bLeft = false;
 		bool bCritical = false;
+		FLinearColor Color;
 	};
 	TArray<FNumber> Numbers;
 

@@ -110,6 +110,25 @@ void ComposeMonsters(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Dust"), Dust * .7f, 1.7, 1.4f) }, Spirit, 24.f, 10.f, .7f, 0.f, 22.f); });
 }
 
+/** 치명타: 평타의 섬광을 두 배로 키우고 불티와 충격파를 더한다. 평타의 연출을 대신하므로 소리도 평타의 것을 쓴다. 몬스터의 치명타(키 0)는 맞는 내 캐릭터를 가리지 않게 작다. */
+void ComposeCriticals(UMmoCues& Cues, const FVfxKit& Kit)
+{
+	using namespace VfxColor;
+	const int32 Player = UMmoEntityVisuals::PlayerKind();
+	const TTuple<int32, int32, FLinearColor> Attackers[] = { { Player, UMmoEntityVisuals::KnightKey(), Gold }, { Player, UMmoEntityVisuals::ArcherKey(), Jade },
+		{ Player, UMmoEntityVisuals::MageKey(), Arcane }, { UMmoEntityVisuals::SummonKind(), 0, Spirit }, { 0, 0, Fire } };
+	for (const auto& [Kind, Key, Color] : Attackers)
+	{
+		SetVfx(Cues, EMmoCue::Critical, Kind, Key, {
+			Kit.Flash(Color, Kind ? 3.6 : 2.2, .24f),
+			Kit.Dots(TEXT("Burst"), Color, 1.4, .55f),
+			Kit.Dots(TEXT("Spray"), Color, .9, .45f),
+			Kit.Ground(TEXT("Shock"), Color, 5., 5.6, .45f) }, Color, 20.f, 6.5f, .3f);
+		const auto Sound = Cues.Find(EMmoCue::Hit, Kind, Key)->Sound;
+		Cues.Rows.FindByPredicate([&](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::Critical && Row.Kind == Kind && Row.Key == Key; })->Sound = Sound;
+	}
+}
+
 void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 {
 	using namespace VfxColor;
@@ -118,9 +137,9 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 	const FVector Feet(0., 0., -94.);
 
 	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::KnightKey(), {
-		Kit.Flare(Gold, 1.5, .2f),
+		Kit.Flash(Gold, 1.9, .16f),
 		Kit.Dots(TEXT("Burst"), Gold, .75, .42f),
-		Kit.Ground(TEXT("Shock"), Gold * .5f, 2.6, 3., .38f) }, Gold, 6.f, 3.5f, .22f);
+		Kit.Ground(TEXT("Shock"), Gold * .5f, 2.6, 3., .38f) }, Gold, 12.f, 4.5f, .2f);
 
 	// 101 베기: 어깨 위에서 비스듬히 내려긋는 큰 초승달과, 그 자리에서 앞으로 날아가는 두 번째 날.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 101, {
@@ -214,9 +233,9 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 	const FVector Bow(70., 0., 35.);
 
 	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::ArcherKey(), {
-		Kit.Flare(Jade, 1.4, .2f),
+		Kit.Flash(Jade, 1.9, .16f),
 		Kit.Dots(TEXT("Burst"), Jade, .7, .4f),
-		Kit.Dots(TEXT("Leaf"), Leaf * .4f, .55, .6f) }, Jade, 5.f, 3.f, .22f);
+		Kit.Dots(TEXT("Leaf"), Leaf * .4f, .55, .6f) }, Jade, 11.f, 4.5f, .2f);
 	SetVfx(Cues, EMmoCue::Projectile, Player, UMmoEntityVisuals::ArcherKey(), {
 		Kit.Layer(TEXT("Strands"), TEXT("Comet"), Jade, 1.f, FVector(1.), FVector(1.)) });
 
@@ -317,9 +336,9 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 	const TCHAR* Seal = TEXT("Seal_mage");
 
 	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::MageKey(), {
-		Kit.Flare(Arcane, 1.6, .22f),
+		Kit.Flash(Arcane, 1.9, .16f),
 		Kit.Dots(TEXT("Burst"), Arcane, .8, .45f),
-		Kit.Strands(TEXT("Lightning"), Arcane, .55, .3f) }, Arcane, 6.f, 3.5f, .25f);
+		Kit.Strands(TEXT("Lightning"), Arcane, .55, .3f) }, Arcane, 12.f, 4.5f, .2f);
 	SetVfx(Cues, EMmoCue::Projectile, Player, UMmoEntityVisuals::MageKey(), {
 		Kit.Layer(TEXT("Strands"), TEXT("Comet"), Arcane, 1.f, FVector(1.15), FVector(1.15)) });
 	// 지팡이의 수정에 모이는 빛. 주문마다 색이 다르다.
@@ -495,5 +514,6 @@ bool RefinePlayerVfx(UMmoCues& Cues)
 	ComposeKnight(Cues, Kit);
 	ComposeArcher(Cues, Kit);
 	ComposeMage(Cues, Kit);
+	ComposeCriticals(Cues, Kit);
 	return true;
 }

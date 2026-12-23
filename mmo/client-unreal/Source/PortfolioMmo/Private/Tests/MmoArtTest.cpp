@@ -1254,6 +1254,14 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 				TestTrue(TEXT("Short player hit"), !Layer.bHold && Layer.Delay + Layer.Duration <= .7f);
 			}
 			Colors.Add((Hit->Layers[0].Color / Hit->Layers[0].Color.GetMax()).ToFColor(false));
+			const FMmoCueRow* Critical = Cues->Find(EMmoCue::Critical, Pair.Key, Pair.Value);
+			if (!TestTrue(TEXT("Critical has its own row"), Critical && Critical->Key == Pair.Value && !Critical->Layers.IsEmpty()))
+			{
+				return false;
+			}
+			TestTrue(TEXT("Critical flash is larger, brief and in the class color"), Critical->Layers[0].EndScale.X > 1.5 * Hit->Layers[0].EndScale.X &&
+				Critical->Layers[0].Duration <= .3f && Critical->Layers[0].Color == Hit->Layers[0].Color);
+			TestTrue(TEXT("Critical keeps the hit sound"), !Critical->Sound.IsNull() && Critical->Sound == Hit->Sound);
 			continue;
 		}
 		int32 Count = 0;

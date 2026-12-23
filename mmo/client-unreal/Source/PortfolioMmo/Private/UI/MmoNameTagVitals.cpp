@@ -1,6 +1,7 @@
 #include "UI/MmoNameTagLayer.h"
 
 #include "Components/CanvasPanelSlot.h"
+#include "Components/TextBlock.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
@@ -29,7 +30,7 @@ public:
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 		int32 Layer, const FWidgetStyle& Style, bool) const override
 	{
-		if (const UMmoNameTagLayer* Screen = Owner.Get(); Screen && !Screen->LootPlates.IsEmpty())
+		if (const UMmoNameTagLayer* Screen = Owner.Get(); Screen && !(Screen->LootPlates.IsEmpty() && Screen->Numbers.IsEmpty()))
 		{
 			Screen->PaintMarks(Geometry, Out, Layer, Style, true);
 		}
@@ -100,6 +101,37 @@ void UMmoNameTagLayer::PaintMarks(const FGeometry& Geometry, FSlateWindowElement
 	};
 	if (bBackground)
 	{
+		// 치명타 숫자의 뒤에서 넓은 빛과 가로로 긴 빛줄기가 번쩍였다가 숫자보다 먼저 꺼진다.
+		for (const FNumber& Number : Numbers)
+		{
+			const float Left = 1.f - Number.Age / .45f;
+			if (!Number.bCritical || Left <= 0.f || !Number.Text->IsVisible())
+			{
+				continue;
+			}
+			const FVector2D Size = Number.Text->GetDesiredSize();
+			const V Center = V(CastChecked<UCanvasPanelSlot>(Number.Text->Slot)->GetPosition()) - V(0.f, Size.Y * .5f * Number.Text->GetRenderTransform().Scale.Y);
+			const auto Glow = [&](V Radius, FLinearColor Color, float Alpha)
+			{
+				constexpr int32 Steps = 20;
+				FColor Core = Color.ToFColorSRGB();
+				Core.A = FMath::RoundToInt(255.f * Alpha * Left);
+				FColor Edge = Core;
+				Edge.A = 0;
+				const SlateIndex Start = static_cast<SlateIndex>(Vertices.Num());
+				Vertex(Center, Core);
+				for (int32 I = 0; I < Steps; ++I)
+				{
+					const float Angle = UE_TWO_PI * I / Steps;
+					Vertex(Center + V(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, Edge);
+					Indices.Append({ Start, static_cast<SlateIndex>(Start + 1 + I), static_cast<SlateIndex>(Start + 1 + (I + 1) % Steps) });
+				}
+			};
+			const float Wide = FMath::Max(static_cast<float>(Size.X), 46.f);
+			Glow(V(Wide * 1.5f, Size.Y * 1.4f), Number.Color, .8f);
+			Glow(V(Wide * 1.05f, Size.Y * .95f), Number.Color, 1.f);
+			Glow(V(Wide * (2.6f - .8f * Left), 9.f), FLinearColor(1.f, .95f, .8f), 1.f);
+		}
 		// 이름보다 먼저 전리품의 어두운 받침과 금속 모서리를 한 묶음으로 그린다.
 		for (const FLootPlate& Plate : LootPlates)
 		{

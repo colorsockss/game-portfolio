@@ -48,13 +48,15 @@ namespace
 {
 	/** 공격·스킬 동작 동안 대상 쪽을 보는 시간(초). 동작(0.75–1.2초)의 휘두름이 끝날 즈음까지이고, 그 뒤 서버의 방향으로 돌아온다. */
 	constexpr double FaceSeconds = 0.7;
-	/** 피격 번쩍임의 길이(초)와 처음 불투명도. */
+	/** 피격 번쩍임의 길이(초)와 처음 불투명도. 여럿에게 맞을 때 내 캐릭터가 계속 하얗게 뜨지 않게 나는 약하게 둔다. */
 	constexpr double HitFlashSeconds = 0.085;
-	constexpr float HitFlashOpacity = 0.19f;
+	constexpr float SelfFlashOpacity = 0.19f;
+	constexpr float HitFlashOpacity = 0.5f;
+	constexpr float CriticalFlashOpacity = 0.9f;
 
-	float FlashOpacity(double SecondsLeft)
+	float FlashOpacity(double SecondsLeft, float Peak)
 	{
-		return HitFlashOpacity * static_cast<float>(FMath::Clamp(SecondsLeft / HitFlashSeconds, 0., 1.));
+		return Peak * static_cast<float>(FMath::Clamp(SecondsLeft / HitFlashSeconds, 0., 1.));
 	}
 
 	/** 연출을 트는 높이(언리얼 단위): 가슴(1 m). */
@@ -436,7 +438,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		else if (Event.Kind == MmoWorld::ECombatEventKind::Damage)
 		{
 			PlayAction(Event.Target, &FMmoEntityVisual::Hit);
-			FlashHit(Event.Target, Now);
+			FlashHit(Event.Target, Now, Event.Target == World.SelfId() ? SelfFlashOpacity : Event.bCritical ? CriticalFlashOpacity : HitFlashOpacity);
 			if (AMmoCharacter* Self = Event.Target == World.SelfId() && Event.Damage > 0 ? Cast<AMmoCharacter>(FindActor(Event.Target)) : nullptr)
 			{
 				Self->Shake();
@@ -444,10 +446,14 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			if (const AActor* Target = FindActor(Event.Target))
 			{
 				// 큰 몸의 중심에 파묻히지 않도록 공격자가 있는 쪽 표면으로 타격점을 당긴다.
+				// 한가운데보다 25 cm 위에 둔다. 내려다보는 화면이라 낮은 몸은 한가운데가 발밑처럼 보인다. 큰 몸은 검과 화살(땅에서 1 m)이 닿는 높이를 넘지 않는다.
 				const FRotator Direction = FacingOf(Event.Attacker, Event.Target);
 				const double Height = BodyHeight(Event.Target);
-				const FVector Impact = ChestOf(*Target) + FVector(0., 0., Height * .53 - 100.) - Direction.Vector() * FMath::Min(Height * .22, 110.);
-				Cues().Play(EMmoCue::Hit, CueKey(Event.Attacker).Key, CueKey(Event.Attacker).Value, Impact, Direction);
+				const FVector Impact = ChestOf(*Target) + FVector(0., 0., FMath::Min(Height * .53 + 25., 150.) - Chest.Z) - Direction.Vector() * FMath::Min(Height * .22, 110.);
+				if (AMmoFxActor* Shape = Cues().Play(Event.bCritical ? EMmoCue::Critical : EMmoCue::Hit, CueKey(Event.Attacker).Key, CueKey(Event.Attacker).Value, Impact, Direction))
+				{
+					Shape->LiftGround(AMmoTerrain::GroundZ(Impact.X, Impact.Y) + Chest.Z - Impact.Z);
+				}
 			}
 		}
 		else if (Event.Kind == MmoWorld::ECombatEventKind::Death || Event.Kind == MmoWorld::ECombatEventKind::Revive)
@@ -739,7 +745,7 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 		if (bCombined)
 		{
 			Overlay = OccludedPlayer;
-			Overlay->SetScalarParameterValue(TEXT("Flash"), View->FlashUntil.IsSet() ? FlashOpacity(View->FlashUntil.GetValue() - Now) : 0.f);
+			Overlay->SetScalarParameterValue(TEXT("Flash"), View->FlashUntil.IsSet() ? FlashOpacity(View->FlashUntil.GetValue() - Now, View->FlashPeak) : 0.f);
 		}
 		else if (View->FlashUntil.IsSet() && Body->IsVisible())
 		{
@@ -1263,7 +1269,7 @@ void UMmoEntitySubsystem::DrawFacingAndFlashes(double Now, float DeltaTime, cons
 			const double Left = View.FlashUntil.GetValue() - Now;
 			if (View.FlashMaterial)
 			{
-				View.FlashMaterial->SetScalarParameterValue(TEXT("Flash"), FlashOpacity(Left));
+				View.FlashMaterial->SetScalarParameterValue(TEXT("Flash"), FlashOpacity(Left, View.FlashPeak));
 			}
 			if (Left <= 0.0)
 			{
@@ -1306,7 +1312,7 @@ void UMmoEntitySubsystem::ShowWeapon(uint32 Id, AActor& Actor, uint32 ItemId)
 	MmoCharacterLook::ShowWeapon(*Mesh, View->Weapon, Item, Visuals, HiddenWeaponMaterial);
 }
 
-void UMmoEntitySubsystem::FlashHit(uint32 Id, double Now)
+void UMmoEntitySubsystem::FlashHit(uint32 Id, double Now, float Peak)
 {
 	FMmoEntityView* View = Views.Find(Id);
 	AActor* Actor = View ? View->Actor.Get() : nullptr;
@@ -1320,7 +1326,8 @@ void UMmoEntitySubsystem::FlashHit(uint32 Id, double Now)
 	{
 		Material = UMaterialInstanceDynamic::Create(Base, this);
 	}
-	Material->SetScalarParameterValue(TEXT("Flash"), HitFlashOpacity);
+	Material->SetScalarParameterValue(TEXT("Flash"), Peak);
+	View->FlashPeak = Peak;
 	// 모습을 입힌 메시와 자리 표시 가운데 보이는 쪽에 덮는다.
 	const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
 	if (!Mesh->IsVisible())

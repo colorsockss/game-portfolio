@@ -115,7 +115,8 @@ void UMmoNameTagLayer::HandleCombatEvent(const MmoWorld::FCombatEvent& Event)
 	Font.OutlineSettings.OutlineSize = Event.bCritical ? 3 : 2;
 	Font.OutlineSettings.OutlineColor = Event.bCritical ? FLinearColor(.19f, .010f, .002f, 1.f) : FLinearColor(.016f, .006f, .004f, .98f);
 	Text->SetFont(Font);
-	Text->SetColorAndOpacity(FSlateColor(bReceived ? ReceivedColor : Event.bCritical ? CriticalColor : FLinearColor(1.f, .93f, .74f)));
+	const FLinearColor Color = bReceived ? ReceivedColor : Event.bCritical ? CriticalColor : FLinearColor(1.f, .93f, .74f);
+	Text->SetColorAndOpacity(FSlateColor(Color));
 	const int64 Amount = Event.Damage;
 	Text->SetText(FText::AsNumber(bReceived ? -Amount : Amount));
 	Text->SetRenderOpacity(1.0f);
@@ -123,7 +124,7 @@ void UMmoNameTagLayer::HandleCombatEvent(const MmoWorld::FCombatEvent& Event)
 	// 같은 대상에 붙어 있는 앞 타격의 반대편을 택한다. 다른 적의 타격은 방향에 영향을 주지 않는다.
 	const int32 Last = Numbers.FindLastByPredicate([&](const FNumber& N) { return N.Target == Event.Target; });
 	const bool bLeft = Last == INDEX_NONE ? bReceived : !Numbers[Last].bLeft;
-	Numbers.Add({ Text, Event.Target, Event.Attacker, 0.0f, bLeft, Event.bCritical });
+	Numbers.Add({ Text, Event.Target, Event.Attacker, 0.0f, bLeft, Event.bCritical, Color });
 }
 
 void UMmoNameTagLayer::UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& Layout, uint32 HeaderBoss)
@@ -156,6 +157,11 @@ void UMmoNameTagLayer::UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& 
 			Progress, Number.bLeft, bBossFight);
 		CastChecked<UCanvasPanelSlot>(Number.Text->Slot)->SetPosition(FVector2D(Box.X, Box.Y));
 		Number.Text->SetRenderScale(FVector2D(Scale, Scale));
+		if (Number.bCritical)
+		{
+			// 하얗게 달아 나왔다가 제 색으로 식는다.
+			Number.Text->SetColorAndOpacity(FSlateColor(FMath::Lerp(FLinearColor::White, Number.Color, FMath::SmoothStep(.06f, .28f, Progress))));
+		}
 		Number.Text->SetRenderOpacity(1.f - FMath::SmoothStep(.45f, 1.f, Progress));
 		Number.Text->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}

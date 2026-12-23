@@ -24,6 +24,9 @@ public:
 	/** 겹과 빛을 펴고 시작한다. 메시와 머티리얼을 아직 불러오지 않은 겹은 건너뛴다. Hold는 bHold인 겹이 남는 시간(초)이다. bEndAtHold면 Hold에 맞춰 나타나고 서버 확인까지 두 틱 더 이어진다. */
 	void Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight, bool bEndAtHold);
 
+	/** 땅에 눕는 겹은 가슴(땅에서 1 m)에 둔 액터를 기준으로 놓였다. 다른 높이에 둔 연출은 그 차이(cm)만큼 옮겨 땅에 붙인다. */
+	void LiftGround(double Offset) { GroundLift += Offset; }
+
 	/** 발사체는 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
 	/** Aura가 있으면(연출 표의 Projectile 줄) 화살촉에서 뒤로 꼬이는 빛을 두른다. */
 	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura);
