@@ -2,6 +2,14 @@
 
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
+
+namespace
+{
+	// 엔진의 r.ForceLODShadow는 배포용(Shipping) 빌드에서 빠지므로 따로 둔다. 휴대폰은 DefaultDeviceProfiles.ini가 켠다.
+	TAutoConsoleVariable<bool> CVarSimpleShadows(TEXT("Mmo.SimpleShadows"), false, TEXT("Cast the shadows of the map objects with their second LOD."));
+}
 
 FIntPoint AMmoMapObject::Footprint(const FMmoMapObjectKind& Kind, int32 Rotation)
 {
@@ -80,6 +88,30 @@ void AMmoMapObject::BeginPlay()
 	{
 		// 9~12번은 근접 몬스터 주변 가지용 벡터다. 물체의 윤곽은 한 번만 전달한다.
 		MeshComponent->SetCustomPrimitiveDataFloat(13, static_cast<float>(Shape));
+	}
+
+	UStaticMesh* Asset = MeshComponent->GetStaticMesh();
+	if (CVarSimpleShadows.GetValueOnGameThread() && MeshComponent->CastShadow && Asset && Asset->GetNumLODs() > 1)
+	{
+		// 그림자는 윤곽만 남으므로 보이지 않는 한 단계 단순한 메시가 대신 드리운다.
+		auto* Caster = NewObject<UStaticMeshComponent>(this);
+		Caster->SetupAttachment(MeshComponent);
+		Caster->SetMobility(EComponentMobility::Static);
+		Caster->SetStaticMesh(Asset);
+		for (int32 Index = 0; Index < MeshComponent->GetNumMaterials(); ++Index)
+		{
+			Caster->SetMaterial(Index, MeshComponent->GetMaterial(Index));
+		}
+		Caster->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Caster->SetCanEverAffectNavigation(false);
+		Caster->SetForcedLodModel(2);
+		Caster->SetHiddenInGame(true);
+		Caster->SetCastHiddenShadow(true);
+		Caster->RegisterComponent();
+
+		// CastShadow를 끄면 접촉 그림자까지 꺼지므로 그림자 맵에서만 뺀다.
+		MeshComponent->bCastDynamicShadow = false;
+		MeshComponent->MarkRenderStateDirty();
 	}
 
 	// 이전 레벨에도 메시 높이와 점유 폭이 저장돼 있다. 시야 전용 상자가 꺼져 있는 경우만 복구한다.

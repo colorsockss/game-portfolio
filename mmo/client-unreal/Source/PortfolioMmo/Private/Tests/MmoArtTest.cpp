@@ -28,6 +28,9 @@
 #include "Game/MmoCompanionPlacement.h"
 #include "Game/MmoCrowdSpacing.h"
 #include "Camera/CameraComponent.h"
+#include "DeviceProfiles/DeviceProfile.h"
+#include "DeviceProfiles/DeviceProfileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "Game/MmoCharacter.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/Crc.h"
@@ -712,6 +715,48 @@ bool FMmoTownContactsTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Soil identifier matches a battle zone"), Banks.Contains(Zone * 22));
 	}
 	TestTrue(TEXT("Plaza has distinct contacts, transitions and open ground"), Feet > 1000 && Penumbra > 1000 && Clear > 1000);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoSimpleShadowsTest, "Mmo.Art.SimpleShadows", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMmoSimpleShadowsTest::RunTest(const FString& Parameters)
+{
+	int32 OnPhone = 0;
+	const UDeviceProfile* Phone = UDeviceProfileManager::Get().FindProfile(TEXT("Android_High"), false);
+	TestTrue(TEXT("Android turns the simple shadows on"),
+		Phone && Phone->GetConsolidatedCVarValue(TEXT("Mmo.SimpleShadows"), OnPhone) && OnPhone == 1);
+
+	UStaticMesh* Fir = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Environment/Tripo/SM_BattleFir.SM_BattleFir"));
+	IConsoleVariable* Setting = IConsoleManager::Get().FindConsoleVariable(TEXT("Mmo.SimpleShadows"));
+	if (!TestNotNull(TEXT("fir"), Fir) || !TestNotNull(TEXT("setting"), Setting))
+	{
+		return false;
+	}
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	const bool bBefore = Setting->GetBool();
+	ON_SCOPE_EXIT
+	{
+		Setting->SetWithCurrentPriority(bBefore);
+		World->DestroyWorld(false);
+	};
+	for (const bool bSimple : {false, true})
+	{
+		Setting->SetWithCurrentPriority(bSimple);
+		AMmoMapObject* Tree = World->SpawnActor<AMmoMapObject>();
+		Tree->Mesh().SetStaticMesh(Fir);
+		Tree->DispatchBeginPlay();
+		TArray<UStaticMeshComponent*> Meshes;
+		Tree->GetComponents(Meshes);
+		TestEqual(TEXT("only the simple shadows add a caster"), Meshes.Num(), bSimple ? 2 : 1);
+		TestEqual(TEXT("exactly one mesh fills the shadow map"), Tree->Mesh().bCastDynamicShadow != 0, !bSimple);
+		for (const UStaticMeshComponent* Caster : Meshes)
+		{
+			TestTrue(TEXT("the caster is the hidden second LOD"), Caster == &Tree->Mesh()
+				|| (Caster->bHiddenInGame && Caster->bCastHiddenShadow && Caster->CastShadow && Caster->ForcedLodModel == 2
+					&& Caster->GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+		}
+	}
 	return true;
 }
 
