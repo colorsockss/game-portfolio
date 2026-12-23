@@ -47,7 +47,7 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>
         /// 슬롯 줄의 칸 하나: 칸 전체가 고르는 버튼이다. 아이콘 위에 슬롯 이름, 아래에 스킬 이름과 레벨을 따로 표시한다.
-        /// 고른 슬롯이면 주황 테두리가 켜진다. ViewRefs 항목은 labelText, nameText, levelText, icon, tint,
+        /// 고른 슬롯이면 밝은 띠가 둘레에 켜진다. ViewRefs 항목은 labelText, nameText, levelText, icon, tint,
         /// selectedMark, selectButton이다.
         /// </summary>
         /// <returns>저장한 프리팹.</returns>
@@ -62,23 +62,25 @@ namespace PortfolioIdleRpg.Editor
                 var button = root.GetComponent<Button>();
 
                 TMP_Text label = UiPrefabs.AddText(root.transform, "Label", TextStyle.InkLabel, Vector2.up, Vector2.one);
-                label.rectTransform.offsetMin = new Vector2(0f, -40f);
-                Image selected = UiParts.AddFrame(root.transform, "SelectedMark", theme.TileSprite, theme.Accent);
+                label.rectTransform.offsetMin = new Vector2(125f, -40f);
+                Image selected = UiPrefabs.AddImage(root.transform, "SelectedMark", theme.Highlight);
+                selected.raycastTarget = false;
                 const float compactTile = 100f;
-                UiPrefabs.Place(selected, new Vector2(0f, 1f), new Vector2(0f, -40f), new Vector2(110f, 110f));
+                UiPrefabs.Place(selected, new Vector2(0f, 1f), new Vector2(0f, -35f), new Vector2(120f, 120f));
                 Image tile = UiParts.AddFrame(root.transform, "Tile", theme.TileSprite, theme.Elements[0]);
-                UiPrefabs.Place(tile, new Vector2(0f, 1f), new Vector2(5f, -45f), Vector2.one * compactTile);
+                UiPrefabs.Place(tile, new Vector2(0f, 1f), new Vector2(10f, -45f), Vector2.one * compactTile);
                 TintView tint = UiParts.AddTint(tile, theme.Elements);
                 button.targetGraphic = tile;
                 IconView icon = UiIcons.Add(tile.transform, "Icon", small: true);
                 TMP_Text level = UiPrefabs.AddText(root.transform, "Level", TextStyle.InkLabel, Vector2.zero, Vector2.right);
-                level.rectTransform.offsetMin = new Vector2(115f, 10f);
+                level.rectTransform.offsetMin = new Vector2(125f, 10f);
                 level.rectTransform.offsetMax = new Vector2(0f, 55f);
                 TMP_Text skillName = UiPrefabs.AddText(root.transform, "Name", TextStyle.InkLabel, Vector2.zero, Vector2.right);
-                skillName.rectTransform.offsetMin = new Vector2(115f, 55f);
+                skillName.rectTransform.offsetMin = new Vector2(125f, 55f);
                 skillName.rectTransform.offsetMax = new Vector2(0f, 110f);
                 skillName.color = theme.Ink;
                 skillName.overflowMode = TextOverflowModes.Ellipsis;
+                UiFont.FitToRect(skillName);
 
                 return new (string Name, Object Target)[]
                 {
@@ -111,24 +113,24 @@ namespace PortfolioIdleRpg.Editor
                 // 글자는 아이콘과 두 버튼 사이의 너비를 함께 쓴다. 이름 뒤의 두 줄에는 레벨·상태와 비용을 둔다.
                 float textRight = -((2f * ButtonWidth) + ButtonGap + 28f);
                 TMP_Text skillName = UiPrefabs.AddText(background.transform, "Name", TextStyle.InkLabel, Vector2.up, Vector2.one);
-                skillName.rectTransform.offsetMin = new Vector2(TextLeft, -64f);
-                skillName.rectTransform.offsetMax = new Vector2(textRight, -12f);
+                skillName.rectTransform.offsetMin = new Vector2(TextLeft, -72f);
+                skillName.rectTransform.offsetMax = new Vector2(textRight, -20f);
                 skillName.color = theme.Ink;
                 skillName.alignment = TextAlignmentOptions.MidlineLeft;
                 skillName.overflowMode = TextOverflowModes.Ellipsis;
                 TMP_Text level = UiPrefabs.AddText(background.transform, "Level", TextStyle.InkSmall, Vector2.up, Vector2.up);
-                level.rectTransform.offsetMin = new Vector2(TextLeft, -108f);
-                level.rectTransform.offsetMax = new Vector2(TextLeft + 180f, -64f);
+                level.rectTransform.offsetMin = new Vector2(TextLeft, -116f);
+                level.rectTransform.offsetMax = new Vector2(TextLeft + 180f, -72f);
                 level.alignment = TextAlignmentOptions.MidlineLeft;
                 TMP_Text state = UiPrefabs.AddText(background.transform, "State", TextStyle.InkSmall, Vector2.up, Vector2.one);
-                state.rectTransform.offsetMin = new Vector2(TextLeft + 184f, -108f);
-                state.rectTransform.offsetMax = new Vector2(textRight, -64f);
+                state.rectTransform.offsetMin = new Vector2(TextLeft + 184f, -116f);
+                state.rectTransform.offsetMax = new Vector2(textRight, -72f);
                 state.alignment = TextAlignmentOptions.MidlineRight;
                 state.overflowMode = TextOverflowModes.Ellipsis;
                 state.color = theme.GoodInk;
                 TMP_Text cost = UiPrefabs.AddText(background.transform, "Cost", TextStyle.InkSmall, Vector2.up, Vector2.one);
-                cost.rectTransform.offsetMin = new Vector2(TextLeft, -152f);
-                cost.rectTransform.offsetMax = new Vector2(textRight, -108f);
+                cost.rectTransform.offsetMin = new Vector2(TextLeft, -160f);
+                cost.rectTransform.offsetMax = new Vector2(textRight, -116f);
                 cost.alignment = TextAlignmentOptions.MidlineLeft;
                 cost.overflowMode = TextOverflowModes.Ellipsis;
                 cost.color = theme.Ink;

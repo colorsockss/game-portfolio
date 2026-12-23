@@ -8,7 +8,7 @@ namespace PortfolioIdleRpg.Views
     [DefaultExecutionOrder(100)]
     internal sealed class BattleTextCanvas : MonoBehaviour
     {
-        /// <summary>전투 띠 가운데의 배너보다 위에 영웅 머리와 레벨업 글자 자리를 둔다.</summary>
+        /// <summary>배너가 올라갈 수 있는 높이. 그 위는 영웅 머리와 레벨업 글자 자리다.</summary>
         private const float BannerFraction = 0.60f;
 
         private readonly List<FloatingText> _combatTexts = new List<FloatingText>();

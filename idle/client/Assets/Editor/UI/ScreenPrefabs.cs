@@ -35,7 +35,7 @@ namespace PortfolioIdleRpg.Editor
         internal const float StageBarHeight = 160f;
 
         /// <summary>아래 탭 막대의 높이. 아래 판은 이 위에 붙는다(UiSpec.Sheet).</summary>
-        internal const float NavHeight = 160f;
+        internal const float NavHeight = 170f;
 
         /// <summary>영웅 띠와 아래 판이 공유하는 세로 가운데 앵커.</summary>
         internal const float StripAnchor = 0.5f;
@@ -54,14 +54,20 @@ namespace PortfolioIdleRpg.Editor
         private const float LoadoutSlotHeight = LoadoutSize + UiTheme.LoadoutLevelHeight + LoadoutNameHeight;
         private const float LoadoutRowHeight = LoadoutLabelHeight + LoadoutSlotHeight;
 
+        /// <summary>영웅 띠의 아이콘이 수치 칩에 걸치는 너비. 수치는 그 오른쪽에 놓는다.</summary>
+        private const float MetricIconOverlap = 30f;
+
         /// <summary>스킬 바 칸의 한 변.</summary>
         private const float SkillSize = 100f;
 
+        /// <summary>스테이지 화살표의 누르는 칸.</summary>
+        private static readonly Vector2 s_arrowButtonSize = new Vector2(100f, 80f);
+
         /// <summary>오른쪽 위 설정 버튼(아이콘만)의 한 변.</summary>
-        private const float SettingsButtonSize = 100f;
+        private const float SettingsButtonSize = UiIcons.MainSize;
 
         /// <summary>설정 버튼과 오른쪽 가장자리 사이의 틈.</summary>
-        private const float SettingsButtonInset = 20f;
+        private const float SettingsButtonInset = 10f;
 
         /// <summary>설정 버튼이 오른쪽 가장자리에서 차지하는 너비.</summary>
         private const float SettingsButtonReach = SettingsButtonInset + SettingsButtonSize;
@@ -123,6 +129,8 @@ namespace PortfolioIdleRpg.Editor
                 cooldown.fillAmount = 0f;
                 UiPrefabs.Stretch(cooldown.rectTransform, new Vector2(8f, 8f), new Vector2(-8f, -8f));
                 TMP_Text seconds = UiPrefabs.AddText(tile.transform, "Seconds", theme.LabelSize, Vector2.zero, Vector2.one);
+                // 밝은 아이콘 위에서도 읽히도록 글자를 외곽선으로 두른다.
+                UiFont.Apply(seconds, theme.LabelSize, UiFont.GetLoginOutline());
 
                 return new (string Name, Object Target)[]
                 {
@@ -259,13 +267,8 @@ namespace PortfolioIdleRpg.Editor
                 currencyBar.transform, Vector2.one, new Vector2(-(SettingsButtonReach + 16f), -(HudHeight - 84f) / 2f),
                 new Vector2(328f, 84f));
 
-            Button settings = UiParts.AddButton(root, "SettingsButton", ButtonStyle.Secondary);
-            UiPrefabs.Place(
-                settings, Vector2.one, new Vector2(-SettingsButtonInset, -(HudHeight - SettingsButtonSize) / 2f),
-                new Vector2(SettingsButtonSize, SettingsButtonSize));
-            UiPrefabs.LabelOf(settings).gameObject.SetActive(false);
-            Image gear = UiIcons.AddFixed(settings.transform, "Icon", UiIcons.Get("main_settings", small: true));
-            UiPrefabs.Place(gear, new Vector2(0.5f, 0.5f), Vector2.zero, UiIcons.s_smallRect);
+            Button settings = AddIconButton(root, theme, "SettingsButton", "main_settings", Vector2.one,
+                new Vector2(-SettingsButtonInset, -(HudHeight - SettingsButtonSize) / 2f), UiIcons.s_mainRect, small: false);
 
             return new (string Name, Object Target)[]
             {
@@ -290,8 +293,10 @@ namespace PortfolioIdleRpg.Editor
             TMP_Text stage = UiPrefabs.AddText(pill.transform, "Stage", theme.LabelSize, Vector2.zero, Vector2.one);
             UiPrefabs.Stretch(stage.rectTransform, new Vector2(20f, 10f), new Vector2(-20f, -10f));
             stage.overflowMode = TextOverflowModes.Ellipsis;
-            Button prev = AddIconButton(root, "PrevStageButton", "ui_prev", top, new Vector2(-280f, -(HudHeight + 8f)));
-            Button next = AddIconButton(root, "NextStageButton", "ui_next", top, new Vector2(280f, -(HudHeight + 8f)));
+            Button prev = AddIconButton(root, theme, "PrevStageButton", "ui_prev", top,
+                new Vector2(-280f, -(HudHeight + 8f)), s_arrowButtonSize);
+            Button next = AddIconButton(root, theme, "NextStageButton", "ui_next", top,
+                new Vector2(280f, -(HudHeight + 8f)), s_arrowButtonSize);
 
             // 해골은 진행 막대의 오른쪽 끝에 걸쳐 있고, 탭을 받는 칸을 그림보다 크게 둔다.
             const float bossHitSize = 100f;
@@ -430,20 +435,27 @@ namespace PortfolioIdleRpg.Editor
             return UiPrefabs.SetTemplate(go.GetComponent<ViewList>(), slot);
         }
 
-        /// <summary>글자 대신 아이콘을 넣은 보조 버튼을 놓는다(스테이지 화살표).</summary>
+        /// <summary>틀 없이 아이콘만 보이는 버튼을 놓는다(스테이지 화살표, 설정). 누르는 칸은 아이콘보다 클 수 있다.</summary>
         /// <param name="root">부모.</param>
+        /// <param name="theme">테마.</param>
         /// <param name="name">오브젝트 이름.</param>
         /// <param name="icon">아이콘 이름.</param>
         /// <param name="anchor">앵커이자 피벗.</param>
         /// <param name="position">앵커에서의 자리.</param>
+        /// <param name="size">누르는 칸의 크기.</param>
+        /// <param name="small">소형 아이콘을 쓰는지.</param>
         /// <returns>버튼.</returns>
-        private static Button AddIconButton(Transform root, string name, string icon, Vector2 anchor, Vector2 position)
+        private static Button AddIconButton(
+            Transform root, UiTheme theme, string name, string icon, Vector2 anchor, Vector2 position, Vector2 size,
+            bool small = true)
         {
-            Button button = UiParts.AddButton(root, name, ButtonStyle.Secondary);
-            UiPrefabs.Place(button, anchor, position, new Vector2(100f, 80f));
-            UiPrefabs.LabelOf(button).gameObject.SetActive(false);
-            Image image = UiIcons.AddFixed(button.transform, "Icon", UiIcons.Get(icon, small: true));
-            UiPrefabs.Place(image, new Vector2(0.5f, 0.5f), Vector2.zero, UiIcons.s_smallRect);
+            Image hit = UiPrefabs.AddImage(root, name, Color.clear);
+            UiPrefabs.Place(hit, anchor, position, size);
+            Image image = UiIcons.AddFixed(hit.transform, "Icon", UiIcons.Get(icon, small));
+            UiPrefabs.Place(image, new Vector2(0.5f, 0.5f), Vector2.zero, small ? UiIcons.s_smallRect : UiIcons.s_mainRect);
+            var button = hit.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.colors = theme.ButtonColors;
             return button;
         }
 
@@ -462,18 +474,19 @@ namespace PortfolioIdleRpg.Editor
 
             (Image hpTrack, Image hpFill) = UiParts.AddGauge(root, "HpBar");
             hpFill.color = theme.Hp;
-            UiPrefabs.Place(hpTrack, Vector2.zero, new Vector2(10f, 0f), new Vector2(310f, 40f));
+            UiPrefabs.Place(hpTrack, Vector2.zero, new Vector2(60f, 20f), new Vector2(260f, 60f));
             TMP_Text hp = UiPrefabs.AddText(hpTrack.transform, "HpText", theme.CaptionSize, Vector2.zero, Vector2.one);
-            AddMetricIcon(root, "HpIcon", "stat_maxHp", 165f);
+            hp.rectTransform.offsetMin = Vector2.right * MetricIconOverlap;
+            AddMetricIcon(root, "HpIcon", "stat_maxHp", 10f);
 
-            TMP_Text attack = AddStatPill(root, theme, "Attack", "stat_attack", 330f);
+            TMP_Text attack = AddStatPill(root, theme, "Attack", "stat_attack", 330f, 130f);
             attack.color = theme.Gold;
-            TMP_Text crit = AddStatPill(root, theme, "Crit", "stat_critChance", 520f);
+            TMP_Text crit = AddStatPill(root, theme, "Crit", "stat_critChance", 520f, 130f);
 
             var skills = new GameObject("Skills", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ViewList));
             skills.transform.SetParent(root, false);
             UiPrefabs.Place(
-                skills.transform, Vector2.right, new Vector2(-10f, 5f),
+                skills.transform, Vector2.right, new Vector2(-10f, 0f),
                 new Vector2((3f * SkillSize) + 20f, SkillSize));
             var layout = skills.GetComponent<HorizontalLayoutGroup>();
             layout.spacing = 10f;
@@ -490,28 +503,31 @@ namespace PortfolioIdleRpg.Editor
             };
         }
 
-        /// <summary>영웅 띠에 아이콘과 수치를 위아래로 놓은 능력치 칩.</summary>
+        /// <summary>영웅 띠에 아이콘과 수치를 나란히 놓은 능력치 칩. 아이콘이 알약의 왼쪽 끝에 걸친다.</summary>
         /// <param name="root">띠의 자리.</param>
         /// <param name="theme">테마.</param>
         /// <param name="name">오브젝트 이름.</param>
         /// <param name="icon">아이콘 이름.</param>
-        /// <param name="x">알약의 왼쪽 가장자리.</param>
+        /// <param name="x">아이콘의 왼쪽 가장자리.</param>
+        /// <param name="width">알약의 너비.</param>
         /// <returns>수치 글자.</returns>
-        private static TMP_Text AddStatPill(Transform root, UiTheme theme, string name, string icon, float x)
+        private static TMP_Text AddStatPill(Transform root, UiTheme theme, string name, string icon, float x, float width)
         {
-            const float width = 170f;
             Image pill = UiParts.AddFrame(root, $"{name}Pill", theme.PillSprite, theme.Pill);
-            UiPrefabs.Place(pill, Vector2.zero, new Vector2(x, 0f), new Vector2(width, 40f));
+            UiPrefabs.Place(pill, Vector2.zero, new Vector2(x + UiIcons.SmallSize - MetricIconOverlap, 20f), new Vector2(width, 60f));
             TMP_Text value = UiPrefabs.AddText(pill.transform, name, theme.SmallSize, Vector2.zero, Vector2.one);
-            AddMetricIcon(root, $"{name}Icon", icon, x + (width / 2f));
+            value.rectTransform.offsetMin = Vector2.right * MetricIconOverlap;
+            // 720 너비에서는 글자 배율이 커져 16.5% 같은 값이 스킬 칸에 가리므로 칸에 맞게 줄인다.
+            UiFont.FitToRect(value);
+            AddMetricIcon(root, $"{name}Icon", icon, x);
             return value;
         }
 
-        /// <summary>영웅 띠의 칩 가운데 위에 소형 아이콘을 놓는다.</summary>
-        private static void AddMetricIcon(Transform root, string name, string icon, float center)
+        /// <summary>영웅 띠의 칩 왼쪽 끝에 소형 아이콘을 놓는다.</summary>
+        private static void AddMetricIcon(Transform root, string name, string icon, float x)
         {
             Image image = UiIcons.AddFixed(root, name, UiIcons.Get(icon, small: true));
-            UiPrefabs.Place(image, Vector2.zero, new Vector2(center - (UiIcons.SmallSize / 2f), 30f), UiIcons.s_smallRect);
+            UiPrefabs.Place(image, Vector2.zero, new Vector2(x, 10f), UiIcons.s_smallRect);
         }
 
         /// <summary>
@@ -552,15 +568,21 @@ namespace PortfolioIdleRpg.Editor
                 UiPrefabs.Stretch(selected.rectTransform, new Vector2(0f, 0f), new Vector2(0f, -10f));
                 selected.gameObject.SetActive(false);
                 Image icon = UiIcons.AddFixed(tab.transform, "Icon", UiIcons.Get($"main_{name}"));
-                UiPrefabs.Place(icon, new Vector2(0.5f, 0f), new Vector2(0f, 40f), UiIcons.s_mainRect);
+                UiPrefabs.Place(icon, new Vector2(0.5f, 0f), new Vector2(0f, 38f), UiIcons.s_mainRect);
                 TMP_Text label = UiPrefabs.AddText(tab.transform, "Label", theme.SmallSize, Vector2.zero, Vector2.right);
-                label.rectTransform.offsetMax = new Vector2(0f, 40f);
+                label.rectTransform.offsetMin = new Vector2(0f, 6f);
+                label.rectTransform.offsetMax = new Vector2(0f, 38f);
 
                 refs.Add(($"{name}Button", button));
                 refs.Add(($"{name}Label", label));
                 refs.Add(($"{name}Selected", selected.gameObject));
                 if (name == "equipment")
-                    refs.Add(("equipmentBadge", UiParts.AddBadge(tab.transform)));
+                {
+                    // 탭의 모서리가 아니라 아이콘의 어깨에 붙여 옆 탭의 것으로 보이지 않게 한다.
+                    GameObject badge = UiParts.AddBadge(tab.transform);
+                    UiPrefabs.Place(badge.transform, new Vector2(0.5f, 0f), new Vector2(55f, 98f), Vector2.one * UiTheme.BadgeSize);
+                    refs.Add(("equipmentBadge", badge));
+                }
             }
             return refs;
         }
@@ -635,12 +657,14 @@ namespace PortfolioIdleRpg.Editor
             });
         }
 
-        /// <summary>전투의 초원 원경과 영웅 대기 클립을 로그인 캔버스에 얹는다.</summary>
+        /// <summary>전투의 초원 두 겹, 맨 아래의 수풀, 영웅 대기 클립을 로그인 캔버스에 얹는다.</summary>
         private static void AddLoginScenery(Transform root, UiTheme theme)
         {
             Sprite far = AssetDatabase.LoadAssetAtPath<Sprite>($"{Backgrounds.Folder}/Far/meadow.png");
+            Sprite near = AssetDatabase.LoadAssetAtPath<Sprite>($"{Backgrounds.Folder}/Near/meadow.png");
             SpriteClipSet hero = AssetDatabase.LoadAssetAtPath<SpriteClipSet>($"{ActorClips.Folder}/hero.asset");
-            if ((far == null) || (hero == null))
+            Sprite front = AssetDatabase.LoadAssetAtPath<Sprite>($"{Backgrounds.Folder}/Front/login.png");
+            if ((far == null) || (near == null) || (front == null) || (hero == null))
                 throw new System.InvalidOperationException("Missing login scenery. Run Tools/Battle/Build Prefabs.");
 
             SpriteClip idle = hero.Find("idle");
@@ -655,7 +679,20 @@ namespace PortfolioIdleRpg.Editor
             ground.rectTransform.offsetMin = Vector2.zero;
             ground.rectTransform.offsetMax = new Vector2(0f, sceneryBottom);
 
-            AddLoginLayer(root, far, sceneryBottom + (far.rect.height * artPixel * 0.5f));
+            float center = sceneryBottom + (far.rect.height * artPixel * 0.5f);
+            AddLoginLayer(root, "MeadowFar", far, center);
+            AddLoginLayer(root, "MeadowNear", near, center);
+            // 화면 비율과 관계없이 맨 아래를 수풀로 막고, 세이프 에어리어 밖은 수풀의 그늘색으로 잇는다.
+            RectTransform hedge = AddLoginLayer(root, "HedgeFront", front, UiPrefabs.BleedMargin);
+            hedge.anchorMin = Vector2.zero;
+            hedge.anchorMax = Vector2.right;
+            hedge.pivot = new Vector2(0.5f, 0f);
+            Image hedgeShade = UiPrefabs.AddImage(root, "HedgeExtension", UiTheme.s_loginHedge);
+            hedgeShade.raycastTarget = false;
+            hedgeShade.rectTransform.anchorMin = Vector2.zero;
+            hedgeShade.rectTransform.anchorMax = Vector2.right;
+            hedgeShade.rectTransform.offsetMin = Vector2.zero;
+            hedgeShade.rectTransform.offsetMax = new Vector2(0f, UiPrefabs.BleedMargin);
             Image shade = UiPrefabs.AddImage(root, "SceneryShade", theme.LoginShade);
             shade.raycastTarget = false;
             UiPrefabs.Stretch(shade.rectTransform, Vector2.zero, Vector2.zero);
@@ -675,9 +712,9 @@ namespace PortfolioIdleRpg.Editor
         }
 
         /// <summary>원본 한 픽셀을 UI 격자 한 칸에 맞추고 풍경을 옆으로만 반복한다.</summary>
-        private static void AddLoginLayer(Transform root, Sprite picture, float center)
+        private static RectTransform AddLoginLayer(Transform root, string name, Sprite picture, float center)
         {
-            Image layer = UiPrefabs.AddImage(root, "MeadowFar", Color.white);
+            Image layer = UiPrefabs.AddImage(root, name, Color.white);
             layer.raycastTarget = false;
             layer.sprite = picture;
             layer.type = Image.Type.Tiled;
@@ -686,6 +723,7 @@ namespace PortfolioIdleRpg.Editor
             layer.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             layer.rectTransform.sizeDelta = new Vector2(0f, picture.rect.height * UiTheme.LoginArtPixel);
             layer.rectTransform.anchoredPosition = new Vector2(0f, center);
+            return layer.rectTransform;
         }
     }
 }

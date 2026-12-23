@@ -77,15 +77,15 @@ namespace PortfolioIdleRpg.Editor
         /// <param name="channel">채널 한 줄 프리팹. 꺼 둔 틀로 넣는다.</param>
         /// <param name="theme">테마.</param>
         private static void BuildScreen(GameObject channel, UiTheme theme) =>
-            UiSpec.Popup("SettingsScreen", 960f, 1104f)
+            UiSpec.Popup("SettingsScreen", 960f, 1154f)
                 .Header()
                 .Stack("channels", channel, RowHeight, 2)
                 .Space(20f)
                 .Text("frameRateLabel", TextStyle.Ink, 80f, alignment: TextAlignmentOptions.MidlineLeft)
-                .Tabs("frameRates", labelSize: theme.BodySize)
+                .Tabs("frameRates", height: 90f, labelSize: theme.BodySize)
                 .Space(20f)
                 .Text("languageLabel", TextStyle.Ink, 80f, alignment: TextAlignmentOptions.MidlineLeft)
-                .Tabs("languages", labelSize: theme.BodySize)
+                .Tabs("languages", height: 90f, labelSize: theme.BodySize)
                 .Footer(120f, ("logout", ButtonStyle.Danger, 400f))
                 .Save();
     }

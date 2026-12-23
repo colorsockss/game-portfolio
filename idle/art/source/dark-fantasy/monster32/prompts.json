@@ -1,0 +1,918 @@
+{
+ "tool": "Codex image_gen (OpenAI)",
+ "inputs": "디자인: guide.png(이전 대기 그림). 프레임: guide.png(이전 동작의 프레임) + ref.png(approved.png)",
+ "design_prompt": "Use the image_gen tool exactly once to create one image, then copy the generated PNG unchanged to ./out.png in the current directory. Do not draw, resize or edit the image with code. Reply with only the final prompt you sent to image_gen.\n\nInput image: guide.png is the EDIT TARGET: a plain flat sprite of an original game monster on a {n}x{n} lattice, 1024x1024 canvas, every art pixel is one flat {c} px square.\n\nTask: repaint this monster as a top-tier commercial Korean mobile pixel-art RPG sprite: super-deformed, lively, full of character, with an expressive face. Keep the canvas, lattice, pose, facing, ground line and the outer silhouette in the same squares (at most one square of difference). Enrich everything INSIDE the silhouette.\n\nThe monster: {t}\n\nStyle: hand-placed pixel art by a senior pixel artist, light from the upper right, hue-shifted shading in clean stepped planes at least 2 squares wide, crisp details only where named. Continuous near-black outline #0F0E24 one square thick around the whole figure, also along the bottom, and between overlapping body parts. NOT realistic: no anatomy, no fur strands, no noise, no dithering, no gradients, no anti-aliasing, no glow outside the figure, no ground shadow. Every edge is horizontal or vertical along the lattice, nothing finer than one {c} px square, nothing rotated. Plain flat background #E000A0, nothing else.\n",
+ "frame_prompt": "Use the image_gen tool exactly once to create one image, then copy the generated PNG unchanged to ./out.png in the current directory. Do not draw, resize or edit the image with code. Reply with only the final prompt you sent to image_gen.\n\nInput images: Image 1 (guide.png) is the EDIT TARGET: one animation frame of an original game monster ({name}) on a {n}x{n} lattice, 1024x1024 canvas, every art pixel is one flat {c} px square. Its pose, extents, limb positions and ground line are FINAL, but it is still painted in an old flat style. Image 2 (ref.png) is the approved finished sprite of the same monster on the same lattice.\n\nTask: repaint Image 1 in the finish of Image 2, as the next frame of the same animation by the same artist. Keep every body part of Image 1 in the same squares; do not copy the pose of Image 2.\n- Same materials, colors, light direction (upper right), highlights, markings, trims and accessories as Image 2, moved along with the body. Leave out what the pose hides.\n- Head and eyes: same size and design as Image 2, at the position of Image 1. FACE of this frame: {face}\n- Limbs that are darker in Image 1 are the far limbs: keep them clearly darker.\n\nStyle: hand-placed pixel art, clean stepped color planes, only the colors of Image 2, continuous near-black outline #0F0E24 one square thick around the whole figure and along the bottom. No scattered single squares, no dithering, no gradients, no anti-aliasing, no motion lines, no extra effects, no shadow on the ground. Every edge follows the lattice, nothing is rotated, nothing finer than one {c} px square. Plain flat background #E000A0, nothing else.\n",
+ "faces": {
+  "idle": "the same face as Image 2.",
+  "walk": "the same face as Image 2, determined.",
+  "attack": "an attacking face: the same eyes with angry slanted brows, the mouth wide open, teeth or fangs visible, wherever the pose shows the mouth.",
+  "special": "a furious face: glowing eyes, the mouth wide open, wherever the pose shows it.",
+  "hit": "a hurt face: both eyes squeezed shut as short dark chevrons ('>' and '<'), mouth crooked.",
+  "die": "a knocked-out face: eyes closed as short dark lash rows (or a small dark x where the eye is tiny), mouth slack."
+ },
+ "faces_goblin_shaman": {
+  "hit": "the glow in the mask's eye holes shrinks to a thin mint row.",
+  "die": "the mask's eye holes are dark and empty, the glow is out."
+ },
+ "faces_rock_golem": {
+  "hit": "the glowing eyes narrow to one thin cyan row each.",
+  "die": "the eyes are dark, their glow is out; the moss and stones follow Image 1."
+ },
+ "actors": {
+  "green_slime": {
+   "grid": 40,
+   "name": "green jelly slime with a leaf sprout",
+   "palette": "0f0e24,f2fff0,c9f2d0,7fdcae,4fb98a,2f8a72,1f5f5c,f28c8c,b8323f,2a1f3d,b9dd55,8db545,5c8233,e000a0",
+   "design": "a cute jelly slime with a sprout. EYES: two big glossy eyes, each 3 wide and 4 tall, dark #2A1F3D with a near-white highlight square at the upper side and one green #2F8A72 square at the bottom; under each a pair of pink blush squares #F28C8C; between them a small open happy mouth 3 wide, 2 tall, dark red #B8323F. BODY: translucent jelly: lit mint #7FDCAE upper right plane with a two-step glossy highlight (#F2FFF0, #C9F2D0), base #4FB98A, shade #2F8A72, deep teal rim #1F5F5C along the bottom inside with a thin row of bounced light #7FDCAE just above the outline, two small bubbles inside. SPROUT: leaves in #B9DD55 / #8DB545 / #5C8233 with a visible vein."
+  },
+  "poison_slime": {
+   "grid": 40,
+   "name": "purple poison slime with yellow-green venom horns",
+   "palette": "0f0e24,f8e6ff,e3c4f2,b877dc,9a5bc0,6f3f98,472a68,e8f27a,b9d13f,75892b,b8323f,2a1f3d,ffe08a,e000a0",
+   "design": "a mischievous poison slime with horn-shaped dripping venom. EYES: two big angry eyes, each 3 wide and 3 tall, yellow #FFE08A with a dark slit pupil #2A1F3D and a slanted dark brow row on top. MOUTH: a wide wicked zigzag grin 6 wide, dark #472A68 with two small near-white fangs. BODY: lit violet #B877DC plane upper right with a two-step glossy highlight (#F8E6FF, #E3C4F2), base #9A5BC0, shade #6F3F98, deep #472A68 at the bottom with a row of bounced light, two small bubbles. VENOM: glossy #E8F27A highlight, #B9D13F base, #75892B shade."
+  },
+  "forest_boar": {
+   "grid": 40,
+   "name": "wild boar",
+   "palette": "0f0e24,f0b98a,c98350,a5673f,7a4632,52302c,3d2a33,6b4a4f,f2a99a,c9786a,fff0d0,d8b98a,2a1f3d,b8323f,e000a0",
+   "design": "a chubby stubborn wild boar piglet. EYES: two eyes, each 2 wide and 3 tall, dark #2A1F3D with one near-white highlight #FFF0D0, a thick angry dark brow. FUR: lit #C98350 plane on the forehead and back, base #A5673F, shade #7A4632, deep #52302C at the belly, a lighter cream-brown #F0B98A patch around the muzzle, two or three short zigzag fur tufts at the cheek. MANE: spiky dark mane #3D2A33 with lit tips #6B4A4F. SNOUT: pink #F2A99A with shade #C9786A and two nostrils. TUSK: ivory #FFF0D0 with shade #D8B98A. EAR: pink inside. A steaming angry look, dark hooves with one lit square."
+  },
+  "rock_golem": {
+   "grid": 40,
+   "name": "mossy rock golem",
+   "palette": "0f0e24,d9e0ea,b3bccd,98a1b4,737c96,4f5672,363a54,b9dd55,8db545,5c8233,3d5a2e,c8fbff,7be8f2,3aa6c8,f28c8c,e000a0",
+   "design": "a big gentle-looking but sturdy moss-covered rock golem. EYES: in the dark slit two glowing cyan eyes, each 3 wide and 2 tall: #C8FBFF core, #7BE8F2, with a #3AA6C8 glow square beside each. ROCK: chiselled facets with lit top planes #D9E0EA/#B3BCCD, base #98A1B4, shade #737C96, deep #4F5672, a few clear cracks two squares long in #363A54, a glowing cyan rune mark (#7BE8F2) of 3x4 squares on the big fist. MOSS: three greens #B9DD55, #8DB545, #5C8233 with a leafy scalloped lower edge and one small pink flower #F28C8C on top."
+  },
+  "spirit_wolf": {
+   "grid": 40,
+   "name": "blue spirit wolf with mint flame tail",
+   "palette": "0f0e24,f2fffb,d8fbef,8df0d2,4cc0b0,2b8a8c,9fd6f2,5b9fc9,356a96,244a72,ffe08a,2a1f3d,f0b84a,e000a0",
+   "design": "a noble friendly spirit wolf companion. EYES: big gentle eyes, each 2 wide and 4 tall, dark lash on top, golden iris #FFE08A, one near-white highlight. FUR: lit blue #9FD6F2 planes on forehead, ear edge and back, base #5B9FC9, shade #356A96, deep #244A72 on far legs, near-white mint muzzle and a fluffy zigzag chest #F2FFFB/#D8FBEF. A glowing mint crescent mark on the forehead. TAIL AND MANE: spirit flames with a near-white core #F2FFFB, #8DF0D2, #4CC0B0, dark #2B8A8C edge, three clear flame tongues. A thin gold collar #F0B84A with one mint gem. Mint paws."
+  },
+  "goblin_shaman": {
+   "grid": 40,
+   "name": "purple-robed goblin shaman with skull mask and crystal staff",
+   "palette": "0f0e24,c8e86a,8db545,5c8233,a878d0,7b4fa3,4e2f73,8a5a3c,5a3a2e,ffffff,fff0d0,d8b98a,b8323f,2a1f3d,c8ffe0,5fe3a1,2f9e78,f0b84a,e000a0",
+   "design": "a spooky-cute little goblin shaman with a skull mask and a crystal staff. MASK: rounded ivory skull, lit #FFFFFF, base #FFF0D0, shade #D8B98A; two big dark eye holes, each 3 wide and 4 tall, with a glowing mint pupil (#5FE3A1 with one #C8FFE0 square) inside; a row of clear teeth; two short red war-paint stripes #B8323F on the cheek. HOOD AND ROBE: lit violet #A878D0, base #7B4FA3, shade #4E2F73, a gold zigzag hem #F0B84A, a bone necklace of three ivory beads. STAFF: brown with a lit side, gold ring, crystal with #C8FFE0 core, #5FE3A1, #2F9E78 facets. Green ears and hands with lit #C8E86A."
+  },
+  "fire_dragon": {
+   "grid": 56,
+   "name": "red fire dragon",
+   "palette": "0f0e24,ff7a5a,e0483c,b8323a,8a2436,561a30,ffe08a,ffb443,ee9440,b0562c,ffffff,fff0d0,c9a878,2a1f3d,e000a0",
+   "design": "a majestic fire dragon boss. EYES: fierce glowing eyes, near eye 4 wide and 3 tall, yellow #FFE08A with a dark slit pupil and a white glint, a thick slanted brow ridge; nostril with a tiny ember. MOUTH: a row of ivory fangs, an orange glow #FFB443 between the teeth. SCALES: lit red #E0483C with hot rim light #FF7A5A along the forehead, neck, back and top of the legs, base #B8323A, shade #8A2436, deep #561A30; clear rows of rounded scale marks (short two-square arcs in the shade color) on the shoulder, haunch and tail, not everywhere. BELLY: segmented plates, lit #FFE08A, #FFB443, #EE9440, shade #B0562C with a dark line between plates. WING: orange membrane glowing from #FFB443 to #B0562C with clear bones and torn edge. HORNS AND CLAWS: ivory with ringed shade #C9A878 and white tips. A row of small back spikes."
+  },
+  "goblin_scout": {
+   "grid": 40,
+   "name": "red-hooded goblin scout with dagger",
+   "palette": "0f0e24,c8e86a,8db545,5c8233,3d5a2e,d0633e,9a4632,6b2c2a,8a5a3c,5a3a2e,ffffff,dee6f0,8f9fbc,fff0d0,ffd84a,2a1f3d,b8323f,f0b84a,e000a0",
+   "design": "a cheeky little goblin scout with a dagger. FACE (clean light green #8DB545 with a #C8E86A plane on nose and cheek, #5C8233 only along the hood edge): near eye is a solid 3 wide x 3 tall block of yellow #FFD84A with a 1x2 dark pupil #2A1F3D on its right side and one dark lid row above; far eye 2 wide x 3 tall, same design. Mouth: one dark row 4 wide with one ivory fang below it. No red on the face. EARS: #8DB545 with a #C8E86A top row and #5C8233 inside. HOOD: three clean planes only: lit #D0633E on the top right, base #9A4632, shade #6B2C2A at the back and under the edge. TUNIC: base #9A4632, shade #6B2C2A at the left, brown belt #8A5A3C one row with a one-square gold buckle #F0B84A. DAGGER: white top row #FFFFFF, #8F9FBC bottom row, one gold guard square. BOOTS: #8A5A3C top row, #5A3A2E below.\nREADABILITY IS THE PRIORITY. The sprite is tiny, so use FEW, LARGE, CLEAN color planes: every plane is a solid cluster of at least 6 squares, except the eyes, the teeth and single glints. No checkered or scattered squares anywhere. If a detail does not fit cleanly, leave it out. The face must read at a glance.\n"
+  },
+  "goblin_archer": {
+   "grid": 40,
+   "name": "teal-hooded goblin archer with bow",
+   "palette": "0f0e24,c8e86a,8db545,5c8233,3d5a2e,4fa890,2f7566,1e4a48,8a5a3c,5a3a2e,ffffff,fff0d0,ffd84a,2a1f3d,b8323f,c9853f,f0b84a,d0483c,e000a0",
+   "design": "a sly little goblin archer with bow and quiver. FACE (clean light green #8DB545 with a #C8E86A plane on nose and cheek, #5C8233 only along the hood edge): near eye is a solid 3 wide x 2 tall block of yellow #FFD84A with a 1x2 dark pupil #2A1F3D on its right side and one flat dark lid row above, far eye 2 wide x 2 tall, same design; mouth: one dark row 4 wide with one ivory fang. EARS: #8DB545 with a #C8E86A top row and #5C8233 inside. HOOD: three clean planes only: lit #4FA890 on the top right, base #2F7566, shade #1E4A48 at the back and under the edge; one small red feather #D0483C, 2x3, at the back. TUNIC: base #2F7566, shade #1E4A48 at the left, one brown diagonal strap #8A5A3C, one gold square. QUIVER: brown #8A5A3C / #5A3A2E with two ivory arrow ends. BOW: one clean curve #C9853F with a #F0B84A lit side, ivory string in one straight vertical line. BOOTS: #8A5A3C top row, #5A3A2E below.\nREADABILITY IS THE PRIORITY. The sprite is tiny, so use FEW, LARGE, CLEAN color planes: every plane is a solid cluster of at least 6 squares, except the eyes, the teeth and single glints. No checkered or scattered squares anywhere. If a detail does not fit cleanly, leave it out. The face must read at a glance.\n"
+  },
+  "frost_wolf": {
+   "grid": 40,
+   "name": "white frost wolf with ice crystals",
+   "palette": "0f0e24,ffffff,dce8f4,b4c6e0,8fa6c8,6179a4,a8ecff,6fc3ee,3f86bd,2a5a94,ffd86a,2a1f3d,f28c8c,e000a0",
+   "design": "a fierce frost wolf with ice crystals along its back. HEAD: base #DCE8F4 with one large white #FFFFFF plane on the forehead and muzzle top, one #8FA6C8 plane under the jaw. EYES: near eye a solid 3 wide x 2 tall block of yellow #FFD86A with a dark pupil #2A1F3D at its right side, a slanted dark brow row directly above; far eye 2x2, same. MOUTH: one dark line with one white fang. BODY: white #FFFFFF plane along the back, base #DCE8F4, one #B4C6E0 plane on the lower belly, a chest ruff with exactly three big zigzag points. LEGS: near legs #DCE8F4 with a #B4C6E0 rear side, far legs solid #6179A4. TAIL: white with a #B4C6E0 lower side. ICE CRYSTALS: each with a lit left facet #A8ECFF, middle #6FC3EE and dark right facet #3F86BD. No other fur marks at all.\nREADABILITY IS THE PRIORITY. The sprite is tiny, so use FEW, LARGE, CLEAN color planes: every plane is a solid cluster of at least 6 squares, except the eyes, the teeth and single glints. No checkered or scattered squares anywhere. If a detail does not fit cleanly, leave it out. The face must read at a glance.\n"
+  },
+  "ogre_chief": {
+   "grid": 56,
+   "name": "ogre chieftain with horned helmet and spiked club",
+   "palette": "0f0e24,c0dc7a,8fb05a,5f7f3f,3f5a34,d9e0ea,98a1b4,5d6580,3b4058,ffffff,fff0d0,c9a878,d08a54,a5673f,6e3f30,ff6a4a,c8483c,ffd84a,f0b84a,2a1f3d,e000a0",
+   "design": "a massive ogre chieftain boss with a horned helmet and a spiked stone club. FACE (clean green #8FB05A, one lit plane #C0DC7A on nose and cheeks, #5F7F3F under the helmet): each eye a solid 3 wide x 3 tall block of yellow #FFD84A with a 1x2 dark pupil toward the nose and a slanted dark brow row above; a wide mouth: a dark row with a row of ivory teeth below and the two big tusks; exactly one red war-paint stripe #C8483C, 3x1, on each cheek. HELMET: big lit plane #D9E0EA at the upper right, base #98A1B4, shade #5D6580 at the left, one gold rim row #F0B84A along the bottom; horns ivory #FFF0D0 with two shade rings #C9A878. FUR MANTLE: three clean planes #D08A54 on top, #A5673F, #6E3F30 at the bottom, big zigzag points. BODY: belly lit #C0DC7A plane on the right, base #8FB05A, shade #5F7F3F on the left. ARMS: same three greens in big planes, steel bracer #98A1B4 with one lit row #D9E0EA and two gold studs. BELT: red #C8483C with a lit #FF6A4A row, a square gold skull buckle. CLUB: base #98A1B4, one lit plane #D9E0EA on the upper left, shade #5D6580 on the right, one crack, spikes with white tips. Four clear fingers, ivory toenails.\nREADABILITY IS THE PRIORITY. The sprite is tiny, so use FEW, LARGE, CLEAN color planes: every plane is a solid cluster of at least 6 squares, except the eyes, the teeth and single glints. No checkered or scattered squares anywhere. If a detail does not fit cleanly, leave it out. The face must read at a glance.\n"
+  }
+ },
+ "places": {
+  "green_slime": {
+   "idle-0": [
+    5,
+    7
+   ],
+   "idle-1": [
+    5,
+    7
+   ],
+   "walk-0": [
+    4,
+    7
+   ],
+   "walk-1": [
+    4,
+    7
+   ],
+   "walk-2": [
+    4,
+    3
+   ],
+   "walk-3": [
+    5,
+    2
+   ],
+   "walk-4": [
+    7,
+    7
+   ],
+   "walk-5": [
+    5,
+    7
+   ],
+   "attack-0": [
+    1,
+    7
+   ],
+   "attack-1": [
+    5,
+    4
+   ],
+   "attack-2": [
+    6,
+    3
+   ],
+   "attack-3": [
+    6,
+    7
+   ],
+   "hit-0": [
+    0,
+    6
+   ],
+   "hit-1": [
+    3,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    6,
+    7
+   ],
+   "die-2": [
+    5,
+    7
+   ]
+  },
+  "poison_slime": {
+   "idle-0": [
+    4,
+    7
+   ],
+   "idle-1": [
+    4,
+    7
+   ],
+   "walk-0": [
+    5,
+    7
+   ],
+   "walk-1": [
+    8,
+    7
+   ],
+   "walk-2": [
+    7,
+    7
+   ],
+   "walk-3": [
+    4,
+    7
+   ],
+   "walk-4": [
+    5,
+    7
+   ],
+   "walk-5": [
+    4,
+    7
+   ],
+   "attack-0": [
+    1,
+    7
+   ],
+   "attack-1": [
+    2,
+    7
+   ],
+   "attack-2": [
+    6,
+    5
+   ],
+   "attack-3": [
+    6,
+    7
+   ],
+   "hit-0": [
+    -1,
+    6
+   ],
+   "hit-1": [
+    2,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    5,
+    7
+   ],
+   "die-2": [
+    5,
+    7
+   ]
+  },
+  "forest_boar": {
+   "idle-0": [
+    5,
+    7
+   ],
+   "idle-1": [
+    5,
+    7
+   ],
+   "walk-0": [
+    5,
+    7
+   ],
+   "walk-1": [
+    5,
+    7
+   ],
+   "walk-2": [
+    5,
+    7
+   ],
+   "walk-3": [
+    5,
+    7
+   ],
+   "walk-4": [
+    5,
+    5
+   ],
+   "walk-5": [
+    5,
+    5
+   ],
+   "attack-0": [
+    2,
+    7
+   ],
+   "attack-1": [
+    6,
+    7
+   ],
+   "attack-2": [
+    8,
+    7
+   ],
+   "attack-3": [
+    7,
+    7
+   ],
+   "hit-0": [
+    2,
+    7
+   ],
+   "hit-1": [
+    3,
+    7
+   ],
+   "die-0": [
+    5,
+    7
+   ],
+   "die-1": [
+    5,
+    7
+   ],
+   "die-2": [
+    6,
+    7
+   ]
+  },
+  "rock_golem": {
+   "idle-0": [
+    4,
+    7
+   ],
+   "idle-1": [
+    4,
+    7
+   ],
+   "walk-0": [
+    4,
+    7
+   ],
+   "walk-1": [
+    4,
+    7
+   ],
+   "walk-2": [
+    4,
+    7
+   ],
+   "walk-3": [
+    4,
+    7
+   ],
+   "walk-4": [
+    5,
+    7
+   ],
+   "walk-5": [
+    4,
+    7
+   ],
+   "walk-6": [
+    4,
+    7
+   ],
+   "walk-7": [
+    4,
+    7
+   ],
+   "attack-0": [
+    3,
+    7
+   ],
+   "attack-1": [
+    4,
+    7
+   ],
+   "attack-2": [
+    7,
+    7
+   ],
+   "attack-3": [
+    7,
+    7
+   ],
+   "hit-0": [
+    4,
+    7
+   ],
+   "hit-1": [
+    3,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    5,
+    7
+   ],
+   "die-2": [
+    4,
+    7
+   ]
+  },
+  "spirit_wolf": {
+   "idle-0": [
+    4,
+    7
+   ],
+   "idle-1": [
+    4,
+    7
+   ],
+   "walk-0": [
+    4,
+    7
+   ],
+   "walk-1": [
+    4,
+    7
+   ],
+   "walk-2": [
+    4,
+    4
+   ],
+   "walk-3": [
+    4,
+    7
+   ],
+   "walk-4": [
+    4,
+    7
+   ],
+   "walk-5": [
+    4,
+    4
+   ],
+   "attack-0": [
+    1,
+    7
+   ],
+   "attack-1": [
+    3,
+    7
+   ],
+   "attack-2": [
+    5,
+    6
+   ],
+   "attack-3": [
+    4,
+    7
+   ],
+   "hit-0": [
+    1,
+    7
+   ],
+   "hit-1": [
+    2,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    4,
+    7
+   ],
+   "die-2": [
+    4,
+    7
+   ]
+  },
+  "goblin_shaman": {
+   "idle-0": [
+    3,
+    7
+   ],
+   "idle-1": [
+    3,
+    7
+   ],
+   "walk-0": [
+    4,
+    7
+   ],
+   "walk-1": [
+    4,
+    7
+   ],
+   "walk-2": [
+    4,
+    7
+   ],
+   "walk-3": [
+    4,
+    7
+   ],
+   "walk-4": [
+    4,
+    7
+   ],
+   "walk-5": [
+    4,
+    7
+   ],
+   "attack-0": [
+    1,
+    7
+   ],
+   "attack-1": [
+    4,
+    7
+   ],
+   "attack-2": [
+    6,
+    7
+   ],
+   "attack-3": [
+    3,
+    7
+   ],
+   "hit-0": [
+    1,
+    7
+   ],
+   "hit-1": [
+    3,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    5,
+    7
+   ],
+   "die-2": [
+    5,
+    7
+   ]
+  },
+  "fire_dragon": {
+   "idle-0": [
+    3,
+    7
+   ],
+   "idle-1": [
+    3,
+    7
+   ],
+   "walk-0": [
+    2,
+    7
+   ],
+   "walk-1": [
+    3,
+    7
+   ],
+   "walk-2": [
+    4,
+    7
+   ],
+   "walk-3": [
+    2,
+    7
+   ],
+   "walk-4": [
+    3,
+    7
+   ],
+   "walk-5": [
+    3,
+    7
+   ],
+   "attack-0": [
+    0,
+    7
+   ],
+   "attack-1": [
+    1,
+    7
+   ],
+   "attack-2": [
+    5,
+    7
+   ],
+   "attack-3": [
+    4,
+    7
+   ],
+   "special-0": [
+    0,
+    7
+   ],
+   "special-1": [
+    3,
+    7
+   ],
+   "special-2": [
+    1,
+    7
+   ],
+   "special-3": [
+    7,
+    7
+   ],
+   "special-4": [
+    5,
+    7
+   ],
+   "hit-0": [
+    1,
+    7
+   ],
+   "hit-1": [
+    1,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    4,
+    7
+   ],
+   "die-2": [
+    4,
+    7
+   ]
+  },
+  "goblin_scout": {
+   "idle-0": [
+    3,
+    7
+   ],
+   "idle-1": [
+    3,
+    7
+   ],
+   "walk-0": [
+    6,
+    7
+   ],
+   "walk-1": [
+    5,
+    7
+   ],
+   "walk-2": [
+    5,
+    7
+   ],
+   "walk-3": [
+    5,
+    7
+   ],
+   "walk-4": [
+    5,
+    7
+   ],
+   "walk-5": [
+    5,
+    7
+   ],
+   "attack-0": [
+    -1,
+    7
+   ],
+   "attack-1": [
+    6,
+    5
+   ],
+   "attack-2": [
+    4,
+    7
+   ],
+   "attack-3": [
+    3,
+    7
+   ],
+   "hit-0": [
+    2,
+    7
+   ],
+   "hit-1": [
+    2,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    5,
+    7
+   ],
+   "die-2": [
+    4,
+    7
+   ]
+  },
+  "goblin_archer": {
+   "idle-0": [
+    3,
+    7
+   ],
+   "idle-1": [
+    3,
+    7
+   ],
+   "walk-0": [
+    5,
+    7
+   ],
+   "walk-1": [
+    5,
+    7
+   ],
+   "walk-2": [
+    5,
+    7
+   ],
+   "walk-3": [
+    5,
+    7
+   ],
+   "walk-4": [
+    5,
+    7
+   ],
+   "walk-5": [
+    5,
+    7
+   ],
+   "attack-0": [
+    4,
+    7
+   ],
+   "attack-1": [
+    5,
+    7
+   ],
+   "attack-2": [
+    3,
+    7
+   ],
+   "attack-3": [
+    3,
+    7
+   ],
+   "hit-0": [
+    1,
+    7
+   ],
+   "hit-1": [
+    1,
+    7
+   ],
+   "die-0": [
+    5,
+    7
+   ],
+   "die-1": [
+    6,
+    7
+   ],
+   "die-2": [
+    5,
+    7
+   ]
+  },
+  "frost_wolf": {
+   "idle-0": [
+    5,
+    7
+   ],
+   "idle-1": [
+    5,
+    7
+   ],
+   "walk-0": [
+    5,
+    7
+   ],
+   "walk-1": [
+    5,
+    7
+   ],
+   "walk-2": [
+    4,
+    5
+   ],
+   "walk-3": [
+    4,
+    7
+   ],
+   "walk-4": [
+    4,
+    7
+   ],
+   "walk-5": [
+    4,
+    4
+   ],
+   "attack-0": [
+    2,
+    7
+   ],
+   "attack-1": [
+    4,
+    7
+   ],
+   "attack-2": [
+    5,
+    6
+   ],
+   "attack-3": [
+    5,
+    7
+   ],
+   "hit-0": [
+    2,
+    7
+   ],
+   "hit-1": [
+    3,
+    7
+   ],
+   "die-0": [
+    5,
+    7
+   ],
+   "die-1": [
+    4,
+    7
+   ],
+   "die-2": [
+    5,
+    7
+   ]
+  },
+  "ogre_chief": {
+   "idle-0": [
+    5,
+    7
+   ],
+   "idle-1": [
+    5,
+    7
+   ],
+   "walk-0": [
+    4,
+    7
+   ],
+   "walk-1": [
+    4,
+    7
+   ],
+   "walk-2": [
+    5,
+    7
+   ],
+   "walk-3": [
+    5,
+    7
+   ],
+   "walk-4": [
+    7,
+    7
+   ],
+   "walk-5": [
+    6,
+    7
+   ],
+   "walk-6": [
+    5,
+    7
+   ],
+   "walk-7": [
+    4,
+    7
+   ],
+   "attack-0": [
+    -1,
+    7
+   ],
+   "attack-1": [
+    5,
+    7
+   ],
+   "attack-2": [
+    2,
+    7
+   ],
+   "attack-3": [
+    3,
+    7
+   ],
+   "special-0": [
+    5,
+    7
+   ],
+   "special-1": [
+    -3,
+    7
+   ],
+   "special-2": [
+    4,
+    7
+   ],
+   "special-3": [
+    4,
+    7
+   ],
+   "special-4": [
+    3,
+    7
+   ],
+   "hit-0": [
+    2,
+    7
+   ],
+   "hit-1": [
+    3,
+    7
+   ],
+   "die-0": [
+    4,
+    7
+   ],
+   "die-1": [
+    3,
+    7
+   ],
+   "die-2": [
+    4,
+    7
+   ]
+  }
+ }
+}

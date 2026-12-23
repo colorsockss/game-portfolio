@@ -19,19 +19,22 @@ namespace PortfolioIdleRpg.Editor
         internal const string AssetPath = "Assets/Editor/UI/UiTheme.asset";
 
         /// <summary>로그인·전환 화면처럼 화면 전체를 덮는 어두운 바탕.</summary>
-        public Color Backdrop = new Color32(21, 28, 32, 255);
+        public Color Backdrop = new Color32(23, 26, 43, 255);
 
         /// <summary>로그인 초원의 그림 위에 얹는 옅은 그늘.</summary>
-        internal Color LoginShade => new Color(Backdrop.r, Backdrop.g, Backdrop.b, 0.26f);
+        internal Color LoginShade => new Color(Backdrop.r, Backdrop.g, Backdrop.b, 0.12f);
 
         /// <summary>화면이 아주 길 때 초원의 하늘 끝을 이어 채우는 색.</summary>
-        internal static readonly Color s_loginSky = new Color32(38, 49, 54, 255);
+        internal static readonly Color s_loginSky = new Color32(55, 105, 136, 255);
+
+        /// <summary>로그인 수풀의 그늘색. 수풀 아래를 잇는다.</summary>
+        internal static readonly Color s_loginHedge = new Color32(35, 69, 57, 255);
 
         /// <summary>로그인 풍경의 그림 한 픽셀에 대응하는 캔버스 단위. 월드와 같은 크기로 그린다.</summary>
         internal const float LoginArtPixel = UiRoot.ArtPixel;
 
         /// <summary>로그인 영웅, 제목의 중앙과 카드의 위쪽 가장자리.</summary>
-        internal const float LoginHeroY = 160f;
+        internal const float LoginHeroY = 190f;
         internal const float LoginTitleY = 450f;
         internal const float LoginCardTop = -20f;
         internal const float LoginCardWidth = 800f;
@@ -44,10 +47,10 @@ namespace PortfolioIdleRpg.Editor
         internal const float SettingsMuteWidth = 28f * UiRoot.ArtPixel;
 
         /// <summary>위쪽 HUD와 아래 탭 막대(띠 그림)의 청회색.</summary>
-        public Color Bar = new Color32(49, 60, 66, 255);
+        public Color Bar = new Color32(50, 56, 86, 255);
 
         /// <summary>메인 화면 영웅 띠(띠 그림)의 바랜 철색.</summary>
-        public Color Wood = new Color32(61, 72, 74, 255);
+        public Color Wood = new Color32(60, 67, 101, 255);
 
         /// <summary>판(팝업, 아래 판, 대사 창)에 곱하는 색. 판에 그린 철과 청동의 색을 유지한다.</summary>
         public Color Panel = Color.white;
@@ -55,7 +58,7 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>
         /// 아래 탭과 영웅 띠 사이를 채우는 청회색 철판 면.
         /// </summary>
-        public Color Sheet = new Color32(36, 44, 48, 255);
+        public Color Sheet = new Color32(38, 43, 66, 255);
 
         /// <summary>판 안의 줄과 칸(줄 그림)에 곱하는 색.</summary>
         public Color Cell = Color.white;
@@ -64,76 +67,76 @@ namespace PortfolioIdleRpg.Editor
         public Color Pill = Color.white;
 
         /// <summary>팝업 뒤와 튜토리얼 막의 어두운 바탕.</summary>
-        public Color Dim = new Color32(12, 16, 21, 168);
+        public Color Dim = new Color32(10, 10, 26, 168);
 
         /// <summary>고른 탭과 슬라이더 채움의 주황.</summary>
-        public Color Accent = new Color32(209, 146, 77, 255);
+        public Color Accent = new Color32(240, 160, 64, 255);
 
         /// <summary>주 버튼(장착, 로그인).</summary>
-        public Color Primary = new Color32(237, 141, 79, 255);
+        public Color Primary = new Color32(240, 136, 58, 255);
 
         /// <summary>보조 버튼(닫기, 취소, 설정).</summary>
-        public Color Secondary = new Color32(124, 169, 192, 255);
+        public Color Secondary = new Color32(98, 150, 214, 255);
 
         /// <summary>긍정 버튼(강화, 레벨업, 배우기).</summary>
-        public Color Positive = new Color32(99, 182, 165, 255);
+        public Color Positive = new Color32(96, 180, 96, 255);
 
         /// <summary>위험 버튼(환생).</summary>
-        public Color Danger = new Color32(221, 120, 108, 255);
+        public Color Danger = new Color32(226, 86, 78, 255);
 
         /// <summary>강조 버튼(보스 도전, 합성)과 고른 아래 탭의 청동색.</summary>
-        public Color Special = new Color32(210, 172, 105, 255);
+        public Color Special = new Color32(228, 172, 64, 255);
 
         /// <summary>알림 뱃지(빨간 점).</summary>
-        public Color Badge = new Color32(238, 103, 81, 255);
+        public Color Badge = new Color32(236, 82, 74, 255);
 
         /// <summary>어두운 바탕 위의 글자. 기본 글꼴 재질의 외곽선과 그림자가 함께 그려진다.</summary>
-        public Color Text = new Color32(255, 240, 210, 255);
+        public Color Text = new Color32(255, 246, 226, 255);
 
         /// <summary>어두운 바탕 위의 흐린 글자(이름표, 안내).</summary>
-        public Color Muted = new Color32(194, 208, 205, 255);
+        public Color Muted = new Color32(196, 203, 224, 255);
 
         /// <summary>철제 판 위의 글자(외곽선 없는 재질).</summary>
-        public Color Ink = new Color32(241, 230, 207, 255);
+        public Color Ink = new Color32(247, 240, 222, 255);
 
         /// <summary>철제 판 위의 흐린 글자.</summary>
-        public Color InkMuted = new Color32(195, 204, 199, 255);
+        public Color InkMuted = new Color32(190, 198, 222, 255);
 
         /// <summary>판의 머리와 내용 사이 구분선.</summary>
-        public Color Rule = new Color32(114, 92, 70, 255);
+        public Color Rule = new Color32(96, 104, 148, 255);
 
         /// <summary>재화 수량.</summary>
-        public Color Gold = new Color32(242, 202, 130, 255);
+        public Color Gold = new Color32(250, 214, 120, 255);
 
         /// <summary>철제 판 위의 황금색 강조 글자.</summary>
-        public Color GoldInk = new Color32(240, 195, 120, 255);
+        public Color GoldInk = new Color32(248, 206, 104, 255);
 
         /// <summary>어두운 바탕 위의 좋은 소식(경험치, 레벨업, 착용 중)의 초록.</summary>
-        public Color Good = new Color32(156, 229, 188, 255);
+        public Color Good = new Color32(150, 232, 170, 255);
 
         /// <summary>철제 판 위의 좋은 소식(다음 수치)의 초록.</summary>
-        public Color GoodInk = new Color32(166, 216, 190, 255);
+        public Color GoodInk = new Color32(158, 222, 164, 255);
 
         /// <summary>튜토리얼 대상 테두리처럼 눈에 띄어야 하는 노랑.</summary>
-        public Color Highlight = new Color32(239, 196, 125, 255);
+        public Color Highlight = new Color32(250, 206, 96, 255);
 
         /// <summary>영웅 HP 막대의 채움.</summary>
-        public Color Hp = new Color32(207, 103, 87, 255);
+        public Color Hp = new Color32(226, 81, 74, 255);
 
         /// <summary>스킬 칸이 재사용 대기 동안 덮이는 어두운 막.</summary>
-        public Color Cooldown = new Color32(17, 20, 24, 179);
+        public Color Cooldown = new Color32(15, 14, 36, 120);
 
         /// <summary>세그먼트 탭(TabBar)의 칸을 누르는 동안 옅게 비치는 색. 누르지 않으면 칸이 보이지 않는다.</summary>
         public Color TabPressed = new Color(1f, 1f, 1f, 0.25f);
 
         /// <summary>글자의 외곽선과 그림자 색. UI 그림의 외곽선(draw.py의 OUTLINE)과 같다.</summary>
-        public Color Outline = new Color32(17, 20, 24, 255);
+        public Color Outline = new Color32(15, 14, 36, 255);
 
         /// <summary>입력란의 바탕.</summary>
         public Color InputBackground = Color.white;
 
         /// <summary>입력란의 글자. 안내 글자는 이 색의 반투명이다.</summary>
-        public Color InputText = new Color32(255, 242, 215, 255);
+        public Color InputText = new Color32(255, 246, 226, 255);
 
         /// <summary>장비 등급 칸의 색. 번호가 Items.grade이고 0번은 등급이 없는 것이다.</summary>
         public Color[] Grades =
@@ -165,12 +168,6 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>팝업, 아래 판, 대사 창의 철제 판(9-slice, 아래 그림자).</summary>
         public Sprite PanelSprite;
-
-        /// <summary>여러 줄 안내에 쓰는 양피지 판.</summary>
-        public Sprite ParchmentSprite;
-
-        internal static readonly Color s_parchmentInk = new Color32(42, 31, 24, 255);
-        internal static readonly Color s_parchmentMuted = new Color32(70, 50, 37, 255);
 
         /// <summary>누르는 칸(9-slice, 위 밝고 아래 어두운 두 단): 장비 칸, 스킬 슬롯.</summary>
         public Sprite TileSprite;

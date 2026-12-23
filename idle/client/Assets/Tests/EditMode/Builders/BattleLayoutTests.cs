@@ -81,6 +81,8 @@ namespace PortfolioIdleRpg.Editor.Tests
 
                 Assert.That((actor.BodyAnchor - new Vector3(3.5f + (facing * 2f / density), 1f + (7f / density))).magnitude,
                     Is.LessThan(0.0001f));
+                Assert.That(actor.FrontAnchor.x, Is.EqualTo(3.5f + (facing * 8f / density)).Within(0.0001f));
+                Assert.That(actor.FrontAnchor.y, Is.EqualTo(actor.FeetAnchor.y));
                 var defaultLaunch = new Vector3(3.5f + (facing * 6.2f / density), 1f + (8.12f / density));
                 Assert.That((actor.LaunchAnchor - defaultLaunch).magnitude, Is.LessThan(0.0001f));
 

@@ -284,7 +284,7 @@ namespace PortfolioIdleRpg.Views
             float rise = (banner ? BannerRise : NumberRise) * _canvas.PixelsPerUnit;
             Vector2 position = _canvas.Project(_start);
             if (!banner)
-                position.y += _glyphScale - _textBounds.min.y;
+                position.y += (2f * _glyphScale) - _textBounds.min.y;
             float margin = 2f * _glyphScale;
             var bounds = Rect.MinMaxRect(
                 Mathf.Floor(_textBounds.min.x - margin), Mathf.Floor(_textBounds.min.y - margin),

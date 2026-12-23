@@ -8,11 +8,11 @@ export const AURAS: Readonly<Partial<Record<number, Aura>>> = {
   4001: ["aura-poison", false],
   4002: ["aura-burn", false],
   4003: ["aura-stun", false, 0.09],
-  4004: ["aura-slow", true, 0.44],
-  4005: ["aura-attack", true],
-  4007: ["aura-regen", true, "feet"],
+  4004: ["aura-slow", false, 0],
+  4005: ["aura-attack", true, "feet"],
+  4007: ["aura-regen", false, "feet"],
   4008: ["aura-shield", false],
-  4009: ["aura-ward", true],
+  4009: ["aura-ward", true, "feet"],
   4010: ["aura-move-slow", true, "feet"],
 };
 
@@ -29,7 +29,7 @@ export const CASTS: Readonly<Partial<Record<number, CastEffect>>> = {
   1011: "cast-wolf",
 };
 
-/** 영웅의 기본 공격. 검으로 찌르므로 베기 대신 찌르기 섬광(cast-arrow는 pixelfx의 melee/thrust)을 칼끝에 낸다. */
+/** 영웅의 기본 공격. 검으로 찌르므로 베기 대신 찌르기 섬광(cast-arrow)을 칼끝에 낸다. */
 export const HERO_STRIKE: CastEffect = "cast-arrow";
 
 /** 발사체가 있는 스킬은 Projectiles.clip으로 시전 효과를 고른다. */
@@ -50,7 +50,7 @@ export const IMPACTS: Readonly<Record<SkillElement, ImpactEffect>> = {
   [SkillElement.Holy]: "hit-holy",
 };
 
-/** pixelfx act의 접촉 프레임에서 멈추는 시간. 시뮬레이션 틱과 배우 선딜레이는 기존대로 흐른다. */
+/** 닿은 프레임에서 멈추는 시간. 시뮬레이션 틱과 배우 선딜레이는 기존대로 흐른다. */
 export const CRIT_FREEZE: Readonly<Partial<Record<CastEffect, number>>> = { slash: 0.14, [HERO_STRIKE]: 0.14, slam: 0.2 };
 
 export type BannerEffect = "wave" | "boss-start" | "boss-win" | "boss-lose" | "clear";
@@ -62,7 +62,10 @@ export const LAUNCH_EFFECTS: ReadonlySet<ActorEffect> = new Set([
   "cast-wolf", "cast-heal", "cast-arrow", "cast-fire", "cast-poison", "cast-meteor",
 ]);
 
+/** 배우의 앞 가장자리에서 시작하는 근접 공격 효과. */
+export const FRONT_EFFECTS: ReadonlySet<ActorEffect> = new Set(["slash", "claw"]);
+
 /** 지면을 기준으로 그린 공격 동작과 즉시 회복 효과. */
 export const GROUND_ACTION_EFFECTS: ReadonlySet<ActorEffect> = new Set([
-  "slash", "claw", "slam", "frost-cast", "roar", "heal",
+  "slam", "frost-cast", "roar", "heal",
 ]);

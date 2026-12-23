@@ -5,7 +5,7 @@ import grid
 D=os.path.dirname(os.path.abspath(__file__))+"/"; I=D+"../../../../"
 CLIPS={"idle":4,"walk":6,"attack":5,"cast":5,"hit":2,"die":4}
 EYELIDS={"hit-0","die-0","die-1","die-2"}  # 눈을 감은 프레임
-GRIP={0:(11,20),27:(12,25),45:(13,27)}      # 생성 캔버스에서 자루를 쥐는 칸
+GRIP={0:(11,20),27:(12,24),45:(13,27)}      # 생성 캔버스에서 자루를 쥐는 칸
 def sheets():
     """배우 시트: 프레임 48×48, 접지 경계는 위에서 44행. 걷기 첫 프레임은 벌린 다리만큼 한 칸 낮다."""
     for clip,n in CLIPS.items():

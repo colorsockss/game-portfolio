@@ -57,9 +57,6 @@ namespace PortfolioIdleRpg.Views
         /// <summary>발사체 위, 무대의 막 아래에 그리는 효과.</summary>
         private const int InFrontOfActors = 7;
 
-        /// <summary>무대의 막 위, 글자 아래에 그리는 배너 효과.</summary>
-        private const int BehindText = 9;
-
         /// <summary>먼저 만든 칸부터 훑고, 비어 있는 칸을 다시 쓴다.</summary>
         private readonly EffectView[] _effects = new EffectView[EffectLimit];
 
@@ -93,6 +90,9 @@ namespace PortfolioIdleRpg.Views
 
         /// <summary>원경의 흐른 거리(유닛). 원경 그림의 너비 안에서 유지한다.</summary>
         private float _farOffset;
+
+        /// <summary>카메라가 마지막으로 잡은 월드 가로 위치.</summary>
+        private float _cameraX;
 
         /// <summary>지금 흐름의 길이(초). 0이면 흐르지 않는다.</summary>
         private float _scrollSeconds;
@@ -188,15 +188,26 @@ namespace PortfolioIdleRpg.Views
                 Acquire()?.Play(asset, actor.LaunchAnchor, flip, InFrontOfActors, grounded);
         }
 
-        /// <summary>배너 자리에서 막 위에 효과를 한 번 재생한다.</summary>
+        /// <summary>배우의 앞 가장자리와 접지선이 만나는 곳에 효과를 한 번 재생한다. 덩치 큰 배우의 베기가 몸통에 겹치지 않는다.</summary>
         [Preserve]
-        public void PlayBannerEffect(string clip, float x, float y)
+        public void PlayFrontEffect(string clip, ActorView actor, bool flip, bool grounded)
+        {
+            if ((actor == null) || !actor.isActiveAndEnabled)
+                return;
+            SpriteClip asset = FindEffect(clip, false);
+            if (asset != null)
+                Acquire()?.Play(asset, actor.FrontAnchor, flip, InFrontOfActors, grounded);
+        }
+
+        /// <summary>배너 자리의 땅에, 배우 뒤로 효과를 한 번 재생한다. <paramref name="centered"/>면 글자처럼 화면 가운데, 아니면 적이 서는 월드 원점이다.</summary>
+        [Preserve]
+        public void PlayBannerEffect(string clip, bool centered, float y)
         {
             SpriteClip asset = FindEffect(clip, false);
             if (asset == null)
                 return;
-            Vector3 anchor = transform.TransformPoint(new Vector3(x, y, 0f));
-            Acquire()?.Play(asset, anchor, false, BehindText, false, keepInBand: true);
+            Vector3 anchor = transform.TransformPoint(new Vector3(centered ? _cameraX : 0f, y, 0f));
+            Acquire()?.Play(asset, anchor, false, BehindActors, false, keepInBand: true);
         }
 
         /// <summary>상태 효과 하나가 배우를 따라 반복되게 하거나 거둔다. 다시 걸려도 재생은 이어 간다.</summary>
@@ -299,6 +310,7 @@ namespace PortfolioIdleRpg.Views
         /// <summary>두 겹을 같은 접지 높이에 두고 넓은 화면에서도 타일을 가로로 이어 그린다.</summary>
         internal void FrameBackgrounds(Vector3 cameraPosition, float viewHalfWidth, float viewHalfHeight)
         {
+            _cameraX = cameraPosition.x;
             if ((_far == null) || (_far.sprite == null))
                 return;
             float halfHeight = _far.sprite.bounds.extents.y;

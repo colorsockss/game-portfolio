@@ -349,7 +349,7 @@ test("a meteor lands at the boss's feet while damage starts above its taller bod
 test("a banner floats in the middle above the fight", async () => {
   const t = setUp();
   await t.frame({ type: "banner", text: "보스 등장!", fx: "boss-start" });
-  expect(t.log).toContain("text1.Show(보스 등장!, 1, 1, 1, 0, 1.75, false)");
+  expect(t.log).toContain("text1.Show(보스 등장!, 1, 1, 1, 0, -0.55, false)");
 });
 
 test("banners in one frame float one after another instead of on top of each other", async () => {
@@ -358,19 +358,19 @@ test("banners in one frame float one after another instead of on top of each oth
     { type: "banner", text: "보스 처치!", fx: "boss-win" }, { type: "banner", text: "화염 드래곤의 둥지 클리어", fx: "clear" }, { type: "banner", text: "웨이브 1/3", fx: "wave" },
   );
   const shown = () => t.log.filter(call => call.includes(".Show("));
-  expect(shown()).toEqual(["text1.Show(보스 처치!, 1, 1, 1, 0, 1.75, false)"]);
+  expect(shown()).toEqual(["text1.Show(보스 처치!, 1, 1, 1, 0, -0.55, false)"]);
   // 앞 글자가 사라지는 0.8초까지 다음 글자를 기다린다.
   t.clock.now += 799;
   await t.frame();
   expect(shown()).toHaveLength(1);
   t.clock.now += 1;
   await t.frame();
-  expect(t.log.indexOf("text1.setActive(false)")).toBeLessThan(t.log.indexOf("text1.Show(화염 드래곤의 둥지 클리어, 1, 1, 1, 0, 1.75, false)"));
-  expect(shown()).toEqual(["text1.Show(보스 처치!, 1, 1, 1, 0, 1.75, false)", "text1.Show(화염 드래곤의 둥지 클리어, 1, 1, 1, 0, 1.75, false)"]);
+  expect(t.log.indexOf("text1.setActive(false)")).toBeLessThan(t.log.indexOf("text1.Show(화염 드래곤의 둥지 클리어, 1, 1, 1, 0, -0.55, false)"));
+  expect(shown()).toEqual(["text1.Show(보스 처치!, 1, 1, 1, 0, -0.55, false)", "text1.Show(화염 드래곤의 둥지 클리어, 1, 1, 1, 0, -0.55, false)"]);
   t.clock.now += 800;
   await t.frame();
   // 첫 글자는 0.8초에 풀로 돌아와 다시 쓰인다.
-  expect(shown()[2]).toBe("text1.Show(웨이브 1/3, 1, 1, 1, 0, 1.75, false)");
+  expect(shown()[2]).toBe("text1.Show(웨이브 1/3, 1, 1, 1, 0, -0.55, false)");
 });
 
 test("a late frame advances only one banner and gives it a full display interval", async () => {
@@ -386,7 +386,7 @@ test("a late frame advances only one banner and gives it a full display interval
   expect(t.log.filter(call => call.startsWith("text1.Show("))).toHaveLength(2);
   t.clock.now += 1;
   await t.frame();
-  expect(t.log).toContain("text1.Show(3, 1, 1, 1, 0, 1.75, false)");
+  expect(t.log).toContain("text1.Show(3, 1, 1, 1, 0, -0.55, false)");
 });
 
 test("a background direction changes the stage's picture", async () => {
@@ -408,7 +408,7 @@ test("level-ups reuse their green hero label while the centered banner is still 
   expect(t.log.filter(call => call.includes(".Show"))).toEqual([
     "stage1.Show(meadow)",
     "text1.ShowLevelUp(레벨 업! Lv.2, 0.4, 1, 0.5, actor1)",
-    "text2.Show(숲의 입구 클리어, 1, 1, 1, 0, 1.75, false)",
+    "text2.Show(숲의 입구 클리어, 1, 1, 1, 0, -0.55, false)",
     "text1.ShowLevelUp(레벨 업! Lv.3, 0.4, 1, 0.5, actor1)",
   ]);
 });
@@ -450,6 +450,10 @@ test("an allied summon stays behind the hero as it moves, takes hits there and f
   ]);
 
   // 만료는 흐려지며 물러나고, 적의 대형은 그대로다.
+  t.log.length = 0;
+  await t.frame({ type: "fx", target: 7, clip: "slash" });
+  expect(t.log).toEqual(["stage1.PlayFrontEffect(slash, actor1, false, false)"]);
+
   t.log.length = 0;
   await t.frame({ type: "summonLeave", id: 7 });
   expect(t.log).toEqual(["stage1.PlayActorEffect(summon-leave, actor4, true, false, false, true)", "actor4.Leave()"]);
@@ -524,17 +528,19 @@ test("goblin arrows and magic use the same actor anchor path as the hero's shots
   ]);
 });
 
-test("cast uses the launch point and shield break the body while the heal is grounded", async () => {
+test("cast uses the launch point, a slash the front edge, and shield break the body while the heal is grounded", async () => {
   const t = setUp();
   await t.frame(withEnemies);
   t.log.length = 0;
   await t.frame(
     { type: "fx", target: HERO_ID, clip: "cast-fire" },
+    { type: "fx", target: 1, clip: "slash" },
     { type: "fx", target: 1, clip: "shield-break" },
     { type: "fx", target: HERO_ID, clip: "heal" },
   );
   expect(t.log).toEqual([
     "stage1.PlayLaunchEffect(cast-fire, actor1, false, false)",
+    "stage1.PlayFrontEffect(slash, actor2, true, true)",
     "stage1.PlayActorEffect(shield-break, actor2, false, true, false, true)",
     "stage1.PlayActorEffect(heal, actor1, true, false, false, false)",
   ]);
@@ -546,12 +552,12 @@ test("effect icons go to the fighter's EffectIcons and a damage-over-time tick m
   t.log.length = 0;
   await t.frame(
     { type: "effects", target: 1, auras: [["aura-burn", false], ["aura-stun", false, 0.68]], effects: [{ icon: "effect_burn", color: [0.7, 0.35, 0.9], seconds: 3, total: 3 }, { icon: "", color: [1, 0.85, 0.2], seconds: 1, total: 1.5 }] },
-    { type: "effects", target: HERO_ID, effects: [], auras: [["aura-regen", true, "feet"]] },
+    { type: "effects", target: HERO_ID, effects: [], auras: [["aura-regen", false, "feet"]] },
     { type: "effects", target: 99, effects: [], auras: [] },
   );
   expect(t.log).toEqual(["actor2fx.SetCount(2)", "actor2fx.Show(0, effect_burn, 0.7, 0.35, 0.9, 3, 3)", "actor2fx.Show(1, , 1, 0.85, 0.2, 1, 1.5)",
     "stage1.SetAura(aura-burn, actor2, true, false, false, -1)", "stage1.SetAura(aura-stun, actor2, true, false, false, 0.68)",
-    "actor1fx.SetCount(0)", "stage1.SetAura(aura-regen, actor1, true, true, true, -1)"]);
+    "actor1fx.SetCount(0)", "stage1.SetAura(aura-regen, actor1, true, false, true, -1)"]);
 
   t.log.length = 0;
   await t.frame({ type: "dot", target: 1, text: "20", heal: false, hpRatio: 0.25, fx: "dot-burn" }, { type: "dot", target: HERO_ID, text: "+5", heal: true, hpRatio: 1, fx: "dot-heal" });

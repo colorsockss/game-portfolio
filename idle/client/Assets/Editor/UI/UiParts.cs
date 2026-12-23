@@ -326,8 +326,9 @@ namespace PortfolioIdleRpg.Editor
             button.colors = colors;
             TMP_Text label = UiPrefabs.AddText(template.transform, "Text (TMP)", theme.LabelSize, Vector2.zero, Vector2.one);
             label.color = theme.Text;
-            label.rectTransform.offsetMin = new Vector2(UiTheme.TabLabelInset, 2f);
-            label.rectTransform.offsetMax = new Vector2(-UiTheme.TabLabelInset, 0f);
+            // 말줄임은 줄 높이가 상자를 넘으면 글자를 통째로 숨긴다. 720 너비에서는 줄이 낮은 탭보다 높아서 위아래로 넓힌다.
+            label.rectTransform.offsetMin = new Vector2(UiTheme.TabLabelInset, -6f);
+            label.rectTransform.offsetMax = new Vector2(-UiTheme.TabLabelInset, 8f);
             label.overflowMode = TextOverflowModes.Ellipsis;
             GameObject badge = AddBadge(template.transform);
             UiPrefabs.Place(badge.transform, Vector2.one, UiTheme.s_tabBadgeOffset, Vector2.one * UiTheme.BadgeSize);
@@ -384,10 +385,10 @@ namespace PortfolioIdleRpg.Editor
         private static void BuildToggle(UiTheme theme) => Save("Toggle", root =>
         {
             ((RectTransform)root.transform).sizeDelta = new Vector2(240f, 150f);
-            Image box = UiPrefabs.AddImage(root.transform, "Background", theme.Positive);
-            Paint(box, theme.TileSprite, theme.Positive);
+            Image box = UiPrefabs.AddImage(root.transform, "Background", theme.Pill);
+            Paint(box, theme.PillSprite, theme.Pill);
             UiPrefabs.Place(box, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(80f, 80f));
-            Image check = UiPrefabs.AddImage(box.transform, "Checkmark", theme.Text);
+            Image check = UiPrefabs.AddImage(box.transform, "Checkmark", theme.GoodInk);
             check.sprite = theme.CheckSprite;
             check.raycastTarget = false;
             UiPrefabs.Place(check, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 60f));
@@ -431,8 +432,9 @@ namespace PortfolioIdleRpg.Editor
             handle.sprite = theme.DotSprite;
             handleArea.anchorMin = new Vector2(0f, 0.5f);
             handleArea.anchorMax = new Vector2(1f, 0.5f);
-            handleArea.offsetMin = new Vector2(25f, -25f);
-            handleArea.offsetMax = new Vector2(-25f, 25f);
+            // 손잡이는 다섯 칸, 막대는 네 칸이라 가운데를 맞추면 반 칸이 남아 줄마다 다르게 반올림된다. 한 칸 위로 맞춘다.
+            handleArea.offsetMin = new Vector2(25f, -20f);
+            handleArea.offsetMax = new Vector2(-25f, 30f);
             handle.rectTransform.sizeDelta = new Vector2(50f, 0f);
 
             var slider = root.AddComponent<ReleaseSlider>();
@@ -470,6 +472,9 @@ namespace PortfolioIdleRpg.Editor
                 var field = made.GetComponent<TMP_InputField>();
                 field.lineType = TMP_InputField.LineType.SingleLine;
                 field.caretWidth = 4;
+                // 글자와 커서가 테두리에 붙지 않게 양옆을 더 띄운다.
+                field.textViewport.offsetMin = new Vector2(30f, 6f);
+                field.textViewport.offsetMax = new Vector2(-30f, -7f);
                 theme.ApplyFont(field.textComponent, theme.BodySize, ink: true);
                 field.textComponent.color = theme.InputText;
                 field.textComponent.alignment = TextAlignmentOptions.MidlineLeft;

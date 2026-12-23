@@ -399,6 +399,8 @@ Constraints: keep the canvas size, alignment, style, palette, outlines, framing 
 
 스톰블레이드와 이끼 슬라임은 승인된 대기 자세에서 동작을 확장했습니다. 독 슬라임은 보라색 점액과 연두색 독, 정령 늑대는 민트색 불꽃 꼬리를 유지합니다. 고블린 세 종과 숲 멧돼지는 호흡·걷기 접지·공격 준비와 타격·피격·사망을 그렸습니다. 궁수의 화살은 준비 자세에서 활에 걸리고 타격 자세에서 빠집니다. 서리 늑대·바위 골렘·오우거 족장·불의 용은 기준 자세를 2×2 포즈 가이드에 놓고 동작을 그렸습니다. 두 보스는 특수기 자세를 더했습니다. [영웅·슬라임·정령 늑대](../art/source/dark-fantasy/A1/prompts.json), [고블린·멧돼지](../art/source/dark-fantasy/A2/prompts.json), [늑대·골렘·보스](../art/source/dark-fantasy/A3/prompts.json).
 
+2026-12-23부터 배경은 [stage32의 프롬프트](../art/source/dark-fantasy/stage32/prompts.json)를, 아이콘은 [simple32의 프롬프트](../art/source/icons/simple32/prompts.json)를 씁니다. 크기와 자리를 잡은 밑그림과 그림체 기준을 함께 넘기고, 결과를 정해 둔 색으로 격자에서 읽습니다. 아래 배경과 아이콘의 설명은 이전 그림의 기록입니다.
+
 배경은 초원을 참고해 장면마다 1536×1024에 약 10px 정사각형 격자와 낮은 대비의 보행 띠를 요청했습니다. 스냅한 원본을 잘라내거나 행을 채워 144×106 원경을 만들고, 같은 그림에서 보행 띠부터 아래를 남겨 근경을 만듭니다. 투명 경계의 첫 행은 위를 0행으로 세어 초원 75–76행, 숲 72–73행, 야영지 74–75행, 요새·설원·용암 73–74행에 있습니다. 두 겹을 포개면 근경에 남긴 픽셀의 위치와 색이 원경과 같습니다. 배우의 가운데 줄 발은 위에서 86행 경계에 맞춥니다. 용의 둥지는 격자 가이드로 다시 생성한 뒤 자연 10px 격자에서 스냅한 안을 채택했습니다. [스테이지별 프롬프트와 근경 경계 기록](../art/source/dark-fantasy/backgrounds/prompts.json), [현행 용암 프롬프트와 근경 색상](../art/source/dark-fantasy/backgrounds/lava-prompts.json).
 
 ### 다크 판타지 UI 아이콘

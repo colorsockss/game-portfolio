@@ -12,7 +12,7 @@ namespace PortfolioIdleRpg.Views
         internal const int MeadowGroundRow = 86;
 
         /// <summary>초원 맨 아래 행의 주된 색. 타일 아래의 바탕에 쓴다.</summary>
-        internal static readonly Color32 s_meadowGround = new Color32(31, 44, 45, 255);
+        internal static readonly Color32 s_meadowGround = new Color32(73, 42, 38, 255);
 
         /// <summary>표시 위치를 아트 픽셀 격자에 맞춘다.</summary>
         internal static Vector3 Snap(Vector3 position) => new Vector3(

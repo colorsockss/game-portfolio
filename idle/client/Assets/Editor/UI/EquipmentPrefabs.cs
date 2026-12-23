@@ -26,9 +26,19 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>장비 그리드의 열 수.</summary>
         private const int Columns = 4;
 
-        /// <summary>아래쪽 강화·합성 패널의 줄 높이와 전체 높이.</summary>
-        private const float ForgeRowHeight = 50f;
-        private const float ForgeHeight = 3f * ForgeRowHeight;
+        /// <summary>아래쪽 강화·합성 패널의 테두리 안 여백, 글자 줄과 버튼 줄의 높이, 전체 높이.</summary>
+        private const float ForgeInset = 10f;
+        private const float ForgeTextHeight = 32f;
+
+        /// <summary>글자 두 줄의 간격. 글자 위아래의 빈 곳만큼 줄보다 좁혀 첫 줄을 위 테두리에서 뗀다.</summary>
+        private const float ForgeTextPitch = 28f;
+
+        /// <summary>강화 비용의 동전이 버튼 위로 올라오는 만큼 글자를 띄운다.</summary>
+        private const float ForgeTextGap = 4f;
+        private const float ForgeButtonHeight = 60f;
+        // 판 위쪽의 밝은 테두리에 글자가 걸치지 않게 위를 더 띄운다.
+        private const float ForgeTopInset = 20f;
+        private const float ForgeHeight = ForgeInset + ForgeButtonHeight + ForgeTextGap + ForgeTextPitch + ForgeTextHeight + ForgeTopInset;
 
         /// <summary>강화·합성 패널의 버튼 너비.</summary>
         private const float ButtonWidth = 208f;
@@ -53,8 +63,8 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>
         /// 그리드의 칸 프리팹: 칸 전체가 누르는 등급 색 버튼이다. 윗줄에 아이콘과 단계, 오른쪽 위 모서리에
-        /// 착용 표시(E) 또는 알림 점, 아랫줄에 합성 재료 막대와 수를 두고 고른 칸이면 주황
-        /// 테두리가 켜진다. ViewRefs 항목은 icon, tint, levelText, countBar(합성할 다음 장비가 없으면 숨는 막대), countFill,
+        /// 착용 표시(E) 또는 알림 점, 아랫줄에 합성 재료 막대와 수를 두고 고른 칸이면 밝은
+        /// 띠가 둘레에 켜진다. ViewRefs 항목은 icon, tint, levelText, countBar(합성할 다음 장비가 없으면 숨는 막대), countFill,
         /// countText, wornMark, betterBadge, selectedMark, selectButton이다.
         /// </summary>
         /// <returns>저장한 프리팹의 ViewRefs.</returns>
@@ -65,7 +75,9 @@ namespace PortfolioIdleRpg.Editor
             {
                 ((RectTransform)root.transform).sizeDelta = new Vector2(UiTheme.EquipmentTileWidth, UiTheme.EquipmentTileHeight);
                 // 고른 테두리를 칸 안에 두어 스크롤 목록의 가장자리에서 잘리지 않게 한다.
-                Image selected = UiParts.AddFrame(root.transform, "SelectedMark", theme.TileSprite, theme.Accent);
+                // 칸 뒤에 깐 한 색 판이라 칸 둘레의 한 칸만 밝은 띠로 보인다.
+                Image selected = UiPrefabs.AddImage(root.transform, "SelectedMark", theme.Highlight);
+                selected.raycastTarget = false;
                 UiPrefabs.Stretch(selected.rectTransform, Vector2.zero, Vector2.zero);
                 Image tile = UiParts.AddFrame(root.transform, "Tile", theme.TileSprite, theme.Grades[0]);
                 var inset = Vector2.one * UiTheme.EquipmentTileInset;
@@ -77,12 +89,12 @@ namespace PortfolioIdleRpg.Editor
                 button.colors = theme.ButtonColors;
 
                 IconView icon = UiIcons.Add(tile.transform, "Icon", small: true);
-                UiPrefabs.Place(icon, Vector2.up, Vector2.right * UiTheme.EquipmentTileInset, UiIcons.s_smallRect);
+                UiPrefabs.Place(icon, new Vector2(0.5f, 1f), Vector2.zero, UiIcons.s_smallRect);
                 TMP_Text level = UiPrefabs.AddText(tile.transform, "Level", theme.SmallSize, Vector2.zero, Vector2.one);
-                level.rectTransform.offsetMin = new Vector2(
-                    UiIcons.SmallSize + (2f * UiTheme.EquipmentTileInset), UiTheme.EquipmentCountHeight);
-                level.rectTransform.offsetMax = new Vector2(-UiTheme.BadgeSize, 0f);
-                level.alignment = TextAlignmentOptions.MidlineLeft;
+                level.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                level.rectTransform.offsetMin = new Vector2(1.5f * UiTheme.EquipmentTileInset, UiTheme.EquipmentCountHeight);
+                level.rectTransform.offsetMax = new Vector2(-UiIcons.SmallSize / 2f, -UiTheme.EquipmentTileInset);
+                level.alignment = TextAlignmentOptions.TopLeft;
 
                 (Image track, Image fill) = UiParts.AddGauge(tile.transform, "Count");
                 track.rectTransform.anchorMin = Vector2.zero;
@@ -139,15 +151,15 @@ namespace PortfolioIdleRpg.Editor
             spec.Ref("equipBestButton", equipBest).Ref("equipBestLabel", UiPrefabs.LabelOf(equipBest))
                 .Ref("mergeAllButton", mergeAll).Ref("mergeAllLabel", UiPrefabs.LabelOf(mergeAll))
                 .Row("stats", statSlot, 50f, gap: 0f)
-                .Tabs("tabs", height: 60f, gap: 0f, labelInset: 10f);
+                .Tabs("tabs", height: 50f, gap: 0f, labelInset: 10f);
             spec.Dock("forgePanel", ForgeHeight, dock => AddForge(spec, dock), inset: 0f)
                 .Grid("items", cell, new Vector2(UiTheme.EquipmentTileWidth, UiTheme.EquipmentTileHeight), Columns)
                 .Save();
         }
 
         /// <summary>
-        /// 고른 장비의 강화·합성 패널을 채운다. 위에서부터 이름·단계와 입기·벗기 버튼, 스탯과 강화 비용·버튼,
-        /// 합성 줄(재료 수, 결과, 합성 버튼)이다. 합성 줄은 다음 장비가 있을 때만 켜지는 mergeRow다.
+        /// 고른 장비의 강화·합성 패널을 채운다. 위에서부터 이름·단계·스탯, 재료 수·합성 결과, 버튼(입기·벗기, 비용과 강화,
+        /// 합성)의 세 줄이다. 합성에 관한 것은 다음 장비가 있을 때만 켜지는 mergeRow에 있다.
         /// </summary>
         /// <param name="spec">항목을 더할 명세.</param>
         /// <param name="dock">채울 판.</param>
@@ -157,68 +169,41 @@ namespace PortfolioIdleRpg.Editor
             Image background = UiParts.AddFrame(dock, "Background", theme.CellSprite, theme.Cell);
             UiPrefabs.Stretch(background.rectTransform, Vector2.zero, Vector2.zero);
 
-            const float stepColumn = 0.46f;
-            TMP_Text forgeName = UiPrefabs.AddText(dock, "ForgeName", TextStyle.InkLabel, Vector2.up, new Vector2(stepColumn, 1f));
-            forgeName.rectTransform.offsetMin = new Vector2(32f, -ForgeRowHeight);
-            forgeName.rectTransform.offsetMax = new Vector2(-theme.Spacing, 0f);
-            forgeName.alignment = TextAlignmentOptions.MidlineLeft;
-            forgeName.overflowMode = TextOverflowModes.Ellipsis;
-            UiFont.FitToRect(forgeName);
-            TMP_Text step = UiPrefabs.AddText(dock, "ForgeStep", TextStyle.InkLabel, new Vector2(stepColumn, 1f), Vector2.one);
-            step.rectTransform.offsetMin = new Vector2(0f, -ForgeRowHeight);
-            step.rectTransform.offsetMax = new Vector2(-(ButtonWidth + 20f), 0f);
-            step.alignment = TextAlignmentOptions.MidlineLeft;
-            step.overflowMode = TextOverflowModes.Ellipsis;
-            UiFont.FitToRect(step);
-            Button equip = UiParts.AddButton(dock, "EquipToggleButton", ButtonStyle.Primary);
-            UiPrefabs.Place(equip, Vector2.one, new Vector2(-10f, 0f), new Vector2(ButtonWidth, ForgeRowHeight));
-            theme.ApplyFont(UiPrefabs.LabelOf(equip), theme.LabelSize);
-            float enhanceTop = 2f * ForgeRowHeight;
-            const float costLeft = -384f;
-            TMP_Text detail = UiPrefabs.AddText(dock, "ForgeDetail", TextStyle.InkSmall, Vector2.zero, Vector2.right);
-            detail.rectTransform.offsetMin = new Vector2(32f, ForgeRowHeight);
-            detail.rectTransform.offsetMax = new Vector2(costLeft - UiIcons.SmallSize - theme.Spacing, enhanceTop);
-            detail.alignment = TextAlignmentOptions.MidlineLeft;
-            detail.textWrappingMode = TextWrappingModes.Normal;
-            detail.overflowMode = TextOverflowModes.Ellipsis;
-            UiFont.FitToRect(detail);
+            const float nameColumn = 0.27f;
+            const float detailColumn = 0.52f;
+            TMP_Text forgeName = AddForgeText(dock, "ForgeName", TextStyle.InkLabel, 0f, nameColumn, 1);
+            TMP_Text step = AddForgeText(dock, "ForgeStep", TextStyle.InkLabel, nameColumn, detailColumn, 1);
+            TMP_Text detail = AddForgeText(dock, "ForgeDetail", TextStyle.InkSmall, detailColumn, 1f, 1);
 
-            // 강화 줄 오른쪽에 다음 단계의 골드와 강화 버튼을 붙인다.
+            var buttonSize = new Vector2(ButtonWidth, ForgeButtonHeight);
+            const float enhanceRight = -(ForgeInset + ButtonWidth + 20f);
+            const float costRight = enhanceRight - ButtonWidth - 10f;
+            const float costLeft = costRight - 110f;
+            Button equip = UiParts.AddButton(dock, "EquipToggleButton", ButtonStyle.Primary);
+            UiPrefabs.Place(equip, Vector2.zero, Vector2.one * ForgeInset, buttonSize);
+            theme.ApplyFont(UiPrefabs.LabelOf(equip), theme.LabelSize);
+
+            // 강화 버튼 왼쪽에 다음 단계의 골드를 붙인다.
             Image coin = UiIcons.AddFixed(dock, "Coin", UiIcons.Get("currency_gold", small: true));
-            UiPrefabs.Place(coin, Vector2.right, new Vector2(costLeft, ForgeRowHeight - 15f), UiIcons.s_smallRect);
+            UiPrefabs.Place(coin, Vector2.right, new Vector2(costLeft, ForgeInset + ((ForgeButtonHeight - UiIcons.SmallSize) / 2f)), UiIcons.s_smallRect);
             TMP_Text cost = UiPrefabs.AddText(dock, "EnhanceCost", TextStyle.InkLabel, Vector2.right, Vector2.right);
-            cost.rectTransform.offsetMin = new Vector2(costLeft, ForgeRowHeight);
-            cost.rectTransform.offsetMax = new Vector2(-232f, enhanceTop);
+            cost.rectTransform.offsetMin = new Vector2(costLeft, ForgeInset);
+            cost.rectTransform.offsetMax = new Vector2(costRight, ForgeInset + ForgeButtonHeight);
             cost.text = "0";
             cost.alignment = TextAlignmentOptions.MidlineLeft;
             var rolling = cost.gameObject.AddComponent<RollingText>();
             Fields.Wire(rolling, ("_label", cost));
             Button enhance = UiParts.AddButton(dock, "EnhanceButton", ButtonStyle.Positive);
-            UiPrefabs.Place(enhance, Vector2.right, new Vector2(-10f, ForgeRowHeight), new Vector2(ButtonWidth, ForgeRowHeight));
+            UiPrefabs.Place(enhance, Vector2.right, new Vector2(enhanceRight, ForgeInset), buttonSize);
             theme.ApplyFont(UiPrefabs.LabelOf(enhance), theme.LabelSize);
             enhance.gameObject.AddComponent<RepeatButton>();
 
-            // 합성 줄.
             RectTransform merge = UiPrefabs.AddRect(dock, "MergeRow");
-            merge.anchorMin = Vector2.zero;
-            merge.anchorMax = Vector2.right;
-            merge.offsetMin = Vector2.zero;
-            merge.offsetMax = new Vector2(0f, ForgeRowHeight);
-            const float countColumn = 0.36f;
-            TMP_Text mergeCount = UiPrefabs.AddText(merge, "MergeCount", TextStyle.InkSmall, Vector2.zero, new Vector2(countColumn, 1f));
-            mergeCount.rectTransform.offsetMin = new Vector2(32f, 0f);
-            mergeCount.rectTransform.offsetMax = new Vector2(-10f, 0f);
-            mergeCount.alignment = TextAlignmentOptions.MidlineLeft;
-            mergeCount.overflowMode = TextOverflowModes.Ellipsis;
-            UiFont.FitToRect(mergeCount);
-            TMP_Text mergeInto = UiPrefabs.AddText(merge, "MergeInto", TextStyle.InkSmall, new Vector2(countColumn, 0f), Vector2.one);
-            mergeInto.alignment = TextAlignmentOptions.MidlineLeft;
-            mergeInto.rectTransform.offsetMax = new Vector2(-(ButtonWidth + 20f), 0f);
-            mergeInto.textWrappingMode = TextWrappingModes.Normal;
-            mergeInto.overflowMode = TextOverflowModes.Ellipsis;
-            UiFont.FitToRect(mergeInto);
+            UiPrefabs.Stretch(merge, Vector2.zero, Vector2.zero);
+            TMP_Text mergeCount = AddForgeText(merge, "MergeCount", TextStyle.InkSmall, 0f, nameColumn, 0);
+            TMP_Text mergeInto = AddForgeText(merge, "MergeInto", TextStyle.InkSmall, nameColumn, 1f, 0);
             Button mergeButton = UiParts.AddButton(merge, "MergeButton", ButtonStyle.Special);
-            UiPrefabs.Place(mergeButton, Vector2.right, new Vector2(-10f, 0f), new Vector2(ButtonWidth, ForgeRowHeight));
+            UiPrefabs.Place(mergeButton, Vector2.right, new Vector2(-ForgeInset, ForgeInset), buttonSize);
             theme.ApplyFont(UiPrefabs.LabelOf(mergeButton), theme.LabelSize);
 
             spec.Ref("forgeNameText", forgeName).Ref("forgeStepText", step).Ref("forgeDetailText", detail)
@@ -226,6 +211,26 @@ namespace PortfolioIdleRpg.Editor
                 .Ref("enhanceCostText", rolling).Ref("enhanceButton", enhance).Ref("enhanceLabel", UiPrefabs.LabelOf(enhance))
                 .Ref("mergeRow", merge.gameObject).Ref("mergeCountText", mergeCount).Ref("mergeIntoText", mergeInto)
                 .Ref("mergeButton", mergeButton).Ref("mergeLabel", UiPrefabs.LabelOf(mergeButton));
+        }
+
+        /// <summary>강화·합성 패널의 버튼 위에 왼쪽 정렬한 글자 한 칸을 놓는다. 자리가 모자라면 줄이고 말줄임한다.</summary>
+        /// <param name="parent">부모.</param>
+        /// <param name="name">오브젝트 이름.</param>
+        /// <param name="style">글자 모양.</param>
+        /// <param name="left">왼쪽 가장자리의 비율.</param>
+        /// <param name="right">오른쪽 가장자리의 비율.</param>
+        /// <param name="row">버튼 바로 위를 0으로 세는 줄.</param>
+        /// <returns>글자.</returns>
+        private static TMP_Text AddForgeText(Transform parent, string name, TextStyle style, float left, float right, int row)
+        {
+            TMP_Text text = UiPrefabs.AddText(parent, name, style, new Vector2(left, 0f), new Vector2(right, 0f));
+            float bottom = ForgeInset + ForgeButtonHeight + ForgeTextGap + (row * ForgeTextPitch);
+            text.rectTransform.offsetMin = new Vector2(24f, bottom);
+            text.rectTransform.offsetMax = new Vector2(-8f, bottom + ForgeTextHeight);
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            UiFont.FitToRect(text);
+            return text;
         }
     }
 }

@@ -15,7 +15,7 @@ test("every actor's clips and every projectile's clip exist in the battle clip a
   for (const row of data.projectiles.values()) expect(projectiles, `${row.id} ${row.clip}`).toContain(`- Name: ${row.clip}\n`);
 });
 
-test("the packed effects preserve authored timing and pivots and include all projectile loops", () => {
+test("the packed effects have every authored clip inside the atlas and loop the projectiles", () => {
   const folder = new URL("../../Assets/Battle/Fx/", import.meta.url);
   const atlas = JSON.parse(readFileSync(new URL("Atlas.json", folder), "utf8")) as {
     width: number;
@@ -29,24 +29,16 @@ test("the packed effects preserve authored timing and pivots and include all pro
   };
   const png = readFileSync(new URL("Atlas.png", folder));
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([atlas.width, atlas.height]);
-  const definitions = JSON.parse(readFileSync(new URL("../../../art/source/fx/effects.json", import.meta.url), "utf8")) as { id: string; drop?: number }[];
-  const drops = new Map(definitions.map(({ id, drop = 0 }) => [id, drop]));
+  const definitions = JSON.parse(readFileSync(new URL("../../../art/source/fx/effects.json", import.meta.url), "utf8")) as { id: string }[];
+  expect(atlas.clips.map(clip => clip.id)).toEqual(definitions.map(({ id }) => id));
   const packed = new Map(atlas.clips.map(clip => [clip.id, clip]));
-  expect(packed.size).toBe(atlas.clips.length);
   for (const row of data.projectiles.values()) {
     expect(packed.get(row.clip), row.clip).toMatchObject({ loop: true });
   }
   for (const clip of atlas.clips) {
-    const sheet = JSON.parse(readFileSync(new URL(`Sheets/${clip.id}.json`, folder), "utf8"));
-    const info = sheet.meta.pixelfx;
-    expect([clip.fps, clip.loop], clip.id).toEqual([info.fps, info.loop]);
-    if (clip.loop) expect(clip.frames.length, clip.id).toBe(info.frames);
     expect(clip.frames.length, clip.id).toBeGreaterThan(1);
     for (const { x, y, w, h, pivotX, pivotY } of clip.frames) {
-      // 잘라낸 칸은 제작 때의 피벗을 품는다. drop만큼 내린 피벗은 칸 밖일 수 있다.
-      const authoredY = pivotY + drops.get(clip.id)!;
-      if (x < 0 || y < 0 || x + w > atlas.width || y + h > atlas.height ||
-          pivotX < 0 || pivotX >= w || !(authoredY >= 0 && authoredY < h)) {
+      if (x < 0 || y < 0 || x + w > atlas.width || y + h > atlas.height || pivotX < 0 || pivotX >= w || pivotY < 0 || pivotY >= h) {
         throw new Error(`Frame or pivot out of bounds in ${clip.id}`);
       }
     }

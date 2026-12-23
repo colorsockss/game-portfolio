@@ -32,7 +32,7 @@ namespace PortfolioIdleRpg.Editor
             UiTheme theme = UiTheme.Load();
             UiSpec spec = UiSpec.Sheet("RebirthScreen")
                 .Header()
-                .Text("countText", TextStyle.InkSmall, 40f, gap: 0f, configure: text =>
+                .Text("countText", TextStyle.InkSmall, 40f, gap: 10f, configure: text =>
                 {
                     text.rectTransform.anchorMax = new Vector2(0.5f, 1f);
                     text.alignment = TextAlignmentOptions.MidlineRight;
@@ -44,17 +44,21 @@ namespace PortfolioIdleRpg.Editor
                         text.lineSpacing = -10f;
                         UiFont.FitToRect(text);
                     })
-                .Footer(60f, ("rebirth", ButtonStyle.Danger, 640f));
+                .Footer(80f, ("rebirth", ButtonStyle.Danger, 640f));
             TMP_Text rate = UiPrefabs.AddText(
                 spec.Panel, "Rate", TextStyle.InkSmall, new Vector2(0.5f, 1f), Vector2.one);
-            rate.rectTransform.offsetMin = new Vector2(10f, -theme.HeaderHeight - 40f);
-            rate.rectTransform.offsetMax = new Vector2(-theme.Padding, -theme.HeaderHeight);
+            rate.rectTransform.offsetMin = new Vector2(10f, -theme.HeaderHeight - 50f);
+            rate.rectTransform.offsetMax = new Vector2(-theme.Padding, -theme.HeaderHeight - 10f);
             rate.alignment = TextAlignmentOptions.MidlineLeft;
             rate.color = theme.GoldInk;
             float buttonGap = 2f * theme.Spacing;
             spec.Ref("rateText", rate).Dock("keeps", 90f + buttonGap, dock => AddKeeps(spec, dock, buttonGap))
                 .Body("resetsText", TextStyle.InkSmall, TextAlignmentOptions.Center, text =>
                 {
+                    // 되돌아가는 것을 한 칸에 묶어 위아래 안내와 나눈다.
+                    RectTransform cell = UiParts.AddFrame(spec.Panel, "ResetsCell", theme.CellSprite, theme.Cell).rectTransform;
+                    UiPrefabs.Stretch(cell, text.rectTransform.offsetMin, text.rectTransform.offsetMax);
+                    cell.SetSiblingIndex(text.transform.GetSiblingIndex());
                     text.paragraphSpacing = -12f;
                     UiFont.FitToRect(text);
                 })

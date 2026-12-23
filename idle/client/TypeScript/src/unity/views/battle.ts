@@ -3,7 +3,7 @@ import { createPool, type Pool } from "../../presentation/pool.js";
 import type { ViewRoot } from "../../presentation/ui/ports.js";
 import { HERO_ID, TICK_MS } from "@idle/game-core";
 import { type ActorLook, type BattleDirector, type Color, type Direction, type EffectIcon, type Flight } from "../../presentation/world/battle-director.js";
-import { GROUND_ACTION_EFFECTS, LAUNCH_EFFECTS, type ActorEffect, type Aura } from "../../presentation/world/battle-effects.js";
+import { FRONT_EFFECTS, GROUND_ACTION_EFFECTS, LAUNCH_EFFECTS, type ActorEffect, type Aura } from "../../presentation/world/battle-effects.js";
 import type { WorldInstance } from "../../presentation/world/ports.js";
 import type { World, WorldView } from "../../presentation/world/world.js";
 import type { ActorTarget, EffectIconsTarget, FloatingTextTarget, ProjectileTarget, StageTarget } from "../binding/components.js";
@@ -27,8 +27,8 @@ const ALLY_LANES: readonly number[] = [0.28, 0.33, 0.22];
 const STEP_SECONDS = TICK_MS / 1000;
 /** 이보다 멀리 한 번에 옮겨지면(경계에서 제자리로 돌아감) 이 빠르기(유닛/초)로 걸어간다. */
 const JUMP = { distance: 0.5, speed: 6 };
-/** 가운데 배너의 월드 연출 기준점. 글자는 레벨업 자리 아래에 맞춘다. */
-const BANNER = { x: 0, y: 1.75 };
+/** 가운데 배너의 월드 연출 기준점. 글자와 고리는 얼굴을 가리지 않게 발밑의 빈 땅에 띄운다. */
+const BANNER = { x: 0, y: -0.55 };
 /** 지속 피해·회복 숫자는 효과 칸을 가리지 않게 오른쪽으로 띄운다. */
 const DOT_X = 0.6;
 const WHITE: Color = [1, 1, 1];
@@ -197,7 +197,8 @@ export const battleView = {
       const stageView = await stage;
       const item = await texts.acquire();
       if (!item || scope.disposed) return;
-      stageView?.PlayBannerEffect(banner.fx, BANNER.x, banner.fx === "boss-start" ? 0.5 : 1.5);
+      const portal = banner.fx === "boss-start";
+      stageView?.PlayBannerEffect(banner.fx, !portal, portal ? 0.5 : BANNER.y);
       item.view.Show(banner.text, ...WHITE, BANNER.x, BANNER.y, false);
       bannerFree = now() + TEXT_MS;
       returns.push({ at: bannerFree, release: () => texts.release(item) });
@@ -392,6 +393,13 @@ export const battleView = {
           if (LAUNCH_EFFECTS.has(direction.clip)) {
             const actor = actorOf(direction.target);
             if (actor) stageView?.PlayLaunchEffect(direction.clip, actor, !ally(direction.target), direction.target !== HERO_ID);
+            return;
+          }
+          if (FRONT_EFFECTS.has(direction.clip)) {
+            // 소환수는 영웅 뒤에 서므로 영웅을 덮지 않게 영웅의 앞에서 휘두른다.
+            const friendly = ally(direction.target);
+            const actor = actorOf(friendly ? HERO_ID : direction.target);
+            if (actor) stageView?.PlayFrontEffect(direction.clip, actor, !friendly, !friendly);
             return;
           }
           play(direction.clip, direction.target, { atFeet: GROUND_ACTION_EFFECTS.has(direction.clip) });

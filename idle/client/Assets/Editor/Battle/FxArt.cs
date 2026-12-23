@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace PortfolioIdleRpg.Editor
 {
-    /// <summary>pixelfx 시트의 배치·피벗·FPS를 전투 클립으로 굽는다.</summary>
+    /// <summary>pixelfx로 그린 아틀라스의 배치·피벗·FPS를 전투 클립으로 굽는다.</summary>
     internal static class FxArt
     {
         /// <summary>시트 내보내기 스크립트가 아틀라스와 배치를 쓰는 경로.</summary>

@@ -1420,9 +1420,9 @@ MonoBehaviour:
   - Top: 25
     Bottom: 0
     Center: 0.5
-    FootCenter: -1.5
+    FootCenter: -2
     Width: 35
-    FootWidth: 25
+    FootWidth: 26
   - Top: 25
     Bottom: 0
     Center: -1

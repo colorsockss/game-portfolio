@@ -220,7 +220,7 @@ test("each fighter's effects become icons when they change, are refreshed or wea
   expect(t.frame({ snapshot: withBurn([{ ...burn, ticksLeft: 30 }]) })).toHaveLength(1);
   const buffed = snapshot({ hero: { ...hero, effects: [{ effectId: 4005, stacks: 1, ticksLeft: 100 }, { effectId: 4004, stacks: 2, ticksLeft: 40 }] } });
   expect(t.frame({ snapshot: buffed })).toEqual([
-    { type: "effects", target: HERO_ID, auras: [["aura-attack", true], ["aura-slow", true, 0.44]], effects: [
+    { type: "effects", target: HERO_ID, auras: [["aura-attack", true, "feet"], ["aura-slow", false, 0]], effects: [
       { icon: "effect_attackUp", color: [0.35, 0.85, 0.4], seconds: 10, total: 10 }, { icon: "effect_slow", color: [0.9, 0.3, 0.3], seconds: 4, total: 4 },
     ] },
     { type: "effects", target: 1, effects: [], auras: [] },
@@ -492,8 +492,8 @@ test("instant heal, cleanse and a broken shield fire once while lasting status e
     type: "dot", target: HERO_ID, text: "+30", heal: true, hpRatio: 0.8,
   });
   expect(directions.find(direction => direction.type === "effects")?.auras).toEqual([
-    ["aura-poison", false], ["aura-burn", false], ["aura-stun", false, 0.09], ["aura-slow", true, 0.44],
-    ["aura-attack", true], ["aura-regen", true, "feet"], ["aura-shield", false], ["aura-ward", true], ["aura-move-slow", true, "feet"],
+    ["aura-poison", false], ["aura-burn", false], ["aura-stun", false, 0.09], ["aura-slow", false, 0],
+    ["aura-attack", true, "feet"], ["aura-regen", false, "feet"], ["aura-shield", false], ["aura-ward", true, "feet"], ["aura-move-slow", true, "feet"],
   ]);
   // 스냅숏을 다시 세우며 만료를 건너뛰어도 예전 효과는 지운다.
   expect(t.frame({ snapshot: snapshot(), events: [{ type: "reset", tick: 2 }] })).toContainEqual({

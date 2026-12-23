@@ -112,7 +112,7 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>
         /// 스테이지 막대 아래에 세 줄의 대사와 누름 안내를 담는 창을 만든다. Spotlight가 대상의 반대쪽 가장자리로 옮긴다.
-        /// 대사는 줄을 바꾸고, 누름 안내는 오른쪽 아래에 있다. 탭은 받지 않는다.
+        /// 대사는 세로 가운데에서 줄을 바꾸고, 누름 안내는 오른쪽 아래에 있다. 탭은 받지 않는다.
         /// </summary>
         /// <param name="root">오버레이의 루트.</param>
         /// <param name="theme">테마.</param>
@@ -120,7 +120,7 @@ namespace PortfolioIdleRpg.Editor
         private static (Image Dialog, TMP_Text Text, TMP_Text Hint) AddDialog(Transform root, UiTheme theme)
         {
             Image dialog = UiPrefabs.AddImage(root, "Dialog", theme.Panel);
-            dialog.sprite = theme.ParchmentSprite;
+            dialog.sprite = theme.PanelSprite;
             dialog.type = Image.Type.Sliced;
             dialog.raycastTarget = false;
             RectTransform rect = dialog.rectTransform;
@@ -128,18 +128,16 @@ namespace PortfolioIdleRpg.Editor
             rect.anchorMax = Vector2.one;
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, -DialogTopMargin);
-            rect.sizeDelta = new Vector2(-16f, 280f);
+            rect.sizeDelta = new Vector2(-16f, 250f);
 
-            TMP_Text text = UiPrefabs.AddText(dialog.transform, "Text", TextStyle.Ink, Vector2.zero, Vector2.one);
-            text.color = UiTheme.s_parchmentInk;
-            UiPrefabs.Stretch(text.rectTransform, new Vector2(40f, 70f), new Vector2(-40f, -30f));
-            text.alignment = TextAlignmentOptions.TopLeft;
+            TMP_Text text = UiPrefabs.AddText(dialog.transform, "Text", TextStyle.Body, Vector2.zero, Vector2.one);
+            UiPrefabs.Stretch(text.rectTransform, new Vector2(50f, 64f), new Vector2(-50f, -30f));
+            text.alignment = TextAlignmentOptions.Left;
             text.textWrappingMode = TextWrappingModes.Normal;
 
-            TMP_Text hint = UiPrefabs.AddText(dialog.transform, "Hint", TextStyle.InkSmall, Vector2.zero, new Vector2(1f, 0f));
-            hint.color = UiTheme.s_parchmentMuted;
-            hint.rectTransform.offsetMin = new Vector2(40f, 20f);
-            hint.rectTransform.offsetMax = new Vector2(-40f, 60f);
+            TMP_Text hint = UiPrefabs.AddText(dialog.transform, "Hint", TextStyle.Small, Vector2.zero, new Vector2(1f, 0f));
+            hint.rectTransform.offsetMin = new Vector2(50f, 26f);
+            hint.rectTransform.offsetMax = new Vector2(-50f, 66f);
             hint.alignment = TextAlignmentOptions.BottomRight;
             hint.gameObject.SetActive(false);
 

@@ -754,7 +754,7 @@ describe("main screen", () => {
     const equipment = { nextId: 2, owned: { 1: { itemId: 101, enhance: 2 } }, equipped: { 1: 1 } };
     t.state.player.value = { ...player, equipment };
     expect([t.prefab.equipmentCells[0].icon.shown, t.prefab.equipmentCells[0].tint.index, t.prefab.equipmentCells[0].level.text, t.prefab.equipmentCells[0].name.text])
-      .toEqual(["slot_weapon", 1, "+2", "낡은 검"]);
+      .toEqual(["item_oldSword", 1, "+2", "낡은 검"]);
 
     t.prefab.equipmentCells[1].open.click();
     expect(t.vm.tab.value).toBe("equipment");
@@ -1066,9 +1066,9 @@ describe("equipment screen", () => {
     ]);
     // 칸은 등급 색(낡은 검·가죽 갑옷은 일반 1, 오우거 대검은 희귀 3)과 합성 재료(셋 중 하나)를 보인다.
     expect(t.shown()).toEqual([
-      ["slot_weapon", 1, "", "1/3", "E", ""],
-      ["slot_weapon", 3, "", "1/3", "", "!"],
-      ["slot_armor", 1, "", "1/3", "", "!"],
+      ["item_oldSword", 1, "", "1/3", "E", ""],
+      ["item_ogreGreatsword", 3, "", "1/3", "", "!"],
+      ["item_leatherArmor", 1, "", "1/3", "", "!"],
     ]);
     expect(t.cells.slice(0, 3).map(cell => cell.count.fillAmount)).toEqual([1 / 3, 1 / 3, 1 / 3]);
   });
@@ -1092,7 +1092,7 @@ describe("equipment screen", () => {
     t.tabClicks[2].fire();
     expect(t.vm.entries.value.map(entry => entry.name)).toEqual(["가죽 갑옷"]);
     expect(t.list.calls.at(-1)).toBe("count 1");
-    expect(t.shown()).toEqual([["slot_armor", 1, "", "1/3", "", "!"]]);
+    expect(t.shown()).toEqual([["item_leatherArmor", 1, "", "1/3", "", "!"]]);
   });
 
   test("tapping a cell wears what is not worn, the forge button takes it off, and a lost request is only logged", async () => {

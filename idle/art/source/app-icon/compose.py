@@ -1,12 +1,18 @@
-"""초원 배경과 배우를 네이티브 픽셀 격자에서 합성한다.
+"""게임의 배경과 배우를 한 픽셀 격자에서 합성한다. 용은 배경층에 두어 마스크에 잘려도 된다.
 
     python3 idle/art/source/app-icon/compose.py idle/art idle/client/Assets/AppIcon
 """
 import argparse
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageOps
+
+GRID = 72  # 적응형 아이콘 한 변(108dp)의 칸 수
+VISIBLE = 48  # 그 가운데 72dp. 원형 마스크의 지름이기도 하다.
+SAFE = 22  # 어떤 마스크에도 잘리지 않는 반지름(33dp)
+HERO_FRAME = 1  # 검을 들고 뛰어드는 공격 프레임
 
 
 def load(path: Path) -> Image.Image:
@@ -18,47 +24,32 @@ def enlarge(image: Image.Image, factor: int) -> Image.Image:
     return image.resize((image.width * factor, image.height * factor), Image.Resampling.NEAREST)
 
 
-def idle_frame(art: Path, actor: str) -> Image.Image:
-    sheet = load(art / "actors" / actor / "idle.png")
-    frame = sheet.crop((0, 0, sheet.height, sheet.height))
-    return frame.crop(frame.getbbox())
-
-
 def background(art: Path) -> Image.Image:
-    folder = art / "backgrounds"
-    far = load(folder / "meadow_far.png")
-    near = load(folder / "meadow_near.png")
-    horizon = near.getbbox()[1]
-    top = horizon - 131
-
-    def crop(layer, offset):
-        left = min(max(0, (layer.width - 216) // 2 + offset), layer.width - 216)
-        return layer.crop((left, top, left + 216, top + 216))
-
-    # 나무와 꽃이 전경의 세 배우 실루엣을 가리지 않는 구간을 고른다.
-    return Image.alpha_composite(crop(far, 42), crop(near, 32))
+    box = (8, 30, 8 + GRID, 30 + GRID)
+    image = load(art / "backgrounds/lava_far.png").crop(box)
+    image.alpha_composite(load(art / "backgrounds/lava_near.png").crop(box))
+    sheet = load(art / "actors/fire_dragon/idle.png")
+    dragon = sheet.crop((0, 0, sheet.height, sheet.height))
+    # 용은 영웅을 보도록 좌우를 뒤집는다.
+    dragon = ImageOps.mirror(dragon.crop(dragon.getbbox()))
+    image.paste(dragon, (37, 0), dragon)
+    return image
 
 
 def foreground(art: Path) -> Image.Image:
-    image = Image.new("RGBA", (216, 216))
-    # 드래곤과 슬라임은 용사를 보도록 좌우를 뒤집는다.
-    for actor, center, bottom, flip in (
-        ("fire_dragon", 115, 111, True),
-        ("green_slime", 125, 144, True),
-        ("hero", 86, 145, False),
-    ):
-        sprite = idle_frame(art, actor)
-        # 용은 두 픽셀마다 하나를 고르고 슬라임은 두 배로 키워 아이콘의 안전 영역에 담는다.
-        if actor == "fire_dragon":
-            width = (sprite.width + 1) // 2
-            height = (sprite.height + 1) // 2
-            sprite = sprite.crop((0, 0, width * 2, height * 2))
-            sprite = sprite.resize((width, height), Image.Resampling.NEAREST)
-        elif actor == "green_slime":
-            sprite = enlarge(sprite, 2)
-        if flip:
-            sprite = ImageOps.mirror(sprite)
-        image.alpha_composite(sprite, (center - sprite.width // 2, bottom - sprite.height))
+    folder = art / "actors/hero"
+    sheet = load(folder / "attack.png")
+    size = sheet.height
+    point = json.loads((folder / "attack.weapon.json").read_text())["Points"][HERO_FRAME]
+    sword = load(art / f"weapons/{point['Sprite']}.png")
+    # 검 그림은 자루를 쥐는 칸이 정가운데다. 뒤집지 않는 프레임만 쓴다.
+    assert not point["FlipX"] and not point["FlipY"]
+    hero = Image.new("RGBA", (2 * size, 2 * size))
+    hero.alpha_composite(sheet.crop((HERO_FRAME * size, 0, (HERO_FRAME + 1) * size, size)))
+    hero.alpha_composite(sword, (point["X"] - sword.width // 2, point["Y"] - sword.height // 2))
+    hero = hero.crop(hero.getbbox())
+    image = Image.new("RGBA", (GRID, GRID))
+    image.alpha_composite(hero, (33 - hero.width // 2, 51 - hero.height))
     return image
 
 
@@ -71,15 +62,17 @@ def main():
     fg = foreground(args.art)
     if bg.getchannel("A").getextrema() != (255, 255) or set(fg.getchannel("A").getdata()) != {0, 255}:
         raise ValueError("App icon layers must have an opaque background and binary-alpha foreground")
-    if any((x + 0.5 - 108) ** 2 + (y + 0.5 - 108) ** 2 > 66 ** 2
-           for y in range(fg.height) for x in range(fg.width) if fg.getpixel((x, y))[3]):
+    middle = GRID / 2
+    if any((x + 0.5 - middle) ** 2 + (y + 0.5 - middle) ** 2 > SAFE ** 2
+           for y in range(GRID) for x in range(GRID) if fg.getpixel((x, y))[3]):
         raise ValueError("App icon character outside the adaptive icon safe circle")
-    # 적응형 아이콘은 108dp 중 가운데 72dp가 보인다.
-    full = (44, 44, 172, 172)
+    edge = (GRID - VISIBLE) // 2
+    full = enlarge(Image.alpha_composite(bg, fg).crop((edge, edge, edge + VISIBLE, edge + VISIBLE)).convert("RGB"), 22)
+    trim = (full.width - 1024) // 2
     images = {
-        "icon.png": enlarge(Image.alpha_composite(bg, fg).crop(full).convert("RGB"), 8),
-        "adaptive-background.png": enlarge(bg.convert("RGB"), 2),
-        "adaptive-foreground.png": enlarge(fg, 2),
+        "icon.png": full.crop((trim, trim, trim + 1024, trim + 1024)),
+        "adaptive-background.png": enlarge(bg.convert("RGB"), 6),
+        "adaptive-foreground.png": enlarge(fg, 6),
     }
     args.out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out) as directory:

@@ -1,5 +1,5 @@
 // idle/client/Assets/Editor/TypeScript/TypeScriptTypings.cs가 생성한 파일. 직접 고치지 않는다.
-// API 지문: a3a7d190633abd3e
+// API 지문: 2ee0d2b8600d5299
 
     declare namespace CS {
     //keep type incompatibility / 此属性保持类型不兼容
@@ -1329,7 +1329,8 @@
             public Scroll ($distance: number, $seconds: number) : void
             public PlayActorEffect ($clip: string, $actor: PortfolioIdleRpg.Views.ActorView, $atFeet: boolean, $flip: boolean, $behind: boolean, $grounded: boolean) : void
             public PlayLaunchEffect ($clip: string, $actor: PortfolioIdleRpg.Views.ActorView, $flip: boolean, $grounded: boolean) : void
-            public PlayBannerEffect ($clip: string, $x: number, $y: number) : void
+            public PlayFrontEffect ($clip: string, $actor: PortfolioIdleRpg.Views.ActorView, $flip: boolean, $grounded: boolean) : void
+            public PlayBannerEffect ($clip: string, $centered: boolean, $y: number) : void
             public SetAura ($clip: string, $actor: PortfolioIdleRpg.Views.ActorView, $active: boolean, $behind: boolean, $atFeet: boolean, $headOffset: number) : void
             public constructor ()
         }

@@ -1,10 +1,9 @@
 import type { UpgradeEntry, UpgradeViewModel } from "../../presentation/view-models/upgrade.js";
-import { button, label, list, row, tabBar, text, view } from "../binding/view.js";
-import { smallIcon } from "./pixel-ui.js";
+import { button, icon, label, list, row, tabBar, text, view } from "../binding/view.js";
 
 /** 강화 목록의 칸 하나(UpgradeCell). 오른쪽 버튼의 글자가 고른 배수의 비용이고, 길게 누르면 되풀이해 눌린다. */
 const entryRow = row<UpgradeEntry>({
-  icon: smallIcon(entry => entry.icon),
+  icon: icon(entry => entry.icon),
   nameText: text(entry => entry.name),
   levelText: text(entry => entry.level),
   bonusText: text(entry => entry.bonus),

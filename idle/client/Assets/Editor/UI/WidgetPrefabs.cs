@@ -68,7 +68,7 @@ namespace PortfolioIdleRpg.Editor
 
                 TMP_Text amount = UiPrefabs.AddText(root.transform, "Amount", theme.LabelSize, Vector2.zero, Vector2.one);
                 amount.rectTransform.offsetMin = new Vector2(110f, 0f);
-                amount.rectTransform.offsetMax = new Vector2(-24f, 0f);
+                amount.rectTransform.offsetMax = new Vector2(-30f, 0f);
                 amount.text = "0";
                 amount.color = theme.Gold;
                 amount.alignment = TextAlignmentOptions.MidlineRight;
@@ -138,8 +138,8 @@ namespace PortfolioIdleRpg.Editor
             UiSpec spec = UiSpec.Popup("RewardPopup", UiTheme.RewardWidth, 0f);
             var layout = spec.Panel.gameObject.AddComponent<VerticalLayoutGroup>();
             int padding = Mathf.RoundToInt(theme.Padding);
-            layout.padding = new RectOffset(padding, padding, padding, padding);
-            layout.spacing = theme.Spacing;
+            layout.padding = new RectOffset(padding, padding, 2 * padding, 2 * padding);
+            layout.spacing = 2f * theme.Spacing;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -206,7 +206,7 @@ namespace PortfolioIdleRpg.Editor
         }
 
         /// <summary>
-        /// 메인 화면의 스테이지 막대 바로 아래에 뜨는 로딩 표시(도는 노란 고리 아이콘 ui_spinner와 문구)를 만든다. 스테이지 이름과
+        /// 메인 화면의 스테이지 막대 바로 아래에 뜨는 로딩 표시(도는 금빛 고리 아이콘 ui_spinner와 문구)를 만든다. 스테이지 이름과
         /// 화살표를 가리지 않는다. 그동안의 탭은 UI 캔버스의 차단막이 막으므로
         /// 탭을 받지 않는다.
         /// </summary>

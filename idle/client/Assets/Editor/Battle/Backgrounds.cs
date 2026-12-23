@@ -10,7 +10,7 @@ namespace PortfolioIdleRpg.Editor
     /// 스테이지 배경의 두 겹(Assets/Battle/Backgrounds/Far, Near의 PNG)을 스프라이트로 임포트한다. 원경은 하늘과 먼 풍경이고
     /// 불투명하며, 근경은 보행 띠와 앞쪽 장식만 남기고 위쪽이 투명하다. 그림은 idle/art/backgrounds의 &lt;이름&gt;_far.png,
     /// &lt;이름&gt;_near.png를 옮겨 온 것이다(idle/docs/art.md). 파일 이름이 Stages 테이블의 background이고 StageView가
-    /// 그 이름으로 고른다. 영웅이 걸으면 StageView가 두 겹을 가로로 이어 흘리므로 그림은 왼쪽과 오른쪽 끝이 이어진다.
+    /// 그 이름으로 고른다. 영웅이 걸으면 StageView가 두 겹을 가로로 이어 흘리므로 그림은 왼쪽과 오른쪽 끝이 이어진다. Front/login.png는 로그인 화면 맨 아래의 수풀이다.
     /// </summary>
     internal static class Backgrounds
     {
@@ -27,6 +27,7 @@ namespace PortfolioIdleRpg.Editor
                 .ToArray();
             if (names.Length == 0)
                 throw new FileNotFoundException($"No background pictures in {Folder}/Far");
+            Import("Front", "login");
             return (names.Select(name => Import("Far", name)).ToArray(),
                 names.Select(name => Import("Near", name)).ToArray());
         }

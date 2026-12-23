@@ -23,19 +23,22 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>아이콘 임포트 크기의 상한(픽셀).</summary>
         private const int MaxSize = 128;
 
-        /// <summary>100 PPU 캔버스에서 원본 픽셀이 월드와 같은 배율로 그려지는 밀도.</summary>
-        private const int PixelsPerUnit = (int)(100f / UiRoot.ArtPixel);
+        /// <summary>UI 아트 픽셀 한 변에 들어가는 아이콘 픽셀 수. 아이콘만 두 배 촘촘하다.</summary>
+        private const int Detail = 2;
 
-        /// <summary>12×12 아이콘이 보이는 사각형.</summary>
+        /// <summary>100 PPU 캔버스에서 아이콘 픽셀이 아트 픽셀의 절반으로 그려지는 밀도.</summary>
+        private const int PixelsPerUnit = (int)(100f * Detail / UiRoot.ArtPixel);
+
+        /// <summary>24×24 아이콘이 보이는 사각형(아트 픽셀 12칸).</summary>
         internal const float MainSize = 12f * UiRoot.ArtPixel;
 
-        /// <summary>8×8 소형 아이콘이 보이는 사각형.</summary>
+        /// <summary>16×16 소형 아이콘이 보이는 사각형(아트 픽셀 8칸).</summary>
         internal const float SmallSize = 8f * UiRoot.ArtPixel;
 
-        /// <summary>12×12 아이콘의 고정 크기.</summary>
+        /// <summary>24×24 아이콘의 고정 크기.</summary>
         internal static readonly Vector2 s_mainRect = Vector2.one * MainSize;
 
-        /// <summary>8×8 아이콘의 고정 크기.</summary>
+        /// <summary>16×16 아이콘의 고정 크기.</summary>
         internal static readonly Vector2 s_smallRect = Vector2.one * SmallSize;
 
         /// <summary>폴더의 그림을 아이콘으로 임포트하고 묶음을 이름 순서로 다시 채운다.</summary>
@@ -62,7 +65,7 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>이름이 <paramref name="name"/>인 아이콘. 빌더가 고정된 아이콘(메인 버튼)을 넣을 때 쓴다.</summary>
         /// <param name="name">아이콘 이름(확장자 없는 파일 이름).</param>
-        /// <param name="small">8×8 변형을 먼저 읽을지.</param>
+        /// <param name="small">소형 변형을 먼저 읽을지.</param>
         /// <returns>아이콘.</returns>
         internal static Sprite Get(string name, bool small = false)
         {
@@ -84,7 +87,7 @@ namespace PortfolioIdleRpg.Editor
         /// </summary>
         /// <param name="parent">부모.</param>
         /// <param name="name">오브젝트 이름.</param>
-        /// <param name="small">8×8 아이콘용 자리인지. 뷰에서는 소형을 먼저 찾는다.</param>
+        /// <param name="small">소형 아이콘용 자리인지. 뷰에서는 소형을 먼저 찾는다.</param>
         /// <returns>아이콘 칸.</returns>
         internal static IconView Add(Transform parent, string name, bool small = false)
         {
@@ -117,8 +120,8 @@ namespace PortfolioIdleRpg.Editor
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.GetSourceTextureWidthAndHeight(out int width, out int height);
             int size = Path.GetFileNameWithoutExtension(path).EndsWith("_s", System.StringComparison.Ordinal)
-                ? (int)(SmallSize / UiRoot.ArtPixel)
-                : (int)(MainSize / UiRoot.ArtPixel);
+                ? (int)(SmallSize * Detail / UiRoot.ArtPixel)
+                : (int)(MainSize * Detail / UiRoot.ArtPixel);
             if ((width != size) || (height != size))
                 throw new InvalidDataException($"Icon {path} must be {size}x{size}; found {width}x{height}.");
 

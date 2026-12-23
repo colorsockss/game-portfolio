@@ -61,7 +61,7 @@ namespace PortfolioIdleRpg.Views
         /// <summary>
         /// 피격 깜빡임의 몸 색. 그림이 있는 배우는 색을 입히지 않아(흰색) 흰색으로는 깜빡임이 보이지 않으므로 붉게 물들인다.
         /// </summary>
-        private static readonly Color s_flashColor = new Color(1f, 0.45f, 0.45f, 1f);
+        private static readonly Color s_flashColor = new Color(1f, 0.66f, 0.62f, 1f);
 
         /// <summary>클립의 프레임을 보이는 몸. 색은 프레임에 곱해진다.</summary>
         [SerializeField]
@@ -131,6 +131,9 @@ namespace PortfolioIdleRpg.Views
         /// <summary>대기 실루엣에서 잰 몸 중심과 기본 발사점. 좌우 반전을 반영한 몸 피벗 기준 좌표다.</summary>
         private Vector2 _bodyCenter;
         private Vector2 _defaultLaunch;
+
+        /// <summary>대기 실루엣의 앞 가장자리. 몸 피벗 기준 가로 좌표다.</summary>
+        private float _bodyFront;
 
         /// <summary>가득 채웠을 때 HP 바의 안쪽 너비(월드 픽셀).</summary>
         private int _barFillWidth;
@@ -277,6 +280,7 @@ namespace PortfolioIdleRpg.Views
             float bottom = (shape.FootWidth > 0) ? shape.Bottom * texels * Pixel : frame.min.y;
             float top = (shape.FootWidth > 0) ? shape.Top * texels * Pixel : frame.max.y;
             _bodyCenter = new Vector2(center * Pixel, (bottom + top) * 0.5f);
+            _bodyFront = _bodyCenter.x + (_facing * halfWidth * Pixel);
             _defaultLaunch = new Vector2(
                 _bodyCenter.x + (_facing * LaunchForward * width * Pixel),
                 Mathf.Lerp(bottom, top, LaunchHeight));
@@ -449,6 +453,17 @@ namespace PortfolioIdleRpg.Views
 
         /// <summary>접지 띠의 가운데에 놓인 발밑 효과의 기준점.</summary>
         internal Vector3 FeetAnchor => _shadow.transform.position;
+
+        /// <summary>움직이는 몸의 앞 가장자리와 접지선이 만나는 곳.</summary>
+        internal Vector3 FrontAnchor
+        {
+            get
+            {
+                Vector3 front = _body.transform.TransformPoint(new Vector2(_bodyFront, 0f));
+                front.y = FeetAnchor.y;
+                return front;
+            }
+        }
 
         /// <summary>보이는 프레임의 손 좌표를 쓰고, 없으면 대기 실루엣 앞쪽에서 발사한다.</summary>
         internal Vector3 LaunchAnchor

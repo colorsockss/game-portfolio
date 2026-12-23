@@ -32,7 +32,6 @@
 | 스테이지 배경 | 78 | 6스테이지, 원경 6장·근경 5장 |
 | 앱 아이콘 | | 기본 1장, Android 적응형 2장 |
 | 전투 효과 | 78 | 발사체를 포함한 47클립 |
-| 원하면 더 그릴 것 | | 장비별 아이콘 |
 
 ## 그리는 규칙
 
@@ -63,7 +62,13 @@
 python3 -B idle/art/source/pixel8/dark_fantasy.py
 ```
 
-**전투 효과**와 발사체는 pixelfx와 직접 그린 도형을 18 PPU 격자에서 다시 래스터화합니다. `effects.json`에 기록된 32 PPU 제작 기준에서 출력 도형의 길이를 18/32로 환산하므로 기존 월드 크기와 재생 시간을 유지합니다. 47클립(발사체 4개 포함) 931프레임을 2048×128 아틀라스에 넣습니다. `effects.json`의 `drop`은 몸 위쪽에 그려진 효과를 기준점까지 내리는 픽셀 수(18 PPU)이고 아틀라스의 피벗에만 반영합니다. 효과 시트를 바꿀 때는 아래 명령으로 이미지와 배치 파일을 함께 내보냅니다. [pixelfx 라이선스 및 저작자 고지](../art/source/fx/LICENSE).
+**전투 효과**와 발사체는 pixelfx의 효과 모듈입니다. [effects/](../art/source/fx/effects/)의 모듈 24개가 모양을, `effects.json`이 47클립(발사체 4개 포함)의 색과 크기를 정합니다. 속성마다 타격과 시전의 모양이 다릅니다(불은 불꽃, 얼음은 조각, 독은 방울, 신성은 십자). 보스전 승리는 뻗는 빛살, 패배는 안으로 줄어드는 고리이고, 둔화는 내려가는 갈매기표입니다. 280프레임을 512×512 아틀라스에 넣습니다.
+
+- 단순한 배우와 어울리게 2026-12-23에 다시 그렸습니다. 이전 효과는 가는 선과 흩어진 점이라 굵은 배우 옆에서 약해 보였습니다.
+- 도형은 18 PPU 격자에 바로 그립니다. 테두리, 그늘, 바탕, 흰 심(`_flat.js`의 `RAMPS`)과 그 사이 색으로 칠하고 바깥 한 칸을 테두리 색으로 두릅니다. 치명타·폭발·소환처럼 밝은 효과는 둘레에 옅은 빛(`veil`, `glow`, `pillar`)을 더합니다.
+- 모양의 (0, 0)이 피벗입니다. 지면 효과는 접지선, 나머지는 몸 중심이나 발사점입니다.
+
+바꿀 때는 아래 명령으로 pixelfx의 검사를 거쳐 이미지와 배치 파일을 함께 내보냅니다. 배치는 `clips.test.ts`가 확인합니다. [pixelfx 라이선스 및 저작자 고지](../art/source/fx/LICENSE).
 
 ```sh
 node idle/art/source/fx/render.mjs <pixelfx 경로> [검수 폴더]
@@ -110,23 +115,23 @@ python3 -B idle/art/source/pixel/process.py /path/to/spritefusion-pixel-snapper 
 
 `Assets/Editor/UI/UiTheme.asset`의 스프라이트입니다. 바꾼 뒤 `Tools/UI/Build All Prefabs`가 모든 화면에 넣습니다.
 
-2026-11-27부터 [draw.py](../art/source/ui-kit/draw.py)가 네이티브 픽셀 격자에 짙은 남보라 외곽선(`#2B2236`), 두 단 면, 버튼 아래 턱과 크림색 판을 그립니다. `python3 idle/art/source/ui-kit/draw.py idle/art/ui`로 [최종 PNG](../art/ui/)를 만들고 Unity에서 PPU 25·Point로 읽습니다. 9-slice 테두리(`BORDERS`)는 Unity `.meta`의 `spriteBorder`와 같습니다. 회색조에는 테마 색을 곱합니다. 부트의 패치 화면이 쓰는 버튼·판·게이지·알약은 `Assets/UI/BootSprites/`에, 나머지는 `Assets/UI/Sprites/`에 있습니다.
+[draw.py](../art/source/ui-kit/draw.py)가 배우와 같은 외곽선(`#0F0E24`), 남색 판, 금색 테두리와 아래 턱이 있는 버튼을 원본 픽셀로 그립니다. `python3 idle/art/source/ui-kit/draw.py idle/art/ui`로 [최종 PNG](../art/ui/)를 만들고 Unity에서 10 PPU·Point로 읽습니다(원본 1픽셀이 캔버스 10단위). 9-slice 테두리(`BORDERS`)는 Unity `.meta`의 `spriteBorder`와 같습니다. 회색조에는 테마 색을 곱합니다. 부트의 패치 화면이 쓰는 버튼·판·게이지·알약은 `Assets/UI/BootSprites/`에, 나머지는 `Assets/UI/Sprites/`에 있습니다.
 
 | 그림 | 크기, 9-slice(왼·아래·오른·위) | 쓰는 곳 | 지금 | 만든 사람 | 도구 |
 |---|---|---|---|---|---|
-| `button.png` 버튼 | 32², 9·11·9·9 | 버튼, 탭, 고른 아래 탭(누르는 것에만) | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `panel.png` 크림색 판 | 32², 10·11·10·10 | 팝업, 대사 창, 로그인 카드(아래 판은 테두리 없는 크림색 면이라 쓰지 않음) | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `tile.png` 누르는 칸 | 32², 9·10·9·9 | 장비 칸(등급 색), 스킬 슬롯(속성 색). 볼록하다 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `slot.png` 보기만 하는 칸 | 32², 8·8·8·9 | 강화·스킬 줄의 아이콘, 영웅 띠의 스킬, 가방 칸(장착 현황 칸은 누르므로 볼록한 칸). 위쪽 안에 그림자가 진 오목한 칸이라 버튼과 구별된다 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `chip.png` 세그먼트 칸 | 24², 7·7·7·7 | 고르는 탭(장비 슬롯, 가방 종류, 강화 배수, 설정)의 고른 칸. 아래 턱 없이 납작하고 주황을 입는다 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `rays.png` 빛살 | 64² | 도전할 수 있는 보스 해골 뒤에서 도는 활성 효과(노랑) | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `cell.png` 판 안의 줄 | 24², 7·7·7·7 | 강화·스킬 줄, 강화·합성 패널 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `band.png` 띠 | 8×16, 0·3·0·3 | 위쪽 HUD, 아래 탭 막대, 영웅 띠 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `track.png` 어두운 알약 | 16×8, 5·3·5·3 | 재화·능력치 알약, 게이지 바탕, 세그먼트 탭의 홈, 토스트, 로딩 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `gauge.png` 게이지 채움 | 64×8 | 경험치, HP, 웨이브 진행, 합성 재료 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `dot.png` 동그라미 | 16² | 알림 뱃지, 슬라이더 손잡이 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `check.png` 체크 | 16² | 토글 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
-| `input.png` 입력란 | 32², 8·8·8·8 | 로그인 ID 입력 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `button.png` 버튼 | 10², 3·3·3·2 | 버튼, 탭, 고른 아래 탭(누르는 것에만) | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `panel.png` 남색 판 | 13², 4·4·4·4 | 팝업, 대사 창, 로그인 카드(아래 판은 테두리 없는 남색 면이라 쓰지 않음) | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `tile.png` 누르는 칸 | 9², 3·3·3·3 | 장비 칸(등급 색), 스킬 슬롯(속성 색). 볼록하다 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `slot.png` 보기만 하는 칸 | 9², 3·3·3·3 | 강화·스킬 줄의 아이콘, 영웅 띠의 스킬, 가방 칸(장착 현황 칸은 누르므로 볼록한 칸). 위쪽 안에 그림자가 진 오목한 칸이라 버튼과 구별된다 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `chip.png` 세그먼트 칸 | 7², 2·2·2·2 | 고르는 탭(장비 슬롯, 가방 종류, 강화 배수, 설정)의 고른 칸. 아래 턱 없이 납작하고 주황을 입는다 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `rays.png` 빛살 | 12² | 도전할 수 있는 보스 해골 뒤에서 도는 활성 효과(노랑) | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `cell.png` 판 안의 줄 | 7², 2·2·2·2 | 강화·스킬 줄, 강화·합성 패널 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `band.png` 띠 | 3×7, 0·2·0·2 | 위쪽 HUD, 아래 탭 막대, 영웅 띠 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `track.png` 어두운 알약 | 7×6, 2·2·2·2 | 재화·능력치 알약, 게이지 바탕, 세그먼트 탭의 홈, 토스트, 로딩 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `gauge.png` 게이지 채움 | 3×1 | 경험치, HP, 웨이브 진행, 합성 재료 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `dot.png` 동그라미 | 5² | 알림 뱃지, 슬라이더 손잡이 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `check.png` 체크 | 6² | 토글 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
+| `input.png` 입력란 | 9², 3·3·3·3 | 로그인 ID 입력 | 완료 | colorsocks | 스크립트(Claude Code, draw.py) |
 
 2026-10-23에 Codex image_gen으로 만든 앞 그림체의 6장은 [이전 최종본](../art/source/ui/previous-style-2026-10-23/)과 [생성 원본·프롬프트](../art/source/ui/prompts.json)로 보존했습니다.
 
@@ -145,17 +150,17 @@ python3 -B idle/art/source/pixel/process.py /path/to/spritefusion-pixel-snapper 
 
 ## 2. 아이콘 (55, 78)
 
-UI 아이콘은 32×32를 기준 캔버스 128×128에, 소형 16×16을 64×64에 표시합니다. 소형 자리는 `이름_s.png`를 먼저 찾고 없으면 일반 원본을 씁니다. 효과 칸은 `client/Assets/Battle/EffectIcons/`의 10×10 원본 아이콘을 18 PPU로 읽습니다. UI 원본과 변형은 [최종 PNG](../art/icons/)에 있습니다. 2026-11-03의 벡터 그림은 [SVG 원본](../art/source/ui-kit/icons.svg)과 [이전 최종본](../art/source/icons/previous-style-2026-11-27/)에 보관합니다.
+UI 아이콘은 24×24를 캔버스 120×120에, 소형 16×16을 80×80에 표시합니다. 소형 자리는 `이름_s.png`를 먼저 찾고 없으면 일반 원본을 씁니다. 효과 칸은 `client/Assets/Battle/EffectIcons/`의 10×10 원본 아이콘을 18 PPU로 읽습니다. UI 원본과 변형은 [최종 PNG](../art/icons/)에 있습니다. 2026-11-03의 벡터 그림은 [SVG 원본](../art/source/ui-kit/icons.svg)과 [이전 최종본](../art/source/icons/previous-style-2026-11-27/)에 보관합니다.
 
 | 묶음 | 아이콘 | 지금 | 만든 사람 | 도구 |
 |---|---|---|---|---|
-| 재화 | `currency_gold`, `currency_exp` | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 장비 슬롯(장비 칸도 같이 씀) | `slot_weapon`, `slot_armor`, `slot_accessory` | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 아래 탭·설정 | `main_upgrade`, `main_skills`, `main_equipment`, `main_inventory`, `main_rebirth`, `main_settings`, `main_logout` | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 강화 줄·영웅 띠 | `stat_attack`, `stat_maxHp`, `stat_critChance` | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 스킬(`Skills.icon`) | `skill_slash`, `skill_volley`, `skill_fireball`, `skill_heal`, `skill_roar`, `skill_wolf` | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| HUD·스테이지 막대·팝업·로딩 | `ui_level`, `ui_boss`, `ui_prev`, `ui_next`, `ui_lock`, `ui_close`, `ui_spinner` | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 효과 칸(`Effects.icon`) | `effect_poison`, `effect_burn`, `effect_stun`, `effect_slow`, `effect_attackUp`, `effect_regen`, `effect_shield`, `effect_cleanse`, `effect_moveSlow` | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
+| 재화 | `currency_gold`, `currency_exp` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 빈 장비 슬롯(남색 윤곽) | `slot_weapon`, `slot_armor`, `slot_accessory` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 아래 탭·설정 | `main_upgrade`, `main_skills`, `main_equipment`, `main_inventory`, `main_rebirth`, `main_settings`, `main_logout` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 강화 줄·영웅 띠 | `stat_attack`, `stat_maxHp`, `stat_critChance` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 스킬(`Skills.icon`) | `skill_slash`, `skill_volley`, `skill_fireball`, `skill_heal`, `skill_roar`, `skill_wolf` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| HUD·스테이지 막대·팝업·로딩 | `ui_level`, `ui_boss`, `ui_prev`, `ui_next`, `ui_lock`, `ui_close`, `ui_spinner` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 효과 칸(`Effects.icon`) | `effect_poison`, `effect_burn`, `effect_stun`, `effect_slow`, `effect_attackUp`, `effect_regen`, `effect_shield`, `effect_cleanse`, `effect_moveSlow` | 완료 | colorsocks | Codex image_gen + simple32/build.py |
 
 효과의 이롭고 해로움은 칸 아래 막대의 색이 보이므로 그림은 효과의 종류를 나타냅니다.
 
@@ -225,6 +230,8 @@ Unity 플레이 모드에서 용사 19프레임의 실제 재생을 관찰했고
 2026-12-22에 초록 슬라임(새싹이 난 젤리, 6색)과 숲 멧돼지(7색)도 고블린과 같은 방식으로 다시 그렸습니다. 슬라임은 눌렸다 튀어 오르고 멧돼지는 질주합니다. 원본과 프롬프트, `build.py`는 [beast32](../art/source/dark-fantasy/beast32/)에 있습니다.
 
 2026-12-23에 독 슬라임(6색), 바위 골렘(6색), 서리 늑대(6색), 정령 늑대(6색)와 보스인 오우거 족장(9색), 화염 드래곤(6색)도 같은 방식으로 다시 그려 모든 배우의 교체를 마쳤습니다. 보스는 56×56 격자로 생성했고 원본은 [boss32](../art/source/dark-fantasy/boss32/)에 있습니다. 이전 화염 드래곤은 폭이 62칸이라 폰 화면에서 잘렸으므로 48칸으로 줄였습니다.
+
+같은 날 큰 눈과 표정, 네 단계 명암의 새 디자인을 11종 모두 정하고 같은 동작에 입히기 시작했습니다. 고블린 정찰병 16프레임(사망 3프레임 제외)만 들어갔고, 나머지는 위의 단순한 그림입니다. 초록 슬라임은 만들었지만 눈이 과해 쓰지 않습니다. [원본과 이어 만드는 방법](../art/source/dark-fantasy/monster32/).
 
 몬스터는 등장 위치에서 사거리까지 걸어오므로 그동안 걷기 클립을 재생합니다. 등장은 걷기가 없는 묶음(지금은 임시 그림)이 대신 쓰는 클립이라, 걷기가 있는 그림에서는 재생되지 않습니다. 걷기를 더하기 전에 만든 배우는 걷기만 더 뽑습니다.
 
@@ -310,7 +317,7 @@ Unity의 고블린 야영지 전투에서 대기·걷기·공격·피격·사망
 
 ## 앱 아이콘
 
-앱 이름은 `idle`(Player 설정의 `productName`)입니다. 2026-11-27에 32 PPU 초원 원경·근경 위에 용사, 초록 슬라임, 화염 드래곤의 대기 첫 프레임을 합성했습니다. 슬라임과 드래곤을 좌우로 뒤집어 용사를 보게 합니다. 용사는 원본 크기, 슬라임은 2배, 드래곤은 절반 크기로 놓고 최근접 보간 정수비를 적용합니다. [합성 스크립트](../art/source/app-icon/compose.py).
+앱 이름은 `idle`(Player 설정의 `productName`)입니다. 2026-12-23에 새 그림체로 다시 합성했습니다. 용의 둥지 배경 위에서 검을 든 용사(공격 동작의 두 번째 프레임)가 화염 드래곤과 맞섭니다. 모두 72×72칸 한 격자에 원본 크기로 놓습니다. 용사는 어떤 마스크에도 잘리지 않는 가운데 원 안에 있고, 드래곤은 배경층이라 가장자리가 잘려도 됩니다. 배우나 용의 둥지 배경을 바꾸면 다시 만듭니다. [합성 스크립트](../art/source/app-icon/compose.py).
 
 | 파일(`client/Assets/AppIcon/`) | 크기 | 쓰는 곳 |
 |---|---|---|
@@ -333,18 +340,18 @@ Unity의 고블린 야영지 전투에서 대기·걷기·공격·피격·사망
 
 ## 스테이지 배경
 
-초원 원경은 144×106입니다. 나머지 스테이지의 원경과 근경은 각각 448px 높이입니다. 모든 배경을 18 PPU로 읽습니다. [다크 판타지 초원 원본](../art/source/dark-fantasy/meadow.png), [기존 스테이지 제작 이력](../art/source/pixel/generated-final/backgrounds/).
+모든 원경과 근경은 144×122이고 18 PPU로 읽습니다. 설원의 근경과 용의 둥지는 [stage32](../art/source/dark-fantasy/stage32/), 나머지는 [stage40](../art/source/dark-fantasy/stage40/)의 그림입니다. 아래 16칸은 1080×2400처럼 세로가 긴 화면에서 땅이 모자라지 않게 땅색으로 늘린 것입니다. [원본과 프롬프트](../art/source/dark-fantasy/stage32/), [이전 제작 이력](../art/source/pixel/generated-final/backgrounds/).
 
 | 이름(`Stages.background`) | 스테이지 | 지금 | 만든 사람 | 도구 |
 |---|---|---|---|---|
-| meadow | 훈련의 초원 | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| forest | 숲의 입구 | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| camp | 고블린 야영지 | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| fortress | 오우거의 요새 | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| snow | 얼어붙은 고개 | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| lava | 화염 드래곤의 둥지 | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
+| meadow | 훈련의 초원 | 완료 | colorsocks | Codex image_gen + stage40/build.py |
+| forest | 숲의 입구 | 완료 | colorsocks | Codex image_gen + stage40/build.py |
+| camp | 고블린 야영지 | 완료 | colorsocks | Codex image_gen + stage40/build.py |
+| fortress | 오우거의 요새 | 완료 | colorsocks | Codex image_gen + stage40/build.py |
+| snow | 얼어붙은 고개 | 완료 | colorsocks | Codex image_gen + stage40/build.py(원경), stage32/build.py(근경) |
+| lava | 화염 드래곤의 둥지 | 완료 | colorsocks | Codex image_gen + stage32/build.py |
 
-원경은 `art/backgrounds/<이름>_far.png`에서 `client/Assets/Battle/Backgrounds/Far/<이름>.png`로, 근경이 있으면 `<이름>_near.png`에서 `Near/<이름>.png`로 옮깁니다. 초원의 한 겹은 이동 거리만큼 흐릅니다. 두 겹인 배경에서 원경은 근경의 절반 빠르기로 흐릅니다.
+원경은 `art/backgrounds/<이름>_far.png`에서 `client/Assets/Battle/Backgrounds/Far/<이름>.png`로, 근경은 `<이름>_near.png`에서 `Near/<이름>.png`로 옮깁니다. 원경은 근경의 절반 빠르기로 흐릅니다. 로그인 화면 맨 아래의 수풀은 `login_front.png`(144×38)이고 `Front/login.png`로 옮깁니다. 원본과 프롬프트는 같은 폴더에 있습니다.
 
 ## 효과 칸 아이콘
 
@@ -352,32 +359,32 @@ Unity의 고블린 야영지 전투에서 대기·걷기·공격·피격·사망
 
 | 효과 | 아이콘 | 지금 | 만든 사람 | 도구 |
 |---|---|---|---|---|
-| 독 | `effect_poison`(보라 물방울) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 화상 | `effect_burn`(불꽃) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 기절 | `effect_stun`(별) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 둔화(공격 간격) | `effect_slow`(모래시계) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 공격력 강화 | `effect_attackUp`(칼과 위 화살표) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 지속 회복 | `effect_regen`(하트와 더하기) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 보호막 | `effect_shield`(방패) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 정화 | `effect_cleanse`(반짝임) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 둔화(이동) | `effect_moveSlow`(달팽이) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
+| 독 | `effect_poison`(보라 물방울) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 화상 | `effect_burn`(불꽃) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 기절 | `effect_stun`(별) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 둔화(공격 간격) | `effect_slow`(모래시계) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 공격력 강화 | `effect_attackUp`(붉은 위 화살표) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 지속 회복 | `effect_regen`(하트와 더하기) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 보호막 | `effect_shield`(방패) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 정화 | `effect_cleanse`(반짝임) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 둔화(이동) | `effect_moveSlow`(장화) | 완료 | colorsocks | Codex image_gen + simple32/build.py |
 
 ## 장비별 아이콘
 
 | id | 이름 | 슬롯 | 지금 | 만든 사람 | 도구 |
 |---|---|---|---|---|---|
-| 101 | 낡은 검 | 무기 | 글자 | | |
-| 107 | 날 선 검 | 무기 | 글자 | | |
-| 104 | 오우거 대검 | 무기 | 글자 | | |
-| 110 | 오우거 전쟁검 | 무기 | 글자 | | |
-| 102 | 가죽 갑옷 | 방어구 | 글자 | | |
-| 108 | 징 박은 갑옷 | 방어구 | 글자 | | |
-| 105 | 서리 갑옷 | 방어구 | 글자 | | |
-| 111 | 빙하 갑옷 | 방어구 | 글자 | | |
-| 103 | 구리 반지 | 장신구 | 글자 | | |
-| 109 | 은 반지 | 장신구 | 글자 | | |
-| 106 | 화염 반지 | 장신구 | 글자 | | |
-| 112 | 업화 반지 | 장신구 | 글자 | | |
+| 101 | 낡은 검 (`item_oldSword`) | 무기 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 107 | 날 선 검 (`item_sharpSword`) | 무기 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 104 | 오우거 대검 (`item_ogreGreatsword`) | 무기 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 110 | 오우거 전쟁검 (`item_ogreWarblade`) | 무기 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 102 | 가죽 갑옷 (`item_leatherArmor`) | 방어구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 108 | 징 박은 갑옷 (`item_studdedArmor`) | 방어구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 105 | 서리 갑옷 (`item_frostArmor`) | 방어구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 111 | 빙하 갑옷 (`item_glacierArmor`) | 방어구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 103 | 구리 반지 (`item_copperRing`) | 장신구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 109 | 은 반지 (`item_silverRing`) | 장신구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 106 | 화염 반지 (`item_flameRing`) | 장신구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 112 | 업화 반지 (`item_blazeRing`) | 장신구 | 완료 | colorsocks | Codex image_gen + fine24/build.py |
 
 ## 스킬 아이콘
 
@@ -385,16 +392,16 @@ Unity의 고블린 야영지 전투에서 대기·걷기·공격·피격·사망
 
 | id | 이름 | 지금 | 만든 사람 | 도구 |
 |---|---|---|---|---|
-| 1001 | 기본 공격 (`skill_slash`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 1004 | 연속 사격 (`skill_volley`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 1005 | 화염구 (`skill_fireball`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 1006 | 치유의 빛 (`skill_heal`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 1010 | 전투의 포효 (`skill_roar`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 1011 | 늑대 소환 (`skill_wolf`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
+| 1001 | 기본 공격 (`skill_slash`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 1004 | 연속 사격 (`skill_volley`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 1005 | 화염구 (`skill_fireball`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 1006 | 치유의 빛 (`skill_heal`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 1010 | 전투의 포효 (`skill_roar`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 1011 | 늑대 소환 (`skill_wolf`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |
 
 ## 전투 버튼 아이콘
 
 | 버튼 | 지금 | 만든 사람 | 도구 |
 |---|---|---|---|
-| 보스 도전 (`ui_boss`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
-| 다음 스테이지 (`ui_next`) | 완료 | colorsocks | Codex image_gen + Pixel Snapper |
+| 보스 도전 (`ui_boss`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 다음 스테이지 (`ui_next`) | 완료 | colorsocks | Codex image_gen + fine24/build.py |

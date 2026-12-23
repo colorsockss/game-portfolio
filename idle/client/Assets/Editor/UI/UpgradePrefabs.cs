@@ -19,13 +19,13 @@ namespace PortfolioIdleRpg.Editor
     public static class UpgradePrefabs
     {
         /// <summary>목록 칸의 높이.</summary>
-        private const float CellHeight = 120f;
+        private const float CellHeight = 164f;
 
         /// <summary>칸 왼쪽 아이콘 칸의 한 변.</summary>
-        private const float TileSize = 96f;
+        private const float TileSize = 140f;
 
         /// <summary>칸의 글자가 시작하는 자리(아이콘 칸 오른쪽).</summary>
-        private const float TextLeft = 128f;
+        private const float TextLeft = 176f;
 
         /// <summary>칸 오른쪽의 강화 버튼 너비.</summary>
         private const float ButtonWidth = 250f;
@@ -61,7 +61,7 @@ namespace PortfolioIdleRpg.Editor
 
                 Image tile = UiParts.AddFrame(background.transform, "Tile", theme.SlotSprite, theme.Secondary);
                 UiPrefabs.Place(tile, new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(TileSize, TileSize));
-                IconView icon = UiIcons.Add(tile.transform, "Icon", small: true);
+                IconView icon = UiIcons.Add(tile.transform, "Icon");
 
                 TMP_Text upgradeName = UiPrefabs.AddText(
                     background.transform, "Name", TextStyle.Ink, new Vector2(0f, 0.5f), new Vector2(0.3f, 1f));
@@ -75,16 +75,17 @@ namespace PortfolioIdleRpg.Editor
                 TMP_Text bonus = UiPrefabs.AddText(
                     background.transform, "Bonus", TextStyle.InkLabel, Vector2.zero, new Vector2(0.3f, 0.5f));
                 bonus.rectTransform.offsetMin = new Vector2(TextLeft, 0f);
-                bonus.alignment = TextAlignmentOptions.TopLeft;
+                // 화살표 글자의 줄이 더 높아 위로 맞추면 두 수치가 어긋난다.
+                bonus.alignment = TextAlignmentOptions.BaselineLeft;
                 theme.ApplyFont(bonus, theme.SmallSize, ink: true);
                 TMP_Text next = UiPrefabs.AddText(
                     background.transform, "Next", TextStyle.Ink, new Vector2(0.3f, 0f), new Vector2(0.62f, 0.5f));
-                next.alignment = TextAlignmentOptions.TopLeft;
+                next.alignment = TextAlignmentOptions.BaselineLeft;
                 theme.ApplyFont(next, theme.SmallSize, ink: true);
                 next.color = theme.GoodInk;
 
                 Button upgrade = UiParts.AddButton(background.transform, "UpgradeButton", ButtonStyle.Positive);
-                UiPrefabs.Place(upgrade, new Vector2(1f, 0.5f), new Vector2(-12f, 2f), new Vector2(ButtonWidth, 96f));
+                UiPrefabs.Place(upgrade, new Vector2(1f, 0.5f), new Vector2(-12f, 2f), new Vector2(ButtonWidth, 112f));
                 upgrade.gameObject.AddComponent<RepeatButton>();
                 Image coin = UiIcons.AddFixed(upgrade.transform, "Coin", UiIcons.Get("currency_gold", small: true));
                 UiPrefabs.Place(coin, new Vector2(0f, 0.5f), new Vector2(12f, 4f), UiIcons.s_smallRect);

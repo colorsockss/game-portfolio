@@ -20,9 +20,9 @@ namespace PortfolioIdleRpg.Editor.Tests
             Sprite near = AssetDatabase.LoadAssetAtPath<Sprite>($"{Backgrounds.Folder}/Near/{name}.png");
             Assert.That(far, Is.Not.Null);
             Assert.That(near, Is.Not.Null);
-            Assert.That(far.rect.size, Is.EqualTo(new Vector2(144, 106)));
+            Assert.That(far.rect.size, Is.EqualTo(new Vector2(144, 122)));
             Assert.That(near.rect.size, Is.EqualTo(far.rect.size));
-            Assert.That(far.pivot, Is.EqualTo(new Vector2(72, 53)));
+            Assert.That(far.pivot, Is.EqualTo(new Vector2(72, 61)));
             Assert.That(near.pivot, Is.EqualTo(far.pivot));
             Assert.That(far.pixelsPerUnit, Is.EqualTo(BattleArt.WorldPixelsPerUnit));
             Assert.That(near.pixelsPerUnit, Is.EqualTo(far.pixelsPerUnit));
@@ -45,7 +45,7 @@ namespace PortfolioIdleRpg.Editor.Tests
                 Assert.That(nearLayer.enabled, Is.True);
                 Assert.That(farLayer.transform.localPosition.x, Is.EqualTo(-5f * pixel).Within(0.00001f));
                 Assert.That(nearLayer.transform.localPosition.x, Is.EqualTo(-10f * pixel).Within(0.00001f));
-                Assert.That(farLayer.transform.localPosition.y, Is.EqualTo((86f - 53f) * pixel).Within(0.00001f));
+                Assert.That(farLayer.transform.localPosition.y, Is.EqualTo((86f - 61f) * pixel).Within(0.00001f));
                 Assert.That(nearLayer.transform.localPosition.y, Is.EqualTo(farLayer.transform.localPosition.y));
                 if (name == "meadow")
                 {

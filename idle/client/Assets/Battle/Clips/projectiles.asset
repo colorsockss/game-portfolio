@@ -19,85 +19,40 @@ MonoBehaviour:
     - {fileID: -551329570, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: 1894590091, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: -834788450, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1938064765, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -2025766717, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1653838943, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1262324506, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1593937047, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 747096963, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1755904918, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1503627402, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1463462842, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1496821207, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 398037745, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    FramesPerSecond: 25
+    FramesPerSecond: 12
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
   - Name: arrow
     Frames:
     - {fileID: -1207696181, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: 1641608006, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: 1646808909, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -369008481, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 879821127, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -625726933, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -558752378, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 2125897248, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -2064657065, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1800096965, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1715274965, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1275198083, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1367241156, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1131377401, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1309482576, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1366570413, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1919909287, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1653435768, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    FramesPerSecond: 30
+    FramesPerSecond: 15
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
   - Name: blob
     Frames:
     - {fileID: 1629565085, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: -1920227402, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: -1889543238, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: -1516114032, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 2085248892, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1724642136, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1195236422, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1778363385, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 359029853, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1007862937, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -2011011738, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1856568322, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1497423088, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -2074144674, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 134643519, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    FramesPerSecond: 25
+    FramesPerSecond: 12
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
   - Name: rock
     Frames:
     - {fileID: -1059489435, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: 2112890685, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: 778473366, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
     - {fileID: 778570721, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -352194910, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -496992047, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -471442986, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 309843793, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1299289372, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1877828791, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -383173111, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -77115028, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -170280387, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -241035194, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 976462554, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -295540474, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 408306683, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -493547717, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: 1965409177, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    - {fileID: -1910667277, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
-    FramesPerSecond: 25
+    FramesPerSecond: 12
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []

@@ -36,6 +36,12 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>패널 아래쪽에서 쓴 높이(버튼 줄).</summary>
         private float _bottom;
 
+        /// <summary>팝업의 금테와 안쪽 테두리의 두께. 내용이 테에 붙지 않게 그만큼 더 들인다.</summary>
+        private const float PopupFrame = 20f;
+
+        /// <summary>내용의 왼쪽과 오른쪽 여백.</summary>
+        private readonly float _padding;
+
         /// <summary>아래 판인지. 아래 판은 같은 탭이나 뒤로 가기로 닫으므로 머리에 닫기 버튼이 없다.</summary>
         private readonly bool _sheet;
 
@@ -50,6 +56,7 @@ namespace PortfolioIdleRpg.Editor
             _panel = panel;
             _theme = theme;
             _sheet = sheet;
+            _padding = theme.Padding + (sheet ? 0f : PopupFrame);
         }
 
         /// <summary>테마.</summary>
@@ -91,7 +98,7 @@ namespace PortfolioIdleRpg.Editor
         }
 
         /// <summary>닫기 버튼을 누를 수 있는 너비.</summary>
-        private const float CloseSize = 100f;
+        private const float CloseSize = UiIcons.MainSize;
 
         /// <summary>
         /// 위쪽 머리: 왼쪽의 제목 글자(판 위의 글자, 버튼처럼 보이지 않게 바탕이 없음)와 그 아래 구분선. 팝업은 오른쪽에 닫기
@@ -101,29 +108,31 @@ namespace PortfolioIdleRpg.Editor
         /// <returns>명세.</returns>
         internal UiSpec Header()
         {
-            float height = _sheet ? _theme.HeaderHeight : UiIcons.SmallSize + 10f;
+            // 팝업은 위쪽 테두리 두께만큼 머리를 내려 제목과 닫기 버튼이 테두리에 붙지 않게 한다.
+            float top = _sheet ? 0f : 20f;
+            float height = _sheet ? _theme.HeaderHeight : top + UiIcons.MainSize + 10f;
             TMP_Text title = UiPrefabs.AddText(_panel, "Title", TextStyle.Ink, new Vector2(0f, 1f), Vector2.one);
-            title.rectTransform.offsetMin = new Vector2(_theme.Padding + 8f, -(height - 8f));
-            title.rectTransform.offsetMax = new Vector2(-_theme.Padding, -8f);
+            title.rectTransform.offsetMin = new Vector2(_padding + 8f, -(height - 8f));
+            title.rectTransform.offsetMax = new Vector2(-_padding, -(top + 8f));
             title.alignment = TextAlignmentOptions.MidlineLeft;
             _theme.ApplyFont(title, _theme.TitleSize, ink: true);
             Image rule = UiPrefabs.AddImage(_panel, "TitleRule", _theme.Rule);
             rule.raycastTarget = false;
             rule.rectTransform.anchorMin = new Vector2(0f, 1f);
             rule.rectTransform.anchorMax = Vector2.one;
-            rule.rectTransform.offsetMin = new Vector2(_theme.Padding, -height);
-            rule.rectTransform.offsetMax = new Vector2(-_theme.Padding, -(height - 10f));
+            rule.rectTransform.offsetMin = new Vector2(_padding, -height);
+            rule.rectTransform.offsetMax = new Vector2(-_padding, -(height - 10f));
             Ref("titleLabel", title);
             _top = height;
             if (_sheet)
                 return this;
 
-            title.rectTransform.offsetMax = new Vector2(-(_theme.Padding + CloseSize), -8f);
+            title.rectTransform.offsetMax = new Vector2(-(_padding + CloseSize), -(top + 8f));
             Image hit = UiPrefabs.AddImage(_panel, "CloseButton", Color.clear);
-            UiPrefabs.Place(hit, Vector2.one, new Vector2(-10f, 0f),
-                new Vector2(CloseSize, height));
-            Image icon = UiIcons.AddFixed(hit.transform, "Icon", UiIcons.Get("ui_close", small: true));
-            UiPrefabs.Place(icon, new Vector2(0.5f, 0.5f), Vector2.zero, UiIcons.s_smallRect);
+            UiPrefabs.Place(hit, Vector2.one, new Vector2(-20f, -top),
+                Vector2.one * CloseSize);
+            Image icon = UiIcons.AddFixed(hit.transform, "Icon", UiIcons.Get("ui_close"));
+            UiPrefabs.Place(icon, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * CloseSize);
             var close = hit.gameObject.AddComponent<Button>();
             close.targetGraphic = icon;
             close.colors = _theme.ButtonColors;
@@ -289,8 +298,8 @@ namespace PortfolioIdleRpg.Editor
             dock.anchorMin = Vector2.zero;
             dock.anchorMax = new Vector2(1f, 0f);
             dock.pivot = new Vector2(0.5f, 0f);
-            dock.offsetMin = new Vector2(_theme.Padding, bottom);
-            dock.offsetMax = new Vector2(-_theme.Padding, bottom + height);
+            dock.offsetMin = new Vector2(_padding, bottom);
+            dock.offsetMax = new Vector2(-_padding, bottom + height);
             _bottom = bottom + height;
             configure(dock);
             return Ref(name, dock.gameObject);
@@ -332,8 +341,8 @@ namespace PortfolioIdleRpg.Editor
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = Vector2.one;
             rect.pivot = new Vector2(0.5f, 1f);
-            rect.offsetMin = new Vector2(_theme.Padding, -(top + height));
-            rect.offsetMax = new Vector2(-_theme.Padding, -top);
+            rect.offsetMin = new Vector2(_padding, -(top + height));
+            rect.offsetMax = new Vector2(-_padding, -top);
             _top = top + height;
         }
 
@@ -343,7 +352,7 @@ namespace PortfolioIdleRpg.Editor
         {
             float bottom = (_bottom > 0f) ? _bottom + _theme.Spacing : _theme.Padding;
             UiPrefabs.Stretch(
-                rect, new Vector2(_theme.Padding, bottom), new Vector2(-_theme.Padding, -(_top + _theme.Spacing)));
+                rect, new Vector2(_padding, bottom), new Vector2(-_padding, -(_top + _theme.Spacing)));
             _top = float.PositiveInfinity;
         }
 
