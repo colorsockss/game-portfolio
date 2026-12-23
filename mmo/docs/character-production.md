@@ -2,7 +2,7 @@
 
 현재 직업별 파일은 [아트 작업 인수인계](art-handoff.md#현재-원본과-범위)에서 확인합니다. 아래 기사 V3 삼각형 기준과 마법사 조형 계획은 당시 기록입니다. 몬스터는 [장비를 포함한 언리얼 LOD 0 렌더 정점 기준](../art/models/cast/tripo/README.md#몬스터-정점-수)을 따릅니다.
 
-[기사 V3와 기존 캐릭터 목록](art.md#게임용-캐릭터-베이크), [마법사 하이폴리](../art/models/cast/mage_sculpt/Mage_High.blend), [마법사 게임용 모델](../art/models/cast/mage_sculpt/game/README.md)을 기준으로 한 작업 계획입니다. 아래 순번은 제안이며 각 모델의 실제 진행 상태와 구분합니다.
+[기사 V3와 기존 캐릭터 목록](art.md#게임용-캐릭터-베이크), 마법사 하이폴리(`../art/models/cast/mage_sculpt/Mage_High.blend`), [마법사 게임용 모델](../art/models/cast/mage_sculpt/game/README.md)을 기준으로 한 작업 계획입니다. 아래 순번은 제안이며 각 모델의 실제 진행 상태와 구분합니다.
 
 ## 먼저 확인할 기준
 
@@ -12,7 +12,7 @@
 
 ## 권장 제작 순서
 
-[주민 4종과 몬스터 10종](../art/models/cast/tripo/README.md)은 정면, 양측면, 후면을 분리한 뒤 같은 캐릭터의 네 방향을 한 번에 입력했습니다. [원본 GLB](../art/models/cast/tripo/source/)와 각 게임용 블렌더 파일을 함께 관리합니다. 게임용 파일에서 단순화, UV 재배치, 재질 투영과 리깅을 다시 할 때는 원본 GLB를 사용합니다.
+[주민 4종과 몬스터 10종](../art/models/cast/tripo/README.md)은 정면, 양측면, 후면을 분리한 뒤 같은 캐릭터의 네 방향을 한 번에 입력했습니다. 원본 GLB(`../art/models/cast/tripo/source/`)와 각 게임용 블렌더 파일을 함께 관리합니다. 게임용 파일에서 단순화, UV 재배치, 재질 투영과 리깅을 다시 할 때는 원본 GLB를 사용합니다.
 
 [상인](../art/models/cast/merchant_tripo/README.md)은 허리 가방을 뺀 3면도로 Tripo HD v3.5에서 생성한 모델입니다. 원본에서 게임용 UV로 색상, 노멀, 거칠기와 금속성을 투영하고 AO를 따로 구웠습니다. 기존 상인 골격의 대기 자세에 맞게 바인드하고 옷자락과 무릎의 움직임을 조정했습니다. [이전 조형 기록](../art/models/cast/merchant_sculpt/README.md)은 비교용으로 보관합니다. 이후 모델도 엔진으로 보내기 전에 블렌더에서 리깅한 대기 자세와 하이폴리의 정면·측면을 같은 배율로 비교합니다. 사람은 얼굴 너비, 턱과 옷깃 사이의 간격, 종아리 굵기와 양발 간격을 시안과 비교합니다. 어깨·팔꿈치·손목·손끝 위치를 확인하고 동작 중 손과 장비가 겹치는지도 살핍니다.
 

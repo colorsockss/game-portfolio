@@ -14,11 +14,13 @@
 
 ## 현재 원본과 범위
 
+블렌더 원본(`.blend`), GLB와 캐릭터·건물의 게임용 FBX·텍스처는 커밋하지 않는다. [보관 위치와 백업](art.md#원본과-변환본은-저장소-밖에-둡니다)을 먼저 확인한다.
+
 | 직업 | 편집할 블렌더 원본 | 게임용 FBX | 장면 속도 | 기본 + 추가 필드 |
 | --- | --- | --- | ---: | ---: |
-| 기사 | [SolarKnight_Animated.blend](../art/models/knight_tripo/game/SolarKnight_Animated.blend) | [knight.fbx](../art/characters/knight.fbx) | 30fps | 13 + 6 |
-| 궁수 | [Archer_Game.blend](../art/models/archer_tripo/game/Archer_Game.blend) | [archer.fbx](../art/characters/archer.fbx) | 30fps | 12 + 5 |
-| 마법사 | [Mage_Game.blend](../art/models/mage_tripo/game/Mage_Game.blend) | [mage.fbx](../art/characters/mage.fbx) | 50fps | 16 + 9 |
+| 기사 | SolarKnight_Animated.blend(`../art/models/knight_tripo/game/SolarKnight_Animated.blend`) | knight.fbx(`../art/characters/knight.fbx`) | 30fps | 13 + 6 |
+| 궁수 | Archer_Game.blend(`../art/models/archer_tripo/game/Archer_Game.blend`) | archer.fbx(`../art/characters/archer.fbx`) | 30fps | 12 + 5 |
+| 마법사 | Mage_Game.blend(`../art/models/mage_tripo/game/Mage_Game.blend`) | mage.fbx(`../art/characters/mage.fbx`) | 50fps | 16 + 9 |
 
 기본 41종과 [추가 필드 동작 20종](../client-unreal/Scripts/field_motions.py)은 별도로 센다. 61개 클립이 있다는 사실만으로 각 동작의 원본 영상과 전 프레임 대조를 마쳤다고 볼 수 없다. [과거의 16종 교체·25종 보류 표](art.md#41개-동작-교체)는 당시 조사 결과다. 다음 대상은 동작별 최신 검토표와 현재 사용 경로를 대조해 정한다. 세 직업의 걷기는 사용자가 따로 보류한 이력이 있다.
 

@@ -54,7 +54,7 @@
 | 보스 | 64×64 | 접지 경계는 위에서 60행입니다. 실루엣은 오우거 족장 48×40, 화염 드래곤 48×50입니다. |
 | 해질녘 초원 | 144×106 | 불투명한 원경 한 장을 가로로 반복합니다. 중앙 줄은 위에서 86행 경계에 서고 지면은 약 74–106행, 수평선은 약 45행입니다. |
 
-네이티브 승인본과 프롬프트는 `idle/art/source/dark-fantasy/`에 보관합니다. [아트 출처](../art/art.md), [생성 기록](art-prompts.md#8-다크-판타지-네이티브-픽셀-아트).
+네이티브 승인본과 프롬프트는 `idle/art/source/dark-fantasy/`에 보관합니다. 이 폴더의 PNG는 용량이 커서 [커밋하지 않고](../../mmo/docs/art.md#원본과-변환본은-저장소-밖에-둡니다) 제작한 컴퓨터에만 둡니다. [아트 출처](../art/art.md), [생성 기록](art-prompts.md#8-다크-판타지-네이티브-픽셀-아트).
 
 아래 명령은 승인본을 리샘플링 없이 `idle/art/actors/`, `idle/art/backgrounds/`와 Unity `Assets/Battle`에 배치합니다. 배우는 가로 프레임을 복제하고 초원은 `meadow_far.png`만 씁니다. 에디터에서는 `Tools/Rendering/Setup Pixel Perfect` → `Tools/Battle/Build Prefabs` → `Tools/UI/Build Login Screen Prefab` 순으로 적용합니다.
 
@@ -78,7 +78,7 @@ pixelfx 리비전은 `5294518ce7c72e48b6100a744596e0acf57f2826`입니다.
 
 ## 픽셀 아트 전환 (2026-11-27)
 
-이 절은 이전 세트의 제작 이력입니다. Codex image_gen으로 배우 12종, 스테이지 6곳의 배경 키트와 아이콘 시트를 만들었습니다. 최종 변환에 쓰는 원본 PNG, 배치 JSON과 실제 프롬프트를 함께 보관합니다. [생성 원본](../art/source/pixel/generated-final/).
+이 절은 이전 세트의 제작 이력입니다. Codex image_gen으로 배우 12종, 스테이지 6곳의 배경 키트와 아이콘 시트를 만들었습니다. 배치 JSON과 실제 프롬프트는 [생성 기록](../art/source/pixel/generated-final/)에 보관합니다. 최종 변환에 쓰는 원본 PNG는 용량이 커서 저장소에 두지 않으며, 아래 명령은 그 PNG가 같은 폴더에 있어야 돕니다.
 
 아래 명령은 이전 세트 전체를 내보냅니다. 실행했다면 위의 다크 판타지 승인본을 다시 배치합니다. 변환에는 Python 3, Pillow, Sprite Fusion Pixel Snapper 실행 파일을 씁니다. `--review`는 배우 전 프레임을 6배 최근접 확대하고, 피벗과 전투 줄(영웅 y=0, 적 y=±0.9)을 반영한 스테이지 합성본과 원경 한 주기를 넘겨 보는 이음매 시트를 만듭니다. 자연 격자, 접지선, 팔레트, 알파, 치수와 타일 이음매는 [report.json](../art/source/pixel/report.json)에 기록합니다.
 

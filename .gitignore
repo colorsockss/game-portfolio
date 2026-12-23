@@ -13,6 +13,20 @@ npm-debug.log*
 # 파이썬 바이트코드 캐시(Blender·Unreal 스크립트)
 __pycache__/
 
+# MMO의 3D 원본과, Unreal로 가져오기 전의 변환본. 용량이 커서 저장소에 두지 않고 제작한 컴퓨터의 같은 자리에 둔다(백업은 mmo/docs/art.md)
+/mmo/art/**/*.blend
+/mmo/art/**/*.glb
+/mmo/art/field_props/**/*.png
+/mmo/art/field_props/**/*.fbx
+/mmo/art/characters/**/*.png
+/mmo/art/characters/**/*.jpg
+/mmo/art/characters/**/*.fbx
+
+# 키우기의 생성 그림 원본(완성한 그림은 idle/art/의 다른 폴더에 있다)과, 공개하지 않는 참고 이미지
+/idle/art/source/dark-fantasy/**/*.png
+/idle/art/source/pixel/generated-final/**/*.png
+/idle/art/source/agy/refs/quality-target.png
+
 # 로컬 비밀 값(서버 자격 증명, API 키). 예시 파일만 커밋한다
 .env
 .env.*

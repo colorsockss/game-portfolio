@@ -13,7 +13,7 @@ import 경계는 `test:idle`과 `test:tools`가 `scripts/check-boundaries.mjs`�
 
 ## 처음 설정
 
-Node.js 22.13 이상, .NET SDK 10(mmo의 패킷 코드 생성과 C# 테스트, `brew install --cask dotnet-sdk`), Git LFS가 필요합니다. 이미지, 사운드, 모델, 폰트, Unreal 에셋(`.uasset`, `.umap`), 네이티브 플러그인, xlsx는 `.gitattributes`에 따라 LFS로 저장됩니다. **LFS를 설치하지 않고 커밋하면 이 파일들이 일반 Git 객체로 들어가므로** 첫 커밋 전에 설치하세요. 수식툴 데스크톱 앱을 실행하려면 [Tauri 사전 요구사항](https://v2.tauri.app/start/prerequisites/)(Rust 툴체인)도 필요합니다.
+Node.js 22.13 이상, .NET SDK 10(mmo의 패킷 코드 생성과 C# 테스트, `brew install --cask dotnet-sdk`), Git LFS가 필요합니다. 이미지, 사운드, 모델, 폰트, Unreal 에셋(`.uasset`, `.umap`), 네이티브 플러그인, xlsx는 `.gitattributes`에 따라 LFS로 저장됩니다. 용량이 큰 MMO의 3D 원본과 변환본, 키우기의 생성 그림 원본은 [저장소에 두지 않습니다](mmo/docs/art.md#원본과-변환본은-저장소-밖에-둡니다). **LFS를 설치하지 않고 커밋하면 이 파일들이 일반 Git 객체로 들어가므로** 첫 커밋 전에 설치하세요. 수식툴 데스크톱 앱을 실행하려면 [Tauri 사전 요구사항](https://v2.tauri.app/start/prerequisites/)(Rust 툴체인)도 필요합니다.
 
 ```sh
 brew install git-lfs

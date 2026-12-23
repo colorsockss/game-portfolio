@@ -1,6 +1,6 @@
 # 다크 판타지 아트 출처
 
-스톰블레이드(32×32), 이끼 슬라임(33×33), 해질녘 초원(144×106)은 Codex `image_gen`으로 만든 기준 그림입니다. 다른 게임의 스크린샷에서는 그림체를 참고하고, 직접 만든 컨셉 시트에서 디자인을 골랐습니다. [승인 PNG](source/dark-fantasy/), [실제 프롬프트](source/dark-fantasy/prompts/).
+스톰블레이드(32×32), 이끼 슬라임(33×33), 해질녘 초원(144×106)은 Codex `image_gen`으로 만든 기준 그림입니다. 다른 게임의 스크린샷에서는 그림체를 참고하고, 직접 만든 컨셉 시트에서 디자인을 골랐습니다. 승인 PNG(`source/dark-fantasy/`. [커밋하지 않음](../../mmo/docs/art.md#원본과-변환본은-저장소-밖에-둡니다)), [실제 프롬프트](source/dark-fantasy/prompts/).
 
 생성 그림은 Sprite Fusion Pixel Snapper(MIT)로 자연 격자를 추출합니다. 자동 감지가 빗나가면 원본 블록 간격을 재서 지정합니다. 스냅 뒤에는 자르기, 채우기, 정수 좌표 배치와 픽셀 단위 보정으로 시트를 만들며 리샘플링 없이 원본 격자를 유지합니다. 배우의 알파는 0 또는 255입니다. 배우·배경·발사체·효과·상태 아이콘의 월드 밀도는 18 PPU입니다. [생성 절차](../docs/art-prompts.md#8-다크-판타지-네이티브-픽셀-아트), [OpenAI 이용약관](https://openai.com/policies/terms-of-use/), [스냅 도구 라이선스](https://github.com/Hugo-Dz/spritefusion-pixel-snapper/blob/02f9315d73d3219274d17767b36d9a231a6b1f4b/LICENSE).
 

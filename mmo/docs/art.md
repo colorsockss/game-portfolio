@@ -2,7 +2,23 @@
 
 현재 게임에 연결한 파일과 재작업 시 주의할 점은 [아트 작업 인수인계](art-handoff.md)에서 먼저 확인합니다. 아래는 시점별 제작 기록입니다. 기사 기본 공격은 [어깨 위에서 내려베기](animation/knight-cut/README.md)를 사용합니다.
 
-MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본은 저장소에 두지 않고 받는 곳과 가져오는 스크립트만 적으며, 두 엔진이 함께 읽을 원본(맵의 것과 움직이지 않는 개체의 FBX, 캐릭터의 FBX와 텍스처, 아이콘, 이펙트 그림, 소리, UI 그림)은 `mmo/art/`에 둡니다(LFS). 가져온 에셋(`client-unreal/Content/`)은 LFS로 커밋합니다. 엔진의 마네킹 등 Epic 콘텐츠는 공개 저장소에 올릴 수 없어 쓰지 않습니다.
+MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본은 저장소에 두지 않고 받는 곳과 가져오는 스크립트만 적으며, 두 엔진이 함께 읽을 원본(맵의 것과 움직이지 않는 개체의 FBX, 캐릭터의 FBX와 텍스처, 아이콘, 이펙트 그림, 소리, UI 그림)은 `mmo/art/`에 둡니다(LFS. 용량이 큰 것은 [커밋하지 않음](#원본과-변환본은-저장소-밖에-둡니다)). 가져온 에셋(`client-unreal/Content/`)은 LFS로 커밋합니다. 엔진의 마네킹 등 Epic 콘텐츠는 공개 저장소에 올릴 수 없어 쓰지 않습니다.
+
+### 원본과 변환본은 저장소 밖에 둡니다
+
+용량이 커서 다음 파일은 커밋하지 않습니다(`.gitignore`, 2026-12-23). 제작한 컴퓨터의 같은 자리에 두므로 스크립트와 이 문서의 경로는 그대로 맞습니다.
+
+- 3D 원본: `mmo/art/`의 `.blend`, `.glb`
+- Unreal로 가져오기 전의 변환본: `mmo/art/field_props/`와 `mmo/art/characters/`의 FBX와 텍스처. 가져온 결과는 `client-unreal/Content/`에 있습니다.
+- 키우기의 생성 그림 원본: `idle/art/source/dark-fantasy/`의 PNG와 이전 세트의 `idle/art/source/pixel/generated-final/`
+
+새로 클론한 저장소에서도 게임은 빌드되지만, 에셋을 다시 만들거나 가져오는 명령은 위 파일을 같은 자리에 복사해야 돕니다.
+
+Git이 이전 버전을 남기지 않으므로 고치기 전에 백업합니다. 저장소 루트에서 폴더 구조째 복사합니다.
+
+```sh
+git ls-files -oi --exclude-standard -- mmo/art idle/art | rsync -a --files-from=- ./ <백업 폴더>/
+```
 
 ## 필요한 것
 
@@ -47,7 +63,7 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 | `Environment/Tripo/` | `Scripts/import_props.py`가 `art/field_props/`에서 우물, 쓰러진 나무, 층진 바위, 마을 건물 5종과 개별 PBR 맵을 가져옴 |
 | `Environment/`의 필드 소품, `Environment/Foliage/`, `Environment/Frontier/`, `Props/` | `Scripts/import_props.py`가 자체 제작한 FBX와 공용 아틀라스에서 생성 |
 | `Characters/<직업>/MI_*` | `Scripts/import_characters.py` |
-| `Characters/Cast/<이름>/` | [게임용 캐릭터](../art/characters/cast/)와 `Scripts/import_cast.py` |
+| `Characters/Cast/<이름>/` | 게임용 캐릭터(`../art/characters/cast/`)와 `Scripts/import_cast.py` |
 | 초기 주민 `Creatures/Townsfolk/`, `Characters/M_Townsfolk` | [주민 조형](../art/models/townsfolk/build.py), `Scripts/create_entity_materials.py`, `Scripts/import_townsfolk.py` |
 | `Creatures/<이름>/` 원본 팩(메시, 스켈레톤, 애니메이션, 머티리얼 인스턴스) | `Scripts/import_creatures.py`(아래 "몬스터·소환수·NPC"의 원본에서) |
 | `Characters/<직업>/ABP_*`, `BS_*_Locomotion`, `Creatures/<이름>/ABP_*`, `BS_*_Locomotion`, `Characters/DA_EntityVisuals` | 에디터 모듈의 `MmoCreateCharacterAssets` |
@@ -365,12 +381,12 @@ F16에 해당하는 141.139933초를 게임의 발사 시점 0.4초에 맞춥니
 2026-12-16. [로그인 타이틀 왼쪽의 기사](../art/ui/login_knight.png)를 바탕으로 Codex image_gen에서 [전신 시트](../art/models/knight_tripo/Turnaround.png)를 새로 그렸습니다. [시트 생성 프롬프트](../art/models/knight_tripo/prompt.txt)에 원화에서 보이지 않는 하체의 판금과 장화, 바람 없이 늘어뜨린 망토를 지정했습니다.
 
 - Tripo에는 시트에서 잘라 낸 480×818 이미지 네 장만 보냈습니다. 원점은 왼쪽 위이며 각 이미지의 시작 x 좌표는 정면 24, 왼쪽을 보는 측면 1440, 후면 960, 오른쪽을 보는 측면 485입니다. y는 모두 0입니다.
-- [하이폴 원본](../art/models/knight_tripo/SolarKnight.glb)은 Tripo HD v3.5 Detailed 멀티뷰로 생성했습니다. 모델 ID는 `01a27a97-5221-77b4-87ac-a2f0ed6e2f38`입니다. 공개 배포 시 [기존 Tripo 출력과 같은 플랜 확인 기준](../art/models/prompts.md#시작-전에-유료-플랜)을 따릅니다.
+- 하이폴 원본(`../art/models/knight_tripo/SolarKnight.glb`)은 Tripo HD v3.5 Detailed 멀티뷰로 생성했습니다. 모델 ID는 `01a27a97-5221-77b4-87ac-a2f0ed6e2f38`입니다. 공개 배포 시 [기존 Tripo 출력과 같은 플랜 확인 기준](../art/models/prompts.md#시작-전에-유료-플랜)을 따릅니다.
 - Blender 5.3에서 메시 1개, 버텍스 2,592,133개, 삼각형 4,994,418개, UV 1세트를 확인했습니다. 2048×2048 기본색, 노멀, 거칠기(G)·금속도(B) 통합 맵이 GLB에 들어 있습니다.
 
-[리타기팅용 원본](../art/models/knight_tripo/game/SolarKnight_Game.blend)은 위 하이폴에서 UV 경계의 중복 정점을 합친 뒤 두 단계로 단순화한 메시입니다. 손가락·투구·무릎·망토의 정점을 더 보존했습니다. 게임용 기사만 키 180cm를 유지하며 투구 꼭대기부터 턱 끝까지를 22.5cm로 맞춰 8등신으로 조정했습니다. 장화 위에서 골반까지 다리와 뼈를 함께 늘리고, 투구 턱은 목을 따라 휘지 않도록 머리뼈에 고정했습니다. 본체는 정점 3,045개, 삼각형 6,386개입니다. 새 UV에 원본 기본색과 노멀, 거칠기·금속도를 다시 굽고 주변광 차폐를 ORM의 R 채널에 담았습니다. 세 장 모두 2K이며 블렌더 파일에 내장했습니다.
+리타기팅용 원본(`../art/models/knight_tripo/game/SolarKnight_Game.blend`)은 위 하이폴에서 UV 경계의 중복 정점을 합친 뒤 두 단계로 단순화한 메시입니다. 손가락·투구·무릎·망토의 정점을 더 보존했습니다. 게임용 기사만 키 180cm를 유지하며 투구 꼭대기부터 턱 끝까지를 22.5cm로 맞춰 8등신으로 조정했습니다. 장화 위에서 골반까지 다리와 뼈를 함께 늘리고, 투구 턱은 목을 따라 휘지 않도록 머리뼈에 고정했습니다. 본체는 정점 3,045개, 삼각형 6,386개입니다. 새 UV에 원본 기본색과 노멀, 거칠기·금속도를 다시 굽고 주변광 차폐를 ORM의 R 채널에 담았습니다. 세 장 모두 2K이며 블렌더 파일에 내장했습니다.
 
-[초기 리그 제작](../client-unreal/Scripts/export_knight.py) 때 원본의 뼈 56개에 장비용 뼈를 추가하고 UAL 동작 7개를 옮겼습니다. [최종 원본](../art/models/knight_tripo/game/SolarKnight_Animated.blend)은 이 리그를 단위 높이로 저장하며 걷기와 선택 대기, 수호, 방패 치기, 분노와 회전 베기를 포함한 13개 동작을 담습니다. 장갑은 손가락별로 세 마디에 연결하고 망토는 등부터 아래까지 네 마디로 나눠 동작에 맞춰 움직입니다. 한 정점에 영향을 주는 뼈는 최대 4개입니다. [게임용 FBX](../art/characters/knight.fbx)는 장비 620삼각형을 더해 총 7,006삼각형, 뼈 57개입니다. 언리얼 LOD 0에서는 UV와 법선 경계에서 나뉜 정점까지 본체 8,102개, 장비 1,458개로 총 9,560개입니다. 손등과 손가락의 강철판, 안쪽 가죽, 황동 테는 별도 UV에 굽습니다. 검신의 길이 방향 홈과 가드의 깃은 기본 자세의 단면에 맞춰 `Celestial.ush`에서 새깁니다. 투구의 굴곡은 원본 표면에 맞춰 정점을 재배치하고, 면갑의 세로 홈은 색과 접선 노멀로 표현했습니다.
+[초기 리그 제작](../client-unreal/Scripts/export_knight.py) 때 원본의 뼈 56개에 장비용 뼈를 추가하고 UAL 동작 7개를 옮겼습니다. 최종 원본(`../art/models/knight_tripo/game/SolarKnight_Animated.blend`)은 이 리그를 단위 높이로 저장하며 걷기와 선택 대기, 수호, 방패 치기, 분노와 회전 베기를 포함한 13개 동작을 담습니다. 장갑은 손가락별로 세 마디에 연결하고 망토는 등부터 아래까지 네 마디로 나눠 동작에 맞춰 움직입니다. 한 정점에 영향을 주는 뼈는 최대 4개입니다. 게임용 FBX(`../art/characters/knight.fbx`)는 장비 620삼각형을 더해 총 7,006삼각형, 뼈 57개입니다. 언리얼 LOD 0에서는 UV와 법선 경계에서 나뉜 정점까지 본체 8,102개, 장비 1,458개로 총 9,560개입니다. 손등과 손가락의 강철판, 안쪽 가죽, 황동 테는 별도 UV에 굽습니다. 검신의 길이 방향 홈과 가드의 깃은 기본 자세의 단면에 맞춰 `Celestial.ush`에서 새깁니다. 투구의 굴곡은 원본 표면에 맞춰 정점을 재배치하고, 면갑의 세로 홈은 색과 접선 노멀로 표현했습니다.
 
 현재 기사는 30 fps로 구운 14개 기본 동작을 사용하며, 스킬 여섯 개의 현재 동작은 [설명에 맞춘 여섯 동작](animation/knight-skills/README.md)입니다. 아래 표는 교체 전 버전의 제작 이력입니다. 당시 [CMU Graphics Lab](https://mocap.cs.cmu.edu/)의 공개 모션 캡처를 골격에 맞춰 옮겼습니다. 원본 ASF·AMC 파일은 포함하지 않습니다.
 
@@ -390,7 +406,7 @@ F16에 해당하는 141.139933초를 게임의 발사 시점 0.4초에 맞춥니
 
 > The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
-선택 단상의 기사는 발을 고정하고 곧게 서서 천천히 숨을 쉽니다. `SelectionIdle`에는 호흡에 따라 중심을 조금 옮기고 고개를 돌리는 동작을 넣었습니다. 30 fps에서 4초마다 반복합니다. 등과 투구, 망토 네 마디가 시차를 두고 움직입니다. 선택 동작에서는 몸을 비스듬히 돌리고 양팔을 내립니다. 오른손 손가락을 조금 펴고 검은 등 뒤에 둡니다. 내보내기 전에 `check_selection_pose`가 121프레임 모두에서 양팔의 굽힘 방향, 오른손목 각도, 본체와 검의 교차를 검사합니다. 골반의 회전을 제거한 옆모습에서 팔꿈치가 어깨와 손목을 잇는 선 뒤에 있어야 합니다. 오른팔의 팔꿈치에서 손목까지의 방향과 손목에서 중지 첫 마디까지의 방향이 8도 넘게 벌어지면 이 선택 동작의 내보내기를 중단합니다. 손가락과 손잡이를 포함해 두 메시가 교차해도 중단합니다. 필드 동작에서는 각 동작의 장착 위치와 회전을 기록해 FBX를 내보낼 때 선택 자세가 섞이지 않게 합니다. 선택 화면은 표현 표의 이 동작을 재생하고 필드는 기존 `Idle`과 `Run`을 블렌딩합니다. [장비 모델](../art/models/celestial.blend)의 `Weapon_Sword`는 금빛 날개가 둘러싼 태양과 푸른 수정으로 갑옷 문양을 이어갑니다. 마법사의 `Weapon_Staff`는 그대로입니다.
+선택 단상의 기사는 발을 고정하고 곧게 서서 천천히 숨을 쉽니다. `SelectionIdle`에는 호흡에 따라 중심을 조금 옮기고 고개를 돌리는 동작을 넣었습니다. 30 fps에서 4초마다 반복합니다. 등과 투구, 망토 네 마디가 시차를 두고 움직입니다. 선택 동작에서는 몸을 비스듬히 돌리고 양팔을 내립니다. 오른손 손가락을 조금 펴고 검은 등 뒤에 둡니다. 내보내기 전에 `check_selection_pose`가 121프레임 모두에서 양팔의 굽힘 방향, 오른손목 각도, 본체와 검의 교차를 검사합니다. 골반의 회전을 제거한 옆모습에서 팔꿈치가 어깨와 손목을 잇는 선 뒤에 있어야 합니다. 오른팔의 팔꿈치에서 손목까지의 방향과 손목에서 중지 첫 마디까지의 방향이 8도 넘게 벌어지면 이 선택 동작의 내보내기를 중단합니다. 손가락과 손잡이를 포함해 두 메시가 교차해도 중단합니다. 필드 동작에서는 각 동작의 장착 위치와 회전을 기록해 FBX를 내보낼 때 선택 자세가 섞이지 않게 합니다. 선택 화면은 표현 표의 이 동작을 재생하고 필드는 기존 `Idle`과 `Run`을 블렌딩합니다. 장비 모델(`../art/models/celestial.blend`)의 `Weapon_Sword`는 금빛 날개가 둘러싼 태양과 푸른 수정으로 갑옷 문양을 이어갑니다. 마법사의 `Weapon_Staff`는 그대로입니다.
 
 이전 기사 V3의 원본과 게임용 모델은 [knight_v3](../art/models/knight_v3/)에 보관합니다. 당시 게임용 본체도 6,386삼각형이었습니다.
 
@@ -410,7 +426,7 @@ F16에 해당하는 141.139933초를 게임의 발사 시점 0.4초에 맞춥니
 
 ### 별의 마법사
 
-[네 방향 원화](../art/models/mage_tripo/Turnaround.png)와 [Tripo HD v3.5 Detailed 원본](../art/models/mage_tripo/Mage.glb)을 보관합니다. 처음 전송한 정면 칸에 다른 방향의 일부가 들어가 Blender에서 실제 생성된 얼굴·가슴·로브·양팔을 확인했습니다. 생성한 4,958,392삼각형 원본에서 본체 6,100삼각형으로 줄이고 노멀과 색, 표면 정보를 새 UV에 구웠습니다. 33개 뼈에 로브 양쪽, 손가락과 별 모양 지팡이가 포함됩니다. 오른손은 자루를 감싸도록 손바닥과 다섯 손가락을 다시 조형하고 손목에 소매 장식을 연결했습니다. 지팡이는 모든 동작에서 오른손을 기준으로 같은 위치와 방향을 유지합니다. 언리얼 LOD 0은 본체 8,154버텍스와 장비 1,704버텍스입니다. 합계 9,858버텍스이며 LOD별 삼각형은 8,988개, 2,246개, 1,122개입니다. 본체는 원본에 맞춰 얼굴 윤곽을 다듬고 머리뼈를 따라 움직이는 머리카락 다섯 가닥을 더해 최종 6,698삼각형입니다. `Mage_Game.blend`는 50fps입니다. `Bolt`와 `Frost`의 발동은 시작에서 28프레임 뒤, `Meteor`와 `Pyro`는 각각 75프레임과 100프레임 뒤입니다. 기본 공격은 20프레임, 치유(`Heal`)는 50프레임, 정령 소환(`Spirit`)은 100프레임 뒤에 발동합니다.
+[네 방향 원화](../art/models/mage_tripo/Turnaround.png)와 Tripo HD v3.5 Detailed 원본(`../art/models/mage_tripo/Mage.glb`)을 보관합니다. 처음 전송한 정면 칸에 다른 방향의 일부가 들어가 Blender에서 실제 생성된 얼굴·가슴·로브·양팔을 확인했습니다. 생성한 4,958,392삼각형 원본에서 본체 6,100삼각형으로 줄이고 노멀과 색, 표면 정보를 새 UV에 구웠습니다. 33개 뼈에 로브 양쪽, 손가락과 별 모양 지팡이가 포함됩니다. 오른손은 자루를 감싸도록 손바닥과 다섯 손가락을 다시 조형하고 손목에 소매 장식을 연결했습니다. 지팡이는 모든 동작에서 오른손을 기준으로 같은 위치와 방향을 유지합니다. 언리얼 LOD 0은 본체 8,154버텍스와 장비 1,704버텍스입니다. 합계 9,858버텍스이며 LOD별 삼각형은 8,988개, 2,246개, 1,122개입니다. 본체는 원본에 맞춰 얼굴 윤곽을 다듬고 머리뼈를 따라 움직이는 머리카락 다섯 가닥을 더해 최종 6,698삼각형입니다. `Mage_Game.blend`는 50fps입니다. `Bolt`와 `Frost`의 발동은 시작에서 28프레임 뒤, `Meteor`와 `Pyro`는 각각 75프레임과 100프레임 뒤입니다. 기본 공격은 20프레임, 치유(`Heal`)는 50프레임, 정령 소환(`Spirit`)은 100프레임 뒤에 발동합니다.
 
 [Staff Magic Kit 시연 영상](https://www.youtube.com/watch?v=MtB8G5f8OQc)의 이동, 전투 준비, 대기와 주문 자세를 참고해 블렌더에서 직접 키를 만들었습니다. 걷기와 달리기는 제자리에서 각각 44프레임과 40프레임을 반복하며 블렌드 스페이스의 속도는 초당 2m와 6m입니다. 선택 화면에서는 몸을 세우고 왼팔을 내리며 필드에서는 보폭을 벌리고 왼손을 들어 주문을 준비합니다. 마법사의 로브는 앞자락이 무릎 바깥으로 벌어지고 뒷부분은 두 옷자락 관절이 함께 받칩니다. 달릴 때는 보폭에 맞춰 자락이 뒤로 들리고, 쓰러질 때는 골반이 내려오면서 바닥을 따라 접힙니다. 지팡이를 잡은 손과 장비 사이의 상대 자세를 유지한 채 위팔을 움직여 자락을 비켜 갑니다. 쓰러지면 마지막 자세를 유지합니다.
 
@@ -433,7 +449,7 @@ F16에 해당하는 141.139933초를 게임의 발사 시점 0.4초에 맞춥니
 2026-12-14. [롬의 클래스 소개](https://rom.redlabgames.net/episode_amos/kr/)와 [인게임 화면](https://m.gamechosun.co.kr/news/view.php?no=202459)을 참고해 실루엣, 옷의 겹과 금속 테두리, 생물의 피부와 갈기 색을 정했습니다. [어라운드 시트와 정면 보충 시트](../art/models/cast/sheets/)은 Codex 내장 image_gen으로 제작했습니다. [생성 문구](../art/models/cast/sheets/prompt.txt)는 시트 이름 순으로 나눴습니다. 시트는 콘셉트용이며 관절 위치는 실제 골격에 맞습니다.
 
 - 타이틀 기사는 본체 6,386삼각형과 장비 620삼각형을 유지합니다. `Direction.png`의 기사는 비교용으로만 그렸습니다. 마법사 1종, 주민 5종, 몬스터 10종, 정령 1종과 펫 2종이 이번 베이크 대상입니다.
-- 상인 보리는 [상인 시트](../art/models/cast/merchant_sculpt/Turnaround.png)에서 만든 [Tripo GLB](../art/models/cast/merchant_tripo/Merchant.glb)를 사용합니다. 원본 119,640삼각형을 [게임용 상인](../art/models/cast/Merchant.blend) 6,386삼각형으로 줄이고 Quaternius OldClassy_Male의 골격과 동작을 연결했습니다. 원본의 이용 조건은 애니메이션 팩과 별개입니다. [변환 및 검수](../art/models/cast/merchant_tripo/README.md)를 참고합니다.
+- 상인 보리는 [상인 시트](../art/models/cast/merchant_sculpt/Turnaround.png)에서 만든 Tripo GLB(`../art/models/cast/merchant_tripo/Merchant.glb`)를 사용합니다. 원본 119,640삼각형을 게임용 상인(`../art/models/cast/Merchant.blend`) 6,386삼각형으로 줄이고 Quaternius OldClassy_Male의 골격과 동작을 연결했습니다. 원본의 이용 조건은 애니메이션 팩과 별개입니다. [변환 및 검수](../art/models/cast/merchant_tripo/README.md)를 참고합니다.
 - [나머지 NPC 4종과 몬스터 10종](../art/models/cast/tripo/README.md)은 캐릭터마다 시트에서 네 방향을 추출해 Tripo Studio에서 원본 GLB를 만들었습니다. 각 캐릭터의 블렌더 파일에는 게임용 메시와 기존 동작용 골격, 2K PBR 맵을 보관합니다. 경비병 네 명은 같은 메시를 공유합니다.
 - [전용 골격이 있는 동행 모델](../art/models/cast/familiars.py)은 블렌더의 cm 단위로 고밀도 조형과 저해상도 메시, 동작을 만듭니다. 동작마다 실제 변형된 메시를 평가해서 움직임이 없는 클립과 처음·끝 정점 간 거리가 0.02cm를 넘는 반복 클립을 거부합니다. 언리얼에서 골격과 재질, 정점 수를 확인하고 클립을 다시 열어 압축 후 관절의 처음과 끝을 대조합니다.
 - [forms.py](../art/models/cast/forms.py)와 동행 모델 모듈에서 부위별 단면을 정의합니다. `bake.py`는 단면 사이를 보간하고 시트의 재질별 명암 무늬와 주름, 부식, 돌결을 더합니다. 고해상도 격자의 기준선을 추려 게임 메시를 만들고 작은 부품의 둘레를 줄여 기사 삼각형 수 안에 맞춥니다. 작은 동물은 더 적은 면을 씁니다. 각 .blend 안에서 숨긴 `High_<이름>`을 켜면 고해상도 조형이 보입니다. 원본 색은 점의 `Pigment` 속성에 있습니다.
@@ -488,18 +504,18 @@ F16에 해당하는 141.139933초를 게임의 발사 시점 0.4초에 맞춥니
 
 [절리 바위 7종](../art/models/field/outcrops.py)은 고해상도 조형의 틈과 모서리를 따라 정점을 나눕니다. 윗면의 방향과 사각형을 양쪽으로 분할한 결과를 검사하고, 얕게 꺾이는 부분에만 이웃 면의 법선을 섞습니다. 소형 5종은 725 → 391~392 → 160삼각형, 대형 2종은 1,224 → 660~661 → 269~270삼각형입니다. `M_FracturedRock`은 Poly Haven의 [Rock Face 03](https://polyhaven.com/a/rock_face_03) [CC0](https://polyhaven.com/license) 1K JPG 세 장을 월드 좌표에서 2.7 m 간격으로 투영합니다. 각 축의 표면 기울기를 월드 공간에서 합치고, 지면 가림 지도의 G·B를 읽어 광산의 산화색과 숲의 이끼, 해안과 늪의 젖은 밑동, 설원의 윗면을 구분합니다. 금속성은 0입니다.
 
-우물, 쓰러진 나무, 층진 큰 바위에는 [Tripo HD v3.5의 압축을 푼 GLB](../art/models/field/tripo/source/)를 사용합니다. [작업 기록](../art/models/field/tripo/props.json)의 `sha256`은 받은 파일, `sourceSha256`은 보관 파일의 해시입니다. 나무는 게임용 사본에서만 복셀로 겉면을 다시 만들고 나무껍질을 원본으로부터 굽습니다. 마을 건물 5종은 [건물별 원화 네 장](../art/models/field/tripo/multiview/)을 Tripo HD v3.5 Detailed에 입력해 4K PBR과 함께 생성했습니다. 아래 수치는 배치 횟수를 곱하기 전 모델 한 벌 기준입니다.
+우물, 쓰러진 나무, 층진 큰 바위에는 Tripo HD v3.5의 압축을 푼 GLB(`../art/models/field/tripo/source/`)를 사용합니다. [작업 기록](../art/models/field/tripo/props.json)의 `sha256`은 받은 파일, `sourceSha256`은 보관 파일의 해시입니다. 나무는 게임용 사본에서만 복셀로 겉면을 다시 만들고 나무껍질을 원본으로부터 굽습니다. 마을 건물 5종은 [건물별 원화 네 장](../art/models/field/tripo/multiview/)을 Tripo HD v3.5 Detailed에 입력해 4K PBR과 함께 생성했습니다. 아래 수치는 배치 횟수를 곱하기 전 모델 한 벌 기준입니다.
 
 | 모델 | 원본 삼각형 | 게임용 삼각형 | 게임용 텍스처 |
 | --- | ---: | ---: | --- |
-| [광장 우물](../art/field_props/SM_FieldWell/) | 210,200 | 4,932 | 2,048² |
-| [쓰러진 나무](../art/field_props/SM_FieldLog/) | 213,938 | 760 | 1,024² |
-| [층진 바위](../art/field_props/SM_FieldCrag/) | 218,772 | 1,250 | 1,024² |
-| [작은 집 A](../art/field_props/SM_TownCottage/) | 4,991,780 | 10,468 | 2,048² |
-| [작은 집 B](../art/field_props/SM_TownLodge/) | 4,973,896 | 10,468 | 2,048² |
-| [저택 A](../art/field_props/SM_TownManor/) | 4,966,394 | 16,768 | 2,048² |
-| [저택 B](../art/field_props/SM_TownHall/) | 4,867,768 | 16,768 | 2,048² |
-| [종탑](../art/field_props/SM_TownBelfry/) | 4,938,178 | 11,954 | 2,048² |
+| 광장 우물(`../art/field_props/SM_FieldWell/`) | 210,200 | 4,932 | 2,048² |
+| 쓰러진 나무(`../art/field_props/SM_FieldLog/`) | 213,938 | 760 | 1,024² |
+| 층진 바위(`../art/field_props/SM_FieldCrag/`) | 218,772 | 1,250 | 1,024² |
+| 작은 집 A(`../art/field_props/SM_TownCottage/`) | 4,991,780 | 10,468 | 2,048² |
+| 작은 집 B(`../art/field_props/SM_TownLodge/`) | 4,973,896 | 10,468 | 2,048² |
+| 저택 A(`../art/field_props/SM_TownManor/`) | 4,966,394 | 16,768 | 2,048² |
+| 저택 B(`../art/field_props/SM_TownHall/`) | 4,867,768 | 16,768 | 2,048² |
+| 종탑(`../art/field_props/SM_TownBelfry/`) | 4,938,178 | 11,954 | 2,048² |
 
 마을은 작은 집 A와 B를 3채씩, 저택 A와 B를 2채씩 사용합니다. [건물 규격](../art/models/field/tripo/buildings.json)에 맞춰 처마와 계단을 점유 칸 안에 둡니다. 원본의 사본에서 UV 경계의 중복 정점을 병합해 삼각형을 줄입니다. 새 UV에 기본색과 접선 공간 노멀, 거칠기와 금속성을 투영하고 게임용 표면에서 AO를 구워 ORM에 담습니다. 현관과 기둥, 계단, 후면은 생성된 형태를 유지합니다. 작은 집 B 후면의 차양 달린 기둥은 원본에 포함된 부분입니다. 저택 B는 [돌출 박공의 깊이를 보여 주는 멀티뷰 원화](../art/models/field/tripo/multiview/hall/v4/turnaround.png)로 생성했습니다. 두 박공의 수직 앞면과 본채 방향으로 뻗는 지붕은 정면과 단면에서 확인합니다. 전체 폭의 27%만큼 중앙에서 왼쪽과 오른쪽으로 이동한 곳에서 같은 높이의 중앙 지붕과 깊이를 비교합니다. 원화에 없는 뒤창 아래 한쪽 계단도 생성된 형태를 유지했습니다. 게임용으로 감축한 뒤 세 축에 같은 배율을 적용하고 최종 치수를 검사합니다. 이전 P2용 보수와 장식 스크립트는 HD 건물에 적용하지 않습니다.
 
@@ -619,7 +635,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 
 ## 엘프 궁수
 
-[4방향 원화](../art/models/archer_tripo/Turnaround.png)와 [생성 지시문](../art/models/archer_tripo/prompt.txt)을 보관합니다. [활과 화살통](../art/models/archer_tripo/ArcherGear.blend)은 별도로 만든 게임용 소품입니다. 초안은 564삼각형이며 [최종 게임 원본](../art/models/archer_tripo/README.md)에는 발사 대기 화살까지 포함한 1,458삼각형의 장비가 들어 있습니다. 아이콘 10개의 원화와 지시문은 `art/icons/source/archer_sheet.png`, `archer_prompt.txt`입니다.
+[4방향 원화](../art/models/archer_tripo/Turnaround.png)와 [생성 지시문](../art/models/archer_tripo/prompt.txt)을 보관합니다. 활과 화살통(`../art/models/archer_tripo/ArcherGear.blend`)은 별도로 만든 게임용 소품입니다. 초안은 564삼각형이며 [최종 게임 원본](../art/models/archer_tripo/README.md)에는 발사 대기 화살까지 포함한 1,458삼각형의 장비가 들어 있습니다. 아이콘 10개의 원화와 지시문은 `art/icons/source/archer_sheet.png`, `archer_prompt.txt`입니다.
 
 ## 전투 맵
 

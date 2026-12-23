@@ -1,6 +1,6 @@
 # 엘프 궁수
 
-2026-12-16에 [네 방향 원화](Turnaround.png)를 Tripo HD v3.5 Detailed와 2K PBR로 한 번 생성했습니다. 최초 GLB 내보내기가 만료되어 같은 모델을 다시 내보냈습니다. [원본](Archer.glb)은 4,990,202삼각형이고 [게임용 Blender 파일](game/Archer_Game.blend)에는 골격, 본체, 장비, 동작과 베이크한 텍스처가 들어 있습니다.
+2026-12-16에 [네 방향 원화](Turnaround.png)를 Tripo HD v3.5 Detailed와 2K PBR로 한 번 생성했습니다. 최초 GLB 내보내기가 만료되어 같은 모델을 다시 내보냈습니다. 원본(`Archer.glb`)은 4,990,202삼각형이고 게임용 Blender 파일(`game/Archer_Game.blend`)에는 골격, 본체, 장비, 동작과 베이크한 텍스처가 들어 있습니다.
 
 | 구분 | 식별자 |
 | --- | --- |
