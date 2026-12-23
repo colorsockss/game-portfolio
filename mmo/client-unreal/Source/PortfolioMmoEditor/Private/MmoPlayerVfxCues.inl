@@ -26,7 +26,7 @@ void SetVfx(UMmoCues& Cues, EMmoCue Cue, int32 Kind, int32 Key, std::initializer
 	Row->Light = FMmoFxLight();
 	if (Intensity > 0.f)
 	{
-		Row->Light = FMmoFxLight{ Color / Color.GetMax(), Intensity, Radius, Delay, Duration };
+		Row->Light = FMmoFxLight{ Color / Color.GetMax(), Intensity * 1.2f, Radius, Delay, Duration };
 	}
 	Row->Shake = Shake;
 }
@@ -39,7 +39,7 @@ namespace VfxColor
 	const FLinearColor Blood(6.2f, .03f, .12f);
 	const FLinearColor Azure(0.f, 1.f, 7.f);
 	const FLinearColor Dust(.62f, .5f, .36f);
-	const FLinearColor Jade(0.f, 4.4f, 1.3f);
+	const FLinearColor Jade(.05f, 3.9f, 1.75f);
 	const FLinearColor Leaf(.3f, 3.4f, .45f);
 	const FLinearColor Sky(0.f, 2.f, 6.4f);
 	const FLinearColor Star(5.6f, 1.7f, .12f);
@@ -48,7 +48,66 @@ namespace VfxColor
 	const FLinearColor Fire(6.4f, .85f, 0.f);
 	const FLinearColor Ice(0.f, 1.9f, 6.6f);
 	const FLinearColor Life(.1f, 4.1f, 1.05f);
-	const FLinearColor Spirit(0.f, 3.7f, 3.3f);
+	const FLinearColor Spirit(0.f, 2.9f, 4.1f);
+	// 청록 빛은 풀밭에서만 초록 얼룩으로 반사된다. 땅은 옅은 달빛으로 비춘다.
+	const FLinearColor SpiritGlow(1.5f, 2.6f, 4.1f);
+}
+
+/** 몬스터의 평타와 보스 901의 내려찍기. 붉은색은 맞는 쪽이 나라는 신호로 남긴다. */
+void ComposeMonsters(UMmoCues& Cues, const FVfxKit& Kit)
+{
+	using namespace VfxColor;
+	const int32 Monster = UMmoEntityVisuals::MonsterKind();
+	// 앞 단계에서 만든 튀는 파편과 갈라진 자국은 새 겹 뒤에 그대로 붙인다.
+	const auto Rebuild = [&Cues](EMmoCue Cue, int32 Kind, int32 Key, const TCHAR* Kept, TFunctionRef<void()> Compose)
+	{
+		const auto Match = [&](const FMmoCueRow& Item) { return Item.Cue == Cue && Item.Kind == Kind && Item.Key == Key; };
+		const FMmoCueRow* Old = Cues.Rows.FindByPredicate(Match);
+		TArray<FMmoFxLayer> Layers = Old ? Old->Layers : TArray<FMmoFxLayer>();
+		Layers.RemoveAll([Kept](const FMmoFxLayer& Layer) { return Layer.Mesh.ToSoftObjectPath().GetAssetName() != Kept; });
+		Compose();
+		Cues.Rows.FindByPredicate(Match)->Layers.Append(Layers);
+	};
+	Rebuild(EMmoCue::Hit, Monster, 0, TEXT("SM_HitSplinters"), [&] { SetVfx(Cues, EMmoCue::Hit, Monster, 0, {
+		Kit.Flare(Fire, 1.15, .15f),
+		// 발톱 자국 셋. 같은 쪽으로 조금씩 늦게 지나간다.
+		Kit.Slash(Fire, 1.8, -40., .22f).At(FVector(0., 0., 14.)),
+		Kit.Slash(Crimson, 1.55, -40., .24f).At(FVector(0., 0., 0.)).Late(.02f),
+		Kit.Slash(Crimson, 1.3, -40., .26f).At(FVector(0., 0., -13.)).Late(.04f),
+		Kit.Dots(TEXT("Spray"), Fire, .42, .34f),
+		Kit.Dots(TEXT("Burst"), Fire, .62, .4f) }, Fire, 5.f, 3.f, .18f); });
+
+	// 레벨 업: 발밑의 해 문장에서 빛기둥이 솟고 금빛이 몸을 감아 오른다. 부활: 하얀 빛이 내려와 날개를 편다.
+	const TCHAR* Sun = TEXT("Seal_knight");
+	SetVfx(Cues, EMmoCue::LevelUp, 0, 0, {
+		Kit.Flare(Gold, 4.2, .4f),
+		Kit.Pillar(Gold, 2.2, 6.5, 1.5f).Fade(.05f, .9f),
+		Kit.Ground(Sun, Gold, 3.4, 5.4, 2.1f).Fade(.06f, .8f),
+		Kit.Ground(TEXT("Shock"), Gold, 7., 7.6, .7f),
+		Kit.Strands(TEXT("Helix"), Gold, 1.25, 1.7f).Fade(.1f, .5f),
+		Kit.Dots(TEXT("Burst"), Gold, 1.5, .8f).At(FVector(0., 0., -40.)),
+		Kit.Dots(TEXT("Rise"), Gold, 1.5, 2.1f),
+		Kit.Dots(TEXT("Ember"), Gold, 1.4, 2.4f) }, Gold, 18.f, 9.f, 1.6f);
+	SetVfx(Cues, EMmoCue::Revive, 0, 0, {
+		Kit.Flare(Star, 3.6, .5f),
+		Kit.Pillar(Star, 1.7, 7., 1.7f).Fade(.05f, 1.f),
+		Kit.Strands(TEXT("Wing"), Star, 1., 1.8f).Fade(.1f, .6f).Late(.2f),
+		Kit.Ground(Sun, Star, 3.2, 4.4, 2.f).Fade(.1f, .8f),
+		Kit.Dots(TEXT("Rise"), Star, 1.3, 2.f),
+		Kit.Dots(TEXT("Leaf"), FLinearColor(3.2f, 2.7f, 1.7f), 1., 2.f).Late(.2f) }, Star, 14.f, 8.f, 1.7f);
+
+	// 골렘의 수정과 같은 빛이 갈라진 땅에서 솟고 돌과 흙먼지가 튄다. 판정 반경은 5 m다.
+	Rebuild(EMmoCue::SkillHit, 0, 901, TEXT("SM_SeismicScar"), [&] { SetVfx(Cues, EMmoCue::SkillHit, 0, 901, {
+		Kit.Flare(Spirit, 5.5, .34f).At(FVector(0., 0., -40.)),
+		Kit.Pillar(Spirit, 2.6, 4.5, .6f),
+		Kit.Ground(TEXT("Cracks"), Spirit, 9.6, 9.6, 2.2f).Fade(.01f, 1.1f),
+		Kit.Ground(TEXT("Shock"), Spirit, 9.4, 10., .7f),
+		Kit.Ground(TEXT("Shock"), Dust * 2.f, 6.4, 7., .55f).Late(.06f),
+		Kit.Strands(TEXT("Lightning"), Spirit, 1.9, .5f).At(FVector(0., 0., -60.)),
+		Kit.Dots(TEXT("Shard"), Dust, 2.1, 1.1f),
+		Kit.Dots(TEXT("Burst"), Spirit, 2.2, .8f).At(FVector(0., 0., -50.)),
+		Kit.Dots(TEXT("Dust"), Dust, 3., 1.8f),
+		Kit.Dots(TEXT("Dust"), Dust * .7f, 1.7, 1.4f) }, Spirit, 24.f, 10.f, .7f, 0.f, 22.f); });
 }
 
 void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
@@ -89,7 +148,8 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Ground(TEXT("Shock"), Gold, 8., 8.6, .6f),
 		Kit.Dots(TEXT("Shard"), Gold * .5f, 1.1, .85f),
 		Kit.Dots(TEXT("Burst"), Gold, 1.6, .7f).At(FVector(0., 0., -50.)),
-		Kit.Dots(TEXT("Dust"), Dust, 1.5, .9f) }, Gold, 22.f, 8.f, .6f, 0.f, 15.f);
+		Kit.Dots(TEXT("Ember"), Gold, 1.3, 1.8f).Late(.1f),
+		Kit.Dots(TEXT("Dust"), Dust, 1.6, 1.3f) }, Gold, 22.f, 8.f, .6f, 0.f, 15.f);
 
 	// 103 수호: 발을 구르는 순간(0.3초) 문장이 켜지고 벌집 결계가 아래에서 위로 닫힌다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 103, {
@@ -113,6 +173,7 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Ground(TEXT("Shock"), Gold, 8.4, 9., .62f),
 		Kit.Ground(TEXT("Scorch"), Crimson * .6f, 7.4, 8., 1.2f).Fade(.05f, .7f),
 		Kit.Dots(TEXT("Burst"), Gold, 1.9, .7f).At(FVector(0., 0., -40.)),
+		Kit.Dots(TEXT("Ember"), Gold, 1.7, 1.5f).Late(.1f),
 		Kit.Strands(TEXT("Helix"), Gold, 1.7, .8f) }, Gold, 16.f, 9.f, .6f, 0.f, 9.f);
 
 	// 105 절단: 다리 높이를 낮게 훑는 붉은 날. 땅에 벤 자국이 남는다.
@@ -139,8 +200,9 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Ground(TEXT("Shock"), Crimson, 7., 7.4, .6f).Late(.84f),
 		Kit.Pillar(Crimson, 3., 5.5, .95f).Late(.4f),
 		Kit.Dots(TEXT("Flame"), Fire, 1.35, 1.25f).Late(.38f),
-		Kit.Strands(TEXT("Lightning"), Crimson, 1.45, .8f).Late(.4f),
-		Kit.Dots(TEXT("Rise"), Gold, 1.3, 1.4f).Late(.4f) }, Crimson, 22.f, 9.f, 1.4f, .38f, 12.f);
+		Kit.Dots(TEXT("Dust"), Dust * .55f, 1.8, 1.2f).Late(.4f),
+		Kit.Dots(TEXT("Ember"), Fire, 1.6, 1.9f).Late(.45f),
+		Kit.Strands(TEXT("Lightning"), Crimson, 1.45, .8f).Late(.4f) }, Crimson, 22.f, 9.f, 1.4f, .38f, 12.f);
 }
 
 void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
@@ -300,7 +362,7 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Ground(TEXT("Shock"), Fire, 5., 5.4, .5f), Kit.Flare(Fire, 2.4, .25f).At(FVector(40., 0., 90.)) }, Fire, 8.f, 5.f, .35f);
 	SetVfx(Cues, EMmoCue::SkillApproach, 0, 202, {
 		Kit.Layer(TEXT("Rock"), TEXT("Rock"), FLinearColor(5.2f, .8f, .05f), .5f, FVector(1.5), FVector(2.4)).At(FVector(-270., 0., 760.), FVector(0., 0., -50.)).Spin(260.f).Fade(.05f, .01f),
-		Kit.Strands(TEXT("Tail"), Fire, 1.9, .5f).At(FVector(-270., 0., 760.), FVector(0., 0., -50.)).Fade(.05f, .01f),
+		Kit.Dots(TEXT("Tail"), Fire, 1.9, .5f).At(FVector(-270., 0., 760.), FVector(0., 0., -50.)).Fade(.05f, .01f),
 		Kit.Layer(TEXT("Plane"), Seal, Fire, 1.25f, FVector(5., 5., 1.), FVector(7.4, 7.4, 1.)).At(FVector(-150., 0., 520.)).Fade(.1f, .15f),
 		Kit.Ground(Seal, Fire * .7f, 8., 8., 1.2f).Fade(.25f, .05f) });
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 202, {
@@ -313,7 +375,8 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Shard"), Fire * .7f, 1.8, 1.1f),
 		Kit.Dots(TEXT("Burst"), Fire, 2.3, .95f).At(FVector(0., 0., -50.)),
 		Kit.Dots(TEXT("Flame"), Fire, 2.1, 1.7f),
-		Kit.Dots(TEXT("Dust"), FLinearColor(.16f, .12f, .11f), 2.3, 1.5f) }, Fire, 32.f, 12.f, 1.1f, 0.f, 26.f);
+		Kit.Dots(TEXT("Ember"), Fire, 2.3, 2.3f).Late(.1f),
+		Kit.Dots(TEXT("Dust"), FLinearColor(.16f, .12f, .11f), 2.4, 2.1f) }, Fire, 32.f, 12.f, 1.1f, 0.f, 26.f);
 
 	// 203 치유: 가슴에 모은 손에서 빛이 돋고, 대상에게 잎과 나선이 감겨 오르는 빛기둥이 선다.
 	SetVfx(Cues, EMmoCue::SkillCharge, 0, 203, {
@@ -358,21 +421,21 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Spray"), Fire, 1.4, .55f).At(FVector(90., 0., 25.)) }, Fire, 12.f, 6.f, .4f, 0.f, 3.f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 205, {
 		Kit.Blast(Fire, .8, 5.4, .8f),
-		Kit.Blast(FLinearColor(6.4f, 3.4f, .8f), .4, 3.2, .42f),
 		Kit.Flare(Fire * .8f, 5., .3f),
 		Kit.Dots(TEXT("Flame"), Fire, 1.8, 1.4f),
 		Kit.Dots(TEXT("Burst"), Fire, 2.1, .9f),
 		Kit.Ground(TEXT("Cracks"), Fire, 6., 6., 1.9f).Fade(.01f, .8f),
 		Kit.Ground(TEXT("Scorch"), Fire, 5.6, 6., 2.f).Fade(.05f, .8f),
 		Kit.Ground(TEXT("Shock"), Fire, 8.2, 8.8, .6f),
-		Kit.Dots(TEXT("Dust"), FLinearColor(.18f, .13f, .12f), 1.8, 1.4f) }, Fire, 28.f, 10.f, .9f, 0.f, 17.f);
+		Kit.Dots(TEXT("Ember"), Fire, 1.9, 2.3f).Late(.15f),
+		Kit.Dots(TEXT("Dust"), FLinearColor(.18f, .13f, .12f), 1.9, 1.9f) }, Fire, 28.f, 10.f, .9f, 0.f, 17.f);
 
 	// 206 정령 소환: 무릎 앞의 진이 두 겹으로 돌다가, 일어서며 팔을 벌릴 때 빛기둥이 하늘로 열린다.
 	SetVfx(Cues, EMmoCue::SkillCharge, 0, 206, {
 		Kit.Ground(Seal, Spirit, 4.4, 6.4, 2.f).Fade(.1f, .2f).Hold(),
 		Kit.Ground(Seal, Moon * .7f, 2.4, 3.2, 2.f).At(FVector(0., 0., -86.)).Spin(-70.f).Fade(.3f, .2f).Hold(),
 		Kit.Dots(TEXT("Rise"), Spirit, 1.4, 2.f).Hold(),
-		Kit.Strands(TEXT("Vortex"), Spirit, 1.05, 2.f).Fade(.4f, .2f).Hold() }, Spirit, 11.f, 7.f, 2.4f);
+		Kit.Strands(TEXT("Vortex"), Spirit, 1.05, 2.f).Fade(.4f, .2f).Hold() }, SpiritGlow, 6.f, 6.f, 2.4f);
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 206, {
 		Kit.Pillar(Spirit, 3.2, 8., 1.5f),
 		Kit.Ground(Seal, Spirit, 6.4, 7.4, 1.8f).Fade(.02f, .6f),
@@ -380,9 +443,9 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Strands(TEXT("Helix"), Spirit, 1.5, 1.4f),
 		Kit.Strands(TEXT("Helix"), Moon, 1.15, 1.3f).Turn(0., 120., 0.).Late(.1f),
 		Kit.Ground(TEXT("Shock"), Spirit, 9., 9.8, .75f),
-		Kit.Halo(Spirit, 4.8, .36f).At(FVector(0., 0., 40.)),
+		Kit.Halo(Spirit, 3.6, .30f).At(FVector(0., 0., 40.)),
 		Kit.Dots(TEXT("Rise"), Spirit, 1.7, 1.8f),
-		Kit.Dots(TEXT("Burst"), Spirit, 1.6, .8f) }, Spirit, 22.f, 10.f, 1.5f, 0.f, 8.f);
+		Kit.Dots(TEXT("Burst"), Spirit, 1.6, .8f) }, SpiritGlow, 13.f, 8.f, 1.5f, 0.f, 8.f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 206, {});
 }
 
@@ -403,16 +466,19 @@ bool RefinePlayerVfx(UMmoCues& Cues)
 			"return Power*fade*(Tint*(soft*.5+thread*.9)+thread*2.6);")));
 	Kit.Surfaces.Add(TEXT("Splash"), MakeSwarm(TEXT("M_VfxSplash"), false, TEXT(
 		"float a = r.x*6.2832, d = 385.*sqrt(r.y); p = float3(cos(a)*d,sin(a)*d,-88.);"),
-		TEXT("float y = saturate((t-r.z*.72-.154)*5.); w = (16.+44.*sqrt(y))*step(.001,y)*step(y,.999); h = w;"), TEXT(
-		"float y = saturate((t-r.z*.72-.154)*5.); float2 q = float2(s*2.-1.,v*1.5); float d = length(q);\n"
-		"float ring = exp2(-90.*pow(d-.72,2.)), star = (exp2(-30.*abs(q.x))+exp2(-30.*abs(q.y)))*pow(saturate(1.-d),2.);\n"
-		"return Power*(1.-y)*(Tint*(ring*.6+star*1.9)+star*star*1.8)*(1.-smoothstep(.85,1.,d));")));
+		TEXT("float y = saturate((t-r.z*.72-.154)*5.); w = (16.+44.*sqrt(y))*step(.001,y)*step(y,.999); h = w*.60;"), TEXT(
+		"float y = saturate((t-r.z*.72-.154)*5.); float2 q = float2(s*2.-1.,v); float d = length(q);\n"
+		"float ring = exp2(-150.*pow(d-.78,2.)), star = pow(saturate(1.-d),4.)*(1.-y);\n"
+		"return Power*(1.-y)*(Tint*(ring*.38+star*1.2)+star*star*2.2)*(1.-smoothstep(.85,1.,d));")));
 	Kit.Surfaces.Add(TEXT("Rock"), MakeStreakMaterial(TEXT("M_VfxRock"), TEXT(
-		"float u = saturate(UV.x), v = UV.y;\n"
-		"float n = Texture2DSample(Noise,NoiseSampler,float2(v*3.7+u*.3,u*.6+v)).r;\n"
-		"float crack = smoothstep(.45,.95,u+.35*(n-.5));\n"
-		"float3 stone = float3(.05,.03,.026)*(.5+1.6*n);\n"
-		"return stone+Power*(Tint*(.35*n*n+crack*1.5)+float3(1.,.8,.4)*crack*crack*2.2);"), 0.f, false, BLEND_Opaque, Noise));
+		"float3 N = normalize(Parameters.TangentToWorld[2]);\n"
+		"float2 a = UV*.55;\n"
+		"float n = Texture2DSample(Noise,NoiseSampler,a).r, m = Texture2DSample(Noise,NoiseSampler,a*2.6+.31).g, k = Texture2DSample(Noise,NoiseSampler,a*6.3).b;\n"
+		// 식은 껍질은 까맣게 그을리고, 갈라진 줄기와 땅을 향한 앞면에서만 녹은 속이 비친다.
+		"float vein = exp2(-2600.*pow(n-.22+.12*(m-.22),2.))+.55*exp2(-1500.*pow(m-.22,2.))*smoothstep(.16,.34,k);\n"
+		"float lit = saturate(dot(N,float3(-.36,-.52,.77))), front = saturate(.42-.75*N.z);\n"
+		"float3 stone = float3(.050,.034,.030)*(.18+1.3*lit)*(.35+2.4*k);\n"
+		"return stone+Power*(Tint*(vein*(.25+1.1*front)+.10*front*front*m)+float3(1.,.66,.26)*pow(vein,4.)*(.5+3.*front));"), 0.f, false, BLEND_Opaque, Noise));
 	for (const TCHAR* Extra : { TEXT("Rain"), TEXT("Splash"), TEXT("Rock") })
 	{
 		if (!Kit.Surfaces[Extra])
@@ -425,6 +491,7 @@ bool RefinePlayerVfx(UMmoCues& Cues)
 	{
 		return false;
 	}
+	ComposeMonsters(Cues, Kit);
 	ComposeKnight(Cues, Kit);
 	ComposeArcher(Cues, Kit);
 	ComposeMage(Cues, Kit);

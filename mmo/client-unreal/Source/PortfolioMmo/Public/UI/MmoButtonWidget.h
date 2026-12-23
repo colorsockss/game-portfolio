@@ -55,6 +55,9 @@ public:
 	/** 아이콘 칸의 그림만 바꾼다(라벨은 건드리지 않음). 뷰모델이 그림과 라벨을 따로 넣을 때 쓴다. 그림이 없으면 라벨을 글자 아이콘의 크기로 쓴다. */
 	void SetShownIcon(UTexture2D* Texture);
 
+	/** 글 왼쪽에 그림을 놓는다(스킬 창의 칸). 글은 그 옆에서 왼쪽으로 맞춘다. */
+	void SetSideIcon(UTexture2D* Texture);
+
 	/** 그림(아이콘 표의 줄)을 보이고, 없으면 Name의 첫 글자를 IconLetterSize로 쓴다. Name이 비면 빈 칸이다. */
 	void SetIcon(UTexture2D* Texture, const FText& Name);
 

@@ -208,9 +208,9 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 			Light->RegisterComponent();
 			Light->SetWorldLocationAndRotation(Stage + Offset, (FVector(0., 0., 126.) - Offset).Rotation());
 		};
-		Illuminate(FVector(-143., -64., 208.), FLinearColor(1.f, .884f, .775f), 36.f, 114.f, 94.f);
-		Illuminate(FVector(76., -117., 175.), FLinearColor(1.f, .446f, .172f), 46.f, 42.f, 127.f);
-		Illuminate(FVector(18., 144., 160.), FLinearColor(.48f, .658f, 1.f), 22.f, 47.f, 136.f);
+		Illuminate(FVector(-143., -64., 208.), FLinearColor(1.f, .884f, .775f), 23.f, 114.f, 94.f);
+		Illuminate(FVector(98., -112., 182.), FLinearColor(1.f, .446f, .172f), 104.f, 42.f, 127.f);
+		Illuminate(FVector(52., 136., 166.), FLinearColor(.48f, .658f, 1.f), 40.f, 47.f, 136.f);
 	}
 	EmptyGallery->SetVisibility(ESlateVisibility::Collapsed);
 	PreviewCamera->FrameHero(Row->Key, GalleryMaterial.Get());

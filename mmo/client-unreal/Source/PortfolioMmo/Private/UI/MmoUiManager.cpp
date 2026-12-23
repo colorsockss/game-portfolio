@@ -275,6 +275,10 @@ void UMmoUiManager::PlayerControllerChanged(APlayerController* NewPlayerControll
 	Root->AddToViewport();
 	BeginLoading(EScreen::Login, TEXT("login.logIn"));
 	Open(EScreen::Login);
+	if (FString Id; !MmoDev::Value(TEXT("MmoLogin="), Id))
+	{
+		ShootFromCommandLine(12.0f);
+	}
 	// 입장과 동시에 전투가 시작되어도 체력과 단축키가 늦게 뜨지 않도록 미리 요청한다.
 	PendingHud = UAssetManager::GetStreamableManager().RequestAsyncLoad(ClassOf(EScreen::Hud));
 }
@@ -703,6 +707,10 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 		BeginLoading(EScreen::CharacterSelect, TEXT("select.title"));
 		Close(EScreen::Login);
 		Open(EScreen::CharacterSelect);
+		if (!MmoDev::Has(TEXT("MmoEnter")))
+		{
+			ShootFromCommandLine(12.0f);
+		}
 		// 마지막으로 쓴 ID를 기기에 남긴다(77. 로그인 화면이 채워 둠).
 		UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
 		Settings.LastLoginId = Session().LoginId();
@@ -733,7 +741,7 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 		bool bGuide = !MmoWorld::FGuideSeen(Keys).Has(TCHAR_TO_UTF8(*Session().ServerAddress()), Session().EnteredCharacterId());
 		// 개발용: 화면을 찍을 때(-MmoShot)는 안내가 찍으려는 창을 가리지 않게 띄우지 않는다.
 		FString Shot;
-		bGuide = bGuide && !MmoDev::Value(TEXT("MmoShot="), Shot);
+		bGuide = bGuide && !MmoDev::Value(TEXT("MmoShot="), Shot) && !MmoDev::Value(TEXT("MmoTourDir="), Shot);
 		if (bGuide)
 		{
 			ShowGuide();
@@ -886,16 +894,56 @@ void UMmoUiManager::ShowEnchant(uint32 ScrollItemId)
 	Open(EScreen::Enchant);
 }
 
-void UMmoUiManager::OpenFromCommandLine()
+void UMmoUiManager::ShootFromCommandLine(float Delay)
 {
 #if !UE_BUILD_SHIPPING
-	// 개발용: -MmoShot=<파일>이면 처음 월드에 들어가고 5초 뒤에 UI까지 든 화면을 그 파일로 한 번 찍는다(화면 녹화 권한 없이 배치를 확인).
+	// 개발용: -MmoShot=<파일>이면 UI까지 든 화면을 그 파일로 한 번 찍는다(화면 녹화 권한 없이 배치를 확인). 명령줄이 멈추는 화면에서 찍는다:
+	// -MmoLogin이 없으면 로그인, -MmoEnter가 없으면 캐릭터 선택, 둘 다 있으면 월드.
 	static bool bShot = false;
 	if (FString File; !bShot && MmoDev::Value(TEXT("MmoShot="), File))
 	{
 		bShot = true;
 		FTimerHandle Handle;
-		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, [File] { FScreenshotRequest::RequestScreenshot(File, true, false); }, 5.0f, false);
+		GetLocalPlayer()->GetWorld()->GetTimerManager().SetTimer(Handle, [File] { FScreenshotRequest::RequestScreenshot(File, true, false); }, Delay, false);
+	}
+#endif
+}
+
+void UMmoUiManager::OpenFromCommandLine()
+{
+#if !UE_BUILD_SHIPPING
+	ShootFromCommandLine(5.0f);
+	// 개발용: -MmoTour="0 0;47 -97;@Skills" -MmoTourDir=<폴더>면 그 자리(x z)를 5초마다 옮겨 다니며 UI 없는 화면을 00.png부터 찍고 끝낸다(--dev 서버. 아트를 고치기 전후로 같은 자리를 비교).
+	// @로 시작하면 -MmoOpen의 화면을 열어 UI까지 찍는다. @만 적으면 HUD다.
+	static bool bToured = false;
+	FString TourDir, Places;
+	if (!bToured && MmoDev::List(TEXT("MmoTour="), Places) && MmoDev::Value(TEXT("MmoTourDir="), TourDir))
+	{
+		bToured = true;
+		TArray<FString> Stops;
+		Places.ParseIntoArray(Stops, TEXT(";"));
+		FTimerManager& Timers = GetLocalPlayer()->GetWorld()->GetTimerManager();
+		for (int32 I = 0; I < Stops.Num(); ++I)
+		{
+			FTimerHandle Move, Shoot;
+			const bool bScreen = Stops[I].StartsWith(TEXT("@"));
+			Timers.SetTimer(Move, FTimerDelegate::CreateWeakLambda(this, [this, bScreen, Stop = Stops[I]]
+			{
+				if (bScreen)
+				{
+					CloseFor(MmoScreen::ELeave::Died);
+					OpenNamed(Stop.Mid(1));
+					return;
+				}
+				Session().Send(MmoWorld::DevCommandPacket(TCHAR_TO_UTF8(*(TEXT("tp ") + Stop))));
+			}), 5.f * I + .1f, false);
+			Timers.SetTimer(Shoot, FTimerDelegate::CreateWeakLambda(this, [bScreen, File = TourDir / FString::Printf(TEXT("%02d.png"), I)]
+			{
+				FScreenshotRequest::RequestScreenshot(File, bScreen, false);
+			}), 5.f * I + 4.8f, false);
+		}
+		FTimerHandle Quit;
+		Timers.SetTimer(Quit, FTimerDelegate::CreateLambda([] { FPlatformMisc::RequestExit(false); }), 5.f * Stops.Num() + 1.f, false);
 	}
 	// 개발용: -MmoKey=<키 이름>이면 처음 월드에 들어가고 4초 뒤에 그 키를 뷰포트에 한 번 누른다(입력 장치 없이 키가 가는 길을 확인. Escape는 CommonUI의 뒤로 가기).
 	static bool bKeyed = false;
@@ -931,6 +979,11 @@ void UMmoUiManager::OpenFromCommandLine()
 	}
 	bOpened = true;
 	CSV_EVENT_GLOBAL(TEXT("MmoOpen"));
+	OpenNamed(Screen);
+}
+
+void UMmoUiManager::OpenNamed(const FString& Screen)
+{
 	if (Screen == TEXT("Settings"))
 	{
 		Open(EScreen::Settings);

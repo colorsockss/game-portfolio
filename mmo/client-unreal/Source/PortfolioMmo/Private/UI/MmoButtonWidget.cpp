@@ -130,6 +130,20 @@ void UMmoButtonWidget::SetIcon(UTexture2D* Texture, const FText& Name)
 	SetLabel(Texture ? FText::GetEmpty() : FText::FromString(Name.ToString().Left(1)));
 }
 
+void UMmoButtonWidget::SetSideIcon(UTexture2D* Texture)
+{
+	CastChecked<USizeBoxSlot>(Size->GetContentSlot())->SetPadding(FMargin(11.f, 7.f));
+	IconImage->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	CastChecked<UOverlaySlot>(IconImage->GetParent()->Slot)->SetHorizontalAlignment(HAlign_Left);
+	UOverlaySlot* Caption = CastChecked<UOverlaySlot>(LabelText->Slot);
+	Caption->SetHorizontalAlignment(Texture ? HAlign_Left : HAlign_Center);
+	Caption->SetPadding(FMargin(Texture ? 54.f : 0.f, 0.f, 0.f, 0.f));
+	if (Texture)
+	{
+		IconImage->SetBrushFromTexture(Texture);
+	}
+}
+
 void UMmoButtonWidget::SetShownIcon(UTexture2D* Texture)
 {
 	ShownIcon = Texture;

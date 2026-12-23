@@ -25,8 +25,16 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Exp;
 
+	/** 경험치 바의 0–1. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText Stats;
+	float ExpRatio = 0.f;
+
+	/** 능력치의 이름과 값. 줄마다 짝이고, 창이 양쪽 끝에 맞춰 놓는다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText StatNames;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText StatValues;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Pet;
@@ -51,12 +59,15 @@ class PORTFOLIOMMO_API UMmoSkillCellViewModel : public UMmoViewModel
 	GENERATED_BODY()
 
 public:
-	void Show(const FText& InLabel, bool bInSelected);
+	void Show(const FText& InLabel, UTexture2D* InIcon, bool bInSelected);
 	void Hide();
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Label;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	TObjectPtr<UTexture2D> Icon;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility Visibility = ESlateVisibility::Collapsed;
@@ -91,6 +102,10 @@ public:
 	void PickSlot(int32 Slot);
 
 public:
+	/** 고른 스킬의 이름. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Name;
+
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Detail;
 

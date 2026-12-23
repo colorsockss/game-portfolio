@@ -23,6 +23,9 @@ public:
 	AMmoEntityActor();
 	void FitLootPick();
 
+	/** 전리품이 풀밭에 묻히지 않게 등급의 색으로 반짝이게 한다. bBeam이면 멀리서도 보이는 가는 빛기둥도 세운다. */
+	void Gleam(const FLinearColor& Color, bool bBeam);
+
 	USkeletalMeshComponent& Mesh() const { return *Body; }
 
 	UStaticMeshComponent& PlaceholderMesh() const { return *Placeholder; }

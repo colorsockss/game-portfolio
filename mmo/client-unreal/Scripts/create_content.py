@@ -63,6 +63,9 @@ float3 Chips = Texture2DSample(TexNoise, TexNoiseSampler, P * .82).rgb;
 float2 Offset = P - Plaza.yx;
 float Radial = length(Offset);
 float Edge = Radial - (Plaza.z - 1.55);
+float AA = min(.056, max(fwidth(P.x),fwidth(P.y))*.35);
+// 석판이 놓이지 않는 풀밭과 흙에서는 줄눈을 계산하지 않는다.
+[branch] if (Road < .59 && Radial > Plaza.z) return float4(1.,0.,0.,0.);
 float2 Axis = Offset / max(.001, Radial);
 float2 Cell = (P + (Chips.rg - .5) * .076) / float2(1.37,1.18);
 Cell.x += .5 * frac(floor(Cell.y) * .5) * 2.;
@@ -79,7 +82,6 @@ float2 Margin = .5 - abs(Local);
 // 모서리가 조금씩 깨져 있고 일부 판석에만 금이 간다.
 float Joint = min(min(Margin.x, Margin.y), (Margin.x + Margin.y) * .7071 - .014);
 Joint -= .037 * saturate((Chips.b - .56) * 4.) + .006 * Seed.y;
-float AA = min(.056, max(fwidth(P.x),fwidth(P.y))*.35);
 float Gap = 1. - smoothstep(.003-AA, .046+AA, Joint);
 float Fracture = abs(Local.x + Local.y * (Seed.y - .61) * 2.8 + (Chips.b - .5) * .16 - .24);
 float Crack = (1. - smoothstep(.002-AA, .019+AA, Fracture)) * (.017/(.017+AA)) * step(.82, Seed.x) * smoothstep(-.28, .38, Local.y);
@@ -103,6 +105,8 @@ GROUND_COMMON = GROUND_WEIGHTS + """
 // 1차 타일과 돌아간 2차 타일은 색, 법선, 거칠기에서 같은 좌표를 쓴다.
 // 먼 거리에는 지면 결을 따라 서로 다른 방향으로 위상을 흩어 같은 잔디 무늬가 줄지어 보이지 않게 한다.
 float2 UV = (Meters + Warp * .94 + Sweep * 1.52) / 4.8;
+// 보이지 않는 층의 텍스처는 분기 안에서 건너뛴다. 분기 안에서는 미분을 쓸 수 없어 먼저 구해 둔다.
+float2 Mx = ddx(Meters), My = ddy(Meters), Ux = ddx(UV), Uy = ddy(UV);
 // 전투 지역의 포장이 끊긴 자리부터 공용 식생이 시작되는 곳까지 흙의 성분을 이어 준다.
 // R은 원래 접지값, G는 22 간격으로 저장한 구역 번호, B는 모퉁이를 둥글린 경계까지의 거리다.
 float3 Land = Texture2DSample(TexOcclusion, TexOcclusionSampler, FieldUV).rgb;
@@ -154,6 +158,20 @@ float Bevel = smoothstep(.34,.47,Seam) * Ring;
 float Carving = (1.-smoothstep(.018,.051,abs(Seam-.29))) * Ring;
 // 바깥쪽의 옛 금실은 통행이 많은 곳과 줄눈에서 끊긴다.
 float WornRim = lerp(.47,1.,smoothstep(8.,11.,DistanceToCenter)) * (1.-.77*Abraded);
+// 경계는 흐리게 섞지 않는다. 풀 포기 사이의 낮은 자리부터 흙이 드러나고, 돌은 솟은 윗면부터 풀 위로 나온다(가림을 높이로 쓴다).
+float Blade = Texture2DSample(GrassData, GrassDataSampler, UV).b;
+#if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
+Blade = lerp(Blade, Texture2DSample(GrassData, GrassDataSampler, Turned).b, .17+.61*Cover);
+#endif
+float Clod = Texture2DSample(DirtData, DirtDataSampler, UV*.9).b;
+float Crown = .82;
+[branch] if (Cobble > 0.) Crown = Texture2DSampleGrad(CobbleData, CobbleDataSampler, Meters/12., Mx/12., My/12.).b;
+// 정점 간격보다 가는 결로 가장자리를 끊는다. 길이 자로 그은 듯 곧게 보이지 않는다.
+Dirt = saturate(Dirt + (Grain.r*.55 + Gravel.b*.45 - .5 + Jag*.6) * 5.2 * Dirt * (1.-Dirt));
+Dirt = smoothstep(.34,.66, Dirt + (.40-Blade)*.85 + (Clod-.8)*.35);
+float Damp = smoothstep(.40,.62, Drift.g*.46 + Grain.b*.32 + Big.r*.22);
+Cobble = max(Rim, smoothstep(.33,.67, Cobble + (Crown-.82)*.55 + (.40-Blade)*.35));
+float NeedSoil = max(Dirt, max(Cobble, Verge));
 float InlayMask = Gold * Border * Cobble * (1.-Scorch) * smoothstep(.21,.68,Paving.x) * WornRim;
 """
 GROUND_CONTACT = """
@@ -167,22 +185,29 @@ return (1. - LocalAO) * NearTown;
 ZONE_SOIL = Path(__file__).with_name("ZoneSoil.ush").read_text(encoding="utf-8")
 GROUND_CODE = GROUND_COMMON + """
 float3 Grass = lerp(Texture2DSample(TexGrass, TexGrassSampler, UV).rgb, Texture2DSample(TexGrass, TexGrassSampler, Turned).rgb, .17+.61*Cover);
-Grass = lerp(Grass, dot(Grass, float3(0.3, 0.59, 0.11)).xxx, .32) * float3(.55,.73,.78) * lerp(.53,.83,Big.g);
-Grass = lerp(Grass, Grass * float3(1.2, 1.05, 0.6), smoothstep(0.55, 0.85, Big.b) * 0.5);
-float3 ForestFloor = Texture2DSample(TexForest, TexForestSampler, UV * .62).rgb * lerp(.62, 1.16, Big.g);
-float3 DirtColor = lerp(Texture2DSample(TexDirt, TexDirtSampler, UV * 0.9).rgb, Texture2DSample(TexDirt, TexDirtSampler, Turned * 1.6).rgb, 0.36);
-DirtColor = lerp(DirtColor, dot(DirtColor, float3(0.3, 0.59, 0.11)).xxx, .24) * float3(.75,.71,.68);
+Grass *= lerp(.80,1.12,Big.g) * float3(.40,1.12,.90);
+// 넓은 초지의 일부는 마른 풀빛으로 물들인다.
+Grass = lerp(Grass, dot(Grass, float3(.3,.59,.11)) * float3(1.55,1.14,.52), smoothstep(.55,.85,Big.b) * .14);
+float3 ForestFloor = Texture2DSample(TexForest, TexForestSampler, UV * .62).rgb * lerp(.80, 1.22, Big.g);
+float2 Tx = ddx(Turned), Ty = ddy(Turned);
+float3 DirtColor = 0.;
+[branch] if (NeedSoil > 0.) DirtColor = lerp(Texture2DSampleGrad(TexDirt, TexDirtSampler, UV * 0.9, Ux*.9, Uy*.9).rgb, Texture2DSampleGrad(TexDirt, TexDirtSampler, Turned * 1.6, Tx*1.6, Ty*1.6).rgb, 0.36);
+DirtColor = lerp(DirtColor, dot(DirtColor, float3(0.3, 0.59, 0.11)).xxx, .16);
 float3 Fleck = Gravel;
-float3 Pebbles = Texture2DSample(TexCobble, TexCobbleSampler, Meters / 12.).rgb;
+float3 CobbleColor = 0.;
+[branch] if (Cobble > 0.) {
+float3 Pebbles = Texture2DSampleGrad(TexCobble, TexCobbleSampler, Meters / 12., Mx/12., My/12.).rgb;
 float Value = dot(Pebbles, float3(.3,.59,.11));
 // 길의 경계석은 작게, 마을 중앙과 길의 안쪽은 큰 석판으로 깐다.
-float StoneGrain = dot(DirtColor, float3(.3,.59,.11)) + .04;
+float3 Rock = Texture2DSampleGrad(TexScorched, TexScorchedSampler, Across / 7.3, float2(.894*Mx.x-.448*Mx.y,.448*Mx.x+.894*Mx.y)/7.3, float2(.894*My.x-.448*My.y,.448*My.x+.894*My.y)/7.3).rgb;
+float StoneGrain = dot(Rock, float3(.3,.59,.11)) * 1.75 + .035;
 float Face = (.086 + StoneGrain * .47) * (.71 + Grain.r * .48) * (.61 + Fleck.g * .84);
 // 석회질 밝은 면과 짙은 골재를 같은 돌 안에서도 구분한다.
 float Mineral = smoothstep(.10,.42,Value) * .31 + .82;
 Face *= Mineral * lerp(.81,1.24,Patina);
-float3 CobbleColor = lerp(Value * .68, Face * Paving.x, Paving.w);
-CobbleColor *= lerp(float3(.56,.60,.64),float3(.97,.82,.67),smoothstep(.23,.74,Big.g*.7+Grain.b*.3));
+// 사람이 모이는 광장은 전투 지역보다 밝게 둔다. 마을의 색은 청회색 석판이고, 닳은 자리만 등불 쪽으로 따뜻해진다.
+CobbleColor = lerp(lerp(Pebbles,Value.xxx*float3(.92,1.,1.08),.55) * .76, Face * Paving.x * float3(1.14,1.29,1.34), Paving.w);
+CobbleColor *= lerp(float3(.66,.73,.84),float3(1.02,.92,.88),smoothstep(.23,.74,Big.g*.7+Grain.b*.3));
 float Dark = lerp(smoothstep(.05,.29,Value), smoothstep(.16,.69,Paving.x), Paving.w);
 // 광장 중심에는 놋쇠와 청회색 석재를 번갈아 깔고 닳은 이음매는 남긴다.
 float3 Inlay = lerp(float3(.38,.45,.53),float3(2.35,1.52,.62),Gold);
@@ -191,22 +216,30 @@ CobbleColor *= lerp(1.,float3(.60,.69,.76),Rim*.63);
 float3 EdgeMoss = lerp(Grass, ForestFloor, .31);
 float Moss = smoothstep(.38,.68,Grain.b+Jag*.47) * (1.-Dark) * (.31+.64*(1.-Cobble));
 CobbleColor = lerp(CobbleColor,EdgeMoss,Moss);
+// 볕을 받은 돌길이 하얗게 뜨지 않게 밝은 돌만 누른다. 어두운 줄눈과 문양은 그대로다.
+CobbleColor /= 1. + 2.8*max(dot(CobbleColor,float3(.3,.59,.11))-.10,0.);
+}
 // 한 타일의 명암이 줄지어 보이지 않도록 넓은 초지 분포에 마른 풀과 잔풀의 결을 섞는다.
 float Meadow = lerp(Drift.r, Drift.g, smoothstep(.22,.71,Big.b));
 float DryGrass = Meadow*.42 + Big.b*.21 + dot(Grain.gb,float2(.13,.14)) + Gravel.r*.10;
-Grass *= lerp(float3(.39,.51,.60),float3(1.36,1.13,.65),smoothstep(.30,.64,DryGrass));
+// 몇 미터짜리 얼룩은 색조로만 나눈다. 밝기까지 갈라지면 톤 커브의 발끝에서 검은 때처럼 뭉친다.
+Grass *= lerp(float3(.66,.96,1.00),float3(1.00,1.08,.80),smoothstep(.32,.70,DryGrass));
 float Worn = smoothstep(.54,.77,Big.r * .34 + Grain.b * .39 + Fleck.r * .27);
-Grass = lerp(Grass, ForestFloor * float3(.88,.76,.60), Worn*.61);
-DirtColor *= float3(.57,.65,.74) * (.77 + .43 * Fleck.b);
+Grass = lerp(Grass, ForestFloor * float3(1.02,.92,.78), Worn*.26);
+DirtColor *= float3(.88,.75,.55) * (.80 + .40 * Fleck.b);
 // 흙 위에 포장용 자갈이 같은 간격으로 찍히지 않도록 모래와 잔돌의 밝기를 따로 섞는다.
 float Grit = smoothstep(.58,.84,Grain.g*.55+Fleck.g*.45);
-DirtColor *= lerp(.9,1.13,Drift.b) + Grit*.31;
-float3 ScorchColor = Texture2DSample(TexScorched, TexScorchedSampler, UV*.8).rgb * lerp(.70,1.32,Drift.b);
+DirtColor *= lerp(.9,1.13,Drift.b) + Grit*.16;
+// 젖어 다져진 짙은 흙과 볕에 마른 흙을 나누고, 그 사이에 마른 잎과 풀 부스러기를 섞는다.
+DirtColor *= lerp(float3(1.10,1.05,.93), float3(.50,.50,.49), Damp);
+DirtColor = lerp(DirtColor, ForestFloor * float3(1.12,.98,.80), smoothstep(.44,.70,Gravel.r*.55+Grain.g*.45) * .58);
+float3 ScorchColor = 0.;
+[branch] if (Scorch + AshWeight > 0.) ScorchColor = Texture2DSampleGrad(TexScorched, TexScorchedSampler, UV*.8, Ux*.8, Uy*.8).rgb * lerp(.70,1.32,Drift.b);
 ScorchColor = lerp(ScorchColor, dot(ScorchColor, float3(0.3, 0.59, 0.11)).xxx, 0.35);
 // 나무 아래는 덩어리진 그늘에 이끼와 마른 잎의 밝은 부분을 남긴다.
 float Patches = smoothstep(.42, .73, Grain.r * .52 + Fleck.g * .48);
-ForestFloor *= lerp(float3(.69,.75,.86), float3(1.48,1.17,.79), Patches);
-Grass *= lerp(float3(.63,.72,.81),float3(1.18,1.09,.85),smoothstep(.3,.66,Drift.b));
+ForestFloor *= lerp(float3(.69,.75,.86), float3(1.22,1.08,.88), Patches);
+Grass *= lerp(float3(.95,.98,.96),float3(1.06,1.03,.93),smoothstep(.3,.66,Drift.b));
 ForestFloor *= lerp(float3(.52,.62,.65),float3(1.07,.96,.89),Patina);
 float3 Color = lerp(Grass, ForestFloor, Forest);
 Color = lerp(Color, DirtColor, Dirt) * (1.-.18*VergeGravel);
@@ -240,34 +273,43 @@ if (Verge > 0.) {
     float CoverAmount = (Biome==1. ? .58 : .96) * (1.-.42*Cobble);
     Color = lerp(Color, SoilTint*SoilDetail*(.77+.34*Grain.g+.14*GravelEdge),Verge*CoverAmount);
 }
-return Color * lerp(.55,1.,Surface.w) * (1. - .52 * Contact);
+return Color * lerp(.74,1.,Surface.w) * (1. - .52 * Contact);
 """
 # 표면의 XY 기울기, 거칠기, 가림을 색상과 동일한 좌표와 가중치로 합성한다.
 GROUND_SURFACE = GROUND_COMMON + """
 float4 G = Texture2DSample(GrassData, GrassDataSampler, UV).agrb;
-float4 G2 = Texture2DSample(GrassData, GrassDataSampler, Turned).agrb;
 float4 Soil = Texture2DSample(DirtData, DirtDataSampler, UV*.9).agrb;
+// 휴대폰은 돌려 겹친 두 번째 결을 색에만 쓰고 요철에서는 뺀다. 되풀이를 감추는 것은 색이다.
+#if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
+float4 G2 = Texture2DSample(GrassData, GrassDataSampler, Turned).agrb;
 float4 Soil2 = Texture2DSample(DirtData, DirtDataSampler, Turned*1.6).agrb;
-float4 Leaves = Texture2DSample(ForestData, ForestDataSampler, UV*.62).agrb;
-float4 Pavers = Texture2DSample(CobbleData, CobbleDataSampler, Meters / 12.).agrb;
-float4 Ash = Texture2DSample(ScorchedData, ScorchedDataSampler, UV*.8).agrb;
 // 회전해 읽은 노멀을 원래 방향으로 되돌린다.
 G2.xy = mul(float2x2(.8,.6,-.6,.8),G2.xy-.5)+.5;
 Soil2.xy = mul(float2x2(.8,.6,-.6,.8),Soil2.xy-.5)+.5;
 G = lerp(G,G2,.17+.61*Cover);
 Soil = lerp(Soil,Soil2,.36);
+#endif
+float4 Leaves = G, Pavers = Soil, Ash = Soil;
+[branch] if (Forest > 0.) Leaves = Texture2DSampleGrad(ForestData, ForestDataSampler, UV*.62, Ux*.62, Uy*.62).agrb;
+[branch] if (Scorch + AshWeight > 0.) Ash = Texture2DSampleGrad(ScorchedData, ScorchedDataSampler, UV*.8, Ux*.8, Uy*.8).agrb;
 float4 MaterialData = lerp(lerp(G,Leaves,Forest),Soil,Dirt);
 MaterialData.xy = .5 + (MaterialData.xy-.5)*(1.12+.19*VergeGravel);
+MaterialData.z = lerp(MaterialData.z, .46, Damp * Dirt * .55);
 MaterialData.z = saturate(MaterialData.z + .08*VergeGravel);
 MaterialData.w *= 1.-.11*VergeGravel;
+[branch] if (Cobble > 0.) {
+Pavers = Texture2DSampleGrad(CobbleData, CobbleDataSampler, Meters / 12., Mx/12., My/12.).agrb;
 float Joint = 1.-smoothstep(.14,.76,Paving.x);
-float4 Slab = float4(.5+Paving.zy*.235+(Soil.xy-.5)*.54,clamp(.55+(Soil.z-.76)*.7-.16*Paving.x+.39*Joint,.26,.93),(.99-.52*Joint)*Soil.w);
+float4 Slab = float4(.5+Paving.zy*.31+(Soil.xy-.5)*.18,clamp(.55+(Soil.z-.76)*.7-.16*Paving.x+.39*Joint,.26,.93),(.99-.52*Joint)*Soil.w);
 // 석재의 닳은 부분에는 빛이 좁게 맺히고 줄눈과 깨진 곳은 거칠게 남긴다.
 Slab.z = clamp(Slab.z + .16 - .32 * Patina + .08 * (Gravel.r-.5),.23,.94);
-Slab.xy += (Pavers.xy - .5) * .12;
+float4 Rock = Texture2DSampleGrad(ScorchedData, ScorchedDataSampler, Across / 7.3, float2(.894*Mx.x-.448*Mx.y,.448*Mx.x+.894*Mx.y)/7.3, float2(.894*My.x-.448*My.y,.448*My.x+.894*My.y)/7.3).agrb;
+Slab.xy += mul(float2x2(.894,.448,-.448,.894),Rock.xy-.5) * .62;
+Slab.w *= lerp(.72,1.,Rock.w);
 float4 Stone = lerp(Pavers,Slab,Paving.w);
 MaterialData = lerp(MaterialData,Stone,Cobble);
 MaterialData = lerp(MaterialData,Soil,Cobble*saturate(Mask.r*1.5+Jag)*.4);
+}
 MaterialData = lerp(MaterialData,Ash,Scorch);
 MaterialData.z = lerp(MaterialData.z,.22, Wet * .8);
 MaterialData.z = lerp(MaterialData.z,.69, Traffic * .55);
@@ -454,9 +496,12 @@ contact = custom_inputs(ground, GROUND_CONTACT, [
     ("WorldPos", ground_position), ("Plaza", center), ("TexOcclusion", ground_ao),
 ], -660, 1360)
 contact.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
-surface = custom_inputs(ground, GROUND_SURFACE, weight_inputs + [("Contact", contact)] + [
-    (name.capitalize() + "Data", texture_object(ground, ground_surfaces[name], MASKS, -900, 700 + index * 100))
-    for index, name in enumerate(layers)
+surface_data = {name: (name.capitalize() + "Data", texture_object(ground, ground_surfaces[name], MASKS, -900, 700 + index * 100))
+                for index, name in enumerate(layers)}
+# 경계의 높낮이를 정하는 세 장은 색·표면·금속도가 함께 읽는다.
+weight_inputs.extend(surface_data[name] for name in ("grass", "dirt", "cobble"))
+surface = custom_inputs(ground, GROUND_SURFACE, weight_inputs + [
+    ("Contact", contact), surface_data["forest"], surface_data["scorched"],
 ], -470, 440)
 surface.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 ground_color = custom_inputs(ground, GROUND_CODE, weight_inputs + [
@@ -488,6 +533,9 @@ for expr, output in (
         raise RuntimeError(f"Cannot connect terrain output {output}")
 materials.recompile_material(ground)
 save(ground)
+# 땅의 텍스처와 재질만 고칠 때는 레벨과 다른 재질을 건드리지 않는다(MMO_GROUND_ONLY=1).
+if os.environ.get("MMO_GROUND_ONLY"):
+    raise SystemExit
 
 # 풀과 나무(103): 가져온 원본의 색(Color, 가져오기가 칸마다 채움)에 바람의 흔들림(Wind)을 더한 머티리얼. 흩는 풀은 인스턴스 메시다.
 foliage = fresh(FOLIAGE)
@@ -588,8 +636,6 @@ floor.set_actor_scale3d(unreal.Vector(MAP_SIZE_METERS, MAP_SIZE_METERS, 1))
 sun = spawn(unreal.DirectionalLight, "Sun", unreal.Vector(0, 0, 1000), unreal.Rotator(roll=0, pitch=-35, yaw=69))
 sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
 sun.light_component.set_editor_property("atmosphere_sun_light", True)
-sun.light_component.set_editor_property("intensity", 13.2)
-sun.light_component.set_editor_property("light_color", unreal.Color(r=255, g=232, b=207, a=255))
 sun.light_component.set_editor_property("light_source_angle", 1.05)
 sun.light_component.set_editor_property("dynamic_shadow_distance_movable_light", 7800.0)
 
@@ -604,9 +650,6 @@ spawn(unreal.SkyAtmosphere, "Sky")
 sky_light = spawn(unreal.SkyLight, "SkyLight")
 sky_light.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
 sky_light.light_component.set_editor_property("real_time_capture", True)
-# 낮게 비추는 햇빛과 하늘의 반사광으로 갑옷의 그늘을 밝힌다.
-sky_light.light_component.set_editor_property("intensity", 1.24)
-sky_light.light_component.set_editor_property("light_color", unreal.Color(r=220, g=236, b=255, a=255))
 
 # 하늘 메시(엔진 구, 지름 1 m)는 맵보다 크게 둔다. 그림자를 드리우지 않고 충돌도 없다.
 sky_sphere = spawn(unreal.StaticMeshActor, "SkySphere")
@@ -617,54 +660,13 @@ sky_sphere.static_mesh_component.set_editor_property("cast_shadow", False)
 sky_sphere.static_mesh_component.set_collision_profile_name("NoCollision")
 sky_sphere.set_actor_scale3d(unreal.Vector(MAP_SIZE_METERS * 2, MAP_SIZE_METERS * 2, MAP_SIZE_METERS * 2))
 
-# 멀리 있는 지면만 청회색으로 옅어지게 한다. 기본 시점에서 플레이어까지는 약 39.5 m다.
 fog = spawn(unreal.ExponentialHeightFog, "Fog")
-fog.component.set_editor_property("fog_density", 0.21)
-fog.component.set_editor_property("fog_height_falloff", 0.18)
-fog.component.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(0.32, 0.40, 0.53, 1.0))
-fog.component.set_editor_property("start_distance", 3950.0)
-fog.component.set_editor_property("fog_max_opacity", 0.20)
 
 # 필드와 선택 회랑 모두 같은 볼륨을 쓴다. 색수차는 화면 외곽에서만 보인다.
 post = spawn(unreal.PostProcessVolume, "PostProcess")
 post.set_editor_property("unbound", True)
-settings = post.get_editor_property("settings")
-for name, value in [
-    ("bloom_intensity", 0.82),
-    ("bloom_threshold", 1.06),
-    ("bloom_size_scale", 0.90),
-    ("vignette_intensity", 0.54),
-    ("scene_fringe_intensity", 0.12),
-    ("chromatic_aberration_start_offset", 0.78),
-    ("auto_exposure_speed_up", 2.2),
-    ("auto_exposure_speed_down", 1.6),
-    ("auto_exposure_bias", -0.54),
-    ("white_temp", 6500.0),
-    ("motion_blur_amount", 0.0),
-    # 차가운 그늘과 따뜻한 밝은 면을 분리하고 중간 밝기의 갑옷과 식생은 원색을 살린다.
-    ("color_saturation", unreal.Vector4(0.94, 0.91, 0.94, 1.0)),
-    ("color_contrast", unreal.Vector4(1.115, 1.10, 1.085, 1.0)),
-    ("color_gain_shadows", unreal.Vector4(0.87, 0.985, 1.105, 1.0)),
-    ("color_gamma_midtones", unreal.Vector4(1.04, 1.025, 1.015, 1.0)),
-    ("color_gain_highlights", unreal.Vector4(1.04, 1.015, 0.985, 1.0)),
-    ("color_correction_shadows_max", 0.14),
-    ("color_correction_highlights_min", 0.57),
-    ("local_exposure_highlight_contrast_scale", 0.87),
-    ("local_exposure_shadow_contrast_scale", 0.85),
-    ("local_exposure_detail_strength", 1.12),
-    # 카메라가 약 40 m 떨어져 있어도 발밑의 가림이 유지되도록 거리를 정한다.
-    ("ambient_occlusion_intensity", 0.93),
-    ("ambient_occlusion_radius_in_ws", True),
-    ("ambient_occlusion_radius", 92.0),
-    ("ambient_occlusion_bias", 2.2),
-    ("ambient_occlusion_power", 2.3),
-    ("ambient_occlusion_quality", 76.0),
-    ("ambient_occlusion_fade_distance", 8400.0),
-    ("ambient_occlusion_fade_radius", 2300.0),
-]:
-    settings.set_editor_property(f"override_{name}", True)
-    settings.set_editor_property(name, value)
-post.set_editor_property("settings", settings)
+# 밝기와 색은 field_light.py에 모아 레벨을 다시 만들지 않고도 고친다.
+runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "field_light.py"))["apply"](sun, sky_light, fog, post)
 
 if not levels.save_current_level():
     raise RuntimeError(f"Could not save {LEVEL}")

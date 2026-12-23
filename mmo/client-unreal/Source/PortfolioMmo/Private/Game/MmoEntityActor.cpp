@@ -3,7 +3,9 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Game/MmoCharacterLook.h"
+#include "Materials/MaterialInterface.h"
 
 AMmoEntityActor::AMmoEntityActor()
 {
@@ -36,4 +38,26 @@ void AMmoEntityActor::FitLootPick()
 	// 낮은 전리품의 선택 영역이 뒤쪽 캐릭터나 이웃 주머니의 중심까지 덮지 않게 한다.
 	Pick->SetCapsuleSize(32.f, 32.f, false);
 	Pick->SetRelativeLocation(FVector(0., 0., 27.));
+}
+
+void AMmoEntityActor::Gleam(const FLinearColor& Color, bool bBeam)
+{
+	UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Effects/SM_VfxDots.SM_VfxDots"));
+	UMaterialInterface* Surface = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_VfxLoot.M_VfxLoot"));
+	if (!Shape || !Surface)
+	{
+		return;
+	}
+	UStaticMeshComponent* Glow = NewObject<UStaticMeshComponent>(this);
+	Glow->SetupAttachment(GetRootComponent());
+	Glow->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Glow->SetCanEverAffectNavigation(false);
+	Glow->SetCastShadow(false);
+	Glow->SetCullDistance(5200.f);
+	Glow->SetStaticMesh(Shape);
+	Glow->SetMaterial(0, Surface);
+	Glow->RegisterComponent();
+	Glow->SetCustomPrimitiveDataVector3(0, FVector(Color.R, Color.G, Color.B));
+	// 소수부는 물체마다 어긋나는 시차다.
+	Glow->SetCustomPrimitiveDataFloat(4, FMath::Frac(EntityId * .618f) * .98f + (bBeam ? 1.f : 0.f));
 }

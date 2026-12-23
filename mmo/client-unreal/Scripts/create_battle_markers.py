@@ -22,7 +22,7 @@ def marker_material(name):
     return mat, path
 
 
-def build(name, code, *, warning=False):
+def build(name, code, *, warning=False, ember=False):
     if os.environ.get("MMO_COVER_ONLY") == "1":
         return
     mat, path = marker_material(name)
@@ -46,7 +46,19 @@ float w = clamp(fwidth(r) * .60, .002, .06);
         clock = unreal.CustomInput()
         clock.set_editor_property("input_name", "Countdown")
         pins.append(clock)
+    links = {}
+    if ember:
+        fissure = materials.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -720, 330)
+        fissure.set_editor_property("texture", unreal.load_asset("/Game/Effects/Textures/cracks"))
+        links = {"Fissure": fissure}
+        for label in links:
+            entry = unreal.CustomInput()
+            entry.set_editor_property("input_name", label)
+            pins.append(entry)
     surface.set_editor_property('inputs', pins)
+    for label, source in links.items():
+        if not materials.connect_material_expressions(source, "", surface, label):
+            raise RuntimeError(f"Missing marker input {label}")
     if warning and not materials.connect_material_expressions(progress, "", surface, "Countdown"):
         raise RuntimeError("Missing attack timing input")
     if not materials.connect_material_expressions(uv, '', surface, 'Coord'):
@@ -78,7 +90,7 @@ def player_silhouette():
     surface.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     surface.set_editor_property('code', """
 float front = 1. - smoothstep(1.15,3.65,abs(FragmentDepth - BodyDepth.r));
-float hidden = smoothstep(6.,16.,BodyDepth.r - MainDepth);
+float hidden = smoothstep(14.,34.,BodyDepth.r - MainDepth);
 float mask = front*hidden;
 if (front <= .002 || (mask <= .002 && Flash <= .001)) return float4(0.,0.,0.,0.);
 """ + gleam + """
@@ -95,10 +107,11 @@ float edge = 0.;
         SceneTextureLookup(Parameters,ClampSceneTextureUV(uv-dx,PPI_CustomDepth),PPI_CustomDepth,false).r,
         SceneTextureLookup(Parameters,ClampSceneTextureUV(uv+dy,PPI_CustomDepth),PPI_CustomDepth,false).r,
         SceneTextureLookup(Parameters,ClampSceneTextureUV(uv-dy,PPI_CustomDepth),PPI_CustomDepth,false).r);
-    float4 relief = smoothstep(14.,49.,depth-BodyDepth.r);
+    // 몸 밖과 맞닿은 테두리만 그린다. 망토와 팔의 깊이 차까지 그으면 몸 안쪽이 낙서처럼 어지럽다.
+    float4 relief = smoothstep(180.,420.,depth-BodyDepth.r);
     edge = saturate(dot(relief,float4(.9,.9,.9,.9)));
 #endif
-float band = max(edge,.66*rim);
+float band = max(edge,.30*rim);
 float3 shade = lerp(float3(.37,.163,.048),float3(2.86,1.81,.653),band);
 // 가려진 부분은 실루엣을 유지하고 테두리와 내부만 따뜻하게 밝힌다.
 float pulse = saturate(Flash*5.);
@@ -219,20 +232,22 @@ float ash = 1.-smoothstep(.036-w,.036+w,abs(r-.959));
 float coal = saturate(1.-abs(r-.926)*7.);
 float heat = smoothstep(.48,1.,Countdown);
 float fire = max(ring,max(hairline*.74,max(tick,max(rune,vein))*(.61+.39*heat)));
-float3 bed = lerp(float3(.46,.012,.015),float3(.12,.002,.005),ash);
+float3 bed = lerp(float3(.10,.004,.003),float3(.03,.001,.001),ash);
 float3 core = lerp(float3(2.4,.10,.012),float3(4.2,.72,.12),saturate(.38*heat+.49*ring+.21*rune));
-float opacity = max(fire,max(.83*ash, .16+coal*coal*.38));
+float opacity = max(fire,max(.83*ash, .20+coal*coal*.30));
 float limit = 1.-smoothstep(1.-2.*w,1.,r);
 return float4(lerp(bed,core,fire),opacity*limit);
 """, warning=True)
 
-# 확대되는 원의 맨 앞 한 줄이 도달 시간을 보여 준다. 뒤쪽의 붉은색은 발밑이 보이게 남긴다.
+# 확대되는 원의 맨 앞이 도달 시간을 보여 준다. 균열이 원과 함께 뻗어 나가고 지나간 땅은 그을려 발밑이 보인다.
 build('M_WarningProgress', """
-float band = smoothstep(.72,.996,r);
-float front = 1.-smoothstep(.009-w,.009+w,abs(r-.982));
-float fringe = 1.-smoothstep(.005-w,.005+w,abs(r-.924));
-float3 fire = lerp(float3(.93,.021,.008),float3(2.10,.123,.018),band);
-float3 color = lerp(fire,float3(3.8,.82,.16),max(front,.27*fringe));
-float alpha = (.23+.21*band+.37*front+.14*fringe)*(1.-smoothstep(1.-2.*w,1.,r));
-return float4(color,alpha);
-""")
+float3 ink = Texture2DSample(Fissure,FissureSampler,.5+.40*p).rgb;
+float heat = smoothstep(.34,1.,r); heat *= heat;
+float front = 1.-smoothstep(.007-w,.007+w,abs(r-.984));
+float lick = smoothstep(.84,.99,r)*(.35+.65*ink.b);
+float vein = ink.r*ink.r, core = smoothstep(.55,.95,ink.r);
+float3 color = float3(.040,.003,.002)+float3(1.35,.060,.007)*heat+vein*(.30+heat)*float3(3.2,.30,.02)
+    +core*(.22+heat)*float3(3.6,1.15,.12)+lick*float3(2.6,.34,.03)+front*float3(6.2,2.1,.42);
+float alpha = saturate(.28+.24*heat+.55*vein+.40*lick+front);
+return float4(color,alpha*(1.-smoothstep(1.-2.*w,1.,r)));
+""", ember=True)

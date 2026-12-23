@@ -13,7 +13,7 @@
     float deep = smoothstep(.04,.71,shore);
     float wind = .49+.24*sin(u*1.57+t*1.19+warp.x)+.27*cos(.74*v-t*.53+.47*warp.y);
     float hue = lerp(.12,1.,sea)*smoothstep(.39,.83,wind);
-    float3 edge = lerp(float3(.315,.133,.72),float3(.87,1.,1.08),sea);
+    float3 edge = lerp(float3(.250,.118,.560),float3(.87,1.,1.08),sea);
     // 1.64 m 안쪽의 암초에서는 거품을 잘게 쪼개고 뒤에 더 가는 띠가 따라오게 한다.
     float proximity = (1.-LightMask)*1.640625;
     float drift = .5+.5*sin(2.28*t + .67*v - 1.45*u);
@@ -30,16 +30,16 @@
     // 집광의 주된 색은 바닥에서 온다. 반사광과 일부 수면에만 작은 하이라이트를 남긴다.
     float spark = saturate(1.-length((wave-float2(-.154,.159))*float2(9.,8.)));
     float shade = lerp(.198,.33,sea)*saturate(-1.42*wave.y-1.16*wave.x+.12);
-    float3 reflection = lerp(float3(.138,.059,.28),float3(.44,.75,.85),sea);
-    radiance = Tint * deep * lerp(.095,.109,sea);
+    float3 reflection = lerp(float3(.094,.044,.190),float3(.44,.75,.85),sea);
+    radiance = Tint * deep * lerp(.072,.109,sea);
     radiance += reflection*wet*(shade+.047*sea+.085*caustic);
-    radiance += edge*lerp(.83,1.26,sea)*(lace+1.18*wake);
+    radiance += edge*lerp(.62,1.26,sea)*(lace+1.18*wake);
     radiance += float3(.91,.99,1.) * wet * hue * pow(spark,2.65) * 3.5;
     if (sea < .5) {
         float grazing = saturate(.86-Eye.z);
         // 곁에 나무가 있으면 열린 하늘을 가리고, 어두운 줄기 위에는 잎과 등불의 빛만 비친다.
         float exposure = smoothstep(.23,.84,wind+.37*crest);
-        float3 skylight = lerp(float3(.008,.004,.023),float3(.019,.038,.083),exposure);
+        float3 skylight = lerp(float3(.007,.004,.020),float3(.019,.034,.078),exposure);
         radiance += skylight*wet*deep*(.49+1.66*grazing);
         radiance *= 1.-.91*Reflection.a;
         radiance += Reflection.rgb*(.29+.65*grazing)*float3(.86,.98,1.03);

@@ -1,5 +1,6 @@
 #include "UI/MmoCharacterWidget.h"
 
+#include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
@@ -25,7 +26,9 @@ void UMmoCharacterWidget::Bind(UMmoCharacterViewModel& Model)
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, Level, MmoBind::Find<UTextBlock>(*this, TEXT("LevelText")), SetText);
 	MMO_BIND(Model, Exp, MmoBind::Find<UTextBlock>(*this, TEXT("ExpText")), SetText);
-	MMO_BIND(Model, Stats, MmoBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetText);
+	MMO_BIND(Model, ExpRatio, MmoBind::Find<UProgressBar>(*this, TEXT("ExpBar")), SetPercent);
+	MMO_BIND(Model, StatNames, MmoBind::Find<UTextBlock>(*this, TEXT("StatNamesText")), SetText);
+	MMO_BIND(Model, StatValues, MmoBind::Find<UTextBlock>(*this, TEXT("StatValuesText")), SetText);
 	MMO_BIND(Model, Pet, MmoBind::Find<UTextBlock>(*this, TEXT("PetText")), SetText);
 	MMO_BIND(Model, PetVisibility, PetButton, SetVisibility);
 	MMO_BIND(Model, PetLabel, PetButton, SetLabel);

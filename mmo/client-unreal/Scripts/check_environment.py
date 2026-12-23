@@ -27,7 +27,7 @@ for name, pair in stats.items():
     if not isinstance(mesh, unreal.StaticMesh) or mesh.get_num_triangles(0) != pair["low"] or pair["low"] >= pair["high"]:
         raise RuntimeError(f"Invalid triangle count: {path}")
     if name in ("entities/ground_item", "entities/SM_GoldPile"):
-        if mesh.get_material(0).get_name() != "M_DroppedLoot":
+        if mesh.get_material(0).get_name() != ("MI_GoldPile" if name.endswith("SM_GoldPile") else "M_DroppedLoot"):
             raise RuntimeError(f"Missing loot material on {path}")
         counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
         if len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0):
@@ -145,8 +145,8 @@ unreal.log(f"[frontier] Verified {len(stats)} game meshes, {total} triangles, fo
 def check_terrain():
     """레벨에 저장된 16개 조각부터 마스크와 셰이더 입력까지 실제 참조를 따라간다."""
     chart = unreal.load_asset("/Game/UI/Art/T_FieldChart")
-    if not chart or chart.blueprint_get_size_x() != 1200 or chart.blueprint_get_size_y() != 1200:
-        raise RuntimeError("Field chart missing or not at two pixels per metre")
+    if not chart or chart.blueprint_get_size_x() != 2400 or chart.blueprint_get_size_y() != 2400:
+        raise RuntimeError("Field chart missing or not at four pixels per metre")
 
     floor = unreal.load_asset("/Game/Environment/MI_Ground")
     parent = unreal.load_asset("/Game/Materials/M_Ground")
@@ -520,15 +520,17 @@ def check_battles(actors):
             packed = library.get_material_instance_texture_parameter_value(material, "ORM")
             if not packed or packed.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7:
                 raise RuntimeError(f"Unexpected packed surface format: {level}")
-            region = int(level[-2:])
-            surface = "rocky_terrain_02" if region == 1 else "forest_floor" if region in (2, 5, 6) else "gravelly_sand"
-            for kind, suffix in (("FineBaseColor", "diff"), ("FineNormal", "nor_gl"), ("FineORM", "arm")):
-                texture = library.get_material_instance_texture_parameter_value(material, kind)
-                name = f"{surface}_{suffix}"
-                if (not texture or texture.get_path_name() != f"/Game/Environment/Battles/Surface/{name}.{name}"
-                        or texture.get_editor_property("srgb") != (kind == "FineBaseColor")
-                        or texture.get_editor_property("flip_green_channel") != (kind == "FineNormal")):
-                    raise RuntimeError(f"Wrong {kind} for {level}")
+            # 섞이는 두 겹은 같은 땅의 색과 표면값이 짝이어야 한다.
+            pair = set()
+            for side in "AB":
+                grain, data = (library.get_material_instance_texture_parameter_value(material, kind + side) for kind in ("Grain", "Data"))
+                if (not grain or not data or not grain.get_path_name().startswith("/Game/Environment/Ground/")
+                        or data.get_name() != grain.get_name() + "_surface"
+                        or not grain.get_editor_property("srgb") or data.get_editor_property("srgb")):
+                    raise RuntimeError(f"Wrong ground layer {side} for {level}")
+                pair.add(grain.get_name())
+            if len(pair) != 2:
+                raise RuntimeError(f"Expected two different ground layers: {level}")
         if not library.get_material_property_input_node(parent, unreal.MaterialProperty.MP_EMISSIVE_COLOR):
             raise RuntimeError(f"Missing emissive input: {master}")
         if parent.get_name() != master:

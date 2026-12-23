@@ -1,5 +1,6 @@
 #include "UI/MmoEnchantWidget.h"
 
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
@@ -49,5 +50,6 @@ void UMmoEnchantWidget::Bind(UMmoEnchantViewModel& Model)
 	MMO_BIND(Model, Targets, Targets, SetListItems);
 	MMO_BIND(Model, Info, MmoBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
 	MMO_BIND(Model, Result, MmoBind::Find<UTextBlock>(*this, TEXT("ResultText")), SetText);
+	MMO_BIND(Model, Picture, MmoBind::Find<UImage>(*this, TEXT("PictureImage")), SetBrush);
 	MMO_BIND(Model, bGoAllowed, GoButton, SetAllowed);
 }

@@ -41,21 +41,23 @@ UMaterial* BindingSurface()
 	return MakeStreakMaterial(TEXT("M_Binding"), TEXT(
 		"float id=floor(UV.y*.5)-1.; float v=UV.y-2.*id-2.; float u=UV.x;\n"
 		"float seed=frac(.37+id*.618034); float2 xy=float2(u,v)*2.-1.;\n"
-		"float flash=exp2(-8.8*Phase); float3 sun=float3(4.95,2.66,.41);\n"
+		"float flash=exp2(-8.8*Phase); float3 hot=float3(1.5,4.6,.55); float3 sap=float3(.045,.62,.10);\n"
 		"if(id<2.5){\n"
 		" float d=xy.y-.24*sin(19.*u+id); float b=abs(d);\n"
 		" float cord=exp2(-4.6*b*b); float rim=exp2(-29.*abs(b-.39));\n"
 		" float slash=exp2(-8.*abs(frac(2.76*u-2.5*Phase+.42*id)-.5));\n"
 		" float alive=Power*smoothstep(-.18,.0,Phase*6.-u)*smoothstep(.0,.16,u)*(1.-smoothstep(.83,1.,u));\n"
-		" float3 pulse=Tint.rgb*(cord*(.027+.98*slash+.31*flash)+.52*rim);\n"
-		" return alive*float4(pulse+sun*(.83*rim+.25*slash*cord),saturate(1.71*cord+.9*rim));\n"
+		" float bulge=saturate(1.-b*b*1.3); float twist=.5+.5*sin(46.*u+7.*d);\n"
+		" float3 bark=float3(.030,.095,.022)*(.35+1.5*bulge*twist);\n"
+		" float3 pulse=sap*(pow(slash,3.)*bulge+1.6*flash)+hot*rim*(.05+.5*pow(slash,3.));\n"
+		" return alive*float4(bark+pulse,saturate(1.9*cord+.5*rim));\n"
 		"}\n"
 		"float offset=abs(xy.y+.18*sin(5.*u)); float center=exp2(-28.*offset);\n"
 		"float mask=pow(saturate(sin(3.14159*u)),1.3);float blade=offset-.68*mask;\n"
 		"float vein=frac(6.*u+.41*offset); float skin=1.-smoothstep(-.05,.07,blade);\n"
 		"float bevel=exp2(-32.*abs(blade)); float tremble=.85+.19*sin(12.*Phase-6.*seed);\n"
-		"float3 leaf=lerp(Tint.rgb,sun,.7*seed)*skin*(.054+.34*vein+.77*flash);\n"
-		"float3 needles=sun*(.88*center+.61*bevel);\n"
+		"float3 leaf=lerp(float3(.03,.17,.04),float3(.20,.34,.03),seed)*skin*(.55+.9*vein+4.*flash);\n"
+		"float3 needles=hot*(.10*center+.15*bevel);\n"
 		"return Power*smoothstep(.03,.21,Phase+.08*seed)*float4((leaf+needles)*tremble,.94*skin+.06*bevel);"),
 		0.f, false, BLEND_AlphaComposite);
 }
@@ -109,7 +111,7 @@ bool RefineConditions(UMmoCues& Cues)
 	UMaterial* Vines = BindingSurface();
 	UMaterial* Stars = MakeStreakMaterial(TEXT("M_Daze"), TEXT(
 		"float id=floor(.5*UV.y)-1.; float t=UV.x; float s=2.*(UV.y-2.*id-2.)-1.;\n"
-		"float3 honey=float3(5.2,2.23,.23);\n"
+		"float3 honey=float3(6.4,1.9,.10);\n"
 		"if(frac(.5*id)>.25){\n"
 		" float v=abs(s-.76*sin(t*3.14159)); float tail=exp2(-16.*v*v)*t*t;\n"
 		" return Power*tail*float4(honey*.5,.28);\n"
@@ -118,8 +120,9 @@ bool RefineConditions(UMmoCues& Cues)
 		"float spikes=pow(saturate(.5+.5*cos(5.*a+Phase*4.)),2.);\n"
 		"float d=r-.29-.45*spikes; float edge=exp2(-19.*abs(d));\n"
 		"float star=1.-smoothstep(-.055,.014,d); float glow=exp2(-4.7*r*r);\n"
+		"float core=exp2(-26.*r*r);\n"
 		"float flare=.83+.24*cos(18.*Phase+2.2*id);\n"
-		"return Power*float4(flare*(honey*(edge+.27*glow)+Tint.rgb*star),.71*star+.16*glow);"),
+		"return Power*float4(flare*(honey*(.8*edge+.16*glow+.22*star)+Tint.rgb*1.6*core),saturate(.95*star+.12*glow));"),
 		0.f, false, BLEND_AlphaComposite);
 	if (!Vines || !Stars)
 	{

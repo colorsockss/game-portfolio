@@ -123,6 +123,9 @@ def texture(path, folder, kind, *, ground=False):
     if kind == "BaseColor":
         # 비스듬히 보는 지면과 나뭇잎의 무늬를 보존한다. 법선과 마스크에는 적용하지 않는다.
         tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SHARPEN2)
+    if ground or folder == ATLAS:
+        # Android에서 1024로 줄이지 않는 무리(DefaultDeviceProfiles.ini).
+        tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_PROJECT01)
     save(tex)
     return tex
 
@@ -284,6 +287,10 @@ def make_material(textures, wind):
         expr = node(unreal.MaterialExpressionTextureSample, -1120, y)
         expr.set_editor_property("texture", textures[kind])
         expr.set_editor_property("sampler_type", sampler)
+        if wind and kind != "ORME":
+            # 카메라가 멀어 두 단계 흐린 밉을 읽으면 잎이 뭉개진다. 시간축 안티에일리어싱이 깜박임을 거르므로 한 단계 또렷하게 읽는다.
+            expr.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_MIP_BIAS)
+            expr.set_editor_property("const_mip_value", -1)
         return expr
 
     channels = unreal.MaterialSamplerType
@@ -295,20 +302,64 @@ def make_material(textures, wind):
     # 같은 풀과 나무도 위치에 따라 색을 달리하고, 지면에 가까운 잎의 밝기는 낮춘다.
     coord = node(unreal.MaterialExpressionTextureCoordinate, -840, 700)
     pos = node(unreal.MaterialExpressionWorldPosition, -840, 890)
+    foot = node(unreal.MaterialExpressionActorPositionWS, -840, 990)
+    size = node(unreal.MaterialExpressionObjectRadius, -840, 1190)
     # 투명한 잎 묶음에 구운 가림은 줄기보다 완화한다. 구멍을 포함한 사각 면끼리의 가림이기 때문이다.
     shaded = formula("""
 float Band = (1.-UV.y)*8.;
 float Leaf = step(5.,Band)*(1.-step(7.,Band));
 float2 M = Pos.xy*.01;
 float Patch = saturate(.5 + .29*sin(M.x*.8+M.y*.4) + .25*sin(M.y*1.37-M.x*.41));
-float3 Tint = lerp(float3(.75,.94,.87),float3(1.13,1.02,.72),Patch);
-float3 Base = Color * lerp(.19,1.,Contact) * (.58 + .42 * Cavity);
+float3 Tint = lerp(float3(.46,.78,.60),float3(.72,.90,.50),Patch);
+// 흰 꽃과 마른 줄기, 회벽이 햇빛에서 하얗게 뭉치지 않게 밝은 안료를 누른다.
+float Y = dot(Color,float3(.2126,.7152,.0722));
+Color *= lerp(1.04,.50,smoothstep(.12,.62,Y))*lerp(1.,.62,smoothstep(.42,.75,Y));
+// 매끈한 줄기와 돌기둥에 세로로 갈라진 결과 얼룩을 새긴다. 폭은 화면의 서너 픽셀이다.
+float Fissure = sin(Pos.x*.62+1.7*sin(Pos.z*.043+Pos.y*.05))*sin(Pos.y*.66+1.5*sin(Pos.z*.051+Pos.x*.04));
+float Blot = sin(Pos.x*.071+Pos.z*.049+2.*sin(Pos.y*.037))*sin(Pos.y*.063-Pos.z*.058);
+Color *= lerp(1.,(.62+.46*smoothstep(-.55,.35,Fissure))*(.86+.22*Blot),(1.-Leaf)*smoothstep(.10,.30,Y));
+// 바위 조각과 그루터기의 단면은 흙빛으로 가라앉힌다. 칸 번호는 surfaces.py의 NAMES와 같다.
+float Slot = floor(frac(UV.x)*8.)+8.*floor(Band);
+if (Slot >= 32. && Slot < 37.) Color *= .56;
+if (Slot == 14.) Color = lerp(Y.xxx,Color,.50)*.34;
+#if !MATERIAL_SHADINGMODEL_TWOSIDED_FOLIAGE
+// 호두·참·삼나무 껍질은 햇빛에서 벽돌처럼 붉어진다.
+if (Slot >= 8. && Slot < 12.) Color = lerp(Y.xxx,Color,.46)*float3(.74,.80,.74);
+#endif
+#if MATERIAL_SHADINGMODEL_TWOSIDED_FOLIAGE
+// 나무의 줄기는 젖은 껍질처럼 어둡고 덜 붉다.
+Color = lerp(Color, lerp(Y.xxx,Color,.55)*lerp(.62,.26,smoothstep(.08,.42,Y)), 1.-step(5.,Band)*(1.-step(7.,Band)));
+#endif
+float3 Base = Color * lerp(.19,1.,Contact) * (.50 + .50 * Cavity*Cavity);
 float Rise = smoothstep(.05,.92,frac(Band));
-float3 Crown = Color * Tint * (.86 + .32*Rise) * lerp(.69,1.,Contact);
+float3 Crown = lerp(dot(Color,float3(.3,.59,.11)),Color,.95) * Tint * (.62 + .34*Rise) * lerp(.69,1.,Contact);
+// 나무의 수관은 속과 아래가 어둡고 바깥과 꼭대기가 밝다. 흩은 덤불과 풀(액터가 멀리 있거나 작음)은 그대로 둔다.
+float3 D = Pos-Foot;
+// 바늘잎 사이의 짙은 틈을 더 벌린다. 멀리서 수관이 회녹색 한 덩어리로 뭉개지지 않는다.
+if (dot(D,D) < 810000. && Size > 170.) Crown *= clamp(pow(Y/.085,.75),.30,1.35)*Cavity * (.20 + .40*smoothstep(25.,190.,length(D.xy)) + .42*smoothstep(120.,620.,D.z));
+else {
+    // 들꽃의 색은 풀과 함께 누르지 않는다. 풀빛보다 붉거나 푸른 안료와 흰 안료만 꽃으로 본다.
+    float Petal = smoothstep(.03,.11,max(Color.r,Color.b)-Color.g)*smoothstep(.10,.26,max(Color.r,Color.b));
+    Petal = max(Petal, smoothstep(.13,.22,Color.b));
+    Crown = lerp(Crown*.80, Color*1.25*lerp(.69,1.,Contact), Petal);
+}
 return lerp(Base,Crown,Leaf);
-""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, "")], -660)
+""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, "")], -660)
     wire(shaded, "", outputs.MP_BASE_COLOR)
-    wire(normal, "RGB", outputs.MP_NORMAL)
+    mat.set_editor_property("tangent_space_normal", not wind)
+    if wind:
+        # 잎 판마다 따로 빛을 받으면 나무가 판지 묶음처럼 보인다. 수관의 바깥 방향과 섞어 덩어리째 해와 그늘을 나누고, 풀은 땅과 같은 쪽을 본다.
+        bent = formula("""
+float Band = (1.-UV.y)*8.;
+float Leaf = step(5.,Band)*(1.-step(7.,Band));
+float3 W = normalize(mul(Bump,Parameters.TangentToWorld))*Parameters.TwoSidedSign;
+float3 D = Pos-Foot;
+float3 Out = dot(D,D) < 810000. && Size > 170. ? normalize(D-float3(0.,0.,300.)+float3(0.,0.,.01)) : float3(0.,0.,1.);
+return normalize(lerp(W,Out,Leaf*(Band < 6. ? .46 : .55)));
+""", [("Bump", normal, "RGB"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, "")], -290)
+        wire(bent, "", outputs.MP_NORMAL)
+    else:
+        wire(normal, "RGB", outputs.MP_NORMAL)
     wire(packed, "R", outputs.MP_AMBIENT_OCCLUSION)
     wire(packed, "G", outputs.MP_ROUGHNESS)
     wire(packed, "B", outputs.MP_METALLIC)
@@ -318,11 +369,12 @@ return lerp(Base,Crown,Leaf);
     connect_fade(mat, pigment)
     if wind:
         # 잎의 뒷면을 밝히는 빛은 줄기와 수관을 가르고 잎맥에서는 덜 통과한다.
+        # 모바일 렌더러는 투과광을 그림자로 줄이지 않아 수관 안쪽이 평평해진다. 그래서 양을 낮춘다(다른 나무도 같음).
         scatter = formula("""
 float Band = (1.-UV.y)*8.;
 float Leaf = step(5.,Band)*(1.-step(7.,Band));
 float Thin = lerp(.32,.82,smoothstep(.1,.97,frac(Band))) * lerp(.48,1.,Occlusion);
-return saturate(Skin*float3(1.24,1.09,.78)) * Leaf * Thin;
+return saturate(Skin*float3(.92,.90,.50)) * Leaf * Thin * (FEATURE_LEVEL > FEATURE_LEVEL_ES3_1 ? 1. : .30);
 """, [("Skin", shaded, ""), ("UV", coord, ""), ("Occlusion", packed, "R")], -119)
         wire(scatter, "", outputs.MP_SUBSURFACE_COLOR)
         sway = node(unreal.MaterialExpressionScalarParameter, -840, 500)
@@ -592,7 +644,8 @@ float cloud = saturate(.31+.34*n+.24*sin(.4*q));
 float3 stone = lerp(float3(.004,.009,.023),float3(.028,.057,.126),cloud);
 stone += float3(.027,.045,.072)*vein;
 stone *= .48+.52*smoothstep(6.,27.,P.z);
-float3 pigment = lerp(Surface.rgb,stone,Z.x);
+// 햇빛 받은 흰 기둥이 하얗게 뭉치지 않게 돌만 누른다.
+float3 pigment = lerp(Surface.rgb*lerp(1.,.58,(1.-Metal)*smoothstep(.12,.42,dot(Surface.rgb,.333))),stone,Z.x);
 pigment = lerp(pigment, float3(.65,.397,.128)*(.76+.3*n), Z.w);
 pigment = lerp(pigment, float3(.004,.045,.134)*(.48+.45*Paint.b), Z.y);
 float rough = max(Surface.a,lerp(.35,.253,Metal)+.054*(n-.5));
@@ -722,6 +775,31 @@ def beacon_location():
     z += (math.cos(angle)*dx - math.sin(angle)*dy) * .01
     x += (math.sin(angle)*dx + math.cos(angle)*dy) * .01
     return f"return float3({z:.5f}, {x:.5f}, {angle:.7f});"
+
+
+def thatch_finish(mat, base, weathered):
+    """짚으로 이은 지붕과 건초에 경사를 따라 흐르는 가닥과 겹쳐 이은 층을 준다."""
+    node, connect, output, code = graph(mat)
+    types = unreal.CustomMaterialOutputType
+    noise = node(unreal.MaterialExpressionTextureObject, -900, -560)
+    noise.set_editor_property("texture", unreal.load_asset("/Game/Environment/Ground/noise"))
+    noise.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    return code(-560, -470, types.CMOT_FLOAT4, """
+float straw = smoothstep(.70,.86,(Paint.r-Paint.b)/max(Paint.r,.001))*smoothstep(.10,.24,Paint.r);
+if (straw < .01) return Surface;
+// 처마와 나란한 쪽은 촘촘하고 물매를 따라서는 긴 무늬라 짚이 흘러내린다.
+float2 eave = normalize(float2(N.y,-N.x)+float2(.001,0.));
+float2 q = float2(dot(W.xy,eave),W.z);
+float4 wide = Texture2DSample(Noise,NoiseSampler,q/float2(310.,520.));
+float4 stalk = Texture2DSample(Noise,NoiseSampler,q/float2(46.,620.)+wide.rg*.12);
+float fibre = saturate((stalk.r-.30)*1.9), thick = saturate((stalk.g-.30)*1.9);
+float course = frac(q.y/58.+wide.b*.55);
+float lap = lerp(.40,1.,smoothstep(0.,.34,course));
+float3 dry = lerp(float3(.095,.058,.026),float3(.43,.285,.115),saturate(.18+.75*fibre*(.45+.8*thick)));
+dry = lerp(dry,float3(.17,.15,.085),smoothstep(.50,.72,wide.g)*.55);
+return lerp(Surface,float4(dry*lap,.93),straw);
+""", Paint=(base, "RGB"), Surface=(weathered, ""), Noise=(noise, ""), W=(node(unreal.MaterialExpressionWorldPosition, -900, -400), ""),
+                N=(node(unreal.MaterialExpressionVertexNormalWS, -900, -300), ""))
 
 
 def reef_finish(mat, vertex, base, normal, orm, grit, weathered):
@@ -1026,17 +1104,70 @@ float dirt = (1.-smoothstep(4.,34.+44.*grain,P.z))*masonry;
 float speckle = (grain-.5)*masonry;
 float stain = dirt*(.24+.46*grain);
 float3 dark = lerp(1.,float3(.48,.405,.32),stain);
-float3 pigment = Paint * dark * (1. - .43*shade + speckle*.16);
-float rough = Packed.g + speckle*.12 + (.86-Packed.g)*stain;
+// 빗물이 흘러내린 자국과 틈의 때, 윗면에 앉은 먼지로 벽과 기둥의 큰 면을 나눈다.
+float2 Run = float2(P.x*.8+P.y*.6,P.y*.8-P.x*.6)*.045;
+float streak = sin(Run.x+2.3*sin(Run.y*.43))*.5+.5; streak *= sin(Run.y*1.7+1.9*sin(Run.x*.37)+P.z*.004)*.5+.5;
+float crevice = lerp(.52,1.,smoothstep(.25,.95,Packed.r));
+float Y = dot(Paint,float3(.2126,.7152,.0722));
+float3 pigment = Paint * dark * (1. - .43*shade + speckle*.30) * crevice;
+// 색이 옅은 돌벽과 천은 햇빛에서 하얗게 뭉친다. 밝은 안료를 더 누르고 돌마다의 명암 차를 벌린다.
+float peak = max(Paint.r,max(Paint.g,Paint.b)), hue = (peak-min(Paint.r,min(Paint.g,Paint.b)))/max(peak,.001);
+float pale = masonry*smoothstep(.24,.60,Y)*(1.-smoothstep(.30,.62,hue));
+pigment *= lerp(1.,.70*pow(saturate(Y*1.35),.75)*(.80+.40*grain),pale);
+pigment *= lerp(1.06,.64,smoothstep(.14,.66,Y)) * (1.-.30*streak*masonry*(.4+.6*grain));
+float rough = Packed.g + speckle*.20 - .10*streak*masonry + (.86-Packed.g)*stain;
 return float4(saturate(pigment), saturate(rough));
 """, P=(vertex, ""), Paint=(base, "RGB"), Packed=(orm, "RGB"), Grain=(grit, "G"))
+    if master == "M_BattleProp":
+        weathered = thatch_finish(mat, base, weathered)
+    if master == "M_FieldProp":
+        # 갓 켠 듯한 통나무의 주황색 단면을 비에 젖어 잿빛이 된 나무로 가라앉힌다.
+        weathered = code(-480, -470, types.CMOT_FLOAT4, """
+float cut = smoothstep(.22,.42,Paint.r)*smoothstep(.34,.58,(Paint.r-Paint.b)/max(Paint.r,.001));
+float Y = dot(Worn.rgb,float3(.2126,.7152,.0722));
+return float4(lerp(Worn.rgb, lerp(Y.xxx,Worn.rgb,.55)*float3(.56,.52,.48), cut), Worn.a);
+""", Paint=(base, "RGB"), Worn=(weathered, ""))
+    if master == "M_TownBuilding":
+        # 마을의 붉은 기와색을 지키면서 기와마다 명암을 벌리고, 위를 본 면에 이끼와 그을음을 조금 앉힌다. 창의 색(짙은 호박색)만 골라 불을 켠다.
+        up = node(unreal.MaterialExpressionVertexNormalWS, -1230, 920)
+        noise = node(unreal.MaterialExpressionTextureObject, -1230, 1070)
+        noise.set_editor_property("texture", unreal.load_asset("/Game/Environment/Ground/noise"))
+        noise.set_editor_property("sampler_type", sampler.SAMPLERTYPE_LINEAR_COLOR)
+        hues = """
+float peak = max(max(Paint.r,Paint.g),max(Paint.b,.001)), sat = (peak-min(Paint.r,min(Paint.g,Paint.b)))/peak, warm = Paint.g/max(Paint.r,.001);
+"""
+        weathered = code(-480, -470, types.CMOT_FLOAT4, hues + """
+float tile = smoothstep(.62,.80,sat)*(1.-smoothstep(.20,.32,warm))*smoothstep(.06,.20,Paint.r);
+float2 Q = float2(P.x+.37*P.z,P.y-.61*P.z);
+float patch = Texture2DSample(NoiseTex,NoiseTexSampler,Q*.0011).r*.62+Texture2DSample(NoiseTex,NoiseTexSampler,Q*.0043).g*.38;
+float3 c = Worn.rgb;
+float Y = dot(c,float3(.2126,.7152,.0722));
+c = lerp(c, lerp(Y.xxx,c,.94)*float3(.80,.62,.56)*lerp(.55,1.30,smoothstep(.25,.75,patch)), tile);
+c = lerp(c, lerp(Y.xxx,c,.92)*.90, (1.-tile)*smoothstep(.45,.80,sat));
+float moss = smoothstep(.50,.62,patch)*smoothstep(.30,.62,N.z);
+c = lerp(c, float3(.050,.062,.022)*(.55+1.5*Y), moss*.50);
+return float4(c, lerp(Worn.a,.92,moss));
+""", P=(vertex, ""), N=(up, ""), Paint=(base, "RGB"), Worn=(weathered, ""), NoiseTex=(noise, ""))
+        lit = code(-320, -650, types.CMOT_FLOAT3, hues + """
+float pane = smoothstep(.945,.985,sat)*smoothstep(.20,.34,warm)*(1.-smoothstep(.66,.80,warm))*smoothstep(.25,.50,Paint.r);
+return pane*float3(1.,.47,.13)*(1.5+2.2*Paint.g);
+""", Paint=(base, "RGB"))
+        output(lit, "", prop.MP_EMISSIVE_COLOR)
     if master == "M_Fir":
+        # 위를 본 가지 끝에 눈을 얹는다. 원본의 어두운 잎만으로는 설원의 나무로 보이지 않는다.
+        up = node(unreal.MaterialExpressionVertexNormalWS, -1230, 780)
+        weathered = code(-480, -470, types.CMOT_FLOAT4, """
+// 눈은 반 미터쯤 되는 덩어리로 얹혀 그 사이로 짙은 바늘잎이 드러난다.
+float clump = sin(P.x*.061+2.*sin(P.y*.043))*sin(P.y*.057+1.7*sin(P.z*.05))*.5+.5;
+float cap = smoothstep(.46,.80,N.z+.70*(Grain-.18))*smoothstep(.34,.62,clump)*smoothstep(40.,150.,P.z);
+return float4(lerp(Worn.rgb*.85,float3(.50,.64,.84)*(.72+1.1*Grain),cap*.9), lerp(Worn.a,.72,cap));
+""", P=(vertex, ""), N=(up, ""), Grain=(grit, "G"), Worn=(weathered, ""))
         # 침엽만 역광을 받는다. 눈이 두텁게 덮인 지점과 줄기에는 빛을 통과시키지 않는다.
         coord = node(unreal.MaterialExpressionTextureCoordinate, -1230, 920)
         time = node(unreal.MaterialExpressionTime, -1230, 1070)
         scatter = code(-320, -871, types.CMOT_FLOAT3, """
 float leaf = step(.751,UV.x)*(1.-smoothstep(.087,.42,Color.r));
-return leaf*Color*float3(.43,.58,.61);
+return leaf*Color*float3(.43,.58,.61)*(FEATURE_LEVEL > FEATURE_LEVEL_ES3_1 ? 1. : .30);
 """, UV=(coord, ""), Color=(base, "RGB"))
         output(scatter, "", prop.MP_SUBSURFACE_COLOR)
         # 겹친 가지 사이에는 기존 소품의 차가운 하늘빛을 약하게 남긴다.
@@ -1063,7 +1194,7 @@ return float3(1.78,1.22,.52)*rise*breeze+float3(1.63,-.96,1.17)*bend;
 return max(step(.751,UV.x),smoothstep(.017,.069,Color.g-Color.b)*(1.-smoothstep(.15,.37,Color.g)));
 """, UV=(coord, ""), Color=(base, "RGB"))
         scatter = code(-320, -871, types.CMOT_FLOAT3, """
-return Leaf*Color*float3(.71,.69,.47);
+return Leaf*Color*float3(.71,.69,.47)*(FEATURE_LEVEL > FEATURE_LEVEL_ES3_1 ? 1. : .30);
 """, Leaf=(leaves, ""), Color=(base, "RGB"))
         lamp = code(-320, -688, types.CMOT_FLOAT3, """
 float glass = step(UV.x,.75)*smoothstep(.275,.51,Color.g)*saturate((Color.g-Color.b)*2.6);
@@ -1090,11 +1221,16 @@ return float3(3.27,2.13,.81)*rise*breeze+float3(5.63,-3.64,1.12)*swing;
         petals = code(-710, -593, types.CMOT_FLOAT1, """
 return step(.751, UV.x)*step(.251, UV.y)*smoothstep(.08, .36, Color.r);
 """, UV=(coord, ""), Color=(base, "RGB"))
+        # 꽃은 돌에 쓰는 눌림을 받지 않고 제 연분홍으로 남는다. 겹친 송이 사이만 어둡다.
+        weathered = code(-480, -470, types.CMOT_FLOAT4, """
+float Y = dot(Color,float3(.2126,.7152,.0722));
+return float4(lerp(Worn.rgb, lerp(Y.xxx,Color,.86)*float3(1.10,1.13,1.02)*lerp(.62,1.,smoothstep(.10,.42,Y)), Petals), Worn.a);
+""", Petals=(petals, ""), Color=(base, "RGB"), Worn=(weathered, ""))
         transmit = code(-310, -799, types.CMOT_FLOAT3, """
-return Petals*.69*float3(1.,.81,.74)*Color;
+return Petals*1.15*float3(1.,.72,.74)*Color*(FEATURE_LEVEL > FEATURE_LEVEL_ES3_1 ? 1. : .30);
 """, Petals=(petals, ""), Color=(base, "RGB"))
         fill = code(-310, -642, types.CMOT_FLOAT3, """
-return .084*sqrt(max(.0,Color))*float3(.91,.96,1.04) + Petals*.079*Color;
+return .084*sqrt(max(.0,Color))*float3(.91,.96,1.04) + Petals*(FEATURE_LEVEL > FEATURE_LEVEL_ES3_1 ? .42 : .17)*float3(1.,.76,.82)*Color;
 """, Petals=(petals, ""), Color=(base, "RGB"))
         output(transmit, "", prop.MP_SUBSURFACE_COLOR)
         output(fill, "", prop.MP_EMISSIVE_COLOR)
@@ -1230,15 +1366,23 @@ def loot_material():
     dye, packed = samples["BaseColor"], samples["ORME"]
     types = unreal.CustomMaterialOutputType
     prop = unreal.MaterialProperty
+    # 금화 더미의 인스턴스만 1이다. 아틀라스의 동전 칸에는 금속값이 없다.
+    coin = node(unreal.MaterialExpressionScalarParameter, -1010, -380)
+    coin.set_editor_property("parameter_name", "Coin")
+    alloy = code(-540, -60, types.CMOT_FLOAT1, "return max(Metal, .9*Coin);", Metal=(packed, "B"), Coin=(coin, ""))
+    luster = code(-540, 60, types.CMOT_FLOAT1, "return lerp(Rough, .30, Coin);", Rough=(packed, "G"), Coin=(coin, ""))
     tone = code(-540, -710, types.CMOT_FLOAT3, """
-float3 Alloy = min(float3(.99,.79,.36), Dye * float3(1.59,1.77,1.32));
-return lerp(Dye*1.13, Alloy, Metal) * (.33+.67*Contact);
-""", Dye=(dye, "RGB"), Metal=(packed, "B"), Contact=(node(unreal.MaterialExpressionVertexColor,-1010,-520),"R"))
+// 천과 가죽은 때 탄 갈색으로 가라앉히고 동전만 짙은 금빛으로 남긴다.
+float L = dot(Dye,float3(.3,.59,.11));
+float3 Hide = lerp(L.xxx,Dye,.38)*float3(.62,.43,.27)*lerp(1.,.5,smoothstep(.25,.75,L));
+float3 Alloy = float3(.70,.36,.045)*lerp(.55,1.,smoothstep(.1,.6,L));
+return lerp(Hide, Alloy, max(Metal,Coin)) * (.25+.75*Contact*Contact);
+""", Dye=(dye, "RGB"), Metal=(packed, "B"), Coin=(coin, ""), Contact=(node(unreal.MaterialExpressionVertexColor,-1010,-520),"R"))
     output(tone, "", prop.MP_BASE_COLOR)
     output(samples["Normal"], "RGB", prop.MP_NORMAL)
     output(packed, "R", prop.MP_AMBIENT_OCCLUSION)
-    output(packed, "G", prop.MP_ROUGHNESS)
-    output(packed, "B", prop.MP_METALLIC)
+    output(luster, "", prop.MP_ROUGHNESS)
+    output(alloy, "", prop.MP_METALLIC)
     # 바닥색이 비치는 그늘에서도 금빛을 남긴다. 반짝임은 물체마다 시점을 어긋나게 한다.
     sheen = code(-540, 190, types.CMOT_FLOAT3, """
 float3 Local = Pos - Center;
@@ -1246,8 +1390,8 @@ float Phase = frac(Clock*.31 + dot(Center.xy, float2(.0091,.0137)));
 float Sweep = dot(Local, float3(.76,.51,.3)) + (Phase-.5)*258.;
 float Gleam = exp2(-.14*Sweep*Sweep);
 float Sky = saturate(.45+.55*Up.z);
-return Metal*AO*Sky*Dye * (float3(.47,.39,.24) + float3(2.1,1.9,1.37)*Gleam);
-""", Dye=(dye, "RGB"), Metal=(packed, "B"), AO=(packed, "R"),
+return Metal*AO*Sky*Dye * (float3(.34,.17,.02) + float3(3.2,2.1,.7)*Gleam);
+""", Dye=(dye, "RGB"), Metal=(alloy, ""), AO=(packed, "R"),
                  Pos=(node(unreal.MaterialExpressionWorldPosition,-1140,345),""),
                  Center=(node(unreal.MaterialExpressionObjectPositionWS,-1140,510),""),
                  Up=(node(unreal.MaterialExpressionPixelNormalWS,-1140,695),""),
@@ -1264,7 +1408,13 @@ return 1. - Gone - (.001+.998*Salt);
     output(mask, "", prop.MP_OPACITY_MASK)
     materials.recompile_material(mat)
     save(mat)
-    return mat
+    path = f"{ATLAS}/MI_GoldPile"
+    gold = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
+        "MI_GoldPile", ATLAS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    materials.set_material_instance_parent(gold, mat)
+    materials.set_material_instance_scalar_parameter_value(gold, "Coin", 1.)
+    save(gold)
+    return {"ground_item": mat, "SM_GoldPile": gold}
 
 
 def rock_planes(mat, shader_only):
@@ -1363,6 +1513,9 @@ if (Zone==9.) Colour = float3(.251,.214,.245);
 if (Zone==10.) Colour = float3(.606,.597,.883);
 float3 Stone = lerp(L.xxx,Dye,.13)*lerp(float3(.91,.967,1.),Colour,Wear.y);
 Stone *= (.87+Wear.z*.32)*(.46+.54*Contact)*(.66+.34*smoothstep(0.,34.,P.z));
+// 풀밭의 바위는 하얗게 뜨지 않게 가라앉히고 위를 본 면과 틈에 이끼를 앉힌다.
+if (Zone==1. || Zone==2. || Zone==6. || Zone==10.) Stone *= .44;
+if (Zone==0.) Stone *= lerp(.46, float3(.40,.48,.19), smoothstep(.56,.80,N.z*.56+Wear.z*.52));
 float3 Cover = Zone==7. ? float3(.664,.74,.82)*(.85+.29*Wear.z) : Stone*float3(.43,.49,.57);
 return lerp(Stone,Cover,Wear.w);
 """, Dye=(paint, ""), Wear=(weather, ""), Contact=(vertex, "R"), N=(up, ""), P=(world, ""))
@@ -1400,9 +1553,28 @@ def frontier():
     wind = make_material(textures, True)
     instances = {v: wind_material(wind, v) for v in sorted({entry[-1] for entry in sources if entry[-1]})}
     for directory, root, name, fit, meters, footprint, sway in sources:
-        material = stone if name in ROCKS else spoils if name in LOOT else instances.get(sway, solid)
+        material = stone if name in ROCKS else spoils[name] if name in LOOT else instances.get(sway, solid)
         bring(directory / f"{name}.fbx", root, name, fit, meters, footprint, material)
     unreal.log(f"[frontier] Imported {len(sources)} low-poly meshes")
+
+# 구운 땅의 이름: (한 장이 덮는 m, 색의 평균 밝기). bake.py가 내는 값과 같다.
+GROUND_SCALE = {"grass": (7.74, .086), "forest": (7.74, .054), "dirt": (4.32, .107), "scorched": (6., .068),
+                "rock": (5., .154), "sand": (6., .254), "snow": (7., .645)}
+# 전투 구역의 번호: (바탕이 되는 땅, 섞이는 땅).
+ZONE_LAYERS = {1: ("grass", "dirt"), 2: ("forest", "dirt"), 3: ("dirt", "rock"), 4: ("sand", "rock"), 5: ("rock", "forest"),
+               6: ("rock", "forest"), 7: ("snow", "rock"), 8: ("sand", "rock"), 9: ("rock", "scorched"), 10: ("rock", "scorched")}
+
+
+def ground_layer(name, loaded):
+    """바탕 지형과 전투 지면이 함께 쓰는 땅 텍스처. loaded면 이미 가져온 것을 쓴다."""
+    path = f"/Game/Environment/Ground/{name}"
+    if loaded and assets.does_asset_exist(path):
+        return unreal.load_asset(path)
+    result = texture(ART / "ground" / (name + ".png"), "/Game/Environment/Ground", "ORM" if name.endswith("_surface") else "BaseColor")
+    result.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD)
+    save(result)
+    return result
+
 
 def battle_ground(directory=None, *, shader_only=False):
     """전투 지표면의 위치 기반 좌표와 PBR, 발광, 가장자리 혼합을 만든다."""
@@ -1462,59 +1634,49 @@ return Inside;
         "Normal": sampler.SAMPLERTYPE_NORMAL,
         "ORM": sampler.SAMPLERTYPE_MASKS,
     }
-    # 60m 폭의 지형 지도 위에 제각기 다른 실제 크기의 표면을 입힌다.
-    # 원본 3세트는 mmo/docs/art.md에 출처를 적었다. 같은 세트를 쓰는 지역은 텍스처를 공유한다.
-    detail = {}
-    for key in ("rocky_terrain_02", "forest_floor", "gravelly_sand"):
-        detail[key] = {
-            "Fine" + kind: (unreal.load_asset(f"{root}/Surface/{key}_{suffix}") if shader_only
-                            else texture(ART / "ground/detail" / f"{key}_{suffix}.jpg", root + "/Surface", kind))
-            for kind, suffix in (("BaseColor", "diff"), ("Normal", "nor_gl"), ("ORM", "arm"))
-        }
+    # 60 m 지도 위에 제 크기로 구운 땅 두 겹(art/ground/source/bake.py)을 입힌다. 이름은 (바탕, 섞이는 것)이다.
+    layers = {name: (ground_layer(name, False), ground_layer(name + "_surface", False)) for name in GROUND_SCALE}
     for i in range(1, 11):
         zone = f"Battle{i:02}"
         maps = {k: (texture(directory / f"{i:02}" / (k + ".png"), f"{root}/{zone}", k, ground=True)
                     if directory else unreal.load_asset(f"{root}/{zone}/{k}")) for k in channels}
         if not all(maps.values()):
             raise RuntimeError(f"Missing base maps: {zone}")
-        key = "rocky_terrain_02" if i == 1 else "forest_floor" if i in (2, 5, 6) else "gravelly_sand"
-        maps.update(detail[key])
+        for side, layer in zip("AB", ZONE_LAYERS[i]):
+            maps["Grain" + side], maps["Data" + side] = layers[layer]
         if i == 1:
             nodes = {}
             mode = node(unreal.MaterialExpressionScalarParameter, -1250, 1480)
             mode.set_editor_property("parameter_name", "Biome")
-            # 좌표의 작은 굴곡으로 반복을 분산한다. 같은 좌표를 세 채널 모두에 적용한다.
-            fine_uv = code(-1080, -690, types.CMOT_FLOAT2, """
+            periods = [" : ".join(f"Region == {k}. ? {GROUND_SCALE[ZONE_LAYERS[k][s]][0]}" for k in range(1, 10)) + f" : {GROUND_SCALE[ZONE_LAYERS[10][s]][0]}" for s in (0, 1)]
+            means = [" : ".join(f"Region == {k}. ? {GROUND_SCALE[ZONE_LAYERS[k][s]][1]}" for k in range(1, 10)) + f" : {GROUND_SCALE[ZONE_LAYERS[10][s]][1]}" for s in (0, 1)]
+            # 좌표의 작은 굴곡으로 반복을 분산한다. 같은 좌표를 색과 표면 값에 함께 쓴다.
+            for s, side in enumerate("AB"):
+                coords = code(-1080, -690 - s * 300, types.CMOT_FLOAT2, """
 float2 p = (UV-.5)*60.;
-float2 bend = float2(sin(p.y*.42+p.x*.24),cos(p.x*.45-p.y*.17))*.31;
-float period = Region == 1. ? 12.3 : (Region == 2. || Region == 5. || Region == 6. ? 5.7 : 8.1);
-return (p+bend)/period;
-""", UV=(uv, ""), Region=(mode, ""))
-            for j, (key, sample_type) in enumerate(channels.items()):
-                for prefix, coords, y in (("", uv, -300), ("Fine", fine_uv, -1440)):
-                    name = prefix + key
-                    sample = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, j*345+y)
+p += float2(sin(p.y*.42+p.x*.24),cos(p.x*.45-p.y*.17))*.31;
+return p/(""" + periods[s] + ");", UV=(uv, ""), Region=(mode, ""))
+                for name, kind, y in (("Grain" + side, sampler.SAMPLERTYPE_COLOR, -1440), ("Data" + side, sampler.SAMPLERTYPE_MASKS, -1100)):
+                    sample = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, y - s * 700)
                     sample.set_editor_property("parameter_name", name)
                     sample.set_editor_property("texture", maps[name])
-                    kind = sampler.SAMPLERTYPE_LINEAR_COLOR if name == "ORM" else sample_type
                     sample.set_editor_property("sampler_type", kind)
                     connect(coords, "", sample, "UVs")
                     nodes[name] = sample
-            # 큰 얼룩은 같은 재질을 다른 축과 크기로 한 번 더 읽어 만든다. 모든 표면 채널에서 같은 마모 위치를 쓴다.
-            stain_uv = code(-1090, -1910, types.CMOT_FLOAT2, """
-float2 q = (UV-.5)*60.;
-return float2(.8*q.x-.6*q.y,.6*q.x+.8*q.y)/24.7 + .205;
-""", UV=(uv, ""))
-            stain_map = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, -1910)
-            stain_map.set_editor_property("parameter_name", "FineBaseColor")
-            stain_map.set_editor_property("texture", maps["FineBaseColor"])
-            stain_map.set_editor_property("sampler_type", sampler.SAMPLERTYPE_COLOR)
-            connect(stain_uv, "", stain_map, "UVs")
+            for j, (key, sample_type) in enumerate(channels.items()):
+                sample = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, j*345-300)
+                sample.set_editor_property("parameter_name", key)
+                sample.set_editor_property("texture", maps[key])
+                sample.set_editor_property("sampler_type", sampler.SAMPLERTYPE_LINEAR_COLOR if key == "ORM" else sample_type)
+                connect(uv, "", sample, "UVs")
+                nodes[key] = sample
+            # 큰 얼룩은 공용 노이즈를 돌린 축으로 읽는다. 모든 표면 채널에서 같은 마모 위치를 쓴다.
             stain = code(-310, -1910, types.CMOT_FLOAT1, """
-float gray = dot(Macro,float3(.26,.63,.11));
-float base = Region == 1. ? .072 : (Region==2. || Region==5. || Region==6.) ? .265 : .184;
-return smoothstep(.28, 1.26, gray/base);
-""", Macro=(stain_map, "RGB"), Region=(mode, ""))
+float2 q = (UV-.5)*60.;
+float3 n = Texture2DSample(NoiseTex,NoiseTexSampler,float2(.8*q.x-.6*q.y,.6*q.x+.8*q.y)/24.7+.205).rgb;
+float3 m = Texture2DSample(NoiseTex,NoiseTexSampler,q/7.1+.37).rgb;
+return smoothstep(.30,.66,n.r*.62+m.g*.38);
+""", UV=(uv, ""), NoiseTex=(fringe, ""))
             # 물결은 젖은 곳에서만 읽고 기울기·집광·포말을 여러 표면 출력에서 공유한다.
             waves = node(unreal.MaterialExpressionTextureObject, -1560, 1790)
             field = unreal.load_asset(f"{root}/T_SurfaceWaves")
@@ -1548,119 +1710,79 @@ return smoothstep(.28, 1.26, gray/base);
                            Path(__file__).with_name("FurnaceFlow.ush").read_text(encoding="utf-8"),
                            TexCoord=(uv, ""), Seconds=(clock, ""), Biome=(mode, ""),
                            LightMask=(nodes["ORM"], "A"), FlowTex=(slag, ""))
-            # 발광 문양, 금속 상감, 물과 멀리 있는 표면은 원래의 반사를 남긴다.
-            # 카메라 암 길이가 같아도 화각과 해상도에 따라 픽셀 하나가 덮는 지면의 크기는 달라진다.
-            weight = code(-310, -1100, types.CMOT_FLOAT1, """
-float earth = (Region <= 4. || Region == 6.) ? 1. : (Region == 7. ? .48 : .35);
-float dry = lerp(1.-saturate(Mask.b), smoothstep(.53,.67,Mask.g), Liquid);
-float2 span = fwidth(UV*60.);
-// 가까운 마른 흙에서만 잔돌의 법선과 음영이 살아나게 한다. 멀리서는 픽셀 폭을 따라 줄인다.
-float density = lerp(.58,1.,Wear);
-float selfLit = Region == 10. || Region == 9. ? Glow : 0.;
-return earth*dry*density*(1.-saturate(selfLit*2.))*(1.-smoothstep(.027,.115,max(span.x,span.y)));
-""", Region=(mode, ""), Liquid=(flow, ""), Mask=(nodes["ORM"], "RGB"),
-                          Glow=(nodes["ORM"], "A"), UV=(uv, ""), Wear=(stain, ""))
-            pigment = code(-40, -790, types.CMOT_FLOAT3, """
-float meadow = 1.-step(1.5,Region);
-float forest = (Region == 2. || Region == 5. || Region == 6.) ? 1. : 0.;
-float mid = .184 - meadow*.112 + forest*.081;
-float gray = dot(Grain,float3(.27,.64,.09));
-float contrast = clamp((gray-mid)/mid,-.81,2.1);
-float3 tint = Tint*(1.+contrast*Amount*lerp(1.04,.78,forest));
-float leaf = saturate((Grain.r-Grain.g)*3.5-.37)*smoothstep(.22,.69,Grain.r);
-tint = lerp(tint,Grain*float3(.87,.74,.59),Amount*forest*leaf*.32);
-float y = dot(tint,float3(.26,.63,.11));
-float wet = Water * smoothstep(.485,.58,Packed.b);
-float metal = (1.-Water)*saturate(Packed.b*1.52);
-float wear = (Wear-.55) * (1.-wet) * (1.-metal);
-float3 stone = float3(.86,.93,.98);
-float3 cool = float3(.55,.73,.84);
-float3 umber = float3(.83,.66,.46);
-if (Region == 1.) {
-    // 잔디의 차가운 뿌리와 햇볕에 마른 길을 분리한다. 미세 노멀과 같은 마모 결을 쓴다.
-    float green = smoothstep(-.034,.068,Tint.g-Tint.r);
-    float edge = 4.*green*(1.-green);
-    tint = lerp(tint, y*float3(.92,1.,.95),.075+.13*green);
-    tint *= lerp(float3(.932,.91,.865),float3(.663,.746,.79),green);
-    tint *= 1.-edge*(.09+.16*Wear)*Amount;
-} else if (Region == 2.) {
-    tint = lerp(tint, y*float3(.7,.97,.88), .15) * lerp(.82,1.18,Wear);
-} else if (Region == 3.) {
-    float grit = saturate(.25 + (1.-Wear)*.34 - contrast*.125);
-    tint = lerp(tint, y*lerp(cool,umber,Wear), grit) * float3(.91,.99,.97);
-} else if (Region == 4.) {
-    // 바다에서는 얕은 바닥을 통해 모래와 바위의 색이 어렴풋이 비친다.
-    float bottom = wet*(1.-smoothstep(.53,.89,Packed.b));
-    float shoal = smoothstep(.17,.82,Wear+.28*contrast);
-    tint *= lerp(float3(.99,.95,.9),float3(.52,.69,.78),wet);
-    float3 sediment = lerp(float3(.026,.085,.09),float3(.32,.394,.243),shoal);
-    tint = lerp(tint,sediment,bottom*lerp(.43,.22,shoal));
-    tint *= 1.+bottom*(.12*contrast+.83*(Current.z-.15));
-} else if (Region == 5.) {
-    float rose = smoothstep(.14,.53,tint.r - tint.g);
-    tint = lerp(tint,y*stone, .32-.21*rose);
-} else if (Region == 6.) {
-    tint = lerp(tint, y*float3(.73,1.,.94), .3) * lerp(1.,.61,wet);
-    float silt = wet*(1.-smoothstep(.54,.69,Packed.b))*smoothstep(.4,.95,Wear+.18*contrast);
-    tint = lerp(tint,float3(.042,.056,.047)*(1.+.37*contrast),silt*.68);
-    tint *= (1.+wet*.24*(Current.z-.15))*(1.-.91*Reflection.a);
-} else if (Region == 7.) {
-    tint = lerp(tint, y*stone, .13) * 1.06;
-} else if (Region == 8.) {
-    float blue = step(tint.r, tint.b);
-    tint = lerp(tint, y*lerp(float3(.84,.78,.62),stone,blue), .26+.12*(1.-Wear));
-    tint *= lerp(.85,1.,metal);
-} else if (Region == 9.) {
-    tint = lerp(tint, y*float3(.85,.93,1.12), .21);
-} else {
-    float3 slate = lerp(tint*float3(.96,.99,.46),y*float3(.58,.86,1.21),.48);
-    tint = lerp(slate*float3(1.05,1.11,.84),tint,metal);
+            # x: 두 겹이 섞이는 정도(높은 쪽이 이기게 하여 돌은 돌대로, 풀은 풀대로 끊어진다), y: 결의 세기.
+            layer = code(-310, -1100, types.CMOT_FLOAT2, """
+float y = max(dot(Tint,float3(.26,.63,.11)),.004);
+float k = 0.;
+if (Region == 1.) k = 1.-smoothstep(-.034,.068,Tint.g-Tint.r);
+else if (Region == 2.) k = .8*smoothstep(.62,.38,(Tint.g-Tint.r)/y);
+else if (Region == 3.) k = lerp(smoothstep(.42,.86,Wear)*.86,1.,smoothstep(.16,.09,y));
+else if (Region == 4.) k = smoothstep(.55,.95,Wear)*.8;
+else if (Region == 5.) k = smoothstep(.62,1.,1.-Wear)*.52;
+else if (Region == 6.) k = smoothstep(.02,.22,(Tint.g-Tint.b)/y);
+else if (Region == 7.) k = smoothstep(.40,.20,y)*(1.-smoothstep(.55,.8,(Tint.b-Tint.r)/y))*.8;
+else if (Region == 8.) k = 1.-smoothstep(.2,.7,Mask.a);
+else if (Region == 9.) k = smoothstep(.45,.85,Wear)*.8;
+float high = (B.b-A.b)*.9;
+k = saturate(lerp(k, smoothstep(.32,.68,k+high*.45), step(.02,k)*step(k,.98)));
+float dry = lerp(1.-saturate(Mask.b), 1.-smoothstep(.47,.535,Mask.b), Liquid);
+float lit = Region == 10. || Region == 9. ? saturate(Mask.a*2.) : 0.;
+float ice = Region == 7. ? smoothstep(.42,.54,(Tint.b-Tint.r)/y) : 0.;
+return float2(k, dry*(1.-lit)*(1.-ice*.75));
+""", Region=(mode, ""), Liquid=(flow, ""), Mask=(nodes["ORM"], "RGBA"), Tint=(nodes["BaseColor"], "RGB"),
+                         Wear=(stain, ""), A=(nodes["DataA"], "RGB"), B=(nodes["DataB"], "RGB"))
+            # 표면 값의 순서를 거칠기, 가림, 경사 X, 경사 Y로 바꾸고 경사를 되돌린다.
+            surface = code(-310, -900, types.CMOT_FLOAT4, """
+float4 S = lerp(A,B,Layer.x);
+return float4(S.r, S.b, (S.a-.5)*3.2, (S.g-.5)*3.2);
+""", A=(nodes["DataA"], "RGBA"), B=(nodes["DataB"], "RGBA"), Layer=(layer, ""))
+            # 비가 마르지 않은 자리: 낮은 틈부터 젖는다. 포장된 구역과 늪에만 넓다.
+            damp = code(-310, -760, types.CMOT_FLOAT1, """
+float reach = Region == 5. ? .78 : Region == 6. ? .62 : Region == 10. ? .5 : Region == 9. ? .62 : Region == 2. ? .42 : Region == 8. ? .30 : Region == 3. ? .16 : 0.;
+return smoothstep(.62,.30,Wear+(Surface.y-.8)*.5)*reach*smoothstep(1.,4.,Bank);
+""", Region=(mode, ""), Wear=(stain, ""), Surface=(surface, ""), Bank=(margin, ""))
+            pigment = code(-40, -790, types.CMOT_FLOAT3,
+                           "float MeanA = " + means[0] + ";\nfloat MeanB = " + means[1] + ";\n"
+                           + Path(__file__).with_name("ZoneGround.ush").read_text(encoding="utf-8") + soil_tint + """
+    c = lerp(c, SoilTint*clamp(.82*Relief+.22*Wear,.4,1.6), erosion);
 }
-// 재질에 패인 곳과 돌출부는 같은 높이 정보를 쓰고 수면과 금속 무늬에는 덧칠하지 않는다.
-float cavity = saturate((.98-FineAO)*2.6);
-tint *= 1.+Amount*(.05-.29*cavity);
-// 바깥 흙과 맞닿기 전에 포장과 문양을 작은 덩어리로 닳게 한다. 물가는 보존한다.
-float erosion = 1.-smoothstep(.04,lerp(3.6,1.23,Water),Bank+(.54-Wear)*.72);
-if (erosion > 0.) {
-    float Biome = Region;
-    float Scattered = .24+.56*Wear;
-    float Snow = .9;
-""" + soil_tint + """
-    float value = clamp(.82+.23*contrast+.22*Wear,.63,1.34);
-    tint = lerp(tint, SoilTint*value,erosion);
-}
-return saturate(tint*(1.+wear*.29));
-""", Region=(mode, ""), Bank=(margin, ""), Grain=(nodes["FineBaseColor"], "RGB"), Tint=(nodes["BaseColor"], "RGB"),
-                            Amount=(weight, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""), Wear=(stain, ""), Current=(water, ""),
-                            Reflection=(fen, ""), FineAO=(nodes["FineORM"], "R"))
+// 마른 모래만 볕에 데운다. 물과 젖은 가장자리는 차갑게 남겨 물가의 색을 가른다.
+if (Region == 4.) c *= lerp(float3(1.30,1.06,.80),1.,smoothstep(.42,.52,Packed.b));
+return saturate(c);
+""", Region=(mode, ""), Bank=(margin, ""), GrainA=(nodes["GrainA"], "RGB"), GrainB=(nodes["GrainB"], "RGB"),
+                            Tint=(nodes["BaseColor"], "RGB"), Layer=(layer, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""),
+                            Wear=(stain, ""), Current=(water, ""), Reflection=(fen, ""), Damp=(damp, ""), Surface=(surface, ""))
             output(pigment, "", prop.MP_BASE_COLOR)
             for channel, target, shader in (
                     ("G", prop.MP_ROUGHNESS, """
 float wet = Liquid * smoothstep(.47,.535,Mask);
 float inlay = (1.-Liquid)*smoothstep(.24,.63,Mask);
-float rough = lerp(Base,clamp(Grain,.32,.96),Amount*.55);
-rough = lerp(.79,rough,smoothstep(.04,2.,Bank));
-rough += (Wear-.58)*.18;
-float worn = clamp(rough,.38,.95);
-float polished = clamp(rough*.87,.21,.45);
+float rough = lerp(Base,Surface.x,.72*Layer.y);
+rough = lerp(.82,rough,smoothstep(.04,2.,Bank));
+rough += (Wear-.58)*.12;
+if (Biome == 5. || Biome >= 8.) rough -= Biome == 9. ? .18 : .14;
+float worn = lerp(clamp(rough,.34,.95),.16,Damp);
+float polished = clamp(rough*.8,.2,.42);
 float chop = saturate(length(Current.xy)*3.1);
 float surface = lerp(.159,.286,chop) + .09*Current.w + (Biome == 6. ? .034 : .0);
 return lerp(lerp(worn,polished,inlay),surface,wet);
 """),
                     ("R", prop.MP_AMBIENT_OCCLUSION, """
-return Base*lerp(1.,Grain,Amount*.79);
+return Base*lerp(1.,Surface.y,Layer.y);
 """)):
-                extra = {"Current": (water, ""), "Biome": (mode, ""), "Bank": (margin, ""), "Wear": (stain, ""), "Mask": (nodes["ORM"], "B"), "Liquid": (flow, "")} if channel == "G" else {}
+                extra = {"Current": (water, ""), "Biome": (mode, ""), "Bank": (margin, ""), "Wear": (stain, ""), "Mask": (nodes["ORM"], "B"), "Liquid": (flow, ""), "Damp": (damp, "")} if channel == "G" else {}
                 result = code(-40, -530 if channel == "G" else -280, types.CMOT_FLOAT1, shader,
-                              Base=(nodes["ORM"], channel), Grain=(nodes["FineORM"], channel), Amount=(weight, ""), **extra)
+                              Base=(nodes["ORM"], channel), Surface=(surface, ""), Layer=(layer, ""), **extra)
                 output(result, "", target)
             normal = code(-305, 180, types.CMOT_FLOAT3, """
 float Wet = FlowAmount * smoothstep(.492,.539,Depth);
 // 수면 아래의 큰 지형을 조금 남기고 바람이 바뀌는 방향에 따라 반사각을 바꾼다.
-float2 slope = Bump.xy * lerp(1.24,.32,Wet) + Current.xy*Wet;
-return normalize(float3(slope + Grain.xy*Amount*1.32 + Slag.xy, Bump.z));
+// 포장된 바닥은 줄눈을 깊게 판다.
+float Cut = Region == 5. || Region == 6. || Region >= 8. ? 2.1 : 1.3;
+float2 slope = Bump.xy * lerp(Cut,.32,Wet) + Current.xy*Wet;
+return normalize(float3(slope + Surface.zw*Layer.y*lerp(Region == 5. ? .55 : Region == 7. ? 1.7 : Region == 2. ? 1.6 : 1.05,.5,Damp) + Slag.xy, Bump.z));
 """, Bump=(nodes["Normal"], "RGB"), Depth=(nodes["ORM"], "B"), Current=(water, ""),
-                          Grain=(nodes["FineNormal"], "RGB"), Amount=(weight, ""), FlowAmount=(flow, ""), Slag=(foundry, ""))
+                          Surface=(surface, ""), Layer=(layer, ""), Damp=(damp, ""), Region=(mode, ""), FlowAmount=(flow, ""), Slag=(foundry, ""))
             output(normal, "", prop.MP_NORMAL)
             # 물은 ORM의 B에 해안으로부터의 부호 있는 거리를 저장한다. 같은 높이에서 파도와 거품을 함께 갱신한다.
             metallic = code(-350, 920, types.CMOT_FLOAT1, "return PackedMetal*(1.-WetArea)*smoothstep(.04,2.6,Bank);", Bank=(margin, ""),
@@ -1675,6 +1797,15 @@ float t = Seconds;
 float3 radiance = Tint * LightMask * .85;
 if (Biome == 3. || Biome == 7.) radiance = 0.;
 if (Biome == 5.) radiance = Tint * max(LightMask-.095,0.) * .62;
+if (Biome == 7.) {
+    // 볕을 받은 눈 알갱이가 보는 방향에 따라 하나씩 반짝인다.
+    float2 g = p*21.; float2 cell = floor(g);
+    float h = frac(sin(dot(cell,float2(127.1,311.7)))*43758.5453);
+    float2 o = frac(g)-.5;
+    float wink = pow(.5+.5*sin(h*412.+t*(.6+h)+dot(Eye.xy,float2(160.,120.))),16.);
+    float white = smoothstep(.34,.58,dot(Tint,.333))*(1.-smoothstep(.03,.12,Tint.b-Tint.r));
+    radiance = step(.93,frac(h*37.))*exp2(-22.*dot(o,o))*wink*white*float3(1.7,2.1,2.8);
+}
 // 왕릉은 모래를 나타내는 알파를 제외하고 금박이 남은 곳만 희미하게 빛난다.
 if (Biome == 8.) radiance = Tint * DepthMask * .21;
 if (Biome == 4. || Biome == 6.) {
@@ -1704,9 +1835,6 @@ return max(radiance,0.) * smoothstep(.08, Biome==4. || Biome==6. ? .73 : 2.64,Ba
             output(emission, "", prop.MP_EMISSIVE_COLOR)
             materials.recompile_material(mat)
             save(mat)
-        # 기존 인스턴스와 가져온 텍스처를 보존하고 공용 셰이더만 갱신할 때.
-        if shader_only:
-            return
         path = f"{root}/MI_{zone}"
         instance = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
             "MI_" + zone, root, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
@@ -2053,7 +2181,9 @@ float coarse = clamp(dot(Grain.rgb,float3(.27,.64,.09))/.184,.49,1.68);
 float2 p = (Tags-float2(1.66,.5))/float2(.116,.46);
 float detail = 1.-smoothstep(.039,.155,max(length(ddx(p)),length(ddy(p))));
 if (Tags.x > 6.5) {
-    float3 stone = Dye.rgb*RockLayer.x;
+    // 채도 높은 조각이 색종이처럼 떠 보이지 않게 흙빛으로 가라앉히고, 옆면은 틈새처럼 어둡게 둔다.
+    float3 stone = lerp(dot(Dye.rgb,float3(.3,.59,.11)).xxx,Dye.rgb,Tags.x<7.5 ? .88 : .94)*RockLayer.x
+                 * lerp(.42,Tags.x<7.5 ? .84 : .94,smoothstep(-.1,.85,Parameters.TangentToWorld[2].z));
     if (Tags.x>10.5) {
         // 돌 아랫단에 모인 황토와 표면의 옅은 먼지에는 금속 반사가 없다.
         float silt = smoothstep(.63,.945,Tags.y)*.51+.23*saturate(coarse-.75);
@@ -2166,7 +2296,7 @@ if (k == 4.) return Dye.rgb*float3(.58,.16,.046)*(.65+.16*sin(t*1.75+P.y*.066-P.
 if (k == 3.5) return Dye.rgb*(.31+.17*sin(Tags.y*5.+t*2.6));
 if (k == 3.) {
     float cycle = frac(t*.21+Tags.y);
-    gain = (.56+.24*sin(Tags.y*9.+t*1.7))*smoothstep(.0,.12,min(cycle,1.-cycle));
+    gain = .10*smoothstep(.0,.12,min(cycle,1.-cycle));
 } else if (k > 5.5) {
     gain = 2.5*(.75+.24*sin(Tags.y*9.+t*4.));
 }
@@ -2219,14 +2349,16 @@ def import_details(directory, root, mat, flame):
 
 
 group = os.environ.get("MMO_TRIPO_PROPS_ONLY", "")
-if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "shrubs", "market"):
+if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "frontier_shader", "shrubs", "market"):
     raise ValueError("Invalid MMO_TRIPO_PROPS_ONLY value")
 if group in ("", "frontier"):
     frontier()
-if group == "leaves":
-    maps = {k: unreal.load_asset(f"{ATLAS}/T_Frontier_{k}") for k in ("BaseColor", "Normal", "ORME")}
+if group in ("leaves", "frontier_shader"):
+    maps = {k: texture(ART / "environment/textures" / f"T_Frontier_{k}.png", ATLAS, k) if group == "leaves"
+            else unreal.load_asset(f"{ATLAS}/T_Frontier_{k}") for k in ("BaseColor", "Normal", "ORME")}
     if not all(maps.values()):
         raise RuntimeError("Missing foliage textures")
+    make_material(maps, False)
     make_material(maps, True)
 if group == "shrubs":
     for name, fit, meters, sway in FOLIAGE_MESHES:
@@ -2248,7 +2380,7 @@ if group == "loot":
     solid = loot_material()
     for name, fit, meters, _ in PROPS:
         if name in LOOT:
-            bring(ART / "entities" / f"{name}.fbx", "/Game/Props", name, fit, meters, None, solid)
+            bring(ART / "entities" / f"{name}.fbx", "/Game/Props", name, fit, meters, None, solid[name])
 if group in ("rocks", "rock_shader"):
     stone = rock_material(shader_only=group == "rock_shader")
     if group == "rocks":

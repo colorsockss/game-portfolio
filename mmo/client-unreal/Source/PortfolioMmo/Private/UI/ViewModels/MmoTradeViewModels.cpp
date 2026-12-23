@@ -3,6 +3,7 @@
 #include "Game/MmoCues.h"
 #include "Net/MmoSession.h"
 #include "Screen/TradeViews.h"
+#include "UI/MmoIcons.h"
 #include "UI/MmoText.h"
 #include "UI/MmoUiManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
@@ -16,6 +17,17 @@ namespace
 	FString Number(uint64 Value)
 	{
 		return FText::AsNumber(Value).ToString();
+	}
+
+	/** 아이템의 큰 그림. 그림이 없으면 아무것도 그리지 않는다. */
+	FSlateBrush PictureOf(uint32 ItemId)
+	{
+		const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
+		UTexture2D* Texture = ItemId != 0 && Icons ? Icons->Load(EMmoIconKind::Item, static_cast<int32>(ItemId)) : nullptr;
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.DrawAs = Texture ? ESlateBrushDrawType::Image : ESlateBrushDrawType::NoDrawType;
+		return Brush;
 	}
 
 	int32 QuantityMax(uint32 Count)
@@ -226,6 +238,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 	if (Selected < 0 || Selected >= Data.Recipes.rows_size())
 	{
 		MMO_SET_TEXT(Result, MmoText::Get(&InSession, TEXT("craft.pick")));
+		MMO_SET(Picture, PictureOf(0));
 		MMO_SET(bActAllowed, false);
 		return;
 	}
@@ -238,6 +251,7 @@ void UMmoCraftViewModel::Refresh(UMmoSession& InSession)
 		return Item ? Named(InSession, Item->name_key()).ToString() : FString();
 	};
 	const portfolio::mmo::data::ItemsRow* Made = Data.RecipeItem(Recipe);
+	MMO_SET(Picture, PictureOf(Made ? Made->id() : 0));
 	MMO_SET_TEXT(Result, MmoText::Format(&InSession, TEXT("craft.result"), { Made ? NameOf(Made->id()) : FString(),
 		FString::FromInt(Recipe.kind() == portfolio::mmo::data::RECIPE_KIND_ITEM ? Recipe.count() : 1) }));
 	Lines[Level]->Show(MmoText::Format(&InSession, TEXT("craft.level"), { FString::FromInt(Recipe.level()) }), Check.bLevel);
@@ -337,6 +351,7 @@ void UMmoEnchantViewModel::Refresh(UMmoSession& InSession)
 
 	const MmoScreen::FEnchantChoice Choice = MmoScreen::EnchantChoice(InSession.Data(), Inventory, ScrollItemId,
 		SelectedIndex >= 0 ? std::optional<MmoScreen::FEnchantTarget>({ static_cast<uint32_t>(SelectedIndex), bSelectedWorn }) : std::nullopt);
+	MMO_SET(Picture, PictureOf(Choice.bFound && Choice.Item ? Choice.Item->id() : ScrollItemId));
 	FString Text = MmoText::Format(&InSession, TEXT("enchant.scrolls"), { FString::FromInt(Choice.Scrolls) }).ToString();
 	if (!Choice.bFound)
 	{

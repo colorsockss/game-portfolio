@@ -61,6 +61,7 @@ private:
 		uint32 Attacker = 0;
 		float Age = 0.0f;
 		bool bLeft = false;
+		bool bCritical = false;
 	};
 	TArray<FNumber> Numbers;
 

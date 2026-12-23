@@ -124,7 +124,8 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	const float TraceTime = bSlashing ? Time : FMath::Min(Time, TraceEnd);
 	for (int32 Line = 0; Line < 4; ++Line)
 	{
-		const float At = FMath::Max(Start, TraceTime - Line * Step);
+		// 휘두르기 시작할 때는 지나온 구간만 고르게 나눈다. 한 점에 겹치면 꼬리가 네모나게 잘린다.
+		const float At = FMath::Max(Start, TraceTime - Line * FMath::Min(Step, (TraceTime - Start) / 3.f));
 		while (Newer > 1 && History[Newer - 1].Time > At)
 		{
 			--Newer;

@@ -40,6 +40,7 @@ void UMmoSkillsWidget::HandleCloseClicked()
 void UMmoSkillsWidget::Bind(UMmoSkillsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
 	MMO_BIND(Model, Detail, MmoBind::Find<UTextBlock>(*this, TEXT("DetailText")), SetText);
 	MMO_BIND(Model, Hint, MmoBind::Find<UTextBlock>(*this, TEXT("HintText")), SetText);
 }
@@ -48,6 +49,7 @@ void UMmoSkillsWidget::Bind(UMmoSkillCellViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, Label, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetLabel);
+	MMO_BIND(Model, Icon, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSideIcon);
 	MMO_BIND(Model, Visibility, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetVisibility);
 	MMO_BIND(Model, bSelected, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSelected);
 }

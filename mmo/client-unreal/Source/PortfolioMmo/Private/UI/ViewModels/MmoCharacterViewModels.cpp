@@ -1,6 +1,7 @@
 #include "UI/ViewModels/MmoCharacterViewModels.h"
 
 #include "Net/MmoSession.h"
+#include "UI/MmoIcons.h"
 #include "UI/MmoText.h"
 
 void UMmoCharacterViewModel::Refresh(UMmoSession& InSession)
@@ -21,15 +22,30 @@ void UMmoCharacterViewModel::Refresh(UMmoSession& InSession)
 	MMO_SET_TEXT(Exp, bMax || !Row
 		? MmoText::Get(&InSession, TEXT("character.expMax"))
 		: MmoText::Format(&InSession, TEXT("character.exp"), { FString::FromInt(Self.Exp), FString::FromInt(Row->exp()) }));
+	MMO_SET(ExpRatio, bMax || !Row || Row->exp() == 0 ? 1.f : FMath::Min(1.f, static_cast<float>(Self.Exp) / Row->exp()));
 	// 펫(96): 가진 펫의 이름과 부르기·넣기 버튼(펫이 없으면 감춤).
 	const portfolio::mmo::data::PetsRow* Owned = InSession.Data().Pet(Self.PetId);
 	MMO_SET_TEXT(Pet, Owned ? MmoText::Format(&InSession, TEXT("character.pet"), { Named(InSession, Owned->name_key()).ToString() }) : MmoText::Get(&InSession, TEXT("character.noPet")));
 	MMO_SET(PetVisibility, Owned ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	MMO_SET_TEXT(PetLabel, MmoText::Get(&InSession, Self.bPetOut ? TEXT("character.petIn") : TEXT("character.petOut")));
 	// 능력치 아래에 성향(44)을 둔다.
-	MMO_SET_TEXT(Stats, FText::FromString(MmoText::Format(&InSession, TEXT("character.stats"),
+	const FString Stats = MmoText::Format(&InSession, TEXT("character.stats"),
 		{ FString::FromInt(Self.MaxHp), FString::FromInt(Self.MaxMp), FString::FromInt(Self.Attack), FString::FromInt(Self.Defense) }).ToString()
-		+ TEXT("\n") + MmoText::Format(&InSession, TEXT("character.karma"), { FString::FromInt(Self.Karma) }).ToString()));
+		+ TEXT("\n") + MmoText::Format(&InSession, TEXT("character.karma"), { FString::FromInt(Self.Karma) }).ToString();
+	// 두 언어 모두 줄마다 값이 마지막 낱말이다.
+	TArray<FString> Lines, Names, Values;
+	Stats.ParseIntoArrayLines(Lines);
+	for (const FString& Line : Lines)
+	{
+		FString& Label = Names.AddDefaulted_GetRef();
+		FString& Value = Values.AddDefaulted_GetRef();
+		if (!Line.Split(TEXT(" "), &Label, &Value, ESearchCase::CaseSensitive, ESearchDir::FromEnd))
+		{
+			Label = Line;
+		}
+	}
+	MMO_SET_TEXT(StatNames, FText::FromString(FString::Join(Names, TEXT("\n"))));
+	MMO_SET_TEXT(StatValues, FText::FromString(FString::Join(Values, TEXT("\n"))));
 }
 
 void UMmoCharacterViewModel::TogglePet()
@@ -40,9 +56,10 @@ void UMmoCharacterViewModel::TogglePet()
 	Net.Send(Packet);
 }
 
-void UMmoSkillCellViewModel::Show(const FText& InLabel, bool bInSelected)
+void UMmoSkillCellViewModel::Show(const FText& InLabel, UTexture2D* InIcon, bool bInSelected)
 {
 	MMO_SET_TEXT(Label, InLabel);
+	MMO_SET(Icon, InIcon);
 	MMO_SET(bSelected, bInSelected);
 	MMO_SET(Visibility, ESlateVisibility::Visible);
 }
@@ -75,11 +92,12 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	{
 		SkillIds.Add(Row->id());
 	}
+	const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
 		if (const portfolio::mmo::data::SkillsRow* Row = Index < SkillIds.Num() ? InSession.Data().Skill(SkillIds[Index]) : nullptr)
 		{
-			Cells[Index]->Show(Named(InSession, Row->name_key()), Index == Selected);
+			Cells[Index]->Show(Named(InSession, Row->name_key()), Icons ? Icons->Load(EMmoIconKind::Skill, Row->id()) : nullptr, Index == Selected);
 		}
 		else
 		{
@@ -89,13 +107,14 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	const portfolio::mmo::data::SkillsRow* Skill = SkillIds.IsValidIndex(Selected) ? InSession.Data().Skill(SkillIds[Selected]) : nullptr;
 	if (!Skill)
 	{
+		MMO_SET_TEXT(Name, FText::GetEmpty());
 		MMO_SET_TEXT(Detail, FText::GetEmpty());
 		MMO_SET_TEXT(Hint, FText::GetEmpty());
 		return;
 	}
 	const bool bLearned = InSession.Skills().IsLearned(Skill->id());
+	MMO_SET_TEXT(Name, Named(InSession, Skill->name_key()));
 	const FString Lines[] = {
-		Named(InSession, Skill->name_key()).ToString(),
 		MmoText::Get(&InSession, *FString::Printf(TEXT("skill.desc.%u"), Skill->id())).ToString(),
 		MmoText::Format(&InSession, TEXT("skills.level"), { FString::FromInt(Skill->level()) }).ToString(),
 		MmoText::Format(&InSession, TEXT("skills.cost"), { FString::FromInt(Skill->mp()), FString::SanitizeFloat(Skill->cooldown_ms() / 1000.0, 0) }).ToString(),

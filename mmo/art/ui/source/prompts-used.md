@@ -54,18 +54,6 @@ Input image: edit target.
 Single correction: increase only the height of the entire gauge sprite by 35%, leaving its width unchanged, so that the visible bronze frame is eight times wider than it is tall. A 1472-pixel-wide visible gauge must be 184 pixels tall, excluding all transparent padding. Keep the same bronze design, flat near-black center and transparent exterior.
 ```
 
-**[bar_fill.png](bar_fill.png)**
-
-```text
-Use case: stylized-concept
-Asset type: game UI sprite (horizontal gauge fill; the game multiplies a color over it)
-Primary request: a long horizontal glossy liquid gauge fill with a soft highlight along the top and slightly darker bottom
-Composition/framing: front view, flat and orthographic, centered, fills the canvas with a small even transparent margin
-Constraints: the same from left to right (no end caps, no breaks), grayscale only, white and light gray, no hue; fills the whole width; transparent background
-Canvas size: 1536×1024, the strip about 8 times wider than tall
-Input image: edit target.
-Single correction: increase only the thickness of the horizontal fill strip so its visible width is eight times its visible height. On the 1536x1024 canvas, the strip runs edge to edge from x=0 to x=1535 and occupies y=416 through y=607, a height of 192 pixels. Keep its clean straight edges and uniform left-to-right white-to-light-gray vertical highlight profile; everything above and below the strip is fully transparent.
-```
 
 **[slot.png](slot.png)**
 

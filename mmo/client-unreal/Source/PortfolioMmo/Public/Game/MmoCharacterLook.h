@@ -37,6 +37,8 @@ namespace MmoCharacterLook
 	constexpr int32 PlaceholderFadeIndex = 3;
 	/** 직업 선택 화면에서 처음 눈을 깜박이는 월드 시각. 0이면 눈을 뜬다. */
 	constexpr int32 BlinkStartIndex = 4;
+	/** 보조 광원이 없는 품질에서 내 캐릭터와 무기를 재질로 밝히는 세기. */
+	constexpr int32 HeroLightIndex = 5;
 
 	/**
 	 * 손의 무기(34). Item이 없으면 캐릭터 팩의 메시에 구워진 무기의 재질 칸(MI_<직업>_Weapon)을 Hidden(투명한 재질)으로 감춰 맨손이다. Item이 있으면

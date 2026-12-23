@@ -1,6 +1,6 @@
 #include "UI/MmoCraftWidget.h"
 
-#include "Components/TextBlock.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
@@ -60,6 +60,7 @@ void UMmoCraftWidget::Bind(UMmoCraftViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, Result, MmoBind::Find<UTextBlock>(*this, TEXT("ResultText")), SetText);
+	MMO_BIND(Model, Picture, MmoBind::Find<UImage>(*this, TEXT("PictureImage")), SetBrush);
 	MMO_BIND(Model, bActAllowed, ActButton, SetAllowed);
 	MMO_BIND(Model, bActWaiting, ActButton, SetWaiting);
 }

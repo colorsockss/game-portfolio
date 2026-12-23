@@ -39,7 +39,7 @@ namespace
 	/** 선공 몬스터의 이름 색, 내가 받은 피해의 색, 치명타의 색. */
 	const FLinearColor AggressiveColor(1.0f, 0.45f, 0.3f);
 	const FLinearColor ReceivedColor(1.0f, 0.3f, 0.25f);
-	const FLinearColor CriticalColor(1.0f, 0.85f, 0.2f);
+	const FLinearColor CriticalColor(1.0f, 0.62f, 0.07f);
 	/** NPC의 이름 색(37). */
 	const FLinearColor NpcColor(0.55f, 0.9f, 0.6f);
 	/** 표시가 있는 퀘스트 NPC의 이름 색(50). */
@@ -103,16 +103,19 @@ void UMmoNameTagLayer::HandleCombatEvent(const MmoWorld::FCombatEvent& Event)
 		Slot->SetAlignment(FVector2D(0.5, 1.0));
 		Slot->SetZOrder(1);
 		Text->SetRenderTransformPivot(FVector2D(.5, 1.));
-		Text->SetShadowOffset(FVector2D(1.0, 1.0));
-		Text->SetShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));
+		// 뒤로 기운 글씨라 서 있는 이름표와 한눈에 갈린다.
+		Text->SetRenderShear(FVector2D(-11., 0.));
+		Text->SetShadowOffset(FVector2D(2.0, 3.0));
+		Text->SetShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.55f));
 	}
 	const bool bReceived = Event.Target == GetGameInstance()->GetSubsystem<UMmoSession>()->World().SelfId();
 	FSlateFontInfo Font = Text->GetFont();
-	Font.Size = Event.bCritical ? 32 : 22;
-	Font.OutlineSettings.OutlineSize = 2;
-	Font.OutlineSettings.OutlineColor = FLinearColor(.008f, .004f, .006f, .96f);
+	Font.Size = Event.bCritical ? 44 : 29;
+	Font.LetterSpacing = -20;
+	Font.OutlineSettings.OutlineSize = Event.bCritical ? 3 : 2;
+	Font.OutlineSettings.OutlineColor = Event.bCritical ? FLinearColor(.19f, .010f, .002f, 1.f) : FLinearColor(.016f, .006f, .004f, .98f);
 	Text->SetFont(Font);
-	Text->SetColorAndOpacity(FSlateColor(bReceived ? ReceivedColor : Event.bCritical ? CriticalColor : FLinearColor(1.f, .95f, .84f)));
+	Text->SetColorAndOpacity(FSlateColor(bReceived ? ReceivedColor : Event.bCritical ? CriticalColor : FLinearColor(1.f, .93f, .74f)));
 	const int64 Amount = Event.Damage;
 	Text->SetText(FText::AsNumber(bReceived ? -Amount : Amount));
 	Text->SetRenderOpacity(1.0f);
@@ -120,7 +123,7 @@ void UMmoNameTagLayer::HandleCombatEvent(const MmoWorld::FCombatEvent& Event)
 	// 같은 대상에 붙어 있는 앞 타격의 반대편을 택한다. 다른 적의 타격은 방향에 영향을 주지 않는다.
 	const int32 Last = Numbers.FindLastByPredicate([&](const FNumber& N) { return N.Target == Event.Target; });
 	const bool bLeft = Last == INDEX_NONE ? bReceived : !Numbers[Last].bLeft;
-	Numbers.Add({ Text, Event.Target, Event.Attacker, 0.0f, bLeft });
+	Numbers.Add({ Text, Event.Target, Event.Attacker, 0.0f, bLeft, Event.bCritical });
 }
 
 void UMmoNameTagLayer::UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& Layout, uint32 HeaderBoss)
@@ -146,7 +149,7 @@ void UMmoNameTagLayer::UpdateNumbers(float DeltaTime, MmoScreen::FCombatLabels& 
 		const bool bBossFight = bBoss || (HeaderBoss != 0 && HeaderBoss == Number.Attacker);
 		Position.Y -= bBoss ? 7. : FMath::Max(42., Tag->GetDesiredSize().Y + 6.);
 		const float Pulse = FMath::Max(0.f, 1.f - 4.f * Progress);
-		const float Scale = 1.f + .14f * Pulse * Pulse;
+		const float Scale = 1.f + (Number.bCritical ? .85f : .38f) * Pulse * Pulse * Pulse;
 		// 1프레임째의 확대 폭도 배치에 포함한다.
 		const FVector2D Size = Number.Text->GetDesiredSize() * Scale;
 		const auto Box = Layout.PlaceNumber({ Position.X, Position.Y, FMath::Max(Size.X, 46.), FMath::Max(Size.Y, 27.) },
@@ -188,7 +191,7 @@ void UMmoNameTagLayer::SetHud(UUserWidget& Hud)
 	Menu = Hud.GetWidgetFromName(TEXT("TopRight"));
 	HudPanels.Reset();
 	// 왼쪽 위는 큰 사각형 하나로 잡으면 지도 오른쪽의 빈 곳까지 가린다.
-	for (const TCHAR* Name : { TEXT("Vitals"), TEXT("Compass"), TEXT("ZoneText"), TEXT("SafeZoneText"),
+	for (const TCHAR* Name : { TEXT("Vitals"), TEXT("Compass"), TEXT("ZoneBack"),
 		TEXT("EffectIcons"), TEXT("EffectsText"), TEXT("Party"), TEXT("TopRight"), TEXT("Actions"),
 		TEXT("ActionClusterSize"), TEXT("ChatBox"), TEXT("Joystick") })
 	{

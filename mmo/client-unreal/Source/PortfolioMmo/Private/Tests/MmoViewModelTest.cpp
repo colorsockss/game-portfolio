@@ -9,6 +9,7 @@
 #include "Blueprint/UserWidget.h"
 #include "CommonInputSettings.h"
 #include "ICommonInputModule.h"
+#include "Components/Image.h"
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
@@ -309,6 +310,15 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 				Enchant->Refresh(*Session);
 				TestEqual(TEXT("a new target resets the list once"), Notified, 1);
 				TestEqual(TEXT("the binding follows the targets"), Targets->GetNumItems(), 3);
+				const UImage* Picture = Cast<UImage>(Widget->GetWidgetFromName(TEXT("PictureImage")));
+				if (TestNotNull(TEXT("the enchant widget has a picture"), Picture))
+				{
+					TestEqual(TEXT("nothing is drawn before a pick without a scroll"), Picture->GetBrush().DrawAs.GetValue(), ESlateBrushDrawType::NoDrawType);
+					Enchant->Pick(*CastChecked<UMmoItemSlotViewModel>(Enchant->Targets[0]));
+					Enchant->Refresh(*Session);
+					TestEqual(TEXT("the picked equipment is drawn"), Picture->GetBrush().DrawAs.GetValue(), ESlateBrushDrawType::Image);
+					TestNotNull(TEXT("the picture is the item icon"), Picture->GetBrush().GetResourceObject());
+				}
 			}
 		}
 	}

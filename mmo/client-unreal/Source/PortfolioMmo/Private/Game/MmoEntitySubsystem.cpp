@@ -38,6 +38,7 @@
 #include "Net/MmoSession.h"
 #include "Game/MmoGameUserSettings.h"
 #include "Screen/LootLayout.h"
+#include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "World/FieldMap.h"
 #include "World/Interaction.h"
 #include "World/PetFollow.h"
@@ -267,6 +268,12 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			if (bLoot)
 			{
 				Other->FitLootPick();
+				const portfolio::mmo::data::ItemsRow* Item = Session->Data().Item(Entity.Info.item_id());
+				const bool bGraded = Item && Item->grade() != portfolio::mmo::data::ITEM_GRADE_COMMON;
+				// 칸 테두리의 색을 제곱해 빛에서도 원색으로 남긴다. 일반 등급은 옅은 금빛 반짝임만 둔다.
+				FLinearColor Glow = bGraded ? UMmoItemSlotViewModel::GradeColor(Item->grade()) : FLinearColor(1.f, .74f, .30f);
+				Glow = Glow * Glow * (bGraded ? 5.f : 2.2f);
+				Other->Gleam(Glow, bGraded);
 			}
 #if WITH_EDITOR
 			// 에디터의 아웃라이너에서 찾기 쉽게 한다. 머리 위의 이름은 이름표 층(backlog 16)이 그린다.
@@ -960,11 +967,13 @@ void UMmoEntitySubsystem::DrawWarnings(MmoWorld::FBossWatch& Watch, const MmoWor
 		const double Span = FMath::Max(1.0, Area.HitTick - Area.ShownTick);
 		const double Ratio = FMath::Clamp((ServerTick - Area.ShownTick) / Span, 0.0, 1.0);
 		const FVector Center = MmoCoordinates::ToWorld(Area.X, Area.Z);
-		WarningRings[Used]->SetActorLocation(Center + FVector(0.0, 0.0, 2.5));
+		double Lift = 0.0;
+		const FQuat Tilt = AMmoTerrain::GroundTilt(Center.X, Center.Y, Diameter * 50.0, Lift);
+		WarningRings[Used]->SetActorLocationAndRotation(Center + FVector(0.0, 0.0, Lift + 2.5), Tilt);
 		WarningRings[Used]->SetActorScale3D(FVector(Diameter, Diameter, 0.02));
 		WarningRings[Used]->GetStaticMeshComponent()->SetCustomPrimitiveDataFloat(0, static_cast<float>(Ratio));
 		WarningRings[Used]->SetActorHiddenInGame(false);
-		WarningFills[Used]->SetActorLocation(Center + FVector(0.0, 0.0, 3.5));
+		WarningFills[Used]->SetActorLocationAndRotation(Center + FVector(0.0, 0.0, Lift + 3.5), Tilt);
 		WarningFills[Used]->SetActorScale3D(FVector(Diameter * Ratio, Diameter * Ratio, 0.02));
 		WarningFills[Used]->SetActorHiddenInGame(Ratio <= 0.0);
 		++Used;
@@ -1442,6 +1451,15 @@ void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, con
 	PreviewSkill = PreviewSkills[0];
 	PreviewSkills.RemoveAt(0);
 	PreviewSkills.Add(PreviewSkill);
+	if (PreviewSkill >= 1 && PreviewSkill <= 4)
+	{
+		// 스킬이 아닌 연출: 1은 레벨 업, 2는 부활, 3은 감속, 4는 기절. 상태는 2.5초 동안 보인다.
+		constexpr EMmoCue Shown[] = { EMmoCue::LevelUp, EMmoCue::Revive, EMmoCue::Snared, EMmoCue::Dazed };
+		const FVector Lift(0., 0., PreviewSkill == 3 ? -96. : PreviewSkill == 4 ? BodyHeight(World.SelfId()) - 79. : 0.);
+		Cues().Play(Shown[PreviewSkill - 1], 0, 0, ChestOf(*Self) + Lift, FRotator::ZeroRotator, PreviewSkill > 2 ? 2.5 : 0.);
+		PreviewNext = Now + 3.0;
+		return;
+	}
 	Skill = Data.Skill(PreviewSkill);
 	const double Cast = Skill ? Skill->cast_ms() / 1000.0 : 0.0;
 	if (Cast > 0.)
@@ -1853,7 +1871,10 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		{
 			const double Diameter = FMath::Clamp(TargetHeight * .009 + FMath::Max(0., TargetHeight - 260.) * .007, 1.45, 5.5);
 			TargetMarker->SetActorScale3D(FVector(Diameter, Diameter, 1.));
-			TargetMarker->SetActorLocation(Target->GetActorLocation() + FVector(0.0, 0.0, 4.));
+			const FVector Place = Target->GetActorLocation();
+			double Lift = 0.0;
+			const FQuat Tilt = AMmoTerrain::GroundTilt(Place.X, Place.Y, Diameter * 50.0, Lift);
+			TargetMarker->SetActorLocationAndRotation(Place + FVector(0.0, 0.0, Lift + 4.0), Tilt);
 		}
 	}
 }
@@ -1924,6 +1945,8 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 		return;
 	}
 	const auto [Mesh, Placeholder] = ComponentsOf(Actor);
+	// 어두운 구역에서도 몬스터와 사람의 윤곽이 땅에서 떨어져 보이게 한다. 내 캐릭터의 값은 UpdateSideLight가 덮는다.
+	Mesh->SetCustomPrimitiveDataFloat(MmoCharacterLook::HeroLightIndex, .34f);
 	if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER)
 	{
 		// 연속된 개체 번호를 색 범위에 분산한다. 화면에 다시 들어와도 같은 번호는 같은 색을 쓴다.

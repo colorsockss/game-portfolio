@@ -58,6 +58,9 @@ private:
 	/** 땅에 눕는 겹(bGround)을 그 자리의 땅의 기울기로 눕히는 회전(액터에 대한 것. 106). */
 	FQuat GroundTilt = FQuat::Identity;
 
+	/** 땅에 눕는 겹이 솟은 땅에 묻히지 않게 더 띄우는 높이(cm). */
+	double GroundLift = 0.0;
+
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> LightComponent;
 

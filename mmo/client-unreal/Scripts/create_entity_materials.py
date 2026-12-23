@@ -11,7 +11,7 @@ from pathlib import Path
 import unreal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mmo_surface import connect_blink, connect_embers, connect_markings, engrave
+from mmo_surface import connect_blink, connect_embers, connect_jelly, connect_markings, engrave
 
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
@@ -125,6 +125,40 @@ pbr_orm.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTY
 pbr_orm.set_editor_property("texture", unreal.load_asset("/Engine/EngineMaterials/T_Default_Material_Grid_M.T_Default_Material_Grid_M"))
 painted = connect_markings(character_pbr, pbr_tinted, pbr_orm, pbr_color)
 painted = connect_blink(character_pbr, painted, pbr_color, pbr_orm)
+# 밝은 안료를 눌러 햇빛에서 형태의 음영이 남게 하고, 천·가죽·피부의 형광빛을 덜고, 틈과 주름의 때를 짙게 한다.
+patina = materials.create_material_expression(character_pbr, unreal.MaterialExpressionCustom, 40, -200)
+patina.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+patina_pins = []
+for key in ("Paint", "Cavity", "Metal", "WorldN"):
+    pin = unreal.CustomInput()
+    pin.set_editor_property("input_name", key)
+    patina_pins.append(pin)
+patina.set_editor_property("inputs", patina_pins)
+patina.set_editor_property("code", """
+float Y = dot(Paint, float3(.2126,.7152,.0722));
+float peak = max(Paint.r,max(Paint.g,Paint.b)), chroma = (peak-min(Paint.r,min(Paint.g,Paint.b)))/max(peak,.001);
+// 초록·청록이 가장 센 살갗만 더 누른다. 붉은 천과 가죽은 그대로다.
+float acid = (1.-Metal)*smoothstep(.25,.75,chroma)*smoothstep(.0,.14,Paint.g-Paint.r);
+float3 C = lerp(Paint, Y.xxx, .10*acid)*(1.-.42*acid);
+C *= lerp(1.04, .52, smoothstep(.10,.72,Y)*(1.-.35*Metal));
+// 색이 없는 밝은 겉(돌, 뼈, 흰 털)은 햇빛에서 하얗게 날아간다. 더 누르고 틈을 깊게 판다.
+float pale = (1.-Metal)*smoothstep(.22,.62,Y)*(1.-smoothstep(.12,.34,chroma));
+C *= lerp(1., .44, pale)*lerp(1., .35+.65*smoothstep(.45,1.,Cavity), pale);
+// 갑옷은 비추는 것이 색이다. 하늘을 비추는 면은 밝고 땅을 비추는 면은 어두워야 석고가 아니라 쇠로 보인다.
+float3 R = reflect(ResolvedView.ViewForward, WorldN);
+#if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
+C *= lerp(1., lerp(.18,1.10,smoothstep(-.24,.70,R.z)), Metal);
+#else
+// 휴대폰은 화면 가림이 약해 아래를 보는 면과 겨드랑이까지 하늘빛이 고르게 든다.
+C *= lerp(1., lerp(.10,.98,smoothstep(-.14,.80,R.z)), Metal) * lerp(.50,1.,smoothstep(-.62,.30,WorldN.z));
+#endif
+return C * lerp(float3(.42,.36,.33), float3(1.,1.,1.), smoothstep(.15,.92,Cavity));
+""")
+up = materials.create_material_expression(character_pbr, unreal.MaterialExpressionPixelNormalWS, -700, 1040)
+for source, channel, key in ((painted, "", "Paint"), (pbr_orm, "R", "Cavity"), (pbr_orm, "B", "Metal"), (up, "", "WorldN")):
+    if not materials.connect_material_expressions(source, channel, patina, key):
+        raise RuntimeError(f"Missing patina input: {key}")
+painted = patina
 materials.connect_material_property(painted, "", unreal.MaterialProperty.MP_BASE_COLOR)
 materials.connect_material_property(pbr_orm, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
 materials.connect_material_property(pbr_orm, "G", unreal.MaterialProperty.MP_ROUGHNESS)
@@ -134,26 +168,38 @@ fresnel = materials.create_material_expression(character_pbr, unreal.MaterialExp
 fresnel.set_editor_property("exponent", 3.0)
 fresnel.set_editor_property("base_reflect_fraction", 0.0)
 edge = materials.create_material_expression(character_pbr, unreal.MaterialExpressionCustom, -320, 830)
-up = materials.create_material_expression(character_pbr, unreal.MaterialExpressionPixelNormalWS, -700, 1040)
 # 캐릭터의 0번은 출현·퇴장, 1번은 광역기를 쓸 때 청록빛 수정에 모이는 빛이다.
 charge = materials.create_material_expression(character_pbr, unreal.MaterialExpressionScalarParameter, -720, 1220)
 charge.set_editor_property("parameter_name", "CrystalCharge")
 charge.set_editor_property("use_custom_primitive_data", True)
 charge.set_editor_property("primitive_data_index", 1)
 charge.set_editor_property("default_value", 0.)
+# 내 캐릭터의 보조 광원은 데스크톱의 높은 품질에만 있다. 모바일과 낮은 품질에서는 5번에 1을 넣어 같은 빛을 재질로 채운다.
+hero = materials.create_material_expression(character_pbr, unreal.MaterialExpressionScalarParameter, -720, 1340)
+hero.set_editor_property("parameter_name", "HeroLight")
+hero.set_editor_property("use_custom_primitive_data", True)
+hero.set_editor_property("primitive_data_index", 5)
+hero.set_editor_property("default_value", 0.)
 edge.set_editor_property("code", """
 float sky = smoothstep(-.48,.66,WorldN.z);
 float3 pigment = sqrt(saturate(Paint));
-float3 steel = lerp(float3(.56,.76,1.),pigment,.24) * (1.2 - Roughness) * 1.72;
-float3 fiber = (.085 + .27*pigment) * lerp(.64,1.,Roughness);
+float3 steel = lerp(float3(.56,.76,1.),pigment,.24) * (1.2 - Roughness) * 1.25;
+// 천의 빛은 안료의 색을 지킨다. 제곱근을 채널마다 씌우면 진홍 망토가 분홍으로 뜬다.
+float3 dye = Paint/sqrt(max(Paint.r,max(Paint.g,Paint.b))+.03);
+float3 fiber = (.05 + .30*dye) * lerp(.64,1.,Roughness);
 float3 fill = lerp(fiber,steel,Metal) * (.34 + .66*sky);
 float aqua = smoothstep(.013,.125,min(Paint.g,Paint.b)-Paint.r*1.56);
 float3 facets = float3(.14,1.38,2.42) * (1.38*Paint.g+.39*Grazing+.18*sky);
-return (fill * Grazing + Charge * aqua * facets) * Cavity;
+// 화면의 오른쪽 위 뒤에서 오는 찬 빛. 햇빛의 반대쪽 윤곽을 어두운 땅에서 떼어 놓는다.
+float kick = smoothstep(.30,.95,dot(WorldN,normalize(ResolvedView.ViewRight*.72+ResolvedView.ViewUp*.62+ResolvedView.ViewForward*.42)));
+fill += lerp(float3(.05,.07,.10)+.46*dye,float3(.55,.72,1.)*(1.25-Roughness),Metal)*kick*1.6;
+float side = smoothstep(-.05,.95,dot(WorldN,normalize(ResolvedView.ViewRight*.86-ResolvedView.ViewForward*.16+float3(0.,0.,.42))));
+float3 lamp = Hero*side*lerp(.012+.74*dye,side*(.03+.55*pigment*pigment+.30*pigment)*(1.25-Roughness)*.80,Metal)*float3(.80,.90,1.04);
+return (fill * Grazing + Charge * aqua * facets + lamp) * Cavity;
 """)
 edge.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 links = [("Grazing", fresnel, ""), ("Metal", pbr_orm, "B"), ("Roughness", pbr_orm, "G"), ("Cavity", pbr_orm, "R"),
-         ("Paint", painted, ""), ("WorldN", up, ""), ("Charge", charge, "")]
+         ("Paint", painted, ""), ("WorldN", up, ""), ("Charge", charge, ""), ("Hero", hero, "")]
 pins = []
 for key, _, _ in links:
     pin = unreal.CustomInput()
@@ -163,7 +209,7 @@ edge.set_editor_property("inputs", pins)
 for key, src, port in links:
     if not materials.connect_material_expressions(src, port, edge, key):
         raise RuntimeError(f"Missing edge lighting input: {key}")
-connect_embers(character_pbr, edge, pbr_orm)
+connect_embers(character_pbr, connect_jelly(character_pbr, edge, painted, up, fresnel), pbr_orm)
 fade(character_pbr, CHARACTER_FADE_INDEX)
 save(character_pbr)
 

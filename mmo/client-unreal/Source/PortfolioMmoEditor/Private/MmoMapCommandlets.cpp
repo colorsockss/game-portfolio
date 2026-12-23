@@ -26,11 +26,13 @@
 #include "MeshDescription.h"
 #include "Game/MmoMapObject.h"
 #include "Game/MmoTerrain.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "MmoMapDecoration.h"
 #include "MmoMapChart.h"
+#include "StaticMeshResources.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMmoMap, Log, All);
 
@@ -236,6 +238,9 @@ namespace
 
 	const FName BattleTag(TEXT("MmoBattleDecor"));
 
+	void AddFurnaceGlow(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub);
+	void AddMist(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub);
+
 	bool AddBattleSurface(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
 	{
 		auto* Surface = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Environment/Battles/MI_Battle%02d"), Zone.Battle));
@@ -257,6 +262,11 @@ namespace
 		Mesh->SetCastShadow(false);
 		Floor->SetActorScale3D(FVector(Zone.Rect.Height(), Zone.Rect.Width(), 1.));
 		MmoBattleLighting::Apply(*Floor, Zone.Battle);
+		if (Zone.Battle == 9)
+		{
+			AddFurnaceGlow(World, Zone, Sub);
+		}
+		AddMist(World, Zone, Sub);
 		const FString DressingPath = FString::Printf(TEXT("/Game/Environment/Battles/SM_Detail%02d"), Zone.Battle);
 		if (FPackageName::DoesPackageExist(DressingPath))
 		{
@@ -275,28 +285,193 @@ namespace
 		return true;
 	}
 
-	void AddPropLight(UWorld& World, AMmoMapObject& Object)
+	/** 빛을 내는 소품과 그 빛. Up은 바닥에서의 높이, Forward는 물체 앞쪽으로 내미는 거리(cm)다. */
+	struct FPropGlow
 	{
-		const FString& Key = Object.Kind().MeshKey;
-		const bool bGreen = Key == TEXT("SM_BattleWispCage");
-		const bool bCrucible = Key == TEXT("SM_BattleCrucible");
-		const bool bCelestial = Key == TEXT("SM_BattleOrrery");
-		if (!bGreen && !bCrucible && !bCelestial && Key != TEXT("SM_BattleFireBowl"))
-		{
-			return;
-		}
+		const TCHAR* Key;
+		FLinearColor Color;
+		float Intensity;
+		float Radius;
+		double Up;
+		double Forward = 0.;
+	};
+
+	void AddGlow(UWorld& World, ULevel* Sub, const FVector& Position, const FLinearColor& Color, float Intensity, float Radius)
+	{
 		FActorSpawnParameters Spawn;
-		Spawn.OverrideLevel = Object.GetLevel();
-		const FVector Position = Object.GetActorLocation() + FVector(0., 0., bCrucible || bCelestial ? 340. : 152.);
+		Spawn.OverrideLevel = Sub;
 		auto* Actor = World.SpawnActor<APointLight>(Position, FRotator::ZeroRotator, Spawn);
 		Actor->Tags.Add(BattleTag);
 		auto* Lamp = CastChecked<UPointLightComponent>(Actor->GetLightComponent());
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetCastShadows(false);
-		Lamp->SetAttenuationRadius(bCelestial ? 950.f : bCrucible ? 720.f : 420.f);
-		Lamp->SetLightColor(bGreen ? FLinearColor(.39f,1.f,.028f) : bCelestial ? FLinearColor(.4f,.57f,1.f) : FLinearColor(1.f,.21f,.016f));
-		Lamp->SetIntensity(bCrucible || bCelestial ? 4200.f : 1100.f);
-		Lamp->SetMaxDrawDistance(7200.f);
+		Lamp->SetAttenuationRadius(Radius);
+		Lamp->SetSoftSourceRadius(24.f);
+		Lamp->SetLightColor(Color);
+		Lamp->SetIntensity(Intensity);
+		Lamp->SetMaxDrawDistance(6400.f);
+		Lamp->SetMaxDistanceFadeRange(900.f);
+	}
+
+	/** 이펙트 생성기(MmoPlayerVfx.inl)가 만든 되풀이하는 불꽃·불티·빛 알갱이·안개를 놓는다. Color의 알파는 세기다. */
+	void AddAmbient(UWorld& World, ULevel* Sub, const TCHAR* Surface, const FVector& Position, const FLinearColor& Color, double Size = 1.)
+	{
+		auto* Shape = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Effects/SM_VfxDots"));
+		auto* Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Effects/M_Vfx%s"), Surface));
+		if (!Shape || !Material)
+		{
+			UE_LOG(LogMmoMap, Error, TEXT("Missing ambient effect %s: run MmoCreateEffectAssets first."), Surface);
+			return;
+		}
+		FActorSpawnParameters Spawn;
+		Spawn.OverrideLevel = Sub;
+		auto* Actor = World.SpawnActor<AStaticMeshActor>(Position, FRotator::ZeroRotator, Spawn);
+		Actor->Tags.Add(BattleTag);
+		Actor->SetActorScale3D(FVector(Size));
+		auto* Mesh = Actor->GetStaticMeshComponent();
+		Mesh->SetMobility(EComponentMobility::Movable);
+		Mesh->SetStaticMesh(Shape);
+		Mesh->SetMaterial(0, Material);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->SetCastShadow(false);
+		Mesh->SetCullDistance(6400.f);
+		Mesh->SetDefaultCustomPrimitiveDataVector4(0, FVector4(Color.R, Color.G, Color.B, Color.A));
+		Mesh->SetDefaultCustomPrimitiveDataFloat(4, static_cast<float>(FMath::Frac(Position.X * .00131 + Position.Y * .00227)));
+	}
+
+	/** 구역의 바닥을 낮게 흐르는 안개·먼지·연기. 싸우는 자리의 바닥이 보이게 옅게 둔다. */
+	void AddMist(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
+	{
+		const FLinearColor Colors[] = {
+			{ 0.f, 0.f, 0.f, 0.f }, { .40f, .36f, .24f, .20f }, { .070f, .175f, .135f, .34f }, { .38f, .19f, .075f, .30f }, { .17f, .33f, .40f, .26f }, { .34f, .18f, .25f, .24f },
+			{ .20f, .105f, .33f, .44f }, { .36f, .50f, .68f, .34f }, { .38f, .255f, .11f, .30f }, { .15f, .085f, .055f, .50f }, { .12f, .17f, .42f, .42f } };
+		// 공기 중에 떠 있는 꽃가루, 반딧불이, 먼지, 성에, 불티.
+		const FLinearColor Motes[] = {
+			{ 0.f, 0.f, 0.f, 0.f }, { 1.f, .62f, .16f, .5f }, { .26f, 1.f, .22f, .8f }, { 1.f, .50f, .18f, .35f }, { .60f, .85f, 1.f, .35f }, { 1.f, .42f, .60f, .6f },
+			{ .62f, .30f, 1.f, .8f }, { .62f, .82f, 1.f, .55f }, { 1.f, .66f, .24f, .5f }, { 1.f, .26f, .05f, .8f }, { .36f, .56f, 1.f, .8f } };
+		// 나무와 건물 사이로 비껴드는 빛줄기. 하늘이 막혔거나 바닥이 스스로 빛나는 구역에는 두지 않는다.
+		const FLinearColor Shafts[] = {
+			{ 0.f, 0.f, 0.f, 0.f }, { 1.f, .70f, .32f, .22f }, { .62f, 1.f, .72f, .32f }, { 0.f, 0.f, 0.f, 0.f }, { 0.f, 0.f, 0.f, 0.f }, { 1.f, .58f, .52f, .30f },
+			{ .44f, .74f, .84f, .22f }, { 0.f, 0.f, 0.f, 0.f }, { 1.f, .68f, .32f, .26f }, { 0.f, 0.f, 0.f, 0.f }, { 0.f, 0.f, 0.f, 0.f } };
+		const FLinearColor Color = Colors[Zone.Battle];
+		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 4.);
+		for (int32 I = 0; I < 9; ++I)
+		{
+			// 바둑판이 드러나지 않게 칸마다 어긋나게 놓는다.
+			const FVector Offset((I % 3 - 1) * 1700. + 520. * FMath::Sin(I * 2.4), (I / 3 - 1) * 1700. + 520. * FMath::Cos(I * 3.7), 0.);
+			AddAmbient(World, Sub, TEXT("Mist"), Center + Offset, Color, 3.2);
+			if (I % 2 && Shafts[Zone.Battle].A > 0.f)
+			{
+				AddAmbient(World, Sub, TEXT("Shaft"), Center + Offset, Shafts[Zone.Battle], 1.5);
+			}
+			if (I % 2 == 0)
+			{
+				AddAmbient(World, Sub, TEXT("Mote"), Center + FVector(-Offset.Y, Offset.X, 0.), Motes[Zone.Battle], 2.2);
+			}
+		}
+	}
+
+	void AddPropLight(UWorld& World, AMmoMapObject& Object)
+	{
+		const FLinearColor Fire(1.f, .34f, .075f);
+		const FLinearColor Window(1.f, .55f, .20f);
+		const FPropGlow Glows[] = {
+			{ TEXT("SM_BattleFireBowl"), Fire, 46000.f, 900.f, 165. },
+			{ TEXT("bonfire"), Fire, 46000.f, 900.f, 120. },
+			{ TEXT("SM_BattleWispCage"), FLinearColor(.26f, 1.f, .10f), 13000.f, 820.f, 150. },
+			{ TEXT("SM_BattleCrucible"), Fire, 90000.f, 1350.f, 300., 380. },
+			{ TEXT("SM_BattleOrrery"), FLinearColor(.36f, .55f, 1.f), 60000.f, 1400.f, 320. },
+			{ TEXT("SM_BattleGroveShrine"), FLinearColor(.30f, 1.f, .56f), 30000.f, 900.f, 230., 210. },
+			{ TEXT("SM_BattleTideBeacon"), Window, 60000.f, 1300.f, 420., 230. },
+			{ TEXT("SM_BattleRoseCloister"), FLinearColor(1.f, .42f, .50f), 52000.f, 1100.f, 210., 190. },
+			{ TEXT("SM_BattleHut"), Window, 11000.f, 800.f, 190., 330. },
+			{ TEXT("SM_BattleSunObelisk"), FLinearColor(.10f, .42f, 1.f), 10000.f, 800.f, 150., 260. },
+			// 새까만 덩어리로 남던 큰 구조물의 등불.
+			{ TEXT("SM_BattleWreck"), Window, 52000.f, 1200.f, 300., 330. },
+			{ TEXT("SM_BattleWindmill"), Window, 26000.f, 900.f, 230., 420. },
+			{ TEXT("SM_BattleHayBarn"), Window, 26000.f, 850.f, 230., 470. },
+			{ TEXT("SM_BattleMinePortal"), Fire, 46000.f, 1000.f, 260., 330. },
+			{ TEXT("SM_BattleHoist"), Fire, 24000.f, 800.f, 220., 300. },
+			{ TEXT("SM_BattleWolfGate"), Fire, 46000.f, 1050.f, 300., 330. },
+			{ TEXT("SM_BattleFrostRampart"), FLinearColor(.30f, .62f, 1.f), 26000.f, 850.f, 220., 260. },
+			{ TEXT("SM_BattleSunGate"), Fire, 40000.f, 1050.f, 300., 330. },
+			{ TEXT("SM_BattleCherry"), FLinearColor(1.f, .46f, .56f), 26000.f, 850.f, 150., 260. },
+			{ TEXT("SM_BattleSeraph"), FLinearColor(1.f, .74f, .36f), 30000.f, 900.f, 260., 330. },
+			{ TEXT("bell_tower"), Window, 30000.f, 900.f, 260., 260. },
+			{ TEXT("market_stall"), Window, 20000.f, 620.f, 175., 70. },
+			{ TEXT("market_stand"), Window, 20000.f, 620.f, 175., 70. },
+			{ TEXT("house_small"), Window, 22000.f, 700.f, 190., 290. },
+			{ TEXT("house_large"), Window, 30000.f, 850.f, 230., 410. },
+		};
+		for (const FPropGlow& Glow : Glows)
+		{
+			if (Object.Kind().MeshKey == Glow.Key)
+			{
+				// 물체의 앞은 -X다(진입로를 찾는 AddApproach와 같다).
+				AddGlow(World, Object.GetLevel(), Object.GetActorLocation() - Object.GetActorForwardVector() * Glow.Forward + FVector(0., 0., Glow.Up),
+					Glow.Color, Glow.Intensity, Glow.Radius);
+			}
+		}
+		const FString& Key = Object.Kind().MeshKey;
+		const FVector Foot = Object.GetActorLocation();
+		const FLinearColor Blaze(1.f, .23f, .025f, 1.f);
+		if (Key == TEXT("SM_BattleFireBowl") || Key == TEXT("bonfire"))
+		{
+			AddAmbient(World, Object.GetLevel(), TEXT("Hearth"), Foot + FVector(0., 0., Key == TEXT("bonfire") ? 34. : 66.), Blaze);
+			AddAmbient(World, Object.GetLevel(), TEXT("Cinder"), Foot + FVector(0., 0., 66.), Blaze);
+		}
+		else if (Key == TEXT("house_small"))
+		{
+			// 작은 집은 굴뚝이 가장 높다. 메시의 꼭대기 정점들 가운데에서 연기를 낸다.
+			const auto* Mesh = Object.FindComponentByClass<UStaticMeshComponent>();
+			const UStaticMesh* Shape = Mesh ? Mesh->GetStaticMesh() : nullptr;
+			if (Shape && Shape->GetRenderData() && !Shape->GetRenderData()->LODResources.IsEmpty())
+			{
+				const FPositionVertexBuffer& Points = Shape->GetRenderData()->LODResources[0].VertexBuffers.PositionVertexBuffer;
+				const double Crest = Shape->GetBoundingBox().Max.Z - 18.;
+				FVector Sum = FVector::ZeroVector;
+				int32 Count = 0;
+				for (uint32 V = 0; V < Points.GetNumVertices(); ++V)
+				{
+					const FVector Point(Points.VertexPosition(V));
+					if (Point.Z > Crest)
+					{
+						Sum += Point;
+						++Count;
+					}
+				}
+				if (Count > 0)
+				{
+					AddAmbient(World, Object.GetLevel(), TEXT("Smoke"), Mesh->GetComponentTransform().TransformPosition(Sum / Count), FLinearColor(.42f, .40f, .40f, 1.f));
+				}
+			}
+		}
+		else if (Key == TEXT("SM_BattleCrucible"))
+		{
+			AddAmbient(World, Object.GetLevel(), TEXT("Cinder"), Foot + FVector(0., 0., 520.), Blaze, 1.7);
+		}
+		else if (Key == TEXT("SM_BattleWispCage") || Key == TEXT("SM_BattleGroveShrine"))
+		{
+			AddAmbient(World, Object.GetLevel(), TEXT("Mote"), Foot, Key == TEXT("SM_BattleWispCage") ? FLinearColor(.32f, 1.f, .08f, .8f) : FLinearColor(.10f, 1.f, .38f, 1.f), 1.3);
+		}
+		else if (Key == TEXT("SM_BattleStarColumn") || Key == TEXT("SM_BattleOrrery"))
+		{
+			AddAmbient(World, Object.GetLevel(), TEXT("Mote"), Foot, FLinearColor(.24f, .46f, 1.f, .8f), Key == TEXT("SM_BattleOrrery") ? 2. : 1.1);
+		}
+	}
+
+	/** 용광로 바닥의 쇳물 수로(FurnaceFlow.ush와 같은 12 m 간격의 대각선)를 따라 낮은 빛을 놓는다. */
+	void AddFurnaceGlow(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
+	{
+		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 70.);
+		for (const double Across : { -6., 6. })
+		{
+			for (double Along = -20.; Along <= 20.; Along += 8.)
+			{
+				const FVector Offset((Along - Across) * UE_INV_SQRT_2 * 100., (Along + Across) * UE_INV_SQRT_2 * 100., 0.);
+				AddGlow(World, Sub, Center + Offset, FLinearColor(1.f, .22f, .03f), 24000.f, 620.f);
+			}
+		}
 	}
 
 	bool VerifyReflections(UWorld& World)
@@ -380,6 +555,32 @@ namespace
 			return false;
 		}
 		UE_LOG(LogMmoMap, Display, TEXT("Waterline %02d: %d objects, %d triangles."), Area.Battle, Count, Points.Num() / 3);
+		return true;
+	}
+
+	/** 마을의 노출 상자를 새로 놓는다. 이미 있으면 바꾼다. */
+	bool PlaceTownGrade(UWorld& World, const FMmoFieldLayout& Layout)
+	{
+		const FName Tag(TEXT("MmoTownGrade"));
+		TArray<AActor*> Old;
+		UGameplayStatics::GetAllActorsWithTag(&World, Tag, Old);
+		for (AActor* Actor : Old)
+		{
+			World.DestroyActor(Actor);
+		}
+		const auto* Town = Layout.Zones.FindByPredicate([](const FMmoFieldLayout::FZone& Zone) { return Zone.Kind == 1; });
+		if (!Town)
+		{
+			UE_LOG(LogMmoMap, Error, TEXT("Missing town zone"));
+			return false;
+		}
+		FActorSpawnParameters Spawn;
+		Spawn.OverrideLevel = World.PersistentLevel;
+		AActor* Grade = World.SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Spawn);
+		Grade->Tags.Add(Tag);
+		Grade->SetActorLabel(TEXT("TownGrade"));
+		MmoBattleLighting::ApplyTown(*Grade, FVector(Town->Rect.Height() * 50., Town->Rect.Width() * 50., 6000.));
+		Grade->SetActorLocation(FVector((Town->Rect.Min.Y + Town->Rect.Max.Y) * 50., (Town->Rect.Min.X + Town->Rect.Max.X) * 50., 0.));
 		return true;
 	}
 
@@ -551,7 +752,9 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 	if (bGradeOnly || bLightingOnly || FParse::Param(*Params, TEXT("CheckGrades")))
 	{
 		UWorld* World = LoadField();
-		return World && CheckBattleGrades(*World, bGradeOnly || bLightingOnly, bLightingOnly) ? 0 : 1;
+		const auto Map = FMmoFieldLayout::Load();
+		return World && Map && (!bLightingOnly || PlaceTownGrade(*World, *Map))
+			&& CheckBattleGrades(*World, bGradeOnly || bLightingOnly, bLightingOnly) ? 0 : 1;
 	}
 	if (FParse::Param(*Params, TEXT("ZoneSoilOnly")))
 	{
@@ -591,10 +794,9 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 	}
 	if (FParse::Param(*Params, TEXT("ChartOnly")))
 	{
+		UWorld* World = LoadField();
 		const auto Map = FMmoFieldLayout::Load();
-		TMap<int32, FMmoMapObjectKind> ChartKinds;
-		TArray<FPlaced> ChartObjects;
-		return Map && ReadMapList(ChartKinds, ChartObjects) && MmoMapChart::Bake(*Map, ChartKinds, ChartObjects) ? 0 : 1;
+		return World && Map && MmoMapChart::Bake(*World, *Map) ? 0 : 1;
 	}
 	if (!IsAllowCommandletRendering() || !FApp::CanEverRender() || !GIsClient)
 	{
@@ -672,7 +874,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		}
 	}
 	AMmoTerrain* Terrain = MmoMapDecoration::BuildTerrain(*World, *Layout, Natural);
-	if (!Terrain || !MmoMapChart::Bake(*Layout, Kinds, Objects))
+	if (!Terrain)
 	{
 		return 1;
 	}
@@ -732,6 +934,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		{
 			ApplyMesh(*Object, Placeholder, *Layout, Placed);
 			SeatMesh(*Object, *Terrain);
+			AddPropLight(*World, *Object);
 		}
 		Object->SetActorLabel(FString::Printf(TEXT("%s_%d_%d"), *Kind->MeshKey, Placed.X, Placed.Z));
 		Object->SetFolderPath(TEXT("Map"));
@@ -741,7 +944,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		}
 	}
 
-	if (!MmoMapDecoration::Decorate(*World, *Layout, Trees, *Terrain))
+	if (!PlaceTownGrade(*World, *Layout) || !MmoMapDecoration::Decorate(*World, *Layout, Trees, *Terrain))
 	{
 		return 1;
 	}
@@ -768,6 +971,10 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 	if (!UEditorLoadingAndSavingUtils::SaveMap(World, Level))
 	{
 		UE_LOG(LogMmoMap, Error, TEXT("Could not save %s."), Level);
+		return 1;
+	}
+	if (!MmoMapChart::Bake(*World, *Layout))
+	{
 		return 1;
 	}
 

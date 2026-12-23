@@ -1,3 +1,4 @@
+# 주의: 땅의 색과 표면은 2026-12-22부터 bake.py가 굽는다. 이 파일을 그대로 돌리면 새 그림을 덮으므로 noise.png의 원본으로만 둔다.
 # Codex image_gen으로 뽑은 땅 텍스처(mmo/art/ground/source/)를 최종본(mmo/art/ground/)으로 만든다(backlog 103).
 #   - <이름>.png는 이음매를 지운 1024² 색 텍스처다.
 #   - <이름>_surface.png는 비선형 색 변환 없이 읽는 거칠기, 법선 Y, 가림, 법선 X다.

@@ -13,7 +13,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 # 파일 → (최종 크기, 9-slice의 가운데(가로·세로 비율, 그 안의 밝기 흩어짐을 잼), 둥근 것인지). 크기는 prompts.md의 표와 같다.
 ASSETS = {
-    "bar_fill.png": ((512, 64), None, False),
     "joystick_base.png": ((512, 512), None, True),
     "joystick_thumb.png": ((256, 256), None, True),
 }

@@ -1,11 +1,11 @@
 // 공용 지면과 전투 지면의 경계에 쓰는 흙을 같은 선형 색으로 맞춘다.
-    float3 SoilTint = float3(.22,.19,.086);
-    if (Biome == 2.) SoilTint = float3(.043,.086,.049);
-    if (Biome == 3.) SoilTint = lerp(float3(.136,.053,.026),float3(.39,.159,.047),Scattered);
-    if (Biome == 4.) SoilTint = lerp(float3(.26,.196,.115),float3(.53,.41,.243),Scattered);
-    if (Biome == 5.) SoilTint = lerp(float3(.135,.074,.075),float3(.295,.16,.134),Scattered);
-    if (Biome == 6.) SoilTint = lerp(float3(.036,.021,.04),float3(.073,.078,.032),Scattered);
-    if (Biome == 7.) SoilTint = lerp(float3(.087,.095,.115),float3(.672,.744,.833),Snow);
-    if (Biome == 8.) SoilTint = lerp(float3(.285,.155,.045),float3(.57,.362,.113),Scattered);
-    if (Biome == 9.) SoilTint = lerp(float3(.026,.018,.024),float3(.122,.053,.031),Scattered);
-    if (Biome == 10.) SoilTint = lerp(float3(.035,.041,.074),float3(.091,.104,.158),Scattered);
+    float3 SoilTint = float3(.160,.138,.063);
+    if (Biome == 2.) SoilTint = float3(.035,.069,.039);
+    if (Biome == 3.) SoilTint = lerp(float3(.134,.052,.026),float3(.294,.120,.035),Scattered);
+    if (Biome == 4.) SoilTint = lerp(float3(.195,.147,.086),float3(.367,.284,.168),Scattered);
+    if (Biome == 5.) SoilTint = lerp(float3(.125,.069,.070),float3(.253,.137,.115),Scattered);
+    if (Biome == 6.) SoilTint = lerp(float3(.049,.029,.055),float3(.076,.082,.033),Scattered);
+    if (Biome == 7.) SoilTint = lerp(float3(.092,.101,.122),float3(.546,.605,.677),Snow);
+    if (Biome == 8.) SoilTint = lerp(float3(.207,.113,.033),float3(.370,.235,.073),Scattered);
+    if (Biome == 9.) SoilTint = lerp(float3(.034,.024,.032),float3(.127,.055,.032),Scattered);
+    if (Biome == 10.) SoilTint = lerp(float3(.036,.043,.077),float3(.091,.103,.157),Scattered);

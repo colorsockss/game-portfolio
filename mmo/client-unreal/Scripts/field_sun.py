@@ -21,11 +21,12 @@ def apply(sun):
 float2 M = (WorldPos.xy + WorldPos.z * SunSlope.xy) * .01;
 float2 Drift = Seconds * float2(.79, .36);
 float2 P = M + Drift;
-float Bank = Texture2DSampleLevel(CloudMap,CloudMapSampler,P / 86.,0).r;
-float Sheet = Texture2DSampleLevel(CloudMap,CloudMapSampler,(M + Drift*1.13) / 43.5,0).g;
-float Filament = Texture2DSampleLevel(CloudMap,CloudMapSampler,(M.yx + Drift.yx*.92) / 21.,0).b;
-float Cover = smoothstep(.36,.57,Bank * .60 + Sheet * .29 + Filament * .11);
-float Light = 1. - .66 * Cover * (1. - smoothstep(12000.,18000.,WorldPos.z));
+float Bank = Texture2DSampleLevel(CloudMap,CloudMapSampler,P / 230.,0).r;
+float Sheet = Texture2DSampleLevel(CloudMap,CloudMapSampler,(M + Drift*1.13) / 118.,0).g;
+float Filament = Texture2DSampleLevel(CloudMap,CloudMapSampler,(M.yx + Drift.yx*.92) / 54.,0).b;
+// 좁고 짙은 그림자는 풀밭에서 때가 낀 얼룩으로 보인다. 한 화면에 한두 덩어리만 지나게 넓고 옅게 둔다.
+float Cover = smoothstep(.36,.62,Bank * .60 + Sheet * .29 + Filament * .11);
+float Light = 1. - .52 * Cover * (1. - smoothstep(12000.,18000.,WorldPos.z));
 return Light.xxx;
 """)
     noise = graph.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -850, 300)

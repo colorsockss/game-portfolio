@@ -11,6 +11,8 @@ class PORTFOLIOMMO_API UMmoMapStamp : public UAssetUserData
 	GENERATED_BODY()
 
 public:
+	/** 지도 그림의 해상도. */
+	static constexpr int32 PixelsPerMetre = 4;
 	static constexpr const TCHAR* Package = TEXT("/Game/UI/Art/T_FieldChart");
 	static constexpr const TCHAR* Path = TEXT("/Game/UI/Art/T_FieldChart.T_FieldChart");
 

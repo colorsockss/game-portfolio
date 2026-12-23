@@ -51,7 +51,15 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 	}
 	const FVector Location = GetActorLocation();
 	const FQuat Facing = GetActorQuat();
-	GroundTilt = Facing.Inverse() * FQuat::FindBetweenNormals(FVector::UpVector, AMmoTerrain::GroundNormal(Location.X, Location.Y)) * Facing;
+	double Reach = 0.0;
+	for (const FLive& Item : Live)
+	{
+		if (Item.Layer.bGround)
+		{
+			Reach = FMath::Max(Reach, Item.Mesh->GetStaticMesh()->GetBounds().BoxExtent.X * FMath::Max(Item.Layer.StartScale.X, Item.Layer.EndScale.X));
+		}
+	}
+	GroundTilt = Facing.Inverse() * AMmoTerrain::GroundTilt(Location.X, Location.Y, Reach, GroundLift) * Facing;
 	if (InLight.Intensity > 0.0f)
 	{
 		Light = InLight;
@@ -61,7 +69,8 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		LightComponent->bUseInverseSquaredFalloff = false;
 		LightComponent->LightFalloffExponent = 2.0f;
 		LightComponent->SetIntensity(0.0f);
-		LightComponent->SetLightColor(Light.Color);
+		// 원색 빛은 풀밭을 통째로 형광색으로 물들인다. 색은 이펙트가 내고 땅에는 바랜 빛만 비춘다.
+		LightComponent->SetLightColor(Light.Color.Desaturate(.42f));
 		LightComponent->SetAttenuationRadius(Light.Radius * 100.0f);
 		LightComponent->SetCastShadows(false);
 		LightComponent->SetupAttachment(GetRootComponent());
@@ -230,9 +239,11 @@ void AMmoFxActor::Tick(float DeltaSeconds)
 		const float Opacity = FMath::Clamp(FMath::Min(Layer.FadeIn > 0.0f ? Local / Layer.FadeIn : 1.0f,
 			Layer.FadeOut > 0.0f ? (Item.Duration - Local) / Layer.FadeOut : 1.0f), 0.0f, 1.0f) * FMath::Max(Ending, 0.0f);
 		Item.Mesh->SetVisibility(true);
-		Item.Mesh->SetRelativeLocation(FMath::Lerp(Layer.From, Layer.To, T * T));
+		Item.Mesh->SetRelativeLocation(FMath::Lerp(Layer.From, Layer.To, T * T) + FVector(0.0, 0.0, Layer.bGround ? GroundLift : 0.0));
 		const FQuat Turn(FRotator(Layer.Rotation.Pitch, Layer.Rotation.Yaw + Layer.Spin * Local, Layer.Rotation.Roll));
 		Item.Mesh->SetRelativeRotation(Layer.bGround ? GroundTilt * Turn : Turn);
+		// 땅의 판은 위로 솟는 불과 연기보다 먼저 그린다.
+		Item.Mesh->SetTranslucentSortPriority(Layer.bGround ? -1 : 0);
 		Item.Mesh->SetRelativeScale3D(FMath::Lerp(Layer.StartScale, Layer.EndScale, Grow));
 		Item.Mesh->SetCustomPrimitiveDataVector4(0, FVector4(Layer.Color.R, Layer.Color.G, Layer.Color.B, Opacity));
 		Item.Mesh->SetCustomPrimitiveDataFloat(4, T);

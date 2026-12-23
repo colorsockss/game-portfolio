@@ -523,12 +523,14 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 
 | 파일 | 무엇 | 크기 | 만든 이 | 도구 |
 |---|---|---|---|---|
-| `grass.png`, `forest.png`, `dirt.png`, `cobble.png`, `scorched.png` | 풀밭, 숲 바닥, 흙길, 돌길, 그을린 땅(보스 자리) | 1024×1024 | colorsocks | Codex image_gen(codex-cli 0.159.3, 기본 `image_gen`) |
-| `*_surface.png` | 위 다섯 지면의 선형 RGBA 데이터(거칠기, 노멀 Y, 가림, 노멀 X) | 1024×1024 | colorsocks | `source/process.py`(Pillow) |
+| `grass.png`, `forest.png`, `dirt.png`, `cobble.png`, `scorched.png` | 풀밭, 숲 바닥, 흙길, 돌길, 그을린 땅(보스 자리) | 1024×1024 | colorsocks | Blender(`source/bake.py`, 2026-12-22). 이전 그림은 Codex image_gen(codex-cli 0.159.3) |
+| `rock.png`, `sand.png`, `snow.png` | 전투 구역의 바위, 모래, 눈 | 1024×1024 | colorsocks | Blender(`source/bake.py`) |
+| `*_surface.png` | 위 여덟 지면의 선형 RGBA 데이터(거칠기, 노멀 Y, 가림, 노멀 X) | 1024×1024 | colorsocks | Blender(`source/bake.py`) |
 | `noise.png` | 큰 얼룩, 구름 그림자, 마스크 가장자리의 노이즈(R·G·B가 다른 씨앗) | 256×256 | colorsocks | `source/process.py`(Pillow) |
 
+- 지금의 땅 여덟 벌은 `source/bake.py`가 풀잎·낙엽·돌의 실제 요철에서 색과 표면을 함께 굽습니다. 생성 그림에서 값을 추정하지 않아 빛을 받으면 결이 살아납니다. 아래의 `process.py`는 이전 방법이고 지금은 `noise.png`만 씁니다.
 - `source/process.py`는 색상 타일의 가장자리를 이어 붙이고 밝기에서 두 크기의 기울기와 주변보다 파인 정도를 추정합니다. 이 값으로 지면별 거칠기와 가림, 노멀의 두 성분을 만듭니다. 기존 `cobble_n.png`와 `scorched_n.png`는 현재 머티리얼에서 읽지 않습니다.
-- `Scripts/create_content.py`는 색과 표면을 같은 좌표에서 읽습니다. 회전한 풀·흙 노멀은 회전을 되돌리고, 지형의 접선 U가 월드 Y인 점을 반영해 마지막에 XY를 교환합니다. 지면 5종에 10장, 구역 마스크와 노이즈, 지면 AO까지 총 13장을 씁니다.
+- `Scripts/create_content.py`는 색과 표면을 같은 좌표에서 읽습니다. 회전한 풀·흙 노멀은 회전을 되돌리고, 지형의 접선 U가 월드 Y인 점을 반영해 마지막에 XY를 교환합니다. 공용 지면은 5종에 10장, 구역 마스크와 노이즈, 지면 AO까지 총 13장을 씁니다. 바위·모래·눈은 전투 지면(`M_BattleGround`)이 씁니다.
 - 초지의 색을 정할 때 97 m 범위의 노이즈로 18.7 m 범위의 두 채널을 혼합합니다. 여기에 3.7 m와 약 0.73 m 범위의 결을 보탭니다. 기존에 읽은 노이즈를 재사용해 텍스처 샘플 수를 유지합니다.
 - `MmoBuildMap`은 통행을 막는 물체의 LOD 0 삼각형에서 지면 가까이의 높이를 2 m까지 기록하고 여덟 방향의 가림을 계산합니다. 600 m 필드에 2048×2048 크기의 선형 텍스처 `T_GroundOcclusion`을 만들어 `MI_Ground`에 연결합니다. 흙길은 폭을 완만하게 바꾸고 길의 중심에서 양옆으로 83 cm 떨어진 두 바퀴 자국을 같은 텍스처에 굽습니다. 물체 배치나 형태가 바뀌면 지면 AO와 반사 환경을 다시 굽습니다.
 - 같은 텍스처의 알파에 광장 중심 80 m 구간을 약 3.91 cm 간격으로 따로 담습니다. 지면 위 78 cm까지의 삼각형을 투영하고 12칸까지 거리를 따라 약해지는 그늘을 계산합니다. 알파 1은 가림이 없습니다. 중심에서 36~39 m 구간에서 필드의 가림으로 자연스럽게 돌아갑니다. Mac에서 전체 밉맵을 포함한 BC7 용량은 약 5.33 MiB입니다.
@@ -579,8 +581,9 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | `login_knight.png`, `select_gallery.png` | 로그인 배경과 캐릭터 선택 회랑 | 각 1672×941 | Codex | Codex image_gen |
 | `front_title.png`, `front_action.png` | 로그인 로고와 로그인·시작 버튼 | 각 2172×724 | Codex | Codex image_gen |
 | `loading_village.png` | 로그인·캐릭터 선택·월드 전환 배경 | 1860×846 | Codex | Codex image_gen |
-| `bar_fill.png` | 체력·마나·경험치·시전·보스 바의 채움(밝기만이라 색을 곱함) | 512×64 | colorsocks | Codex image_gen |
 | `joystick_base.png`, `joystick_thumb.png` | 터치의 가상 조이스틱(엔진의 모바일 HUD 텍스처를 바꿈) | 512×512, 256×256 | colorsocks | Codex image_gen |
+
+버튼·창의 금속 판(`T_Plate*`)과 바의 채움(`T_Gauge*`)은 그림 파일 없이 `MmoItemRecess.cpp`가 굽습니다(`MmoCreateWidgets -PlatesOnly`, `-GaugesOnly`).
 
 | 도구 | 약관 | 출력의 권리 |
 |---|---|---|
@@ -600,6 +603,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | 보스·부활·레벨 업의 연출(104) | 모양 겹의 가산 머티리얼 `M_Fx`와 인스턴스 `Fx/MI_Fx_<그림>`(판이나 구에 입힘), 색을 입힌 파티클 `M_ParticleTint`와 `NS_Dust`(템플릿 `RadialBurst`, `DirectionalBurst`의 복사본). 보스의 내려찍기, 부활, 레벨 업이 씀. 모양과 색은 `MmoCreateEffectAssets`의 `AddSkillCues` | 그림은 Kenney Particle Pack(CC0, 91에 받은 `kenney_particlePack.zip`)의 `slash_02`, `slash_03`, `circle_02`, `circle_03`, `circle_05`, `light_01`, `magic_02`, `flame_01`, `smoke_01`, `star_06`, `twirl_02`를 256 px 회색으로 줄여 `mmo/art/effects/`에 더함(새로 받은 것은 없음) |
 | 연출의 질(105) | `M_Fx`의 노이즈는 땅의 `noise.png`(아래 "땅 텍스처")를 `/Game/Effects/Textures/noise`로 다시 가져와 같이 씀. | 새 그림 없음 |
 | 스킬 섬광 | `SM_FxImpact`는 길이가 다른 광선 28개와 파편 18개를 합친 92삼각형 메시. `MmoCreateEffectAssets`가 고정 시드로 생성하며 기존 `light_01`과 `star_06`을 사용합니다. | 새 그림 없음 |
+| 폭발과 연기의 플립북 | `mmo/art/effects/fluid_blast.png`, `fluid_smoke.png`. 폭발, 연기, 화롯불의 재질이 읽음 | colorsocks가 Blender의 기체 시뮬레이션으로 구움(`art/effects/source/fluid.py`, 2026-12-22). 외부 그림 없음 |
 | 세 직업의 기본 공격과 스킬 | `SM_VfxDots`(조각 110개), `SM_VfxStrands`(가닥 24줄), `SM_VfxFlares`, `SM_VfxSlash`, `SM_VfxTube`, `SM_VfxCrystals`와 재질 `M_Vfx*`. 마법진 세 장과 균열은 `mmo/art/effects/`의 `seal_knight`, `seal_archer`, `seal_mage`, `cracks`(각 PNG)이고 고리마다 따로 돌게 색 채널을 나눴습니다. 운석의 바위 `SM_MeteorRock`은 기울인 절단면 37개로 빚습니다. [작업 기록](effects/player-vfx/README.md) | 직접 만듦. 그림은 [seals.py](../art/effects/seals.py)(Python, Pillow)가 그리고 메시와 재질은 `MmoCreateEffectAssets -PlayerVfxOnly`가 코드로 만듦. 받은 그림 없음(노이즈는 땅의 `noise.png`를 같이 씀) |
 | 감속·기절 | `SM_Binding`은 덩굴 세 줄과 잎 18장으로 216삼각형입니다. `SM_Daze`는 별 세 개와 꼬리를 포함해 12삼각형입니다. 직선 발사체 종료 신호만으로는 상태를 표시하지 않습니다. | `MmoCreateEffectAssets -ConditionsOnly` |
 | 발사 준비 | `SM_SpellFocus`에는 빛이 모이는 열두 갈래와 교차면 세 장이 있습니다. `M_SpellFocus`가 같은 계열의 마법탄 색을 받고 보석의 앞면에서 짧게 반짝입니다. | 새 그림 없음 |

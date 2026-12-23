@@ -271,7 +271,7 @@ void UMmoEffectsViewModel::Refresh(UMmoSession& InSession)
 	FString Line;
 	const auto Add = [&](const FText& Label, double EndTick)
 	{
-		Line += FString::Printf(TEXT("[%s %.1f] "), *Label.ToString(), SecondsLeft(EndTick, ServerTick));
+		Line += FString::Printf(TEXT("%s%s %.1f"), Line.IsEmpty() ? TEXT("") : TEXT("   ·   "), *Label.ToString(), SecondsLeft(EndTick, ServerTick));
 	};
 	if (ServerTick < World.SelfState().CombatEndTick)
 	{
@@ -281,9 +281,9 @@ void UMmoEffectsViewModel::Refresh(UMmoSession& InSession)
 	if (const MmoWorld::FEntity* Summon = World.MySummon(); Summon && !Summon->Info.dead())
 	{
 		const portfolio::mmo::data::MonstersRow* Row = InSession.Data().Monster(Summon->Info.template_id());
-		Line += TEXT("[") + MmoText::Format(&InSession, TEXT("hud.summon"), { Row ? NameOf(InSession, Row->name_key()).ToString() : FString(),
+		Line += (Line.IsEmpty() ? TEXT("") : TEXT("   ·   ")) + MmoText::Format(&InSession, TEXT("hud.summon"), { Row ? NameOf(InSession, Row->name_key()).ToString() : FString(),
 			FString::FromInt(Summon->Info.hp()), FString::FromInt(Summon->Info.max_hp()),
-			FString::Printf(TEXT("%.0f"), SecondsLeft(Summon->Info.summon_end_tick(), ServerTick)) }).ToString() + TEXT("] ");
+			FString::Printf(TEXT("%.0f"), SecondsLeft(Summon->Info.summon_end_tick(), ServerTick)) }).ToString();
 	}
 	// 선공 표시(44)도 효과처럼 남은 시간과 함께 보인다.
 	if (ServerTick < World.SelfState().AggressorEndTick)

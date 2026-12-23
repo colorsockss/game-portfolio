@@ -3,6 +3,7 @@
 #include "Game/MmoMapObject.h"
 
 struct FMmoFieldLayout;
+class UWorld;
 
 namespace MmoMapChart
 {
@@ -20,6 +21,6 @@ namespace MmoMapChart
 		}
 	};
 
-	/** 필드 지면의 색을 미리 읽어 지도와 미니맵이 함께 쓰는 음영 지도를 굽는다. */
-	bool Bake(const FMmoFieldLayout& Layout, const TMap<int32, FMmoMapObjectKind>& Kinds, TConstArrayView<FPlaced> Objects);
+	/** 만들어진 필드를 위에서 내려다본 그림을 찍어 지도와 미니맵이 함께 쓰는 텍스처로 저장한다. 렌더링이 켜져 있어야 한다. */
+	bool Bake(UWorld& World, const FMmoFieldLayout& Layout);
 }

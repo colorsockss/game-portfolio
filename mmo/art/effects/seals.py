@@ -50,6 +50,22 @@ class Ring:
         x, y = x + math.cos(a) * r * .5, y + math.sin(a) * r * .5
         self.draw.ellipse((x - r, y - r, x + r, y + r), fill=0)
 
+    def leaf(self, radius, degrees, length, width, tilt, ink=255):
+        """한쪽이 뾰족한 잎과 가운데 잎맥"""
+        x, y = at(radius, degrees)
+        a = math.radians(degrees + tilt)
+        along, side = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+
+        def spot(t, w):
+            bend = .16 * length * math.sin(math.pi * t)
+            u, v = (t - .5) * length, w + bend
+            return x + MID * (along[0] * u + side[0] * v), y + MID * (along[1] * u + side[1] * v)
+
+        steps = [i / 18 for i in range(19)]
+        half = [width * math.sin(math.pi * t ** .72) ** 1.15 for t in steps]
+        self.draw.polygon([spot(t, w) for t, w in zip(steps, half)] + [spot(t, -w) for t, w in zip(steps[::-1], half[::-1])], fill=ink)
+        self.draw.line([spot(t, 0) for t in steps[1:-2]], fill=0, width=round(MID * .007))
+
     def star(self, points, outer, inner, turn=0, width=0, ink=255):
         shape = [(outer if i % 2 == 0 else inner, turn + 180 * i / points) for i in range(2 * points)]
         if width:
@@ -85,9 +101,11 @@ class Ring:
 def save(name, rings):
     out = []
     for ring in rings:
-        sharp = ring.image.resize((SIZE, SIZE), Image.LANCZOS)
-        glow = ImageChops.add(sharp.filter(ImageFilter.GaussianBlur(5)), sharp.filter(ImageFilter.GaussianBlur(16)))
-        out.append(ImageChops.lighter(sharp, glow.point(lambda v: v * .42)))
+        # 넓게 칠한 도형은 속을 비워 테두리만 빛나게 한다. 가는 선은 그대로 남는다.
+        core = ring.image.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(3))
+        sharp = ImageChops.subtract(ring.image, core.point(lambda v: v * .96)).resize((SIZE, SIZE), Image.LANCZOS)
+        glow = ImageChops.add(sharp.filter(ImageFilter.GaussianBlur(4)), sharp.filter(ImageFilter.GaussianBlur(14)))
+        out.append(ImageChops.lighter(sharp, glow.point(lambda v: v * .26)))
     Image.merge("RGB", out).save(HERE / f"{name}.png", optimize=True)
 
 
@@ -101,8 +119,12 @@ def knight():
     for i in range(24):
         a = 15 * i
         outer.fill([(.80, a - 3.2), (.80, a + 3.2), (.745, a)])
+    outer.ticks(144, .80, .815, .003)
     middle.circle(.70, .006)
+    middle.circle(.725, .003)
     middle.circle(.50, .010)
+    middle.circle(.475, .003)
+    middle.runes(48, .458, .012, 5, .004)
     for i in range(8):
         a = 45 * i
         middle.line([(.68, a - 7), (.68, a + 7), (.61, a + 8), (.53, a), (.61, a - 8), (.68, a - 7)], .008)
@@ -128,11 +150,15 @@ def archer():
     for i in range(32):
         a = 11.25 * i
         lean = 5.2 if i % 2 else -5.2
-        outer.fill([(.80, a), (.86, a + lean * .2 - 2.1), (.945, a + lean), (.87, a + lean * .6 + 2.3)])
+        outer.leaf(.872, a + lean * .3, .128, .024, 62 if i % 2 else -62)
     for k in range(3):
         outer.line([(.87 + .055 * math.sin(math.radians(8 * d + 120 * k)), d) for d in range(0, 362, 2)], .004, 170)
+    outer.ticks(96, .775, .792, .003)
     middle.circle(.72, .008)
+    middle.circle(.695, .003)
     middle.circle(.47, .006)
+    middle.runes(40, .495, .013, 17, .004)
+    middle.line([(.595 + .085 * math.cos(math.radians(8 * d)), d) for d in range(0, 362, 2)], .003, 130)
     for i in range(8):
         a = 45 * i
         middle.moon(.595, a, .066, 0 if i % 2 else 180)
@@ -144,8 +170,10 @@ def archer():
         a = 45 * i
         curve = [(.06 + .36 * t / 14, a + 62 * (1 - t / 14) ** 2) for t in range(15)]
         inner.line(curve, .011)
-        inner.fill([(.42, a), (.30, a + 6), (.25, a + 1), (.31, a - 5)])
+        inner.leaf(.335, a + 3, .17, .038, 8)
+        inner.leaf(.215, a + 30, .10, .022, 40)
     inner.star(8, .16, .06, 22.5)
+    inner.circle(.185, .004)
     save("seal_archer", (outer, middle, inner))
 
 

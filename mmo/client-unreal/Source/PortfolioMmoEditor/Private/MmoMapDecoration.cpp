@@ -203,7 +203,8 @@ namespace MmoMapDecoration
 				if (TownWeight < 1.)
 				{
 					const double Grove = Bilinear(Density, Layout.Size, X - Layout.Min, Z - Layout.Min);
-					const double Bare = SmoothStep(.44, .73, Fbm(X, Z, 8., 31));
+					// 큰 얼룩을 2–3 m의 결로 끊어 풀이 흙 안으로 파고들게 한다.
+					const double Bare = SmoothStep(.49, .69, Fbm(X, Z, 8., 31) * .74 + Fbm(X, Z, 2.7, 33) * .26);
 					Weights.Cobble *= TownWeight;
 					Weights.Dirt = FMath::Lerp(FMath::Max(Road, Bare * .74), Weights.Dirt, TownWeight);
 					Weights.Forest = (1. - TownWeight) * SmoothStep(.27, 1.23, Grove + (Fbm(X, Z, 9., 51) - .5) * .95);
@@ -621,6 +622,8 @@ namespace MmoMapDecoration
 			Texture->CompressionNoAlpha = false;
 			Texture->CompressionSettings = TC_BC7;
 			Texture->AddressX = Texture->AddressY = TA_Clamp;
+			// Android에서 1024로 줄이지 않는 무리(DefaultDeviceProfiles.ini).
+			Texture->LODGroup = TEXTUREGROUP_Project01;
 			Texture->PostEditChange();
 			FTextureCompilingManager::Get().FinishCompilation({ Texture });
 			return Save(Texture, Filename) ? Texture : nullptr;
@@ -834,7 +837,17 @@ namespace MmoMapDecoration
 			{ TEXT("Foliage/wheat"), 0.8, 1.2, false, 5000.0f, false },
 			{ TEXT("Foliage/meadow"), 0.85, 1.47, false, 5800.0f, false },
 			{ TEXT("rock_3"), 0.4, 0.8, true, 7000.0f, false },
+			// 땅을 빈틈없이 덮는 풀밭 조각과 길가의 잔돌(Scripts/import_turf.py). 칸마다 고르지 않고 Carpet이 따로 깐다.
+			{ TEXT("Turf/SM_Turf1"), 0.8, 1.25, false, 6400.0f, false },
+			{ TEXT("Turf/SM_Turf2"), 0.8, 1.25, false, 6400.0f, false },
+			{ TEXT("Turf/SM_Turf3"), 0.8, 1.2, false, 6400.0f, false },
+			{ TEXT("Turf/SM_Rubble1"), 0.7, 1.3, false, 6400.0f, false },
+			{ TEXT("Turf/SM_Rubble2"), 0.7, 1.3, false, 6400.0f, false },
+			{ TEXT("Turf/SM_Turf4"), 0.75, 1.25, true, 6400.0f, false },
+			{ TEXT("Turf/SM_Turf5"), 0.75, 1.3, true, 6400.0f, false },
 		};
+		constexpr int32 SmallRock = 17;
+		constexpr int32 FirstTurf = 18;
 
 		/** 구역의 종류마다 칸에 하나를 놓을 확률(뭉침을 곱하기 전)과 메시(ScatterMeshes의 번호)의 무게. */
 		struct FScatterMix
@@ -868,6 +881,173 @@ namespace MmoMapDecoration
 				}
 			}
 			return Mix.Weights.Last().Key;
+		}
+
+		/** 들판의 작은 무리: 초원에는 들꽃이 색깔별로 모여 피고, 맨흙의 가장자리에는 긴 풀과 돌무더기가 선다. */
+		void Verge(TArray<TArray<FTransform>>& Instances, const FGround& Ground, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain, int32 X, int32 Z)
+		{
+			const double Bloom = SmoothStep(.56, .70, Fbm(X, Z, 15., 221));
+			const bool bWhite = Fbm(X, Z, 31., 222) > .5;
+			for (uint32 I = 0; I < 5; ++I)
+			{
+				const double PX = X + 2. * Hash01(X, Z, 230 + I * 5);
+				const double PZ = Z + 2. * Hash01(X, Z, 231 + I * 5);
+				const double Roll = Hash01(X, Z, 232 + I * 5);
+				if (!Layout.IsOpen(FMath::FloorToInt(PX), FMath::FloorToInt(PZ)))
+				{
+					continue;
+				}
+				const FWeights Spot = Ground.At(PX, PZ);
+				if (Spot.Cobble > .1 || Spot.Rut > .3 || Spot.Scorched > .1)
+				{
+					continue;
+				}
+				int32 Mesh = INDEX_NONE;
+				double Size = .7 + .6 * Hash01(X, Z, 233 + I * 5);
+				if (Spot.Dirt < .2 && Roll < Bloom * .62)
+				{
+					Mesh = Roll < Bloom * .17 ? 16 : bWhite ? 3 : 4;
+				}
+				else if (Spot.Dirt > .24 && Spot.Dirt < .62 && Roll < .46)
+				{
+					Mesh = Roll < .05 ? SmallRock : Roll < .14 ? 13 : Roll < .32 ? 2 : 0;
+					Size *= Mesh == SmallRock ? .52 : 1.;
+				}
+				if (Mesh == INDEX_NONE)
+				{
+					continue;
+				}
+				const FVector Foot(PZ * 100., PX * 100., Terrain.HeightAt(PZ * 100., PX * 100.) - 2.);
+				Instances[Mesh].Emplace(FRotator(0., Hash01(X, Z, 234 + I * 5) * 360., 0.), Foot, FVector(Size));
+			}
+		}
+
+		/** 풀밭에는 2 m마다 풀 조각을, 풀과 길이 만나는 띠에는 잔돌을 깐다. 길과 NPC 자리는 비운다. */
+		void Carpet(TArray<TArray<FTransform>>& Instances, const FGround& Ground, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			constexpr int32 Pitch = 2;
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; Z += Pitch)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; X += Pitch)
+				{
+					const double PX = X + Pitch * Hash01(X, Z, 201);
+					const double PZ = Z + Pitch * Hash01(X, Z, 202);
+					const int32 CX = FMath::FloorToInt(PX), CZ = FMath::FloorToInt(PZ);
+					if (!Layout.IsOpen(CX, CZ) || Layout.BattleAt(CX, CZ) > 0)
+					{
+						continue;
+					}
+					const FWeights Weights = Ground.At(PX, PZ);
+					const int32 Zone = Layout.KindAt(CX, CZ);
+					const bool bMeadow = Weights.Dirt < .34 && Weights.Cobble < .12 && Weights.Scorched < .2;
+					const double Thick = SmoothStep(.28, .66, Fbm(X, Z, 9., 211));
+					int32 Mesh = INDEX_NONE;
+					if (bMeadow && Hash01(X, Z, 203) < (.42 + .58 * Thick) * (1. - .55 * Weights.Forest))
+					{
+						const bool bDry = Hash01(X, Z, 204) < .05 + .25 * SmoothStep(.55, .8, Fbm(X, Z, 21., 212));
+						Mesh = FirstTurf + (bDry ? 2 : Thick > .5 ? 0 : 1);
+						// 키 큰 풀과 넓은 잎은 몇 미터짜리 무더기로 모아 빈 풀밭과 번갈아 나오게 한다.
+						if (Zone != Town && Hash01(X, Z, 241) < .74 * SmoothStep(.45, .60, Fbm(X, Z, 11., 242)))
+						{
+							Mesh = FirstTurf + (Fbm(X, Z, 7., 243) > .54 ? 6 : 5);
+						}
+					}
+					else if (!bMeadow && Weights.Cobble < .5 && Hash01(X, Z, 205) < (Zone == Town ? .08 : .20))
+					{
+						Mesh = FirstTurf + 3 + (Hash01(X, Z, 206) < .6 ? 1 : 0);
+					}
+					bool bClear = Mesh != INDEX_NONE;
+					for (const FIntPoint& Npc : Layout.Npcs)
+					{
+						bClear = bClear && (FMath::Abs(Npc.X - CX) > 2 || FMath::Abs(Npc.Y - CZ) > 2);
+					}
+					if (!bClear)
+					{
+						continue;
+					}
+					const double Scale = FMath::Lerp(ScatterMeshes[Mesh].MinScale, ScatterMeshes[Mesh].MaxScale, Hash01(X, Z, 207)) * (Zone == Town ? .7 : 1.);
+					const FVector Foot(PZ * 100., PX * 100., Terrain.HeightAt(PZ * 100., PX * 100.));
+					const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, Terrain.NormalAt(Foot.X, Foot.Y));
+					Instances[Mesh].Emplace(Tilt * FQuat(FVector::UpVector, Hash01(X, Z, 208) * 2. * UE_PI), Foot, FVector(Scale));
+					if (Zone != Town && Zone != Boss)
+					{
+						Verge(Instances, Ground, Layout, Terrain, X, Z);
+					}
+				}
+			}
+		}
+
+		/** 들판의 돌무리: 반쯤 묻힌 낮은 바위와 잔돌, 그 사이에서 자란 긴 풀을 한데 모아 빈 풀밭을 끊는다. 이동을 막지 않게 무릎 아래로 둔다. */
+		void Outcrops(TArray<TArray<FTransform>>& Instances, const FGround& Ground, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			constexpr int32 Pitch = 10;
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; Z += Pitch)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; X += Pitch)
+				{
+					if (Hash01(X, Z, 301) > .52)
+					{
+						continue;
+					}
+					const FVector2D Center(X + Pitch * Hash01(X, Z, 302), Z + Pitch * Hash01(X, Z, 303));
+					const int32 Count = 11 + FMath::FloorToInt(8. * Hash01(X, Z, 304));
+					const double Lean = 2. * UE_PI * Hash01(X, Z, 305);
+					for (int32 I = 0; I < Count; ++I)
+					{
+						const uint32 Salt = 310 + I * 5;
+						const double Angle = 2. * UE_PI * Hash01(X, Z, Salt);
+						const double Reach = 1.9 * FMath::Sqrt(Hash01(X, Z, Salt + 1));
+						// 한쪽으로 길게 늘어선 무리라야 뿌려 놓은 것처럼 보이지 않는다.
+						const FVector2D Point = Center + FVector2D(1.5 * Reach * FMath::Cos(Angle), .62 * Reach * FMath::Sin(Angle)).GetRotated(FMath::RadiansToDegrees(Lean));
+						const int32 CX = FMath::FloorToInt(Point.X), CZ = FMath::FloorToInt(Point.Y);
+						if (!Layout.IsOpen(CX, CZ) || Layout.BattleAt(CX, CZ) > 0 || Layout.KindAt(CX, CZ) == Town || Layout.KindAt(CX, CZ) == Boss)
+						{
+							continue;
+						}
+						const FWeights Spot = Ground.At(Point.X, Point.Y);
+						if (Spot.Cobble > .05 || Spot.Rut > .2)
+						{
+							continue;
+						}
+						const int32 Mesh = I < 4 ? SmallRock : I < 8 ? 13 : FirstTurf + (I % 2 ? 5 : 1);
+						const double Size = Mesh == SmallRock ? .30 + .62 * FMath::Square(Hash01(X, Z, Salt + 2)) : .7 + .6 * Hash01(X, Z, Salt + 2);
+						const FVector Foot(Point.Y * 100., Point.X * 100., Terrain.HeightAt(Point.Y * 100., Point.X * 100.) - (Mesh == SmallRock ? 14. * Size : 1.5));
+						Instances[Mesh].Emplace(FRotator(0., 360. * Hash01(X, Z, Salt + 3), 0.), Foot, FVector(Size, Size, Mesh == SmallRock ? Size * .72 : Size));
+					}
+				}
+			}
+		}
+
+		/** 전투 구역의 바닥: 고목림에는 풀과 고사리 무더기를, 돌바닥 구역에는 부서진 돌 부스러기를 모아 놓는다. */
+		void Litter(TArray<TArray<FTransform>>& Instances, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			constexpr int32 Pitch = 2;
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; Z += Pitch)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; X += Pitch)
+				{
+					const double PX = X + Pitch * Hash01(X, Z, 251);
+					const double PZ = Z + Pitch * Hash01(X, Z, 252);
+					const int32 CX = FMath::FloorToInt(PX), CZ = FMath::FloorToInt(PZ);
+					if (!Layout.IsOpen(CX, CZ))
+					{
+						continue;
+					}
+					const int32 Battle = Layout.BattleAt(CX, CZ);
+					const bool bForest = Battle == 2;
+					const double Most = bForest ? .85 : Battle == 3 ? .62 : Battle == 8 ? .22 : Battle == 9 ? .30 : 0.;
+					const double Roll = Hash01(X, Z, 253);
+					if (Roll >= Most * SmoothStep(.40, .62, Fbm(X, Z, 9., 254)))
+					{
+						continue;
+					}
+					const double Kind = Hash01(X, Z, 255);
+					const int32 Mesh = FirstTurf + (bForest ? (Kind < .38 ? 0 : Kind < .64 ? 1 : Kind < .84 ? 6 : 5) : Kind < .45 ? 3 : 4);
+					const FVector Foot(PZ * 100., PX * 100., FMath::Max(Terrain.HeightAt(PZ * 100., PX * 100.), 1.));
+					const double Size = FMath::Lerp(ScatterMeshes[Mesh].MinScale, ScatterMeshes[Mesh].MaxScale, Hash01(X, Z, 256)) * (Battle == 3 ? 1.35 : 1.);
+					Instances[Mesh].Emplace(FRotator(0., Hash01(X, Z, 257) * 360., 0.), Foot, FVector(Size));
+				}
+			}
 		}
 
 		/** 풀과 덤불의 액터를 다시 만든다. 메시마다 인스턴스 메시 하나이고 충돌이 없다. 땅의 높이에 놓는다(106). */
@@ -956,6 +1136,9 @@ namespace MmoMapDecoration
 				}
 			}
 
+			Carpet(Instances, Ground, Layout, Terrain);
+			Outcrops(Instances, Ground, Layout, Terrain);
+			Litter(Instances, Layout, Terrain);
 			// 원형 석재가 무너져 나온 낮은 조각들. 안쪽과 네 방향의 진입로는 비워 둔다.
 			for (const auto& Zone : Layout.Zones)
 			{
@@ -982,7 +1165,7 @@ namespace MmoMapDecoration
 						const FRotator Rotation(0., 360. * Hash01(I, J, 124), 0.);
 						if (J < 3)
 						{
-							Instances.Last().Emplace(Rotation, Foot, FVector(Size, Size * .82, Size * .45));
+							Instances[SmallRock].Emplace(Rotation, Foot, FVector(Size, Size * .82, Size * .45));
 						}
 						else
 						{

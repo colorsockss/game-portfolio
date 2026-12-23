@@ -14,5 +14,7 @@ namespace MmoBattleLighting
 	void Apply(AActor& Floor, int32 Index);
 	void ConfigureFill(USpotLightComponent& Fill, int32 Index);
 	void ConfigureGrade(UPostProcessComponent& Volume, UBoxComponent& Bounds, int32 Index);
+	/** 마을은 공용 후처리에서 노출만 올린다. Extent는 상자의 반 크기(cm)다. */
+	void ApplyTown(AActor& Town, const FVector& Extent);
 	void ApplyMist(ULocalFogVolumeComponent& Mist, int32 Index);
 }

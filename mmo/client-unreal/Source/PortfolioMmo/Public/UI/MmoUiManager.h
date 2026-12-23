@@ -186,6 +186,12 @@ private:
 	void Show(MmoScreen::EScreen Screen, UUserWidget& Widget, const FOnShown& OnShown);
 	void ApplyInputMode();
 	void OpenFromCommandLine();
+
+	/** 개발용: -MmoOpen과 -MmoTour가 적은 이름의 화면을 연다. */
+	void OpenNamed(const FString& Screen);
+
+	/** 개발용: 명령줄의 -MmoShot이 있으면 Delay초 뒤 화면을 한 번 찍는다. */
+	void ShootFromCommandLine(float Delay);
 	void HandlePacket(const portfolio::mmo::Packet& Packet);
 
 	/** 내가 죽었다(Died, 또는 죽은 채 넘겨받음. 46): 열린 창을 닫고 사망 화면을 띄운다. */

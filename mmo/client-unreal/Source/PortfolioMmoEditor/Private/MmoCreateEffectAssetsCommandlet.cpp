@@ -13,6 +13,7 @@
 #include "Materials/MaterialExpressionCameraVectorWS.h"
 #include "Materials/MaterialExpressionConstant3Vector.h"
 #include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionDepthFade.h"
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Misc/FileHelper.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
@@ -193,6 +194,7 @@ namespace
 			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Could not import %s."), *Source);
 			return nullptr;
 		}
+		Texture->LODGroup = TEXTUREGROUP_Effects;
 		return Save(Texture->GetPackage(), Texture, Filename) ? Texture : nullptr;
 	}
 
@@ -546,7 +548,7 @@ namespace
 	}
 
 	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, bool bSword = false, EBlendMode Blend = BLEND_Additive,
-		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false)
+		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false, float SoftEdge = 0.f)
 	{
 		UMaterial* Material = CreateSimple<UMaterial>(Name);
 		Material->BlendMode = Blend;
@@ -652,8 +654,25 @@ namespace
 				Material->GetExpressionCollection().AddExpression(Mask);
 				return Mask;
 			};
-			Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Channel(false));
-			Material->GetEditorOnlyData()->Opacity.Connect(0, Channel(true));
+			UMaterialExpression* Light = Channel(false);
+			UMaterialExpression* Cover = Channel(true);
+			if (SoftEdge > 0.f)
+			{
+				// 구름이 땅이나 몸을 가르는 자리에 직선이 생기지 않게 깊이 차이만큼 옅어진다.
+				auto* Near = NewObject<UMaterialExpressionDepthFade>(Material);
+				Near->FadeDistanceDefault = SoftEdge;
+				Material->GetExpressionCollection().AddExpression(Near);
+				for (UMaterialExpression** Out : { &Light, &Cover })
+				{
+					auto* Soft = NewObject<UMaterialExpressionMultiply>(Material);
+					Soft->A.Connect(0, *Out);
+					Soft->B.Connect(0, Near);
+					Material->GetExpressionCollection().AddExpression(Soft);
+					*Out = Soft;
+				}
+			}
+			Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Light);
+			Material->GetEditorOnlyData()->Opacity.Connect(0, Cover);
 		}
 		else
 		{
@@ -669,69 +688,43 @@ namespace
 	/** 무작위로 기울인 절단면의 교집합을 구한다. 면의 중심은 식은 돌이고 경계가 달아오른다. */
 	UStaticMesh* MakeMeteorRock(UMaterialInterface& Material)
 	{
-		FRandomStream Rng(202);
-		TArray<FVector3f> Planes;
-		for (int32 I = 0; I < 37; ++I)
-		{
-			const float Z = (I + .5f) * 2.f / 37.f - 1.f;
-			const float Angle = I * 2.3999632f + Rng.FRandRange(-.23f, .23f);
-			const float R = FMath::Sqrt(1.f - Z * Z);
-			Planes.Add(FVector3f(R * FMath::Cos(Angle), R * FMath::Sin(Angle), Z) * Rng.FRandRange(39.f, 48.f));
-		}
+		// 팔면체의 면을 잘게 나눠 부풀리고 노이즈로 깎은 덩어리. 삼각형마다 정점을 따로 두어 깨진 면이 선다. UV는 중심에서 본 방향을 팔면체로 펼친 자리라 어느 면에서도 무늬가 늘어나지 않는다.
+		constexpr int32 Cuts = 13;
 		TArray<FVector3f> Points;
 		TArray<FVector2f> UVs;
 		TArray<int32> Triangles;
-		for (const FVector3f& Origin : Planes)
+		const auto Emit = [&](const FVector3f& Raw, float SignX, float SignY, bool bLower)
 		{
-			FVector3f X, Y;
-			Origin.GetSafeNormal().FindBestAxisVectors(X, Y);
-			TArray<FVector3f> Rim;
-			for (int32 I = 0; I < 4; ++I)
+			const FVector3f Way = Raw.GetSafeNormal();
+			const FVector D(Way);
+			const float Bulge = .30f * FMath::PerlinNoise3D(D * 1.35 + FVector(3.7)) + .20f * FMath::PerlinNoise3D(D * 3.1 + FVector(9.1)) + .10f * FMath::PerlinNoise3D(D * 7.3);
+			const float Pit = .14f * FMath::Exp(-FMath::Square(FMath::PerlinNoise3D(D * 1.9 + FVector(5.3)) / .10f));
+			Triangles.Add(Points.Add(Way * FVector3f(1.f, .86f, .94f) * (44.f * (1.f + Bulge - Pit))));
+			const FVector3f Fold = Raw / (FMath::Abs(Raw.X) + FMath::Abs(Raw.Y) + FMath::Abs(Raw.Z));
+			UVs.Emplace(bLower ? (1.f - FMath::Abs(Fold.Y)) * SignX : Fold.X, bLower ? (1.f - FMath::Abs(Fold.X)) * SignY : Fold.Y);
+		};
+		for (int32 Octant = 0; Octant < 8; ++Octant)
+		{
+			const FVector3f X(Octant & 1 ? -1.f : 1.f, 0.f, 0.f), Y(0.f, Octant & 2 ? -1.f : 1.f, 0.f), Z(0.f, 0.f, Octant & 4 ? -1.f : 1.f);
+			const bool bFlip = (((Octant & 1) != 0) != ((Octant & 2) != 0)) != ((Octant & 4) != 0);
+			const auto Grid = [&](int32 A, int32 B) { return X * float(A) + Y * float(B) + Z * float(Cuts - A - B); };
+			const auto Face = [&](const FVector3f& A, const FVector3f& B, const FVector3f& C)
 			{
-				Rim.Add(Origin + X * (I == 0 || I == 3 ? -90.f : 90.f) + Y * (I < 2 ? -90.f : 90.f));
-			}
-			for (const FVector3f& Cut : Planes)
-			{
-				if (Cut == Origin || Rim.IsEmpty())
+				for (const FVector3f& Corner : { A, bFlip ? B : C, bFlip ? C : B })
 				{
-					continue;
+					Emit(Corner, X.X, Y.Y, Z.Z < 0.f);
 				}
-				TArray<FVector3f> Next;
-				FVector3f Prior = Rim.Last();
-				for (const FVector3f& Point : Rim)
+			};
+			for (int32 A = 0; A < Cuts; ++A)
+			{
+				for (int32 B = 0; A + B < Cuts; ++B)
 				{
-					const float A = (Prior - Cut) | Cut;
-					const float B = (Point - Cut) | Cut;
-					if ((A <= 0.f) != (B <= 0.f))
+					Face(Grid(A, B), Grid(A + 1, B), Grid(A, B + 1));
+					if (A + B < Cuts - 1)
 					{
-						Next.Add(FMath::Lerp(Prior, Point, A / (A - B)));
+						Face(Grid(A + 1, B), Grid(A + 1, B + 1), Grid(A, B + 1));
 					}
-					if (B <= 0.f)
-					{
-						Next.Add(Point);
-					}
-					Prior = Point;
 				}
-				Rim = MoveTemp(Next);
-			}
-			if (Rim.Num() < 3)
-			{
-				continue;
-			}
-			FVector3f Center = FVector3f::ZeroVector;
-			for (const FVector3f& Corner : Rim)
-			{
-				Center += Corner;
-			}
-			Center /= static_cast<float>(Rim.Num());
-			const float Seed = Rng.FRand();
-			const int32 Index = Points.Add(Center);
-			UVs.Emplace(0.f, Seed);
-			for (int32 I = 0; I < Rim.Num(); ++I)
-			{
-				Points.Add(Rim[I]);
-				UVs.Emplace(1.f, Seed + ((Rim[I] - Center) | X) * .005f);
-				Triangles.Append({ Index, Index + I + 1, Index + (I + 1) % Rim.Num() + 1 });
 			}
 		}
 		return MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_MeteorRock"), Points, UVs, Triangles, &Material, false);
@@ -1118,23 +1111,23 @@ namespace
 	/** 타격이 확정된 줄만 다룬다. 발사·시전·광역 예고의 시점과 범위는 건드리지 않는다. */
 	bool RefineSword(UMmoCues& Cues)
 	{
+		UTexture2D* Noise = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Environment/Ground/noise"));
+		if (!Noise)
+		{
+			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Run create_content.py first: the ground noise texture is missing"));
+			return false;
+		}
 		UMaterial* Light = MakeStreakMaterial(TEXT("M_SwordWake"), TEXT(
 			"float u = saturate(UV.x), v = saturate(UV.y);\n"
-			"float tail = (1.-u)*(1.-.39*u);\n"
-			"float cut = smoothstep(.075,.72,v)*(1.-smoothstep(.83,1.,v));\n"
-			"float outer = exp2(-1820.*(v-.957)*(v-.957));\n"
-			"float wire = exp2(-3900.*(v-.667)*(v-.667)) + .6*exp2(-1240.*(v-.37)*(v-.37));\n"
-			"float grain = .72 + .28*sin(v*79.+u*2.4)*sin(v*41.-u*2.8);\n"
-			"float ember = saturate(.48+.52*cos(49.*u+v*17.));\n"
-			// 검끝을 따르는 밝은 날과 안쪽의 색 띠는 서로 다른 속도로 사라진다.
-			"float star = exp2(-118.*(v-.874)*(v-.874))*smoothstep(.13,.76,ember);\n"
-			"float span = 1.-smoothstep(.18,.91,u);\n"
-			"float3 edge = (Tint*.9+float3(5.2,4.6,3.6))*outer*(.86+.62*span);\n"
-			"float3 veil = Tint*(cut*(.12+.24*grain)+.44*wire*ember+.13*star);\n"
-			// 밝은 흙과 눈 위에서도 검끝이 지나간 궤적의 안쪽은 얇게 그늘진다.
-			"float bevel = exp2(-455.*(v-.90)*(v-.90));\n"
-			"float3 light = veil + edge + Tint*.32*span*wire;\n"
-			"return Power*tail*float4(light,.43*bevel+.24*cut);"), 0.f, true, BLEND_AlphaComposite);
+			// 호를 따라 길게 늘어난 결. 뒤로 갈수록, 안쪽일수록 먼저 끊어져 바람에 찢긴 자락이 된다.
+			"float n = Texture2DSample(Noise,NoiseSampler,float2(u*.35,v*1.9)).r*.6+Texture2DSample(Noise,NoiseSampler,float2(u*.8+.37,v*5.3)).b*.4;\n"
+			"float torn = smoothstep(-.10,.35,saturate((n-.35)*3.3)-.15-.45*u-.35*(1.-v));\n"
+			"float body = torn*smoothstep(.10,.85,v)*(1.-smoothstep(.95,1.,v));\n"
+			// 바깥 날은 가늘고 하얗게 달고 뒤로 갈수록 색만 남는다.
+			"float rim = exp2(-1500.*(v-.95)*(v-.95)), halo = exp2(-420.*(v-.93)*(v-.93));\n"
+			"float hot = pow(1.-u,1.6), tail = (1.-smoothstep(.55,1.,u))*smoothstep(-.02,.02,u);\n"
+			"float3 light = Tint*(body*(.12+.46*hot)+halo*(.14+.34*hot)*(.4+.6*torn))+(Tint*.6+float3(6.4,5.4,3.8))*rim*(.20+1.05*hot);\n"
+			"return Power*tail*float4(light,saturate(.36*body+.30*halo));"), 0.f, true, BLEND_AlphaComposite, Noise);
 		if (!Light)
 		{
 			return false;

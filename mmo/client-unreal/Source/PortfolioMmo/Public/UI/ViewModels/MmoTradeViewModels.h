@@ -142,6 +142,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Result;
 
+	/** 고른 제작법으로 만드는 것의 그림. 고르지 않았으면 그리지 않는 브러시다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateBrush Picture;
+
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bActAllowed = false;
 
@@ -191,6 +195,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Info;
+
+	/** 고른 장비의 그림. 고르지 않았으면 주문서다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateBrush Picture;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Result;

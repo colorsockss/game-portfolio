@@ -87,9 +87,9 @@ AMmoCharacter::AMmoCharacter()
 	Lens.bOverride_LocalExposureHighlightContrastScale = true;
 	Lens.LocalExposureHighlightContrastScale = 1.f;
 	Lens.bOverride_ColorContrastShadows = true;
-	Lens.ColorContrastShadows = FVector4(1., 1., 1., 1.25);
+	Lens.ColorContrastShadows = FVector4(1., 1., 1., 1.18);
 	Lens.bOverride_ColorContrastMidtones = true;
-	Lens.ColorContrastMidtones = FVector4(1., 1., 1., 1.15);
+	Lens.ColorContrastMidtones = FVector4(1., 1., 1., 1.2);
 	Lens.bOverride_ColorGainMidtones = true;
 	Lens.ColorGainMidtones = FVector4(1., 1., 1., .85);
 	Lens.bOverride_ColorSaturationShadows = true;
@@ -101,9 +101,19 @@ AMmoCharacter::AMmoCharacter()
 	Lens.bOverride_ColorSaturationHighlights = true;
 	Lens.ColorSaturationHighlights = FVector4(1., 1., 1., 1.4);
 	Lens.bOverride_FilmToe = true;
-	Lens.FilmToe = .62f;
+	Lens.FilmToe = .59f;
+	// 캐릭터의 거리에 초점을 두고 화면 위아래의 먼 곳과 가까운 곳만 흐린다. 실제 렌즈로는 이 거리에서 흐려지지 않아 센서를 크게 잡는다.
+	// 이동 중에도 싸우는 거리(앞뒤 약 8 m)는 1픽셀 안팎이라 또렷하다. 초점 거리는 줌을 따라간다(Tick).
+	Lens.bOverride_DepthOfFieldEnabled = true;
+	Lens.DepthOfFieldEnabled = true;
+	Lens.bOverride_DepthOfFieldFstop = true;
+	Lens.DepthOfFieldFstop = 1.f;
+	Lens.bOverride_DepthOfFieldSensorWidth = true;
+	Lens.DepthOfFieldSensorWidth = 150.f;
+	Lens.bOverride_DepthOfFieldFocalDistance = true;
+	Lens.DepthOfFieldFocalDistance = DefaultArmLength;
 	Lens.bOverride_ColorOffset = true;
-	Lens.ColorOffset = FVector4(0., 0., 0., -.0035);
+	Lens.ColorOffset = FVector4(0., 0., 0., -.0024);
 
 	// 캡슐의 가운데가 원기둥의 가운데다.
 	Placeholder = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Placeholder"));
@@ -126,8 +136,11 @@ void AMmoCharacter::UpdateSideLight(bool bHigh, UStaticMeshComponent* Weapon)
 	static const bool bCompare = MmoDev::Has(TEXT("MmoNoSideLight"));
 	const bool bEnabled = bHigh && !bCompare && GetWorld()->GetFeatureLevel() >= ERHIFeatureLevel::SM5 && GetMesh()->IsVisible();
 	GetMesh()->SetLightingChannels(true, bEnabled, false);
+	const float Painted = bEnabled || bCompare ? 0.f : 1.f;
+	GetMesh()->SetCustomPrimitiveDataFloat(MmoCharacterLook::HeroLightIndex, Painted);
 	if (Weapon)
 	{
+		Weapon->SetCustomPrimitiveDataFloat(MmoCharacterLook::HeroLightIndex, Painted);
 		Weapon->SetLightingChannels(true, bEnabled, false);
 	}
 	if (!bEnabled)
@@ -152,7 +165,7 @@ void AMmoCharacter::UpdateSideLight(bool bHigh, UStaticMeshComponent* Weapon)
 		SideLight->SetIntensityUnits(ELightUnits::Candelas);
 		// 밝은 설원과 어두운 숲 사이에서 반사광의 변화 폭만 완화한다.
 		SideLight->InverseExposureBlend = .3f;
-		SideLight->SetIntensity(64.f);
+		SideLight->SetIntensity(46.f);
 		SideLight->SetSourceWidth(64.f);
 		SideLight->SetSourceHeight(147.f);
 		SideLight->SetAttenuationRadius(366.f);
@@ -240,6 +253,7 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 		Length -= 50.0f;
 	}
 	CameraArm->TargetArmLength = FMath::Max(Length, 0.0f);
+	Camera->PostProcessSettings.DepthOfFieldFocalDistance = CameraArm->TargetArmLength;
 
 	// 식물마다 충돌을 두지 않는다. 거리가 먼 대상으로 전환하면 이전 자리를 먼저 놓아 준다.
 	if (FieldTouch)

@@ -77,6 +77,8 @@ def import_texture(path, folder, srgb=True, compression=None, flip_green=False):
     if compression is not None:
         texture.set_editor_property("compression_settings", compression)
     texture.set_editor_property("flip_green_channel", flip_green)
+    # Android에서 1024로 줄이지 않는 무리(DefaultDeviceProfiles.ini).
+    texture.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_PROJECT01)
     save(texture)
     return texture
 

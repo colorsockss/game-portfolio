@@ -59,6 +59,38 @@ FVector AMmoTerrain::GroundNormal(double X, double Y)
 	return Terrain ? Terrain->NormalAt(X, Y) : FVector::UpVector;
 }
 
+FQuat AMmoTerrain::GroundTilt(double X, double Y, double Radius, double& OutLift)
+{
+	OutLift = 0.0;
+	const AMmoTerrain* Terrain = Current.Get();
+	if (!Terrain || Radius <= 0.0)
+	{
+		return FQuat::Identity;
+	}
+	// 원의 가장자리와 그 안쪽을 재서 가장 가까운 평면을 구하고, 평면보다 솟은 만큼만 들어 올린다.
+	constexpr int32 Rays = 16;
+	const double Center = Terrain->HeightAt(X, Y);
+	FVector Rim[Rays * 2];
+	FVector2D Slope = FVector2D::ZeroVector;
+	double Weight = 0.0;
+	for (int32 Index = 0; Index < Rays * 2; ++Index)
+	{
+		double Sin, Cos;
+		FMath::SinCos(&Sin, &Cos, Index * UE_DOUBLE_TWO_PI / Rays);
+		const double Reach = Index < Rays ? Radius : Radius * 0.55;
+		const FVector2D At(Cos * Reach, Sin * Reach);
+		Rim[Index] = FVector(At, Terrain->HeightAt(X + At.X, Y + At.Y) - Center);
+		Slope += At * Rim[Index].Z;
+		Weight += Reach * Reach * 0.5;
+	}
+	Slope /= Weight;
+	for (const FVector& Point : Rim)
+	{
+		OutLift = FMath::Max(OutLift, Point.Z - (Slope | FVector2D(Point)));
+	}
+	return FQuat::FindBetweenNormals(FVector::UpVector, FVector(-Slope.X, -Slope.Y, 1.0).GetSafeNormal());
+}
+
 TConstArrayView<int8> AMmoTerrain::GetMapRelief()
 {
 	const AMmoTerrain* Terrain = Current.Get();

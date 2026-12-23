@@ -154,6 +154,17 @@ return Glow + coal*t;
         raise RuntimeError("Missing forge output")
 
 
+def connect_jelly(material, edge, painted, normal, grazing):
+    """슬라임의 비치는 살. 얇은 가장자리와 위쪽으로 빛이 새고 속은 짙다. 정적 분기라 다른 개체의 계산은 늘지 않는다."""
+    links = (("Glow", edge, ""), ("Tinted", painted, ""), ("WorldN", normal, ""), ("Grazing", grazing, ""))
+    return _color_layer(material, links, "Jelly", """
+float peak = max(Tinted.r, max(Tinted.g, Tinted.b));
+float3 hue = Tinted / max(peak, .02);
+float leak = .015 + .035*smoothstep(-.1, 1., WorldN.z) + .26*Grazing;
+return Glow + hue*sqrt(peak)*leak*lerp(.55, 1., peak);
+""", edge, 1900)
+
+
 def engrave(instance, class_name):
     """기본 자세의 무기 좌표계를 고른다. 활과 등 뒤 화살통은 한 재질을 공유한다."""
     materials = unreal.MaterialEditingLibrary

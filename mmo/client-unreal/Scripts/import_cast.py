@@ -81,8 +81,17 @@ def outfit(name, folder, source, prefix=""):
     for parameter, models in surface_switches.items():
         if name in models or materials.get_material_instance_static_switch_parameter_value(instance, parameter):
             materials.set_material_instance_static_switch_parameter_value(instance, parameter, name in models)
-    save(instance)
+    finish(instance, name)
     return instance
+
+
+def finish(instance, name):
+    """텍스처를 다시 굽지 않고 색조와 젤리 분기만 맞춘다."""
+    materials.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*tints.get(name, (1., 1., 1.)), 1.))
+    if (name == "Slime") != materials.get_material_instance_static_switch_parameter_value(instance, "Jelly"):
+        materials.set_material_instance_static_switch_parameter_value(instance, "Jelly", name == "Slime")
+    materials.update_material_instance(instance)
+    save(instance)
 
 
 def merchant_arms(mesh, apply):
@@ -419,6 +428,8 @@ coats = set(classic) | {name for name, meta in REGIONAL.items() if "coat" in met
 embers = {name for name, meta in REGIONAL.items() if meta.get("ember")}
 # 같은 ORM 알파를 쓰는 무늬와 발광 효과는 모델마다 한 가지만 켠다.
 surface_switches = {"HideMarkings": {"Troll"}, "SporeCap": {"Mushroom"}, "ForgeEmbers": embers}
+# 다른 몬스터보다 밝고 선명하게 구운 색을 덜어 같은 세계의 톤에 맞춘다.
+tints = {"Slime": (.62, .66, .58), "Mushroom": (.74, .56, .50), "Cat": (.42, .44, .52)}
 packed = set().union(*surface_switches.values())
 if not packed.issubset(coats) or len(packed) != sum(map(len,surface_switches.values())):
     raise ValueError("Expected disjoint packed coat maps")
@@ -534,7 +545,7 @@ if unknown:
 surface = os.environ.get("MMO_CAST_SURFACE", "")
 if surface:
     # 텍스처만 갱신할 때는 FBX, 골격과 동작을 다시 가져오지 않는다.
-    allowed = {"town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons}.get(surface)
+    allowed = {"finish": sorted(tints), "town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons}.get(surface)
     if not allowed or os.environ.get("MMO_CAST_VERIFY") == "1":
         raise RuntimeError(f"Invalid surface update: {surface}")
     if requested is None:
@@ -555,6 +566,8 @@ for role in roles:
         if abs(motion.get_play_length()*30 - REGIONAL[role]["frames"]) > .01:
             raise RuntimeError(f"Incorrect walk duration: {role}")
         regional(role, False)
+    elif surface == "finish":
+        finish(unreal.load_asset(f"{root}/{role}/MI_{role}"), role)
     elif surface == "regional":
         refresh_regional_orm(role)
         regional(role, False)

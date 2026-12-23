@@ -31,6 +31,9 @@ public:
 	static double GroundZ(double X, double Y);
 	static FVector GroundNormal(double X, double Y);
 
+	/** 반지름 Radius(cm)의 원판을 땅에 눕히는 기울기. OutLift는 판이 솟은 땅에 묻히지 않게 더 띄울 높이(cm)다. */
+	static FQuat GroundTilt(double X, double Y, double Radius, double& OutLift);
+
 	/** 지면 마스크에서 구운 지도용 명암. 북쪽부터 한 칸에 한 바이트이고 서버의 통행 정보와는 별개다. */
 	void SetMapRelief(TArray<int8> InRelief) { MapRelief = MoveTemp(InRelief); }
 	static TConstArrayView<int8> GetMapRelief();

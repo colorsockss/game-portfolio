@@ -509,16 +509,17 @@ bool FMmoFieldChartTest::RunTest(const FString& Parameters)
 	}
 #if WITH_EDITORONLY_DATA
 	// NullRHI에서는 렌더 리소스 크기가 0일 수 있으므로 디스크에 보존된 원본을 검사한다.
-	TestEqual(TEXT("Map width"), static_cast<int32>(Chart->Source.GetSizeX()), Layout->Size * 2);
-	TestEqual(TEXT("Map height"), static_cast<int32>(Chart->Source.GetSizeY()), Layout->Size * 2);
+	TestEqual(TEXT("Map width"), static_cast<int32>(Chart->Source.GetSizeX()), Layout->Size * UMmoMapStamp::PixelsPerMetre);
+	TestEqual(TEXT("Map height"), static_cast<int32>(Chart->Source.GetSizeY()), Layout->Size * UMmoMapStamp::PixelsPerMetre);
 	TArray64<uint8> Pixels;
-	const int32 Side = Layout->Size * 2;
+	const int32 Scale = UMmoMapStamp::PixelsPerMetre;
+	const int32 Side = Layout->Size * Scale;
 	if (!TestTrue(TEXT("Readable field chart"), Chart->Source.GetFormat() == TSF_BGRA8 && Chart->Source.GetMipData(Pixels, 0)
 		&& Pixels.Num() == int64(Side) * Side * 4))
 	{
 		return false;
 	}
-	// 통행 체크섬만으로는 표시를 빠뜨리고도 통과한다. 막힌 칸의 푸른 수관과 붉은 지붕을 따로 찾는다.
+	// 통행 체크섬만으로는 배치를 빠뜨린 그림도 통과한다. 설원의 어두운 나무와 마을의 붉은 지붕을 막힌 칸에서 찾는다.
 	int32 Pine = 0;
 	int32 Roof = 0;
 	for (const auto& Zone : Layout->Zones)
@@ -535,15 +536,15 @@ bool FMmoFieldChartTest::RunTest(const FString& Parameters)
 				{
 					continue;
 				}
-				const int32 Col = (X - Layout->Min) * 2 + 1;
-				const int32 Row = (Layout->Min + Layout->Size - 1 - Z) * 2 + 1;
+				const int32 Col = (X - Layout->Min) * Scale + Scale / 2;
+				const int32 Row = (Layout->Min + Layout->Size - 1 - Z) * Scale + Scale / 2;
 				if (Col < 0 || Row < 0 || Col >= Side || Row >= Side)
 				{
 					continue;
 				}
 				const uint8* C = &Pixels[(Row * Side + Col) * 4];
-				Pine += Zone.Battle == 7 && C[0] > C[2]+21 && C[1] > C[2]+22;
-				Roof += Zone.Kind == 1 && C[2] > C[1]+40 && C[1] > C[0]+15;
+				Pine += Zone.Battle == 7 && C[0] + C[1] + C[2] < 180;
+				Roof += Zone.Kind == 1 && C[2] * 2 > C[1] * 3 && C[2] > 40;
 			}
 		}
 	}
