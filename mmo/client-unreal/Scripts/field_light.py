@@ -27,9 +27,10 @@ def apply(sun, sky_light, fog, post):
 
     settings = post.get_editor_property("settings")
     for name, value in (
-        ("bloom_intensity", 0.82),
-        ("bloom_threshold", 1.06),
-        ("bloom_size_scale", 1.15),
+        # 풍경은 문턱 아래에 두고 그보다 밝은 이펙트와 불빛만 번지게 한다.
+        ("bloom_intensity", 5.0),
+        ("bloom_threshold", 2.2),
+        ("bloom_size_scale", 1.5),
         ("vignette_intensity", 0.74),
         ("scene_fringe_intensity", 0.22),
         ("chromatic_aberration_start_offset", 0.78),

@@ -157,6 +157,11 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Camera->PostProcessSettings.AutoExposureBias = -1.68f;
 		Camera->PostProcessSettings.bOverride_BloomIntensity = true;
 		Camera->PostProcessSettings.BloomIntensity = .41f;
+		// 필드의 블룸은 이펙트만 번지게 문턱이 높다. 여기서는 갑옷과 불빛이 은은하게 번지게 둔다.
+		Camera->PostProcessSettings.bOverride_BloomThreshold = true;
+		Camera->PostProcessSettings.BloomThreshold = 1.06f;
+		Camera->PostProcessSettings.bOverride_BloomSizeScale = true;
+		Camera->PostProcessSettings.BloomSizeScale = 1.15f;
 		Camera->PostProcessSettings.bOverride_MotionBlurAmount = true;
 		Camera->PostProcessSettings.MotionBlurAmount = 0.f;
 		UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
