@@ -23,7 +23,7 @@ namespace MmoData
 	/** 읽은 기획 데이터. 한 번 읽고 바꾸지 않는다. */
 	struct FGameData
 	{
-		/** 생성물 전체의 해시. Login.data_hash에 실어 서버의 것과 맞춘다. */
+		/** 화면의 글(Strings)을 뺀 생성물의 해시. Login.data_hash에 실어 서버의 것과 맞춘다. */
 		uint64_t Hash = 0;
 
 		/** 밸런스의 수(키-값 테이블). */

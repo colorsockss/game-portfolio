@@ -167,6 +167,19 @@ test('moving one object changes the data hash and the same source gives the same
   assert.match(first.list, /^object\t1\t30\t30\t0$/m);
 });
 
+test('screen texts stay out of the data hash and other tables go in', async () => {
+  const hash = async (name, contents) => {
+    const out = path.join(root, `out-${folders}`);
+    await mkdir(path.join(out, 'data'), { recursive: true });
+    if (name) await writeFile(path.join(out, 'data', name), contents);
+    await generateMap(await source([]), out);
+    return readFile(path.join(out, 'data/data.hash'), 'utf8');
+  };
+  const none = await hash();
+  assert.equal(await hash('Strings.bytes', 'text'), none);
+  assert.notEqual(await hash('Monsters.bytes', 'numbers'), none);
+});
+
 // 커밋된 격자(npm run generate의 출력)를 읽는다. MapGrid는 varint 필드 넷과 칸 바이트 하나다.
 function decodeGrid(bytes) {
   const fields = {};

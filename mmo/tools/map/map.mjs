@@ -5,7 +5,7 @@
 //   data/MapGrid.bytes    격자 바이너리. 서버와 두 클라이언트가 읽는다(backlog 65)
 //   data/Map.tsv          놓인 것의 목록(종류의 줄과 놓인 줄). 두 엔진의 에디터 도구가 읽는다(backlog 87, 7)
 //   preview/Map.svg       미리 보기 그림(구역, 막힌 칸, 부활 지점, 스폰). 해시에 들지 않는다
-// 격자와 목록이 data/에 들어가므로 data/data.hash를 다시 구한다. 하나라도 어긋나면 아무것도 쓰지 않는다.
+// 격자와 목록이 data/에 들어가므로 data/data.hash를 다시 구한다. 화면의 글(Strings)은 뺀다. 하나라도 어긋나면 아무것도 쓰지 않는다.
 //
 //   node mmo/tools/map/map.mjs <mmo/data 폴더> <data-tool의 --out 폴더>
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
@@ -48,6 +48,8 @@ export async function generateMap(source, out) {
   }
   const data = new Map();
   for (const name of await readdir(path.join(out, 'data'))) data.set(name, await readFile(path.join(out, 'data', name)));
+  // 화면의 글은 클라이언트만 읽는다. 해시에 넣으면 글 한 줄만 고쳐도 서버를 함께 배포해야 하고 옛 앱이 거절된다.
+  data.delete('Strings.bytes');
   await writeFile(path.join(out, 'data', DATA_HASH_FILE), dataHash(data));
   return map;
 }

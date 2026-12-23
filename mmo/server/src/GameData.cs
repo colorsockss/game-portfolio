@@ -179,7 +179,7 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 생성물 전체의 해시. 클라이언트가 Login.data_hash에 실어 보낸 값과 다르면 로그인을 거절한다.
+        /// 화면의 글(Strings)을 뺀 생성물의 해시. 클라이언트가 Login.data_hash에 실어 보낸 값과 다르면 로그인을 거절한다.
         /// </summary>
         public ulong Hash { get; }
 

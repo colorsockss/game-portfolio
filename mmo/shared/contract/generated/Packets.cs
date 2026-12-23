@@ -5592,7 +5592,7 @@ namespace PortfolioMmo.Contract {
     public const int DataHashFieldNumber = 3;
     private ulong dataHash_;
     /// <summary>
-    /// 클라이언트가 실은 기획 데이터의 해시(data-tool이 낸 mmo/shared/data/files/data.hash. 생성물 전체의 SHA-256 앞 8바이트를
+    /// 클라이언트가 실은 기획 데이터의 해시(data-tool이 낸 mmo/shared/data/files/data.hash. 화면의 글을 뺀 생성물의 SHA-256 앞 8바이트를
     /// 16진수 그대로 읽은 수). 서버와 다르면 DATA_MISMATCH. 태그까지 9바이트다.
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
