@@ -1,5 +1,6 @@
 // 로컬 버킷(릴리스 빌드의 dist/patch)을 Live의 패치 폴더로 내보낸다(docs/superpowers/specs/2026-10-30-patch-design.md 4.7절).
 //   node tools/patch.mjs upload           에셋 번들(aa/) → 버전 폴더(v/) 순서로 올린다. 이미 있는 이름은 건너뛰고 포인터는 올리지 않는다.
+//                                         이름은 같은데 내용이 다른 번들이 있으면 아무것도 올리지 않고 멈춘다.
 //   node tools/patch.mjs release <버전>    그 버전이 올라가 있는지 본 뒤, 그 버전의 API 채널 포인터를 그것으로 옮긴다.
 //   node tools/patch.mjs app <API> <주소>  마지막으로 낸 앱의 기록(update.ts의 APP)을 그 API와 내려받는 페이지로 바꾼다. API가 다른
 //                                         앱은 부트에서 새 앱의 설치를 안내받는다. APK를 내고 포인터를 옮긴 뒤에 부른다.
@@ -32,6 +33,10 @@ else if (command === "pull") await pull(version, into);
 else throw new Error("Usage: node tools/patch.mjs upload | release <version> | app <api> <url> | status | pull <version|current> <folder>");
 
 async function upload() {
+  // 이미 있는 번들과 이름만 같으면 옛 파일이 남아 앱이 카탈로그의 CRC 검사에서 멈춘다(2026-12-23, Unity 버전을 올린 뒤의 소리 번들).
+  const changed = rsync("-rcin", "--existing", "--exclude=*.tmp", "--exclude=.*", path.join(bucket, "aa"), `${target}/`)
+    .split("\n").filter(line => /^[<>]f/.test(line));
+  if (changed.length > 0) throw new Error(`These bundles are already uploaded with different contents:\n${changed.join("\n")}`);
   // 포인터가 가리킬 것이 먼저 다 있어야 하므로 번들 → 버전 순서다. 숨은 파일과 빌드가 쓰다 남긴 임시 파일은 올리지 않는다.
   for (const folder of ["aa", "v"]) {
     rsync("-rt", "--ignore-existing", "--exclude=*.tmp", "--exclude=.*", `${path.join(bucket, folder)}/`, `${target}/${folder}/`);
@@ -117,6 +122,7 @@ async function withTemp(use) {
 function rsync(...args) {
   const result = run(args);
   if (result.status !== 0) throw new Error(`rsync ${args.join(" ")} failed:\n${result.stderr}`);
+  return result.stdout;
 }
 
 function run(args) {

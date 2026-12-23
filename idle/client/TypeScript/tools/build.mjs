@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { appendFile, copyFile, cp, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, cp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -148,14 +148,15 @@ function buildNumber() {
 }
 
 // 에셋 카탈로그는 게임 번들의 aa/<플랫폼>/에 넣어 매니페스트로 코드와 함께 설치하고, 에셋 번들은 모든 버전이 함께 쓰는 버킷의
-// aa/<플랫폼>/에 더한다(Addressables가 받음). 카탈로그를 받아 볼지 묻는 .hash와 숨은 파일(.DS_Store)은 쓰지 않는다.
+// aa/<플랫폼>/<Unity 버전>/에 더한다(Addressables가 받음. 주소는 Assets/Editor/Patch/RemoteContent.cs의 LoadPath). 카탈로그를 받아 볼지 묻는 .hash와 숨은 파일(.DS_Store)은 쓰지 않는다.
 async function copyRemoteContent() {
   if (!existsSync(remoteContent)) {
     console.warn(`[TypeScript] No remote content in ${remoteContent}; run Tools/Addressables/Build Remote Content in Unity first.`);
     return;
   }
   const catalogs = path.join(outputDirectory, "aa", PLATFORM);
-  const bundles = path.join(bucket, "aa", PLATFORM);
+  const project = await readFile(path.join(clientRoot, "..", "ProjectSettings", "ProjectVersion.txt"), "utf8");
+  const bundles = path.join(bucket, "aa", PLATFORM, /^m_EditorVersion: (\S+)$/m.exec(project)[1]);
   await mkdir(catalogs, { recursive: true });
   await mkdir(bundles, { recursive: true });
   for (const name of await readdir(remoteContent)) {
@@ -165,7 +166,7 @@ async function copyRemoteContent() {
       await copyFile(source, path.join(catalogs, name));
       continue;
     }
-    // 같은 이름은 같은 내용이다(이름에 해시). 반쯤 쓴 파일이 그 이름으로 남지 않도록 다른 이름에 쓴 뒤 바꾼다.
+    // 같은 Unity 버전에서 같은 이름은 같은 내용이다(이름에 해시). 반쯤 쓴 파일이 그 이름으로 남지 않도록 다른 이름에 쓴 뒤 바꾼다.
     const target = path.join(bundles, name);
     if (existsSync(target)) continue;
     await copyFile(source, `${target}.tmp`);

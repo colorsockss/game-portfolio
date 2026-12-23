@@ -98,11 +98,14 @@ describe.each(["development", "release"])("%s artifact", mode => {
         const bytes = await readFile(path.join(output, file.path));
         expect({ size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") }).toEqual({ size: file.size, sha256: file.sha256 });
       }
-      // 에셋 번들은 버전 폴더가 아니라 모든 버전이 함께 쓰는 버킷의 aa/Android/에 있다.
+      // 에셋 번들은 버전 폴더가 아니라 모든 버전이 함께 쓰는 버킷의 aa/Android/<Unity 버전>/에 있고, 카탈로그의 주소도 그 폴더다(카탈로그는 주소를 /로 나눠 담음).
       if (assets) {
         const bundles = (await readdir(remoteContent)).filter(file => file.endsWith(".bundle"));
         expect(bundles.length).toBeGreaterThan(0);
-        for (const name of bundles) expect(existsSync(path.join(bucket, "aa", "Android", name)), name).toBe(true);
+        const project = await readFile(path.join(clientRoot, "../ProjectSettings/ProjectVersion.txt"), "utf8");
+        const unity = /^m_EditorVersion: (\S+)$/m.exec(project)![1];
+        for (const name of bundles) expect(existsSync(path.join(bucket, "aa", "Android", unity, name)), name).toBe(true);
+        expect(await readFile(path.join(remoteContent, "catalog_remote.bin"), "latin1")).toContain(unity);
         expect((await readdir(path.join(output, "aa", "Android"))).filter(file => file.endsWith(".bundle"))).toEqual([]);
       }
       // 같은 내용을 다른 빌드 번호로 다시 빌드하면 같은 버전이고, 이미 있는 버전 폴더를 덮지 않는다(처음 빌드의 기록이 남음).

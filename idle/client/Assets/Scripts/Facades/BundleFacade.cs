@@ -43,7 +43,7 @@ namespace PortfolioIdleRpg.Facades
 
         /// <summary>
         /// 에셋 번들 주소의 앞부분(올린 게임 번들의 주소)을 넣는 Addressables 런타임 변수. 원격 그룹의 로드 경로가
-        /// {PatchSource}aa/플랫폼이다(Assets/Editor/Patch/RemoteContent.cs).
+        /// {PatchSource}aa/플랫폼/Unity 버전이다(Assets/Editor/Patch/RemoteContent.cs).
         /// </summary>
         private const string SourceVariable = "PatchSource";
 

@@ -33,7 +33,7 @@
 | 웹 서버 | VPS에서 이미 80·443을 맡은 Caddy 2.6.2에 사이트 하나를 더합니다(4.6절). | 인증서를 기존 사이트처럼 받고 갱신하고, WebSocket을 넘기고, 정적 파일에 헤더를 붙입니다. |
 | 바뀌는 것 | 채널 포인터만 다시 씁니다. 나머지는 한 번 쓰면 다시 쓰지 않습니다. | 어느 순간에 읽어도 포인터가 가리키는 것은 모두 있습니다. |
 | 게임 파일 | `v/<버전>/` 아래 | 같은 경로를 덮어쓰지 않으므로 섞이지 않고, 주소에 `?<sha256>`도 필요 없습니다. |
-| 에셋 번들 | 모든 버전이 `aa/Android/<이름>_<해시>.bundle`을 함께 씁니다. | 같은 내용은 이름이 같아 한 번만 저장하고 한 번만 받습니다(3.2절). Addressables의 로드 경로(`{PatchSource}aa/[BuildTarget]`)를 그대로 씁니다. |
+| 에셋 번들 | 모든 버전이 `aa/Android/<Unity 버전>/<이름>_<해시>.bundle`을 함께 씁니다. | 같은 내용은 이름이 같아 한 번만 저장하고 한 번만 받습니다(3.2절). Addressables의 로드 경로는 `{PatchSource}aa/[BuildTarget]/[UnityEngine.Application.unityVersion]`입니다. |
 | 채널 | `channels/Android/<API 지문>.json` = `{ "version": "<버전>" }` | API가 같은 APK들이 같은 패치를 받습니다. 바뀐 것이 없는 확인(대부분)은 31B만 받습니다. |
 | 앱과 맞는 번들 | `client/TypeScript/types/csharp.d.ts` 머리의 API 지문 | Facades·Views의 public 시그니처와 Unity 버전으로 만들고 C#이 바뀌면 다시 씁니다(4.3절). |
 | 빌드 번호 | APK는 Release 태그의 다음 번호, 매니페스트는 CI 실행 id | APK 번호(`versionCode`, 버전 이름, 태그)는 지금까지의 `idle-android-b<번호>` 태그에서 가장 큰 것의 다음이라 저장소 전체에서 늘고, 다시 커밋할 것이 없습니다. 처음엔 `run_number`였는데 부른 액션마다 1부터 따로 세서 낮은 번호가 나오므로 2026-10-31에 바꿨습니다. 매니페스트의 `build`는 그 버전을 만든 실행의 id(`run_id`)입니다. |
@@ -99,7 +99,7 @@
 ### 4.1 패치 폴더 레이아웃
 
 ```
-aa/Android/<이름>_<해시>.bundle              모든 버전이 함께 씀. 더하기만 함
+aa/Android/<Unity 버전>/<이름>_<해시>.bundle  모든 버전이 함께 씀. 더하기만 함(2026-12-23부터 Unity 버전으로 나눔)
 v/<버전>/manifest.json                        { version, api, build, parts, server, files }
 v/<버전>/main.mjs, data/<테이블>.bytes
 v/<버전>/aa/Android/catalog_remote.bin        이 버전의 번들 목록(이름·크기·CRC)
@@ -365,7 +365,7 @@ GitHub Release는 태그가 빌드한 커밋을 붙잡습니다. 그래서 2026-
 
 - GameCI 이미지에서 PuerTS 네이티브 플러그인과 IL2CPP Android 빌드가 도는지는 해 보지 않았습니다. 로컬 macOS에서만 빌드했습니다.
 - Unity Personal의 CI 활성화가 실패하면 빌드 단계가 멈춥니다. 첫 실행(2026-10-31)은 `.ulf`로 활성화하려다 `TimeStamp validation failed`로 멈췄고, 그 뒤 계정 방식(GameCI CLI의 personal)으로 바꿨습니다. 계정에 2단계 인증이 켜져 있으면 이 방식이 막힐 수 있습니다.
-- 번들 이름의 안정성은 같은 컴퓨터, 같은 Unity(6000.6.0f1)에서만 확인했습니다. CI의 첫 빌드는 로컬과 이름이 달라 한 번은 모두 새로 올라갈 수 있습니다. 그 뒤로는 CI끼리 같아야 하고, 아니면 매번 다시 받습니다(맞게는 돎).
+- 번들 이름의 안정성은 같은 컴퓨터, 같은 Unity(6000.6.0f1)에서만 확인했습니다. CI의 첫 빌드는 로컬과 이름이 달라 한 번은 모두 새로 올라갈 수 있습니다. 그 뒤로는 CI끼리 같아야 하고, 아니면 매번 다시 받습니다(맞게는 돎). 이름의 해시는 Unity 버전을 세지 않습니다. 6000.7로 올린 첫 내보내기(2026-12-23)에서 소리 번들이 6000.6의 것과 이름은 같고 바이트는 달라 앱이 CRC 검사에서 멈췄고, 그 뒤로 번들 폴더를 Unity 버전마다 나눕니다.
 - API 지문은 Facades·Views만 셉니다. TS가 그 밖의 C#을 부르게 되면 지문이 그 변경을 놓칩니다(지금은 Unity 컴포넌트를 `ViewRefs`로만 씀).
 - VPS를 다른 서비스와 함께 씁니다. Caddy 설정을 잘못 바꾸면 다른 사이트도 멈추므로 `caddy validate` 뒤 reload만 합니다. 다른 서비스가 CPU나 메모리를 다 쓰면 게임 서버도 느려집니다. Node도 다른 앱의 것이라, 그 앱이 Node를 바꾸거나 지우면 게임 서버도 따라 바뀝니다(22.13보다 낮아지면 시작하지 못함).
 - VPS 하나가 패치와 서버를 모두 맡아, VPS가 멈추면 둘 다 멈춥니다. 설치된 번들로 시작은 하지만 로그인은 되지 않습니다.

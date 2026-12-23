@@ -33,9 +33,10 @@ namespace PortfolioIdleRpg.Editor
 
         /// <summary>
         /// 번들을 받는 주소. PatchSource는 실행 중에 부트가 넣는 올린 게임 번들의 주소이고(BundleFacade), 플랫폼은 빌드할 때
-        /// 정해진다. 주소를 한 곳(부트의 설정)에만 둔다.
+        /// 정해진다. 주소를 한 곳(부트의 설정)에만 둔다. 번들 이름의 해시는 Unity 버전을 세지 않아, 버전만 올려도 같은 이름에
+        /// 다른 파일이 나온다. 그래서 폴더를 버전마다 나눈다(TypeScript/tools/build.mjs도 같은 폴더에 넣음).
         /// </summary>
-        private const string LoadPath = "{PatchSource}aa/[BuildTarget]";
+        private const string LoadPath = "{PatchSource}aa/[BuildTarget]/[UnityEngine.Application.unityVersion]";
 
         /// <summary>원격 카탈로그 이름의 버전 자리. 고정해 두어 런타임이 이름으로 찾는다(catalog_remote.bin).</summary>
         private const string PlayerVersion = "remote";

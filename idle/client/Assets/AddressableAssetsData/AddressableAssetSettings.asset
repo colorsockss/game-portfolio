@@ -87,7 +87,7 @@ MonoBehaviour:
       - m_Id: 13b612f41c7b44f6ca701201ea28718e
         m_Value: 'ServerData/[BuildTarget]'
       - m_Id: 833630a6ee7af4fbf859a38cacaafff5
-        m_Value: '{PatchSource}aa/[BuildTarget]'
+        m_Value: '{PatchSource}aa/[BuildTarget]/[UnityEngine.Application.unityVersion]'
       - m_Id: a3c07e440e102425f948b096c6717231
         m_Value: '{UnityEngine.AddressableAssets.Addressables.RuntimePath}/[BuildTarget]'
       - m_Id: b1985e283636f477fbafec1f0104bd92

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,15 +52,28 @@ const patch = (...args: string[]) => spawnSync(process.execPath, ["tools/patch.m
 });
 
 test("upload adds the asset bundles and version folders, keeps what is there and leaves the channels alone", async () => {
-  // 같은 이름은 같은 내용이므로, 이미 있는 것은 덮지 않는다.
-  await put(target, "aa/Android/ui_1.bundle", "uploaded before");
+  await put(target, "aa/Android/ui_1.bundle", "new bundle");
+  const uploadedBefore = new Date("2026-01-01T00:00:00Z");
+  await utimes(path.join(target, "aa/Android/ui_1.bundle"), uploadedBefore, uploadedBefore);
   const run = patch("upload");
   expect(run.status, run.stderr).toBe(0);
-  expect(await readFile(path.join(target, "aa/Android/ui_1.bundle"), "utf8")).toBe("uploaded before");
+  expect((await stat(path.join(target, "aa/Android/ui_1.bundle"))).mtime).toEqual(uploadedBefore);
   expect(await readFile(path.join(target, "aa/Android/battle_1.bundle"), "utf8")).toBe("battle");
   expect(existsSync(path.join(target, "aa/Android/battle_1.bundle.tmp"))).toBe(false);
   expect(await readFile(path.join(target, `${versionPath(version)}main.mjs`), "utf8")).toBe("code");
   expect(existsSync(path.join(target, "channels"))).toBe(false);
+});
+
+test("upload refuses a bundle whose name is taken by different contents and adds nothing", async () => {
+  // Unity 버전만 바뀐 빌드가 이랬다. 옛 파일이 남으면 앱이 카탈로그의 CRC 검사에서 멈춘다. 크기가 같아도 잡아야 한다.
+  await put(target, "aa/Android/ui_1.bundle", "old bundle");
+  const run = patch("upload");
+  expect(run.status).not.toBe(0);
+  expect(run.stderr).toContain("ui_1.bundle");
+  expect(run.stderr).not.toContain("battle_1.bundle");
+  expect(await readFile(path.join(target, "aa/Android/ui_1.bundle"), "utf8")).toBe("old bundle");
+  expect(existsSync(path.join(target, "aa/Android/battle_1.bundle"))).toBe(false);
+  expect(existsSync(path.join(target, "v"))).toBe(false);
 });
 
 test("release moves this API's channel to an uploaded version and status shows it", async () => {

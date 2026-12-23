@@ -69,7 +69,7 @@ gh run watch
 
 ### 3.3 `idle assets (Addressables)`
 
-Unity로 이번 커밋의 에셋 번들과 카탈로그를 빌드해 냅니다(`RemoteContent.BuildForCi`). TS와 데이터는 기준 버전의 것입니다. 번들 이름은 내용을 따르므로, 내용이 같은 번들은 이름도 같아 다시 올리지 않고 앱도 다시 받지 않습니다(CI와 이 Mac의 빌드가 바이트까지 같음을 2026-10-31에 확인).
+Unity로 이번 커밋의 에셋 번들과 카탈로그를 빌드해 냅니다(`RemoteContent.BuildForCi`). TS와 데이터는 기준 버전의 것입니다. 번들 이름은 내용을 따르므로, 내용이 같은 번들은 이름도 같아 다시 올리지 않고 앱도 다시 받지 않습니다. 이름의 해시는 Unity 버전을 세지 않으므로 번들은 Unity 버전마다 다른 폴더(`aa/Android/<Unity 버전>/`)에 둡니다. Unity를 올리면 모든 번들을 새로 받습니다(CI와 이 Mac의 빌드가 바이트까지 같음을 2026-10-31에 확인).
 
 ### 3.4 `idle server`
 
@@ -135,7 +135,7 @@ Unity로 이번 커밋의 에셋 번들과 카탈로그를 빌드해 냅니다(`
 | Check an app can run the patch | 패치 단위를 골랐고 `apk`가 아닐 때 | 조합 검사 3 |
 | Report why Unity stopped | Unity가 실패했을 때 | 메모리, 디스크, 메모리 압박, `dmesg` 끝부분, systemd-oomd와 저널의 kill 기록, 남은 컨테이너의 `OOMKilled` |
 | Stage the game server | `server` | `releases/<커밋>`에 올리기만 |
-| Upload the patch | 패치 단위를 골랐을 때 | `aa/` → `v/` 순서로 더하기만(이미 있는 이름은 건너뜀). 버전을 실행 요약에 적음 |
+| Upload the patch | 패치 단위를 골랐을 때 | `aa/` → `v/` 순서로 더하기만(이미 있는 이름은 건너뜀. 이름은 같은데 내용이 다른 번들이 있으면 아무것도 올리지 않고 멈춤). 버전을 실행 요약에 적음 |
 | Publish | `publish` | 짝 서버가 아직 없으면(3.1절) 알리고 끝. 아니면 서버를 짝 서버로 바꾸고(다르면) 포인터를 옮김(`idle/server/deploy/publish.sh`, publish 잡과 같음) |
 | Publish the APK | `apk` | GitHub Release와 태그 |
 
@@ -233,6 +233,7 @@ Unity를 쓰지 않는 액션은 약 3분이고, Library 캐시가 APK 빌드를
 | `No released APK runs API …` (조합 검사 3) | 그 API로 빌드된 APK가 Release에 없음 | `idle APK`에 `full_patch` |
 | `No game server is live yet; release the server too.` | VPS에 공개된 서버가 없음 | `idle server`나 `idle all` |
 | `The server … for … is not on the VPS.` | 공개할 버전의 서버를 올려 두지 않음 | 그 커밋으로 `idle server`를 `publish`를 끄고 돌린 뒤 다시 공개 |
+| `These bundles are already uploaded with different contents` | 같은 이름의 번들이 다른 내용으로 이미 올라가 있음. 그대로 내면 앱이 CRC 검사에 걸려 시작 업데이트에서 멈춤(2026-12-23 `idle all`: Unity 6000.6에서 6000.7로 올린 뒤 내용이 그대로인 소리 번들) | 번들 이름이나 폴더가 달라지게 고친 뒤 다시 냄. VPS의 파일은 옛 버전이 쓰므로 덮거나 지우지 않음 |
 | `The patch does not record which commit built its game bundle` | 단위 기록이 없는 옛 버전이 기준 | `idle all`(지금 Live 버전에는 기록이 있음) |
 | Unity 이미지 받기에서 `no space left on device` | 러너 디스크가 모자람(Library 캐시를 풀면 약 8 GB를 더 씀) | 2026-11-02에 지우는 도구를 늘리고 스왑을 `/mnt`로 옮겼음. 다시 나면 Free disk space 단계의 `df`를 보고 더 지움 |
 | 기기에서만 `TypeError: … is not a function` | IL2CPP가 TS만 부르는 엔진 멤버를 잘라냄 | 그 타입을 `TypeScriptTypings.cs`의 `[Binding]`에 넣고 Tools/TypeScript/Generate IL2CPP Bridge로 `link.xml`을 다시 만든 뒤 APK를 다시 냄(`client/AGENTS.md`) |
