@@ -2810,7 +2810,8 @@ namespace
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Confirm, UMmoConfirmWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.Dim);
 		UTextBlock* Message = Builder.Text(TEXT("MessageText"), FText::GetEmpty(), Style.BodySize, true);
-		Message->SetAutoWrapText(true);
+		// 자동 줄바꿈은 한 번 그린 뒤에야 높이를 알아 뜨는 첫 프레임에 글이 버튼과 겹친다. 창의 폭이 정해져 있으므로 줄바꿈할 폭을 준다.
+		Message->SetWrapTextAt(Style.WindowNarrow - Style.PanelPadding * 2.f);
 		AddWithGap(*Column, Message, Style.Section);
 		ButtonsAcross(*Column, Row(Builder, TEXT("Buttons"), {
 			Builder.Button(TEXT("NoButton"), FText::GetEmpty()), Primary(Builder.Button(TEXT("YesButton"), FText::GetEmpty())) }));
