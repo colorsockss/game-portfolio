@@ -93,14 +93,9 @@ namespace PortfolioMmo.Server
         /// </summary>
         private Outcome Teleport(Player player, int x, int z)
         {
-            if (!_field.Contains(x, z) || !_field.CanWalk(x, z, Walker.Player))
-            {
-                return Outcome.Fail(FailReason.Blocked);
-            }
-
-            _movement.Teleport(player, x, z);
+            Outcome outcome = _movement.TeleportTo(player, x, z);
             _progress.Moved(player);
-            return Outcome.Done;
+            return outcome;
         }
 
         /// <summary>

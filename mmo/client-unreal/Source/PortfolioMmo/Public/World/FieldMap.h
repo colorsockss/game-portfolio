@@ -50,6 +50,9 @@ namespace MmoWorld
 		/** 칸(1 m 칸 번호)을 걸을 수 있다. 격자 밖은 걸을 수 없다. 길찾기가 칸마다 묻는다. */
 		bool CanWalkCell(int32_t CellX, int32_t CellZ) const { return CellOpen(CellX, CellZ); }
 
+		/** 좌표(1/32 m)가 막혔으면 Radius칸 안에서 가장 가까운 열린 칸의 가운데로 옮긴다. 열린 칸이 없으면 false다. */
+		bool ToWalkable(int32_t& X, int32_t& Z, int32_t Radius) const;
+
 		/** 격자의 가장 작은 칸 번호(-FieldSize/2)와 한 변의 칸 수. */
 		int32_t GridMin() const { return Min; }
 		int32_t GridSize() const { return Size; }

@@ -265,7 +265,7 @@ private:
 
 /**
  * HUD의 나머지 상태: 내 캐릭터가 있는 구역(이름, 권장 레벨, 안전 지대), 켜진 자동 사냥(40)과 강제 공격(44), 상호작용할 것이 곁에 있는지,
- * 시연 표시(프레임, 보이는 캐릭터 수, 지연. 0.5초마다).
+ * 구석의 프레임(0.5초마다. 시연 표시를 켜면 보이는 캐릭터 수와 지연도).
  */
 UCLASS()
 class PORTFOLIOMMO_API UMmoHudViewModel : public UMmoViewModel
@@ -292,9 +292,6 @@ public:
 	bool bCanInteract = false;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	ESlateVisibility StatsVisibility = ESlateVisibility::Collapsed;
-
-	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Stats;
 
 private:
@@ -302,7 +299,7 @@ private:
 	uint32 ShownZone = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 
-	/** 시연 표시: 프레임을 고르게 보이려고 모은 시간과 프레임 수. */
+	/** 프레임을 고르게 보이려고 모은 시간과 프레임 수. */
 	float StatsSeconds = 0.0f;
 	int32 StatsFrames = 0;
 };

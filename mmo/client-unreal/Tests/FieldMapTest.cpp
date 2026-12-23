@@ -60,6 +60,21 @@ namespace
 		Expect(!MmoWorld::FFieldMap::Make(600, Zones, Grid(600)), "a zone id above 255 is rejected");
 	}
 
+	void MovesABlockedSpotToTheNearestOpenCell()
+	{
+		google::protobuf::RepeatedPtrField<portfolio::mmo::data::ZonesRow> Zones;
+		const std::optional<MmoWorld::FFieldMap> Map = MmoWorld::FFieldMap::Make(6, Zones, Grid(6, { "......", "####..", "####..", "####..", "####..", "......" }));
+		int32_t X = 40;
+		int32_t Z = 5;
+		Expect(Map->ToWalkable(X, Z, 3) && X == 40 && Z == 5, "an open spot stays where it is");
+		X = -16;
+		Z = 40;
+		Expect(Map->ToWalkable(X, Z, 3) && X == -16 && Z == 80, "a blocked spot moves to the middle of the nearest open cell");
+		X = -80;
+		Z = -16;
+		Expect(!Map->ToWalkable(X, Z, 1) && X == -80 && Z == -16, "a spot without an open cell in reach stays and fails");
+	}
+
 	// 머리(field, zone)로 같은 격자를 만들고, point 줄마다 답을 견준다.
 	void MatchesTheServerVectors(const std::string& Folder)
 	{
@@ -180,6 +195,7 @@ int main(int ArgumentCount, char** Arguments)
 {
 	CellsRoundDown();
 	RejectsBadFields();
+	MovesABlockedSpotToTheNearestOpenCell();
 	if (ArgumentCount < 3)
 	{
 		std::printf("FAIL: run.mjs passes the vectors folder\n");

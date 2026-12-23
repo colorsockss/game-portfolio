@@ -100,6 +100,39 @@ namespace MmoWorld
 		return CellOpen(CellOf(X), CellOf(Z));
 	}
 
+	bool FFieldMap::ToWalkable(int32_t& X, int32_t& Z, int32_t Radius) const
+	{
+		const int32_t CellX = CellOf(X);
+		const int32_t CellZ = CellOf(Z);
+		if (CellOpen(CellX, CellZ))
+		{
+			return true;
+		}
+		int32_t Best = Radius * Radius + 1;
+		int32_t BestX = 0;
+		int32_t BestZ = 0;
+		for (int32_t DZ = -Radius; DZ <= Radius; ++DZ)
+		{
+			for (int32_t DX = -Radius; DX <= Radius; ++DX)
+			{
+				const int32_t Distance = DX * DX + DZ * DZ;
+				if (Distance < Best && CellOpen(CellX + DX, CellZ + DZ))
+				{
+					Best = Distance;
+					BestX = CellX + DX;
+					BestZ = CellZ + DZ;
+				}
+			}
+		}
+		if (Best > Radius * Radius)
+		{
+			return false;
+		}
+		X = BestX * Units::PerMeter + Units::PerMeter / 2;
+		Z = BestZ * Units::PerMeter + Units::PerMeter / 2;
+		return true;
+	}
+
 	bool FFieldMap::HasLine(int32_t AX, int32_t AZ, int32_t BX, int32_t BZ) const
 	{
 		if (AX == BX && AZ == BZ)

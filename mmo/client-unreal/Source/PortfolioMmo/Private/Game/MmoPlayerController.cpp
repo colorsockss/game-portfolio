@@ -443,6 +443,28 @@ bool AMmoPlayerController::WalkTo(const FVector& Ground)
 	return Intent.WalkTo(*Field, { MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) }, { MmoCoordinates::ToX(Ground), MmoCoordinates::ToZ(Ground) }, Session().Combat());
 }
 
+bool AMmoPlayerController::TeleportOnMap(int32 X, int32 Z)
+{
+	// 휴대폰의 지도에서 손가락의 폭은 10 m쯤이다. 나무나 벽을 눌러도 그 곁으로 간다.
+	constexpr int32 Reach = 10;
+	const MmoWorld::FFieldMap* Field = Session().Field();
+	if (!Field || !May(MmoWorld::EControl::Path) || !Field->ToWalkable(X, Z, Reach))
+	{
+		return false;
+	}
+	// 걷던 길과 자동 사냥은 떠나는 자리의 것이다.
+	Intent.Stop(Session().Combat());
+	if (AutoHunt.IsOn())
+	{
+		SetAutoHunt(false);
+	}
+	portfolio::mmo::Packet Request;
+	Request.mutable_map_teleport()->set_x(X);
+	Request.mutable_map_teleport()->set_z(Z);
+	Session().Send(Request);
+	return true;
+}
+
 void AMmoPlayerController::UpdateIntent()
 {
 	UMmoSession& Net = Session();

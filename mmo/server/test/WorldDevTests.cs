@@ -68,6 +68,45 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 지도의 순간이동은 개발 서버가 아니어도 되고, 본인에게 PositionReset을 보낸다. 막힌 칸과 필드 밖, 전투 중, 죽은 동안에는 자리를 바꾸지 않고 실패로 답한다.
+        /// </summary>
+        [Fact]
+        public void TheMapTeleportsOutsideCombat()
+        {
+            World world = CombatWorld(TestData.Draw(64, (10, 10, 11, 11, '#')));
+            Session session = Fighter(world, "hero_01", 1, 0);
+            Player player = session.Player!;
+            Take(session);
+
+            void Go(int x, int z)
+            {
+                world.Receive(session, new Packet { MapTeleport = new MapTeleport { X = x, Z = z } });
+            }
+
+            Packet Failed(FailReason reason)
+            {
+                return new Packet { ActionFailed = new ActionFailed { Reason = reason, Request = RequestKind.MapTeleport } };
+            }
+
+            Go(Center(20), Center(-20));
+            Assert.Equal((Center(20), Center(-20)), (player.X, player.Z));
+            Assert.Equal(new PositionReset { X = player.X, Z = player.Z, Ack = player.Ack }, Assert.Single(Take(session)).PositionReset);
+
+            Go(Center(10), Center(10));
+            Go(Center(40), 0);
+            Go(int.MaxValue, int.MinValue);
+            Assert.Equal(new[] { Failed(FailReason.Blocked), Failed(FailReason.Blocked), Failed(FailReason.Blocked) }, Take(session));
+
+            player.CombatEndTick = world.Tick + 1;
+            Go(0, 0);
+            player.CombatEndTick = 0;
+            player.Dead = true;
+            Go(0, 0);
+            Assert.Equal(new[] { Failed(FailReason.InCombat), Failed(FailReason.Dead) }, Take(session));
+            Assert.Equal((Center(20), Center(-20)), (player.X, player.Z));
+        }
+
+        /// <summary>
         /// 몬스터 부르기는 내 자리나 준 자리에 몬스터를 놓고(막힌 칸이면 실패), 부른 몬스터는 죽으면 다시 나오지 않는다.
         /// </summary>
         [Fact]

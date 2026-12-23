@@ -393,13 +393,19 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 		UI_SET(SafeZoneVisibility, Shown(Row && Row->safe(), ESlateVisibility::HitTestInvisible));
 	}
 
-	// 시연 표시: 켰으면 프레임, 보이는 캐릭터 수(시야 안의 다른 플레이어), 지연을 0.5초마다 고친다.
-	const bool bStats = Flow().IsStatsShown();
-	UI_SET(StatsVisibility, Shown(bStats, ESlateVisibility::HitTestInvisible));
+	// 구석의 프레임은 늘 보이고, 시연 표시를 켜면 보이는 캐릭터 수(시야 안의 다른 플레이어)와 지연이 붙는다. 0.5초마다 고친다.
 	StatsSeconds += static_cast<float>(FApp::GetDeltaTime());
 	++StatsFrames;
-	if (!bStats || StatsSeconds < 0.5f)
+	if (StatsSeconds < 0.5f)
 	{
+		return;
+	}
+	const FString Rate = FString::Printf(TEXT("%.0f"), StatsFrames / StatsSeconds);
+	StatsSeconds = 0.0f;
+	StatsFrames = 0;
+	if (!Flow().IsStatsShown())
+	{
+		UI_SET_TEXT(Stats, MmoText::Format(&InSession, TEXT("hud.fps"), { Rate }));
 		return;
 	}
 	const MmoWorld::FWorldState& World = InSession.World();
@@ -409,8 +415,6 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 		Players += Id != World.SelfId() && Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER ? 1 : 0;
 	}
 	const std::optional<double> Latency = InSession.GetGameInstance()->GetSubsystem<UMmoConnection>()->Latency().Milliseconds();
-	UI_SET_TEXT(Stats, MmoText::Format(&InSession, TEXT("hud.stats"), { FString::Printf(TEXT("%.0f"), StatsFrames / StatsSeconds), FString::FromInt(Players),
+	UI_SET_TEXT(Stats, MmoText::Format(&InSession, TEXT("hud.stats"), { Rate, FString::FromInt(Players),
 		Latency ? MmoText::Format(&InSession, TEXT("hud.latency"), { FString::Printf(TEXT("%.0f"), *Latency) }).ToString() : MmoText::Get(&InSession, TEXT("hud.latencyUnknown")).ToString() }));
-	StatsSeconds = 0.0f;
-	StatsFrames = 0;
 }

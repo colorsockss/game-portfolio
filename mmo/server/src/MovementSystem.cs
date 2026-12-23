@@ -73,7 +73,7 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 순간 이동(부활 25, 개발 명령 68, 귀환 32): 자리를 바꾸고, 보는 쪽에는 순간 이동 표시가 있는 움직임이, 본인에게는 PositionReset이 간다.
+        /// 순간 이동(부활 25, 개발 명령 68, 귀환 32, 지도): 자리를 바꾸고, 보는 쪽에는 순간 이동 표시가 있는 움직임이, 본인에게는 PositionReset이 간다.
         /// 걸을 수 있는 칸인지는 부르는 쪽이 본다.
         /// </summary>
         public void Teleport(Player player, int x, int z)
@@ -85,6 +85,20 @@ namespace PortfolioMmo.Server
             player.MoveBudget = 0;
             _grid.Moved(player);
             Reset(player);
+        }
+
+        /// <summary>
+        /// 클라이언트가 고른 자리로 순간 이동한다(지도, 개발 명령 68). 막힌 칸과 필드 밖은 "막힘"으로 실패한다.
+        /// </summary>
+        public Outcome TeleportTo(Player player, int x, int z)
+        {
+            if (!_field.Contains(x, z) || !_field.CanWalk(x, z, Walker.Player))
+            {
+                return Outcome.Fail(FailReason.Blocked);
+            }
+
+            Teleport(player, x, z);
+            return Outcome.Done;
         }
 
         /// <summary>

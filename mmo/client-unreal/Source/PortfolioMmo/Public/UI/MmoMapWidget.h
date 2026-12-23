@@ -15,7 +15,7 @@ class UTexture2D;
 
 /**
  * 전체 지도 창(WBP_Map의 기반, 76). 미니맵을 누르거나 M 키로 연다. 필드 전체의 바탕 그림 위에 구역의 이름, NPC의 점, 내 화살표를 그린다(0.2초마다 옮김).
- * 지도에서 목표를 눌러 걷는 것은 50이 더한다.
+ * 지도를 누르면 그곳으로 순간이동한다.
  */
 UCLASS(Abstract)
 class UMmoMapWidget : public UUiScreenWidget
@@ -31,7 +31,7 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
-	/** 지도를 누르면 그곳까지 걷고 지도를 닫는다. 퀘스트의 목표 점(50) 가까이를 누르면 그 목표로 간다. */
+	/** 지도를 누르면 그곳으로 순간이동하고 지도를 닫는다. 퀘스트의 목표 점(50) 가까이를 누르면 그 목표로 간다. */
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
 private:

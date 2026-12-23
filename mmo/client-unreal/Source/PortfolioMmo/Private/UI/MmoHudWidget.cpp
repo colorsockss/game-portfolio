@@ -153,7 +153,7 @@ void UMmoHudWidget::NativeConstruct()
 	}
 	else
 	{
-		// 조이스틱 없는 환경에서는 입력줄을 퀵슬롯 바로 위까지 내린다(41).
+		// 터치 배율이 없는 환경에서는 채팅을 퀵슬롯과 겹치지 않는 높이에 둔다(41).
 		UCanvasPanelSlot* Input = CastChecked<UCanvasPanelSlot>(ChatBox->GetParent()->Slot);
 		Input->SetPosition(FVector2D(Input->GetPosition().X, -ChatBox->ChatPointerInset));
 	}
@@ -396,6 +396,5 @@ void UMmoHudWidget::Bind(UMmoHudViewModel& Model)
 	UI_BIND(Model, bAutoHunt, AutoButton, SetSelected);
 	UI_BIND(Model, bForceAttack, ForceButton, SetSelected);
 	UI_BIND(Model, bCanInteract, InteractButton, SetAllowed);
-	UI_BIND(Model, StatsVisibility, UiBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetVisibility);
 	UI_BIND(Model, Stats, UiBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetText);
 }

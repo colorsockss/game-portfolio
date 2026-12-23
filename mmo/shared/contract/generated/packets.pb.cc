@@ -63,6 +63,8 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_packets_2eproto, /* tracker*/ nullptr,},
         // ::portfolio::mmo::PositionReset
         {&::_pbi::kDescriptorMethods, &::descriptor_table_packets_2eproto, /* tracker*/ nullptr,},
+        // ::portfolio::mmo::MapTeleport
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_packets_2eproto, /* tracker*/ nullptr,},
         // ::portfolio::mmo::EntitiesEnter
         {&::_pbi::kDescriptorMethods, &::descriptor_table_packets_2eproto, /* tracker*/ nullptr,},
         // ::portfolio::mmo::EntityEnter
@@ -326,7 +328,7 @@ constexpr auto UseSkill::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[79],
+      &file_reflection_data[80],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -473,7 +475,7 @@ constexpr auto UseItem::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[36],
+      &file_reflection_data[37],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -620,7 +622,7 @@ constexpr auto Unequip::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[40],
+      &file_reflection_data[41],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -775,7 +777,7 @@ constexpr auto StorageWithdraw::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[54],
+      &file_reflection_data[55],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -899,7 +901,7 @@ constexpr auto StorageOpen::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[50],
+      &file_reflection_data[51],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -1054,7 +1056,7 @@ constexpr auto StorageDeposit::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[53],
+      &file_reflection_data[54],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -1209,7 +1211,7 @@ constexpr auto SkillUsed::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[80],
+      &file_reflection_data[81],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -1349,7 +1351,7 @@ constexpr auto SkillLearned::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[44],
+      &file_reflection_data[45],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -1489,7 +1491,7 @@ constexpr auto SetPetOut::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[67],
+      &file_reflection_data[68],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -1644,7 +1646,7 @@ constexpr auto Sell::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[49],
+      &file_reflection_data[50],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -1805,7 +1807,7 @@ constexpr auto SelfVitals::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[26],
+      &file_reflection_data[27],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -1966,7 +1968,7 @@ constexpr auto SelfStats::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[29],
+      &file_reflection_data[30],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -2121,7 +2123,7 @@ constexpr auto Revived::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[78],
+      &file_reflection_data[79],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -2245,7 +2247,7 @@ constexpr auto Revive::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[77],
+      &file_reflection_data[78],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -2392,7 +2394,7 @@ constexpr auto RequestResult::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[70],
+      &file_reflection_data[71],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -2539,7 +2541,7 @@ constexpr auto Quickslot::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[45],
+      &file_reflection_data[46],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -2694,7 +2696,7 @@ constexpr auto QuestState::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[93],
+      &file_reflection_data[94],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -2834,7 +2836,7 @@ constexpr auto QuestComplete::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[92],
+      &file_reflection_data[93],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -2974,7 +2976,7 @@ constexpr auto QuestAccept::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[91],
+      &file_reflection_data[92],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -3157,7 +3159,7 @@ constexpr auto ProjectileLaunched::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[86],
+      &file_reflection_data[87],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -3297,7 +3299,7 @@ constexpr auto ProjectileEnded::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[87],
+      &file_reflection_data[88],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -3452,7 +3454,7 @@ constexpr auto ProgressState::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[20],
+      &file_reflection_data[21],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -3599,7 +3601,7 @@ constexpr auto ProgressCancelled::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[82],
+      &file_reflection_data[83],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -4165,7 +4167,7 @@ constexpr auto PickUp::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[37],
+      &file_reflection_data[38],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -4312,7 +4314,7 @@ constexpr auto PetState::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[66],
+      &file_reflection_data[67],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -4489,7 +4491,7 @@ constexpr auto PartyMemberVital::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[65],
+      &file_reflection_data[66],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -4649,7 +4651,7 @@ constexpr auto PartyMember::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[63],
+      &file_reflection_data[64],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -4773,7 +4775,7 @@ constexpr auto PartyLeave::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[60],
+      &file_reflection_data[61],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -4913,7 +4915,7 @@ constexpr auto PartyKick::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[61],
+      &file_reflection_data[62],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -5073,7 +5075,7 @@ constexpr auto PartyInvited::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[58],
+      &file_reflection_data[59],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -5213,7 +5215,7 @@ constexpr auto PartyInvite::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[57],
+      &file_reflection_data[58],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -5353,7 +5355,7 @@ constexpr auto PartyAnswer::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[59],
+      &file_reflection_data[60],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -5571,6 +5573,153 @@ const ::_pbi::ClassData* Move_get_class_data() {
   return Move_globals_.GetClassData();
 #else
   return Move_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class MapTeleport::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<MapTeleport>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_._has_bits_);
+};
+
+constexpr MapTeleport::ParseTableT_ MapTeleport::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_._has_bits_),
+      0, // no _extensions_
+      2, 8,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967292,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      2,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::portfolio::mmo::MapTeleport>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // sint32 z = 2;
+      {::_pbi::TcParser::FastZ32S1,
+       {16, 1, 0,
+        PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_.z_)}},
+      // sint32 x = 1;
+      {::_pbi::TcParser::FastZ32S1,
+       {8, 0, 0,
+        PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_.x_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // sint32 x = 1;
+      {PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_.x_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kSInt32)},
+      // sint32 z = 2;
+      {PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_.z_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kSInt32)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr MapTeleport::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : x_{0},
+        z_{0} {}
+
+template <typename>
+constexpr MapTeleport::MapTeleport(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : Super_(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL MapTeleport::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) MapTeleport(arena);
+}
+constexpr auto MapTeleport::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(MapTeleport), alignof(MapTeleport));
+}
+constexpr auto MapTeleport::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &MapTeleport::MergeImpl,
+          Super_::GetNewImpl<MapTeleport>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &MapTeleport::SharedDtor,
+          Super_::GetClearImpl<MapTeleport>(), &MapTeleport::ByteSizeLong,
+              &MapTeleport::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[17],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_packets_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct MapTeleportGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr MapTeleportGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 MapTeleport_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(MapTeleport::InternalGenerateClassData_(
+            _default, &MapTeleport_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<MapTeleport>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~MapTeleportGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) MapTeleport _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<MapTeleport>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(MapTeleportGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST MapTeleportGlobalsTypeInternal MapTeleport_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* MapTeleport_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return MapTeleport_globals_.GetClassData();
+#else
+  return MapTeleport_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -6223,7 +6372,7 @@ constexpr auto LearnedSkills::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[43],
+      &file_reflection_data[44],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -6503,7 +6652,7 @@ constexpr auto Karma::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[69],
+      &file_reflection_data[70],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -6674,7 +6823,7 @@ constexpr auto ItemSlot::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[31],
+      &file_reflection_data[32],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -6821,7 +6970,7 @@ constexpr auto ItemAmount::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[33],
+      &file_reflection_data[34],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -6961,7 +7110,7 @@ constexpr auto Gather::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[89],
+      &file_reflection_data[90],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -7122,7 +7271,7 @@ constexpr auto FieldNotice::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[22],
+      &file_reflection_data[23],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -7269,7 +7418,7 @@ constexpr auto ExpGained::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[30],
+      &file_reflection_data[31],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -7416,7 +7565,7 @@ constexpr auto Equip::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[39],
+      &file_reflection_data[40],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -7571,7 +7720,7 @@ constexpr auto EntityVital::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[28],
+      &file_reflection_data[29],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -7742,7 +7891,7 @@ constexpr auto EntityState::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[21],
+      &file_reflection_data[22],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -7931,7 +8080,7 @@ constexpr auto EntityMove::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[25],
+      &file_reflection_data[26],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -8075,7 +8224,7 @@ constexpr auto EntitiesLeave::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[23],
+      &file_reflection_data[24],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -8523,7 +8672,7 @@ constexpr auto EnchantResult::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[42],
+      &file_reflection_data[43],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -8684,7 +8833,7 @@ constexpr auto Enchant::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[41],
+      &file_reflection_data[42],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -8831,7 +8980,7 @@ constexpr auto EffectState::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[19],
+      &file_reflection_data[20],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -8986,7 +9135,7 @@ constexpr auto DropItem::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[38],
+      &file_reflection_data[39],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -9133,7 +9282,7 @@ constexpr auto Died::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[76],
+      &file_reflection_data[77],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -9449,7 +9598,7 @@ constexpr auto Damaged::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[75],
+      &file_reflection_data[76],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -9896,7 +10045,7 @@ constexpr auto Craft::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[90],
+      &file_reflection_data[91],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -10051,7 +10200,7 @@ constexpr auto Cooldown::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[85],
+      &file_reflection_data[86],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -10233,7 +10382,7 @@ constexpr auto ChatReceived::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[56],
+      &file_reflection_data[57],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -10396,7 +10545,7 @@ constexpr auto Chat::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[55],
+      &file_reflection_data[56],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -10727,7 +10876,7 @@ constexpr auto Buy::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[48],
+      &file_reflection_data[49],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -10874,7 +11023,7 @@ constexpr auto AttackSwing::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[74],
+      &file_reflection_data[75],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -10998,7 +11147,7 @@ constexpr auto AttackStop::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[73],
+      &file_reflection_data[74],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -11138,7 +11287,7 @@ constexpr auto AttackStart::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[72],
+      &file_reflection_data[73],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -11309,7 +11458,7 @@ constexpr auto AreaWarning::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[88],
+      &file_reflection_data[89],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -11456,7 +11605,7 @@ constexpr auto ActionFailed::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[71],
+      &file_reflection_data[72],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -11606,7 +11755,7 @@ constexpr auto StorageChanged::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[52],
+      &file_reflection_data[53],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -11756,7 +11905,7 @@ constexpr auto Storage::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[51],
+      &file_reflection_data[52],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -11909,7 +12058,7 @@ constexpr auto SetQuickslot::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[46],
+      &file_reflection_data[47],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -12059,7 +12208,7 @@ constexpr auto Quickslots::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[47],
+      &file_reflection_data[48],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -12212,7 +12361,7 @@ constexpr auto Progress::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[81],
+      &file_reflection_data[82],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -12377,7 +12526,7 @@ constexpr auto PartyState::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[62],
+      &file_reflection_data[63],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -12527,7 +12676,7 @@ constexpr auto PartyMemberVitals::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[64],
+      &file_reflection_data[65],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -12684,7 +12833,7 @@ constexpr auto Inventory::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[32],
+      &file_reflection_data[33],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -12838,7 +12987,7 @@ constexpr auto Gain::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[34],
+      &file_reflection_data[35],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -12988,7 +13137,7 @@ constexpr auto EntityVitals::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[27],
+      &file_reflection_data[28],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -13145,7 +13294,7 @@ constexpr auto EntityMoves::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[24],
+      &file_reflection_data[25],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -13510,7 +13659,7 @@ constexpr auto EntityEnter::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[18],
+      &file_reflection_data[19],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -13663,7 +13812,7 @@ constexpr auto EffectApplied::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[83],
+      &file_reflection_data[84],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -13820,7 +13969,7 @@ constexpr auto DeathPenalty::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[68],
+      &file_reflection_data[69],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -13970,7 +14119,7 @@ constexpr auto Cooldowns::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[84],
+      &file_reflection_data[85],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -14294,7 +14443,7 @@ constexpr auto InventoryChanged::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[35],
+      &file_reflection_data[36],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -14451,7 +14600,7 @@ constexpr auto EntitiesEnter::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[17],
+      &file_reflection_data[18],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_packets_2eproto,
@@ -14518,8 +14667,8 @@ constexpr Packet::ParseTableT_ Packet::InternalGenerateParseTable_(const ::_pbi:
       offsetof(ParseTableT_, field_lookup_table),
       4294950912,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      80,  // num_field_entries
-      80,  // num_aux_entries
+      81,  // num_field_entries
+      81,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -14533,31 +14682,31 @@ constexpr Packet::ParseTableT_ Packet::InternalGenerateParseTable_(const ::_pbi:
        {3458, ::uint8_t{6},
         ::uint32_t{
             PROTOBUF_FIELD_OFFSET(ParseTableT_, field_entries) +
-            sizeof(_pbi::TcParseTableBase::FieldEntry) * 29}}},
+            sizeof(_pbi::TcParseTableBase::FieldEntry) * 30}}},
     }}, {{
       100, 0, 1,
-      65408, 14,
+      65280, 14,
       200, 0, 20,
-      0, 21,
-      65532, 37,
-      65535, 39,
-      65535, 39,
-      65535, 39,
-      65535, 39,
-      15, 39,
-      57344, 51,
-      65535, 64,
-      65535, 64,
-      65535, 64,
-      65535, 64,
-      255, 64,
-      65528, 72,
-      65535, 75,
-      65535, 75,
-      65535, 75,
-      65535, 75,
-      4095, 75,
-      65534, 79,
+      0, 22,
+      65532, 38,
+      65535, 40,
+      65535, 40,
+      65535, 40,
+      65535, 40,
+      15, 40,
+      57344, 52,
+      65535, 65,
+      65535, 65,
+      65535, 65,
+      65535, 65,
+      255, 65,
+      65528, 73,
+      65535, 76,
+      65535, 76,
+      65535, 76,
+      65535, 76,
+      4095, 76,
+      65534, 80,
       65535, 65535
     }}, {{
       // .portfolio.mmo.Login login = 1;
@@ -14602,124 +14751,126 @@ constexpr Packet::ParseTableT_ Packet::InternalGenerateParseTable_(const ::_pbi:
       {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.entity_state_), _Internal::kOneofCaseOffset + 0, 19, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.FieldNotice field_notice = 106;
       {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.field_notice_), _Internal::kOneofCaseOffset + 0, 20, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .portfolio.mmo.MapTeleport map_teleport = 107;
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.map_teleport_), _Internal::kOneofCaseOffset + 0, 21, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.SelfVitals self_vitals = 200;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.self_vitals_), _Internal::kOneofCaseOffset + 0, 21, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.self_vitals_), _Internal::kOneofCaseOffset + 0, 22, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.EntityVitals entity_vitals = 201;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.entity_vitals_), _Internal::kOneofCaseOffset + 0, 22, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.entity_vitals_), _Internal::kOneofCaseOffset + 0, 23, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.AttackStart attack_start = 202;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.attack_start_), _Internal::kOneofCaseOffset + 0, 23, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.attack_start_), _Internal::kOneofCaseOffset + 0, 24, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.AttackStop attack_stop = 203;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.attack_stop_), _Internal::kOneofCaseOffset + 0, 24, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.attack_stop_), _Internal::kOneofCaseOffset + 0, 25, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.AttackSwing attack_swing = 204;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.attack_swing_), _Internal::kOneofCaseOffset + 0, 25, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.attack_swing_), _Internal::kOneofCaseOffset + 0, 26, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Damaged damaged = 205;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.damaged_), _Internal::kOneofCaseOffset + 0, 26, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.damaged_), _Internal::kOneofCaseOffset + 0, 27, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Died died = 206;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.died_), _Internal::kOneofCaseOffset + 0, 27, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.died_), _Internal::kOneofCaseOffset + 0, 28, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Revive revive = 207;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.revive_), _Internal::kOneofCaseOffset + 0, 28, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.revive_), _Internal::kOneofCaseOffset + 0, 29, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Revived revived = 208;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.revived_), _Internal::kOneofCaseOffset + 0, 29, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.revived_), _Internal::kOneofCaseOffset + 0, 30, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.UseSkill use_skill = 209;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.use_skill_), _Internal::kOneofCaseOffset + 0, 30, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.use_skill_), _Internal::kOneofCaseOffset + 0, 31, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.SkillUsed skill_used = 210;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.skill_used_), _Internal::kOneofCaseOffset + 0, 31, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.skill_used_), _Internal::kOneofCaseOffset + 0, 32, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Progress progress = 211;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.progress_), _Internal::kOneofCaseOffset + 0, 32, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.progress_), _Internal::kOneofCaseOffset + 0, 33, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.ProgressCancelled progress_cancelled = 212;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.progress_cancelled_), _Internal::kOneofCaseOffset + 0, 33, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.progress_cancelled_), _Internal::kOneofCaseOffset + 0, 34, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.EffectApplied effect_applied = 213;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.effect_applied_), _Internal::kOneofCaseOffset + 0, 34, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.effect_applied_), _Internal::kOneofCaseOffset + 0, 35, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Cooldowns cooldowns = 214;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.cooldowns_), _Internal::kOneofCaseOffset + 0, 35, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.cooldowns_), _Internal::kOneofCaseOffset + 0, 36, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.ProjectileLaunched projectile_launched = 215;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.projectile_launched_), _Internal::kOneofCaseOffset + 0, 36, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.projectile_launched_), _Internal::kOneofCaseOffset + 0, 37, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.ProjectileEnded projectile_ended = 216;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.projectile_ended_), _Internal::kOneofCaseOffset + 0, 37, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.projectile_ended_), _Internal::kOneofCaseOffset + 0, 38, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.AreaWarning area_warning = 217;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.area_warning_), _Internal::kOneofCaseOffset + 0, 38, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.area_warning_), _Internal::kOneofCaseOffset + 0, 39, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.SelfStats self_stats = 300;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.self_stats_), _Internal::kOneofCaseOffset + 0, 39, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.self_stats_), _Internal::kOneofCaseOffset + 0, 40, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.ExpGained exp_gained = 301;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.exp_gained_), _Internal::kOneofCaseOffset + 0, 40, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.exp_gained_), _Internal::kOneofCaseOffset + 0, 41, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Inventory inventory = 302;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.inventory_), _Internal::kOneofCaseOffset + 0, 41, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.inventory_), _Internal::kOneofCaseOffset + 0, 42, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.InventoryChanged inventory_changed = 303;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.inventory_changed_), _Internal::kOneofCaseOffset + 0, 42, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.inventory_changed_), _Internal::kOneofCaseOffset + 0, 43, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.UseItem use_item = 304;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.use_item_), _Internal::kOneofCaseOffset + 0, 43, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.use_item_), _Internal::kOneofCaseOffset + 0, 44, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.RequestResult request_result = 305;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.request_result_), _Internal::kOneofCaseOffset + 0, 44, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.request_result_), _Internal::kOneofCaseOffset + 0, 45, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PickUp pick_up = 306;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.pick_up_), _Internal::kOneofCaseOffset + 0, 45, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.pick_up_), _Internal::kOneofCaseOffset + 0, 46, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.DropItem drop_item = 307;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.drop_item_), _Internal::kOneofCaseOffset + 0, 46, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.drop_item_), _Internal::kOneofCaseOffset + 0, 47, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Equip equip = 308;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.equip_), _Internal::kOneofCaseOffset + 0, 47, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.equip_), _Internal::kOneofCaseOffset + 0, 48, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Unequip unequip = 309;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.unequip_), _Internal::kOneofCaseOffset + 0, 48, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.unequip_), _Internal::kOneofCaseOffset + 0, 49, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Enchant enchant = 310;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.enchant_), _Internal::kOneofCaseOffset + 0, 49, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.enchant_), _Internal::kOneofCaseOffset + 0, 50, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.EnchantResult enchant_result = 311;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.enchant_result_), _Internal::kOneofCaseOffset + 0, 50, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.enchant_result_), _Internal::kOneofCaseOffset + 0, 51, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.LearnedSkills learned_skills = 312;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.learned_skills_), _Internal::kOneofCaseOffset + 0, 51, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.learned_skills_), _Internal::kOneofCaseOffset + 0, 52, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.SkillLearned skill_learned = 313;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.skill_learned_), _Internal::kOneofCaseOffset + 0, 52, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.skill_learned_), _Internal::kOneofCaseOffset + 0, 53, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.SetQuickslot set_quickslot = 314;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.set_quickslot_), _Internal::kOneofCaseOffset + 0, 53, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.set_quickslot_), _Internal::kOneofCaseOffset + 0, 54, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Quickslots quickslots = 315;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quickslots_), _Internal::kOneofCaseOffset + 0, 54, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quickslots_), _Internal::kOneofCaseOffset + 0, 55, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Buy buy = 316;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.buy_), _Internal::kOneofCaseOffset + 0, 55, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.buy_), _Internal::kOneofCaseOffset + 0, 56, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Sell sell = 317;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.sell_), _Internal::kOneofCaseOffset + 0, 56, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.sell_), _Internal::kOneofCaseOffset + 0, 57, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.StorageOpen storage_open = 318;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_open_), _Internal::kOneofCaseOffset + 0, 57, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_open_), _Internal::kOneofCaseOffset + 0, 58, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Storage storage = 319;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_), _Internal::kOneofCaseOffset + 0, 58, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_), _Internal::kOneofCaseOffset + 0, 59, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.StorageChanged storage_changed = 320;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_changed_), _Internal::kOneofCaseOffset + 0, 59, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_changed_), _Internal::kOneofCaseOffset + 0, 60, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.StorageDeposit storage_deposit = 321;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_deposit_), _Internal::kOneofCaseOffset + 0, 60, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_deposit_), _Internal::kOneofCaseOffset + 0, 61, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.StorageWithdraw storage_withdraw = 322;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_withdraw_), _Internal::kOneofCaseOffset + 0, 61, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.storage_withdraw_), _Internal::kOneofCaseOffset + 0, 62, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PetState pet_state = 323;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.pet_state_), _Internal::kOneofCaseOffset + 0, 62, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.pet_state_), _Internal::kOneofCaseOffset + 0, 63, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.SetPetOut set_pet_out = 324;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.set_pet_out_), _Internal::kOneofCaseOffset + 0, 63, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.set_pet_out_), _Internal::kOneofCaseOffset + 0, 64, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Chat chat = 400;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.chat_), _Internal::kOneofCaseOffset + 0, 64, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.chat_), _Internal::kOneofCaseOffset + 0, 65, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.ChatReceived chat_received = 401;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.chat_received_), _Internal::kOneofCaseOffset + 0, 65, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.chat_received_), _Internal::kOneofCaseOffset + 0, 66, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PartyInvite party_invite = 402;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_invite_), _Internal::kOneofCaseOffset + 0, 66, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_invite_), _Internal::kOneofCaseOffset + 0, 67, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PartyInvited party_invited = 403;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_invited_), _Internal::kOneofCaseOffset + 0, 67, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_invited_), _Internal::kOneofCaseOffset + 0, 68, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PartyAnswer party_answer = 404;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_answer_), _Internal::kOneofCaseOffset + 0, 68, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_answer_), _Internal::kOneofCaseOffset + 0, 69, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PartyLeave party_leave = 405;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_leave_), _Internal::kOneofCaseOffset + 0, 69, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_leave_), _Internal::kOneofCaseOffset + 0, 70, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PartyKick party_kick = 406;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_kick_), _Internal::kOneofCaseOffset + 0, 70, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_kick_), _Internal::kOneofCaseOffset + 0, 71, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PartyState party_state = 407;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_state_), _Internal::kOneofCaseOffset + 0, 71, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_state_), _Internal::kOneofCaseOffset + 0, 72, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.PartyMemberVitals party_member_vitals = 408;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_member_vitals_), _Internal::kOneofCaseOffset + 0, 72, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.party_member_vitals_), _Internal::kOneofCaseOffset + 0, 73, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Karma karma = 409;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.karma_), _Internal::kOneofCaseOffset + 0, 73, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.karma_), _Internal::kOneofCaseOffset + 0, 74, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.DeathPenalty death_penalty = 410;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.death_penalty_), _Internal::kOneofCaseOffset + 0, 74, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.death_penalty_), _Internal::kOneofCaseOffset + 0, 75, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Gather gather = 500;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.gather_), _Internal::kOneofCaseOffset + 0, 75, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.gather_), _Internal::kOneofCaseOffset + 0, 76, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.Craft craft = 501;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.craft_), _Internal::kOneofCaseOffset + 0, 76, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.craft_), _Internal::kOneofCaseOffset + 0, 77, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.QuestAccept quest_accept = 502;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quest_accept_), _Internal::kOneofCaseOffset + 0, 77, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quest_accept_), _Internal::kOneofCaseOffset + 0, 78, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.QuestComplete quest_complete = 503;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quest_complete_), _Internal::kOneofCaseOffset + 0, 78, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quest_complete_), _Internal::kOneofCaseOffset + 0, 79, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .portfolio.mmo.QuestState quest_state = 504;
-      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quest_state_), _Internal::kOneofCaseOffset + 0, 79, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(Packet, _impl_.body_.quest_state_), _Internal::kOneofCaseOffset + 0, 80, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -14826,6 +14977,11 @@ constexpr Packet::ParseTableT_ Packet::InternalGenerateParseTable_(const ::_pbi:
         {::_pbi::TcParser::GetTable<::portfolio::mmo::FieldNotice>()},
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::portfolio::mmo::FieldNotice_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::portfolio::mmo::MapTeleport>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::portfolio::mmo::MapTeleport_globals_},
         #endif
         #ifndef PROTOBUF_MESSAGE_GLOBALS
         {::_pbi::TcParser::GetTable<::portfolio::mmo::SelfVitals>()},
@@ -15319,6 +15475,7 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::Packet, _impl_.body_),
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::Packet, _impl_.body_),
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::Packet, _impl_.body_),
+        PROTOBUF_FIELD_OFFSET(::portfolio::mmo::Packet, _impl_.body_),
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::Login, _impl_._has_bits_),
         6, // hasbit index offset
@@ -15423,6 +15580,13 @@ const ::uint32_t
         0,
         1,
         2,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::portfolio::mmo::MapTeleport, _impl_._has_bits_),
+        5, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::portfolio::mmo::MapTeleport, _impl_.x_),
+        PROTOBUF_FIELD_OFFSET(::portfolio::mmo::MapTeleport, _impl_.z_),
+        0,
+        1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::EntitiesEnter, _impl_._has_bits_),
         5, // hasbit index offset
@@ -16075,99 +16239,100 @@ const ::uint32_t
 static const ::_pbi::MigrationSchema
     schemas[] ABSL_ATTRIBUTE_SECTION_VARIABLE(protodesc_cold) = {
         {0, sizeof(::portfolio::mmo::Packet)},
-        {83, sizeof(::portfolio::mmo::Login)},
-        {92, sizeof(::portfolio::mmo::LoginResult)},
-        {99, sizeof(::portfolio::mmo::Kicked)},
-        {104, sizeof(::portfolio::mmo::DevCommand)},
-        {109, sizeof(::portfolio::mmo::Ping)},
-        {110, sizeof(::portfolio::mmo::CharacterSummary)},
-        {123, sizeof(::portfolio::mmo::CharacterList)},
-        {128, sizeof(::portfolio::mmo::CreateCharacter)},
-        {137, sizeof(::portfolio::mmo::CreateCharacterResult)},
-        {142, sizeof(::portfolio::mmo::EnterWorld)},
-        {147, sizeof(::portfolio::mmo::EnterWorldResult)},
-        {158, sizeof(::portfolio::mmo::Logout)},
-        {159, sizeof(::portfolio::mmo::LeaveWorld)},
-        {160, sizeof(::portfolio::mmo::Pong)},
-        {165, sizeof(::portfolio::mmo::Move)},
-        {178, sizeof(::portfolio::mmo::PositionReset)},
-        {187, sizeof(::portfolio::mmo::EntitiesEnter)},
-        {194, sizeof(::portfolio::mmo::EntityEnter)},
-        {257, sizeof(::portfolio::mmo::EffectState)},
-        {264, sizeof(::portfolio::mmo::ProgressState)},
-        {273, sizeof(::portfolio::mmo::EntityState)},
-        {286, sizeof(::portfolio::mmo::FieldNotice)},
-        {297, sizeof(::portfolio::mmo::EntitiesLeave)},
-        {302, sizeof(::portfolio::mmo::EntityMoves)},
-        {309, sizeof(::portfolio::mmo::EntityMove)},
-        {328, sizeof(::portfolio::mmo::SelfVitals)},
-        {339, sizeof(::portfolio::mmo::EntityVitals)},
-        {344, sizeof(::portfolio::mmo::EntityVital)},
-        {353, sizeof(::portfolio::mmo::SelfStats)},
-        {364, sizeof(::portfolio::mmo::ExpGained)},
-        {371, sizeof(::portfolio::mmo::ItemSlot)},
-        {384, sizeof(::portfolio::mmo::Inventory)},
-        {391, sizeof(::portfolio::mmo::ItemAmount)},
-        {398, sizeof(::portfolio::mmo::Gain)},
-        {409, sizeof(::portfolio::mmo::InventoryChanged)},
-        {418, sizeof(::portfolio::mmo::UseItem)},
-        {425, sizeof(::portfolio::mmo::PickUp)},
-        {432, sizeof(::portfolio::mmo::DropItem)},
-        {441, sizeof(::portfolio::mmo::Equip)},
-        {448, sizeof(::portfolio::mmo::Unequip)},
-        {455, sizeof(::portfolio::mmo::Enchant)},
-        {466, sizeof(::portfolio::mmo::EnchantResult)},
-        {473, sizeof(::portfolio::mmo::LearnedSkills)},
-        {478, sizeof(::portfolio::mmo::SkillLearned)},
-        {483, sizeof(::portfolio::mmo::Quickslot)},
-        {490, sizeof(::portfolio::mmo::SetQuickslot)},
-        {497, sizeof(::portfolio::mmo::Quickslots)},
-        {502, sizeof(::portfolio::mmo::Buy)},
-        {511, sizeof(::portfolio::mmo::Sell)},
-        {520, sizeof(::portfolio::mmo::StorageOpen)},
-        {521, sizeof(::portfolio::mmo::Storage)},
-        {526, sizeof(::portfolio::mmo::StorageChanged)},
-        {531, sizeof(::portfolio::mmo::StorageDeposit)},
-        {540, sizeof(::portfolio::mmo::StorageWithdraw)},
-        {549, sizeof(::portfolio::mmo::Chat)},
-        {558, sizeof(::portfolio::mmo::ChatReceived)},
-        {571, sizeof(::portfolio::mmo::PartyInvite)},
-        {576, sizeof(::portfolio::mmo::PartyInvited)},
-        {585, sizeof(::portfolio::mmo::PartyAnswer)},
-        {590, sizeof(::portfolio::mmo::PartyLeave)},
-        {591, sizeof(::portfolio::mmo::PartyKick)},
-        {596, sizeof(::portfolio::mmo::PartyState)},
-        {605, sizeof(::portfolio::mmo::PartyMember)},
-        {614, sizeof(::portfolio::mmo::PartyMemberVitals)},
-        {619, sizeof(::portfolio::mmo::PartyMemberVital)},
-        {634, sizeof(::portfolio::mmo::PetState)},
-        {641, sizeof(::portfolio::mmo::SetPetOut)},
-        {646, sizeof(::portfolio::mmo::DeathPenalty)},
-        {653, sizeof(::portfolio::mmo::Karma)},
-        {658, sizeof(::portfolio::mmo::RequestResult)},
-        {665, sizeof(::portfolio::mmo::ActionFailed)},
-        {672, sizeof(::portfolio::mmo::AttackStart)},
-        {677, sizeof(::portfolio::mmo::AttackStop)},
-        {678, sizeof(::portfolio::mmo::AttackSwing)},
-        {685, sizeof(::portfolio::mmo::Damaged)},
-        {698, sizeof(::portfolio::mmo::Died)},
-        {705, sizeof(::portfolio::mmo::Revive)},
-        {706, sizeof(::portfolio::mmo::Revived)},
-        {715, sizeof(::portfolio::mmo::UseSkill)},
-        {724, sizeof(::portfolio::mmo::SkillUsed)},
-        {733, sizeof(::portfolio::mmo::Progress)},
-        {740, sizeof(::portfolio::mmo::ProgressCancelled)},
-        {747, sizeof(::portfolio::mmo::EffectApplied)},
-        {754, sizeof(::portfolio::mmo::Cooldowns)},
-        {759, sizeof(::portfolio::mmo::Cooldown)},
-        {768, sizeof(::portfolio::mmo::ProjectileLaunched)},
-        {785, sizeof(::portfolio::mmo::ProjectileEnded)},
-        {790, sizeof(::portfolio::mmo::AreaWarning)},
-        {803, sizeof(::portfolio::mmo::Gather)},
-        {808, sizeof(::portfolio::mmo::Craft)},
-        {815, sizeof(::portfolio::mmo::QuestAccept)},
-        {820, sizeof(::portfolio::mmo::QuestComplete)},
-        {825, sizeof(::portfolio::mmo::QuestState)},
+        {84, sizeof(::portfolio::mmo::Login)},
+        {93, sizeof(::portfolio::mmo::LoginResult)},
+        {100, sizeof(::portfolio::mmo::Kicked)},
+        {105, sizeof(::portfolio::mmo::DevCommand)},
+        {110, sizeof(::portfolio::mmo::Ping)},
+        {111, sizeof(::portfolio::mmo::CharacterSummary)},
+        {124, sizeof(::portfolio::mmo::CharacterList)},
+        {129, sizeof(::portfolio::mmo::CreateCharacter)},
+        {138, sizeof(::portfolio::mmo::CreateCharacterResult)},
+        {143, sizeof(::portfolio::mmo::EnterWorld)},
+        {148, sizeof(::portfolio::mmo::EnterWorldResult)},
+        {159, sizeof(::portfolio::mmo::Logout)},
+        {160, sizeof(::portfolio::mmo::LeaveWorld)},
+        {161, sizeof(::portfolio::mmo::Pong)},
+        {166, sizeof(::portfolio::mmo::Move)},
+        {179, sizeof(::portfolio::mmo::PositionReset)},
+        {188, sizeof(::portfolio::mmo::MapTeleport)},
+        {195, sizeof(::portfolio::mmo::EntitiesEnter)},
+        {202, sizeof(::portfolio::mmo::EntityEnter)},
+        {265, sizeof(::portfolio::mmo::EffectState)},
+        {272, sizeof(::portfolio::mmo::ProgressState)},
+        {281, sizeof(::portfolio::mmo::EntityState)},
+        {294, sizeof(::portfolio::mmo::FieldNotice)},
+        {305, sizeof(::portfolio::mmo::EntitiesLeave)},
+        {310, sizeof(::portfolio::mmo::EntityMoves)},
+        {317, sizeof(::portfolio::mmo::EntityMove)},
+        {336, sizeof(::portfolio::mmo::SelfVitals)},
+        {347, sizeof(::portfolio::mmo::EntityVitals)},
+        {352, sizeof(::portfolio::mmo::EntityVital)},
+        {361, sizeof(::portfolio::mmo::SelfStats)},
+        {372, sizeof(::portfolio::mmo::ExpGained)},
+        {379, sizeof(::portfolio::mmo::ItemSlot)},
+        {392, sizeof(::portfolio::mmo::Inventory)},
+        {399, sizeof(::portfolio::mmo::ItemAmount)},
+        {406, sizeof(::portfolio::mmo::Gain)},
+        {417, sizeof(::portfolio::mmo::InventoryChanged)},
+        {426, sizeof(::portfolio::mmo::UseItem)},
+        {433, sizeof(::portfolio::mmo::PickUp)},
+        {440, sizeof(::portfolio::mmo::DropItem)},
+        {449, sizeof(::portfolio::mmo::Equip)},
+        {456, sizeof(::portfolio::mmo::Unequip)},
+        {463, sizeof(::portfolio::mmo::Enchant)},
+        {474, sizeof(::portfolio::mmo::EnchantResult)},
+        {481, sizeof(::portfolio::mmo::LearnedSkills)},
+        {486, sizeof(::portfolio::mmo::SkillLearned)},
+        {491, sizeof(::portfolio::mmo::Quickslot)},
+        {498, sizeof(::portfolio::mmo::SetQuickslot)},
+        {505, sizeof(::portfolio::mmo::Quickslots)},
+        {510, sizeof(::portfolio::mmo::Buy)},
+        {519, sizeof(::portfolio::mmo::Sell)},
+        {528, sizeof(::portfolio::mmo::StorageOpen)},
+        {529, sizeof(::portfolio::mmo::Storage)},
+        {534, sizeof(::portfolio::mmo::StorageChanged)},
+        {539, sizeof(::portfolio::mmo::StorageDeposit)},
+        {548, sizeof(::portfolio::mmo::StorageWithdraw)},
+        {557, sizeof(::portfolio::mmo::Chat)},
+        {566, sizeof(::portfolio::mmo::ChatReceived)},
+        {579, sizeof(::portfolio::mmo::PartyInvite)},
+        {584, sizeof(::portfolio::mmo::PartyInvited)},
+        {593, sizeof(::portfolio::mmo::PartyAnswer)},
+        {598, sizeof(::portfolio::mmo::PartyLeave)},
+        {599, sizeof(::portfolio::mmo::PartyKick)},
+        {604, sizeof(::portfolio::mmo::PartyState)},
+        {613, sizeof(::portfolio::mmo::PartyMember)},
+        {622, sizeof(::portfolio::mmo::PartyMemberVitals)},
+        {627, sizeof(::portfolio::mmo::PartyMemberVital)},
+        {642, sizeof(::portfolio::mmo::PetState)},
+        {649, sizeof(::portfolio::mmo::SetPetOut)},
+        {654, sizeof(::portfolio::mmo::DeathPenalty)},
+        {661, sizeof(::portfolio::mmo::Karma)},
+        {666, sizeof(::portfolio::mmo::RequestResult)},
+        {673, sizeof(::portfolio::mmo::ActionFailed)},
+        {680, sizeof(::portfolio::mmo::AttackStart)},
+        {685, sizeof(::portfolio::mmo::AttackStop)},
+        {686, sizeof(::portfolio::mmo::AttackSwing)},
+        {693, sizeof(::portfolio::mmo::Damaged)},
+        {706, sizeof(::portfolio::mmo::Died)},
+        {713, sizeof(::portfolio::mmo::Revive)},
+        {714, sizeof(::portfolio::mmo::Revived)},
+        {723, sizeof(::portfolio::mmo::UseSkill)},
+        {732, sizeof(::portfolio::mmo::SkillUsed)},
+        {741, sizeof(::portfolio::mmo::Progress)},
+        {748, sizeof(::portfolio::mmo::ProgressCancelled)},
+        {755, sizeof(::portfolio::mmo::EffectApplied)},
+        {762, sizeof(::portfolio::mmo::Cooldowns)},
+        {767, sizeof(::portfolio::mmo::Cooldown)},
+        {776, sizeof(::portfolio::mmo::ProjectileLaunched)},
+        {793, sizeof(::portfolio::mmo::ProjectileEnded)},
+        {798, sizeof(::portfolio::mmo::AreaWarning)},
+        {811, sizeof(::portfolio::mmo::Gather)},
+        {816, sizeof(::portfolio::mmo::Craft)},
+        {823, sizeof(::portfolio::mmo::QuestAccept)},
+        {828, sizeof(::portfolio::mmo::QuestComplete)},
+        {833, sizeof(::portfolio::mmo::QuestState)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -16188,6 +16353,7 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::portfolio::mmo::Pong_globals_,
         &::portfolio::mmo::Move_globals_,
         &::portfolio::mmo::PositionReset_globals_,
+        &::portfolio::mmo::MapTeleport_globals_,
         &::portfolio::mmo::EntitiesEnter_globals_,
         &::portfolio::mmo::EntityEnter_globals_,
         &::portfolio::mmo::EffectState_globals_,
@@ -16268,7 +16434,7 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
 };
 const char descriptor_table_protodef_packets_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
     protodesc_cold) = {
-    "\n\rpackets.proto\022\rportfolio.mmo\"\337\037\n\006Packe"
+    "\n\rpackets.proto\022\rportfolio.mmo\"\223 \n\006Packe"
     "t\022%\n\005login\030\001 \001(\0132\024.portfolio.mmo.LoginH\000"
     "\0222\n\014login_result\030\002 \001(\0132\032.portfolio.mmo.L"
     "oginResultH\000\022\'\n\006kicked\030\003 \001(\0132\025.portfolio"
@@ -16295,365 +16461,368 @@ const char descriptor_table_protodef_packets_2eproto[] ABSL_ATTRIBUTE_SECTION_VA
     "moves\030h \001(\0132\032.portfolio.mmo.EntityMovesH"
     "\000\0222\n\014entity_state\030i \001(\0132\032.portfolio.mmo."
     "EntityStateH\000\0222\n\014field_notice\030j \001(\0132\032.po"
-    "rtfolio.mmo.FieldNoticeH\000\0221\n\013self_vitals"
-    "\030\310\001 \001(\0132\031.portfolio.mmo.SelfVitalsH\000\0225\n\r"
-    "entity_vitals\030\311\001 \001(\0132\033.portfolio.mmo.Ent"
-    "ityVitalsH\000\0223\n\014attack_start\030\312\001 \001(\0132\032.por"
-    "tfolio.mmo.AttackStartH\000\0221\n\013attack_stop\030"
-    "\313\001 \001(\0132\031.portfolio.mmo.AttackStopH\000\0223\n\014a"
-    "ttack_swing\030\314\001 \001(\0132\032.portfolio.mmo.Attac"
-    "kSwingH\000\022*\n\007damaged\030\315\001 \001(\0132\026.portfolio.m"
-    "mo.DamagedH\000\022$\n\004died\030\316\001 \001(\0132\023.portfolio."
-    "mmo.DiedH\000\022(\n\006revive\030\317\001 \001(\0132\025.portfolio."
-    "mmo.ReviveH\000\022*\n\007revived\030\320\001 \001(\0132\026.portfol"
-    "io.mmo.RevivedH\000\022-\n\tuse_skill\030\321\001 \001(\0132\027.p"
-    "ortfolio.mmo.UseSkillH\000\022/\n\nskill_used\030\322\001"
-    " \001(\0132\030.portfolio.mmo.SkillUsedH\000\022,\n\010prog"
-    "ress\030\323\001 \001(\0132\027.portfolio.mmo.ProgressH\000\022\?"
-    "\n\022progress_cancelled\030\324\001 \001(\0132 .portfolio."
-    "mmo.ProgressCancelledH\000\0227\n\016effect_applie"
-    "d\030\325\001 \001(\0132\034.portfolio.mmo.EffectAppliedH\000"
-    "\022.\n\tcooldowns\030\326\001 \001(\0132\030.portfolio.mmo.Coo"
-    "ldownsH\000\022A\n\023projectile_launched\030\327\001 \001(\0132!"
-    ".portfolio.mmo.ProjectileLaunchedH\000\022;\n\020p"
-    "rojectile_ended\030\330\001 \001(\0132\036.portfolio.mmo.P"
-    "rojectileEndedH\000\0223\n\014area_warning\030\331\001 \001(\0132"
-    "\032.portfolio.mmo.AreaWarningH\000\022/\n\nself_st"
-    "ats\030\254\002 \001(\0132\030.portfolio.mmo.SelfStatsH\000\022/"
-    "\n\nexp_gained\030\255\002 \001(\0132\030.portfolio.mmo.ExpG"
-    "ainedH\000\022.\n\tinventory\030\256\002 \001(\0132\030.portfolio."
-    "mmo.InventoryH\000\022=\n\021inventory_changed\030\257\002 "
-    "\001(\0132\037.portfolio.mmo.InventoryChangedH\000\022+"
-    "\n\010use_item\030\260\002 \001(\0132\026.portfolio.mmo.UseIte"
-    "mH\000\0227\n\016request_result\030\261\002 \001(\0132\034.portfolio"
-    ".mmo.RequestResultH\000\022)\n\007pick_up\030\262\002 \001(\0132\025"
-    ".portfolio.mmo.PickUpH\000\022-\n\tdrop_item\030\263\002 "
-    "\001(\0132\027.portfolio.mmo.DropItemH\000\022&\n\005equip\030"
-    "\264\002 \001(\0132\024.portfolio.mmo.EquipH\000\022*\n\007unequi"
-    "p\030\265\002 \001(\0132\026.portfolio.mmo.UnequipH\000\022*\n\007en"
-    "chant\030\266\002 \001(\0132\026.portfolio.mmo.EnchantH\000\0227"
-    "\n\016enchant_result\030\267\002 \001(\0132\034.portfolio.mmo."
-    "EnchantResultH\000\0227\n\016learned_skills\030\270\002 \001(\013"
-    "2\034.portfolio.mmo.LearnedSkillsH\000\0225\n\rskil"
-    "l_learned\030\271\002 \001(\0132\033.portfolio.mmo.SkillLe"
-    "arnedH\000\0225\n\rset_quickslot\030\272\002 \001(\0132\033.portfo"
-    "lio.mmo.SetQuickslotH\000\0220\n\nquickslots\030\273\002 "
-    "\001(\0132\031.portfolio.mmo.QuickslotsH\000\022\"\n\003buy\030"
-    "\274\002 \001(\0132\022.portfolio.mmo.BuyH\000\022$\n\004sell\030\275\002 "
-    "\001(\0132\023.portfolio.mmo.SellH\000\0223\n\014storage_op"
-    "en\030\276\002 \001(\0132\032.portfolio.mmo.StorageOpenH\000\022"
-    "*\n\007storage\030\277\002 \001(\0132\026.portfolio.mmo.Storag"
-    "eH\000\0229\n\017storage_changed\030\300\002 \001(\0132\035.portfoli"
-    "o.mmo.StorageChangedH\000\0229\n\017storage_deposi"
-    "t\030\301\002 \001(\0132\035.portfolio.mmo.StorageDepositH"
-    "\000\022;\n\020storage_withdraw\030\302\002 \001(\0132\036.portfolio"
-    ".mmo.StorageWithdrawH\000\022-\n\tpet_state\030\303\002 \001"
-    "(\0132\027.portfolio.mmo.PetStateH\000\0220\n\013set_pet"
-    "_out\030\304\002 \001(\0132\030.portfolio.mmo.SetPetOutH\000\022"
-    "$\n\004chat\030\220\003 \001(\0132\023.portfolio.mmo.ChatH\000\0225\n"
-    "\rchat_received\030\221\003 \001(\0132\033.portfolio.mmo.Ch"
-    "atReceivedH\000\0223\n\014party_invite\030\222\003 \001(\0132\032.po"
-    "rtfolio.mmo.PartyInviteH\000\0225\n\rparty_invit"
-    "ed\030\223\003 \001(\0132\033.portfolio.mmo.PartyInvitedH\000"
-    "\0223\n\014party_answer\030\224\003 \001(\0132\032.portfolio.mmo."
-    "PartyAnswerH\000\0221\n\013party_leave\030\225\003 \001(\0132\031.po"
-    "rtfolio.mmo.PartyLeaveH\000\022/\n\nparty_kick\030\226"
-    "\003 \001(\0132\030.portfolio.mmo.PartyKickH\000\0221\n\013par"
-    "ty_state\030\227\003 \001(\0132\031.portfolio.mmo.PartySta"
-    "teH\000\022@\n\023party_member_vitals\030\230\003 \001(\0132 .por"
-    "tfolio.mmo.PartyMemberVitalsH\000\022&\n\005karma\030"
-    "\231\003 \001(\0132\024.portfolio.mmo.KarmaH\000\0225\n\rdeath_"
-    "penalty\030\232\003 \001(\0132\033.portfolio.mmo.DeathPena"
-    "ltyH\000\022(\n\006gather\030\364\003 \001(\0132\025.portfolio.mmo.G"
-    "atherH\000\022&\n\005craft\030\365\003 \001(\0132\024.portfolio.mmo."
-    "CraftH\000\0223\n\014quest_accept\030\366\003 \001(\0132\032.portfol"
-    "io.mmo.QuestAcceptH\000\0227\n\016quest_complete\030\367"
-    "\003 \001(\0132\034.portfolio.mmo.QuestCompleteH\000\0221\n"
-    "\013quest_state\030\370\003 \001(\0132\031.portfolio.mmo.Ques"
-    "tStateH\000B\006\n\004body\"f\n\005Login\0228\n\020protocol_ve"
-    "rsion\030\001 \001(\0162\036.portfolio.mmo.ProtocolVers"
-    "ion\022\020\n\010login_id\030\002 \001(\t\022\021\n\tdata_hash\030\003 \001(\006"
-    "\"a\n\013LoginResult\022.\n\006result\030\001 \001(\0162\036.portfo"
-    "lio.mmo.LoginResultCode\022\026\n\016demo_availabl"
-    "e\030\004 \001(\010J\004\010\002\020\003J\004\010\003\020\004\"3\n\006Kicked\022)\n\006reason\030"
-    "\001 \001(\0162\031.portfolio.mmo.KickReason\"\032\n\nDevC"
-    "ommand\022\014\n\004line\030\001 \001(\t\"\006\n\004Ping\"\213\001\n\020Charact"
-    "erSummary\022\n\n\002id\030\001 \001(\004\022\014\n\004name\030\002 \001(\t\0226\n\017c"
-    "haracter_class\030\003 \001(\0162\035.portfolio.mmo.Cha"
-    "racterClass\022\r\n\005level\030\004 \001(\r\022\026\n\016weapon_ite"
-    "m_id\030\005 \001(\r\"D\n\rCharacterList\0223\n\ncharacter"
-    "s\030\001 \003(\0132\037.portfolio.mmo.CharacterSummary"
-    "\"e\n\017CreateCharacter\022\014\n\004name\030\001 \001(\t\0226\n\017cha"
-    "racter_class\030\002 \001(\0162\035.portfolio.mmo.Chara"
-    "cterClass\022\014\n\004demo\030\003 \001(\010\"Q\n\025CreateCharact"
-    "erResult\0228\n\006result\030\001 \001(\0162(.portfolio.mmo"
-    ".CreateCharacterResultCode\"\"\n\nEnterWorld"
-    "\022\024\n\014character_id\030\001 \001(\004\"w\n\020EnterWorldResu"
-    "lt\0223\n\006result\030\001 \001(\0162#.portfolio.mmo.Enter"
-    "WorldResultCode\022\017\n\007self_id\030\002 \001(\r\022\014\n\004tick"
-    "\030\003 \001(\r\022\017\n\007revived\030\004 \001(\010\"\010\n\006Logout\"\014\n\nLea"
-    "veWorld\"\024\n\004Pong\022\014\n\004tick\030\001 \001(\r\"F\n\004Move\022\t\n"
-    "\001x\030\001 \001(\021\022\t\n\001z\030\002 \001(\021\022\013\n\003yaw\030\003 \001(\r\022\013\n\003ack\030"
-    "\004 \001(\r\022\016\n\006moving\030\005 \001(\010\"2\n\rPositionReset\022\t"
-    "\n\001x\030\001 \001(\021\022\t\n\001z\030\002 \001(\021\022\013\n\003ack\030\003 \001(\r\"K\n\rEnt"
-    "itiesEnter\022,\n\010entities\030\001 \003(\0132\032.portfolio"
-    ".mmo.EntityEnter\022\014\n\004tick\030\002 \001(\r\"\272\005\n\013Entit"
-    "yEnter\022\n\n\002id\030\001 \001(\r\022\t\n\001x\030\002 \001(\021\022\t\n\001z\030\003 \001(\021"
-    "\022\013\n\003yaw\030\004 \001(\r\022\'\n\004kind\030\007 \001(\0162\031.portfolio."
-    "mmo.EntityKind\022\014\n\004name\030\005 \001(\t\0226\n\017characte"
-    "r_class\030\006 \001(\0162\035.portfolio.mmo.CharacterC"
-    "lass\022\r\n\005level\030\010 \001(\r\022,\n\nname_color\030\t \001(\0162"
-    "\030.portfolio.mmo.NameColor\022\026\n\016weapon_item"
-    "_id\030\n \001(\r\022\023\n\013template_id\030\013 \001(\r\022\n\n\002hp\030\014 \001"
-    "(\r\022\016\n\006max_hp\030\r \001(\r\022+\n\007effects\030\016 \003(\0132\032.po"
-    "rtfolio.mmo.EffectState\022.\n\010progress\030\017 \001("
-    "\0132\034.portfolio.mmo.ProgressState\022\014\n\004dead\030"
-    "\020 \001(\010\022\r\n\005speed\030\021 \001(\r\022\016\n\006next_x\030\023 \001(\021\022\016\n\006"
-    "next_z\030\024 \001(\021\022\017\n\007item_id\030\025 \001(\r\022\r\n\005count\030\026"
-    " \001(\r\022\017\n\007enchant\030\027 \001(\r\022\031\n\017owner_player_id"
-    "\030\030 \001(\rH\000\022\030\n\016owner_party_id\030\031 \001(\rH\000\022\033\n\023ow"
-    "ner_only_end_tick\030\032 \001(\r\022\031\n\021dropped_by_pl"
-    "ayer\030\033 \001(\010\022\027\n\017summon_owner_id\030\034 \001(\r\022\027\n\017s"
-    "ummon_end_tick\030\035 \001(\r\022\016\n\006pet_id\030\036 \001(\rB\007\n\005"
-    "ownerJ\004\010\022\020\023\"2\n\013EffectState\022\021\n\teffect_id\030"
-    "\001 \001(\r\022\020\n\010end_tick\030\002 \001(\r\"X\n\rProgressState"
-    "\022)\n\004kind\030\001 \001(\0162\033.portfolio.mmo.ProgressK"
-    "ind\022\n\n\002id\030\002 \001(\r\022\020\n\010end_tick\030\003 \001(\r\"~\n\013Ent"
-    "ityState\022\n\n\002id\030\001 \001(\r\022,\n\nname_color\030\002 \001(\016"
-    "2\030.portfolio.mmo.NameColor\022\026\n\016weapon_ite"
-    "m_id\030\003 \001(\r\022\r\n\005level\030\004 \001(\r\022\016\n\006pet_id\030\005 \001("
-    "\r\"f\n\013FieldNotice\022,\n\004kind\030\001 \001(\0162\036.portfol"
-    "io.mmo.FieldNoticeKind\022\023\n\013template_id\030\002 "
-    "\001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021\"\034\n\rEntitiesLea"
-    "ve\022\013\n\003ids\030\001 \003(\r\"H\n\013EntityMoves\022\014\n\004tick\030\001"
-    " \001(\r\022+\n\010entities\030\002 \003(\0132\031.portfolio.mmo.E"
-    "ntityMove\"|\n\nEntityMove\022\n\n\002id\030\001 \001(\r\022\t\n\001x"
-    "\030\002 \001(\021\022\t\n\001z\030\003 \001(\021\022\013\n\003yaw\030\004 \001(\r\022\020\n\010telepo"
-    "rt\030\005 \001(\010\022\r\n\005speed\030\006 \001(\r\022\016\n\006next_x\030\007 \001(\021\022"
-    "\016\n\006next_z\030\010 \001(\021\"Y\n\nSelfVitals\022\n\n\002hp\030\001 \001("
-    "\r\022\n\n\002mp\030\002 \001(\r\022\027\n\017combat_end_tick\030\003 \001(\r\022\032"
-    "\n\022aggressor_end_tick\030\004 \001(\r\"<\n\014EntityVita"
-    "ls\022,\n\010entities\030\001 \003(\0132\032.portfolio.mmo.Ent"
-    "ityVital\"5\n\013EntityVital\022\n\n\002id\030\001 \001(\r\022\n\n\002h"
-    "p\030\002 \001(\r\022\016\n\006max_hp\030\003 \001(\r\"L\n\tSelfStats\022\016\n\006"
-    "max_hp\030\001 \001(\r\022\016\n\006max_mp\030\002 \001(\r\022\016\n\006attack\030\003"
-    " \001(\r\022\017\n\007defense\030\004 \001(\r\"(\n\tExpGained\022\016\n\006am"
-    "ount\030\001 \001(\021\022\013\n\003exp\030\002 \001(\r\"s\n\010ItemSlot\022\'\n\005p"
-    "lace\030\001 \001(\0162\030.portfolio.mmo.ItemPlace\022\r\n\005"
-    "index\030\002 \001(\r\022\017\n\007item_id\030\003 \001(\r\022\r\n\005count\030\004 "
-    "\001(\r\022\017\n\007enchant\030\005 \001(\r\"A\n\tInventory\022&\n\005slo"
-    "ts\030\001 \003(\0132\027.portfolio.mmo.ItemSlot\022\014\n\004gol"
-    "d\030\002 \001(\004\",\n\nItemAmount\022\017\n\007item_id\030\001 \001(\r\022\r"
-    "\n\005count\030\002 \001(\r\"t\n\004Gain\022)\n\006reason\030\001 \001(\0162\031."
-    "portfolio.mmo.GainReason\022)\n\004item\030\002 \001(\0132\031"
-    ".portfolio.mmo.ItemAmountH\000\022\016\n\004gold\030\003 \001("
-    "\004H\000B\006\n\004what\"l\n\020InventoryChanged\022&\n\005slots"
-    "\030\001 \003(\0132\027.portfolio.mmo.ItemSlot\022\014\n\004gold\030"
-    "\002 \001(\004\022\"\n\005gains\030\003 \003(\0132\023.portfolio.mmo.Gai"
-    "n\"+\n\007UseItem\022\014\n\004slot\030\001 \001(\r\022\022\n\nrequest_id"
-    "\030\002 \001(\r\"/\n\006PickUp\022\021\n\tentity_id\030\001 \001(\r\022\022\n\nr"
-    "equest_id\030\002 \001(\r\";\n\010DropItem\022\014\n\004slot\030\001 \001("
-    "\r\022\r\n\005count\030\002 \001(\r\022\022\n\nrequest_id\030\003 \001(\r\")\n\005"
-    "Equip\022\014\n\004slot\030\001 \001(\r\022\022\n\nrequest_id\030\002 \001(\r\""
-    "1\n\007Unequip\022\022\n\nequip_slot\030\001 \001(\r\022\022\n\nreques"
-    "t_id\030\002 \001(\r\"i\n\007Enchant\022\'\n\005place\030\001 \001(\0162\030.p"
-    "ortfolio.mmo.ItemPlace\022\014\n\004slot\030\002 \001(\r\022\023\n\013"
-    "scroll_slot\030\003 \001(\r\022\022\n\nrequest_id\030\004 \001(\r\"1\n"
-    "\rEnchantResult\022\017\n\007success\030\001 \001(\010\022\017\n\007encha"
-    "nt\030\002 \001(\r\"\037\n\rLearnedSkills\022\016\n\006skills\030\001 \003("
-    "\r\"\035\n\014SkillLearned\022\r\n\005skill\030\001 \001(\r\"C\n\tQuic"
-    "kslot\022*\n\004kind\030\001 \001(\0162\034.portfolio.mmo.Quic"
-    "kslotKind\022\n\n\002id\030\002 \001(\r\"E\n\014SetQuickslot\022\r\n"
-    "\005index\030\001 \001(\r\022&\n\004slot\030\002 \001(\0132\030.portfolio.m"
-    "mo.Quickslot\"5\n\nQuickslots\022\'\n\005slots\030\001 \003("
-    "\0132\030.portfolio.mmo.Quickslot\"9\n\003Buy\022\017\n\007it"
-    "em_id\030\001 \001(\r\022\r\n\005count\030\002 \001(\r\022\022\n\nrequest_id"
-    "\030\003 \001(\r\"7\n\004Sell\022\014\n\004slot\030\001 \001(\r\022\r\n\005count\030\002 "
-    "\001(\r\022\022\n\nrequest_id\030\003 \001(\r\"\r\n\013StorageOpen\"1"
-    "\n\007Storage\022&\n\005slots\030\001 \003(\0132\027.portfolio.mmo"
-    ".ItemSlot\"8\n\016StorageChanged\022&\n\005slots\030\001 \003"
-    "(\0132\027.portfolio.mmo.ItemSlot\"A\n\016StorageDe"
-    "posit\022\014\n\004slot\030\001 \001(\r\022\r\n\005count\030\002 \001(\r\022\022\n\nre"
-    "quest_id\030\003 \001(\r\"B\n\017StorageWithdraw\022\014\n\004slo"
-    "t\030\001 \001(\r\022\r\n\005count\030\002 \001(\r\022\022\n\nrequest_id\030\003 \001"
-    "(\r\"M\n\004Chat\022+\n\007channel\030\001 \001(\0162\032.portfolio."
-    "mmo.ChatChannel\022\n\n\002to\030\002 \001(\t\022\014\n\004text\030\003 \001("
-    "\t\"}\n\014ChatReceived\022+\n\007channel\030\001 \001(\0162\032.por"
-    "tfolio.mmo.ChatChannel\022\021\n\tsender_id\030\002 \001("
-    "\r\022\023\n\013sender_name\030\003 \001(\t\022\n\n\002to\030\004 \001(\t\022\014\n\004te"
-    "xt\030\005 \001(\t\" \n\013PartyInvite\022\021\n\ttarget_id\030\001 \001"
-    "(\r\"M\n\014PartyInvited\022\022\n\ninviter_id\030\001 \001(\r\022\024"
-    "\n\014inviter_name\030\002 \001(\t\022\023\n\013expire_tick\030\003 \001("
-    "\r\"\035\n\013PartyAnswer\022\016\n\006accept\030\001 \001(\010\"\014\n\nPart"
-    "yLeave\"\036\n\tPartyKick\022\021\n\ttarget_id\030\001 \001(\r\"^"
-    "\n\nPartyState\022\020\n\010party_id\030\001 \001(\r\022\021\n\tleader"
-    "_id\030\002 \001(\r\022+\n\007members\030\003 \003(\0132\032.portfolio.m"
-    "mo.PartyMember\"_\n\013PartyMember\022\n\n\002id\030\001 \001("
-    "\r\022\014\n\004name\030\002 \001(\t\0226\n\017character_class\030\003 \001(\016"
-    "2\035.portfolio.mmo.CharacterClass\"E\n\021Party"
-    "MemberVitals\0220\n\007members\030\001 \003(\0132\037.portfoli"
-    "o.mmo.PartyMemberVital\"_\n\020PartyMemberVit"
-    "al\022\n\n\002id\030\001 \001(\r\022\n\n\002hp\030\002 \001(\r\022\016\n\006max_hp\030\003 \001"
-    "(\r\022\t\n\001x\030\004 \001(\021\022\t\n\001z\030\005 \001(\021\022\r\n\005level\030\006 \001(\r\""
-    "\'\n\010PetState\022\016\n\006pet_id\030\001 \001(\r\022\013\n\003out\030\002 \001(\010"
-    "\"\030\n\tSetPetOut\022\013\n\003out\030\001 \001(\010\"H\n\014DeathPenal"
-    "ty\022\020\n\010exp_lost\030\001 \001(\r\022&\n\005items\030\002 \003(\0132\027.po"
-    "rtfolio.mmo.ItemSlot\"\026\n\005Karma\022\r\n\005karma\030\001"
-    " \001(\021\"N\n\rRequestResult\022\022\n\nrequest_id\030\001 \001("
-    "\r\022)\n\006result\030\002 \001(\0162\031.portfolio.mmo.FailRe"
-    "ason\"f\n\014ActionFailed\022)\n\006reason\030\001 \001(\0162\031.p"
-    "ortfolio.mmo.FailReason\022+\n\007request\030\002 \001(\016"
-    "2\032.portfolio.mmo.RequestKind\" \n\013AttackSt"
-    "art\022\021\n\ttarget_id\030\001 \001(\r\"\014\n\nAttackStop\"5\n\013"
-    "AttackSwing\022\023\n\013attacker_id\030\001 \001(\r\022\021\n\ttarg"
-    "et_id\030\002 \001(\r\"_\n\007Damaged\022\023\n\013attacker_id\030\001 "
-    "\001(\r\022\021\n\ttarget_id\030\002 \001(\r\022\016\n\006damage\030\003 \001(\r\022\n"
-    "\n\002hp\030\004 \001(\r\022\020\n\010critical\030\005 \001(\010\"%\n\004Died\022\n\n\002"
-    "id\030\001 \001(\r\022\021\n\tkiller_id\030\002 \001(\r\"\010\n\006Revive\"1\n"
-    "\007Revived\022\n\n\002id\030\001 \001(\r\022\n\n\002hp\030\002 \001(\r\022\016\n\006max_"
-    "hp\030\003 \001(\r\"E\n\010UseSkill\022\020\n\010skill_id\030\001 \001(\r\022\021"
-    "\n\ttarget_id\030\002 \001(\r\022\024\n\014force_attack\030\003 \001(\010\""
-    "C\n\tSkillUsed\022\021\n\tcaster_id\030\001 \001(\r\022\020\n\010skill"
-    "_id\030\002 \001(\r\022\021\n\ttarget_id\030\003 \001(\r\"C\n\010Progress"
-    "\022\n\n\002id\030\001 \001(\r\022+\n\005state\030\002 \001(\0132\034.portfolio."
-    "mmo.ProgressState\"J\n\021ProgressCancelled\022\n"
-    "\n\002id\030\001 \001(\r\022)\n\006reason\030\002 \001(\0162\031.portfolio.m"
-    "mo.FailReason\"G\n\rEffectApplied\022\n\n\002id\030\001 \001"
-    "(\r\022*\n\006effect\030\002 \001(\0132\032.portfolio.mmo.Effec"
-    "tState\"5\n\tCooldowns\022(\n\007entries\030\001 \003(\0132\027.p"
-    "ortfolio.mmo.Cooldown\">\n\010Cooldown\022\020\n\010ski"
-    "ll_id\030\001 \001(\r\022\020\n\010end_tick\030\002 \001(\r\022\016\n\006potion\030"
-    "\003 \001(\r\"s\n\022ProjectileLaunched\022\n\n\002id\030\001 \001(\r\022"
-    "\021\n\tcaster_id\030\002 \001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021"
-    "\022\014\n\004tick\030\005 \001(\r\022\013\n\003yaw\030\006 \001(\r\022\r\n\005speed\030\007 \001"
-    "(\r\"\035\n\017ProjectileEnded\022\n\n\002id\030\001 \001(\r\"Z\n\013Are"
-    "aWarning\022\021\n\tcaster_id\030\001 \001(\r\022\020\n\010skill_id\030"
-    "\002 \001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021\022\020\n\010hit_tick\030"
-    "\005 \001(\r\"\033\n\006Gather\022\021\n\tentity_id\030\001 \001(\r\".\n\005Cr"
-    "aft\022\021\n\trecipe_id\030\001 \001(\r\022\022\n\nrequest_id\030\002 \001"
-    "(\r\"!\n\013QuestAccept\022\022\n\nrequest_id\030\001 \001(\r\"#\n"
-    "\rQuestComplete\022\022\n\nrequest_id\030\001 \001(\r\"C\n\nQu"
-    "estState\022\021\n\tcompleted\030\001 \001(\r\022\020\n\010accepted\030"
-    "\002 \001(\010\022\020\n\010progress\030\003 \001(\r*Q\n\017ProtocolVersi"
-    "on\022 \n\034PROTOCOL_VERSION_UNSPECIFIED\020\000\022\034\n\030"
-    "PROTOCOL_VERSION_CURRENT\020\003*\355\002\n\010Constant\022"
-    "\030\n\024CONSTANT_UNSPECIFIED\020\000\022\034\n\030CONSTANT_UN"
-    "ITS_PER_METER\020 \022$\n\037CONSTANT_MAP_HALF_EXT"
-    "ENT_METERS\020\200\010\022\027\n\022CONSTANT_YAW_STEPS\020\200\002\022\035"
-    "\n\031CONSTANT_TICKS_PER_SECOND\020\024\022(\n$CONSTAN"
-    "T_MAX_SPEED_METERS_PER_SECOND\020\006\022\"\n\036CONST"
-    "ANT_PING_INTERVAL_SECONDS\020\005\022!\n\035CONSTANT_"
-    "IDLE_TIMEOUT_SECONDS\020\017\022\033\n\027CONSTANT_MAX_C"
-    "HARACTERS\020\004\022\034\n\030CONSTANT_QUICKSLOT_COUNT\020"
-    "\010\022\033\n\027CONSTANT_MAX_PARTY_SIZE\020\005\032\002\020\001*\303\001\n\017L"
-    "oginResultCode\022\030\n\024LOGIN_RESULT_CODE_OK\020\000"
-    "\022&\n\"LOGIN_RESULT_CODE_INVALID_LOGIN_ID\020\001"
-    "\022&\n\"LOGIN_RESULT_CODE_VERSION_MISMATCH\020\002"
-    "\022!\n\035LOGIN_RESULT_CODE_SERVER_FULL\020\003\022#\n\037L"
-    "OGIN_RESULT_CODE_DATA_MISMATCH\020\004*\347\001\n\nKic"
-    "kReason\022\033\n\027KICK_REASON_UNSPECIFIED\020\000\022\037\n\033"
-    "KICK_REASON_DUPLICATE_LOGIN\020\001\022\037\n\033KICK_RE"
-    "ASON_SERVER_SHUTDOWN\020\002\022 \n\034KICK_REASON_MA"
-    "LFORMED_PACKET\020\003\022\034\n\030KICK_REASON_IDLE_TIM"
-    "EOUT\020\004\022\034\n\030KICK_REASON_RATE_LIMITED\020\005\022\034\n\030"
-    "KICK_REASON_SERVER_ERROR\020\006*\203\001\n\016Character"
-    "Class\022\037\n\033CHARACTER_CLASS_UNSPECIFIED\020\000\022\032"
-    "\n\026CHARACTER_CLASS_KNIGHT\020\001\022\030\n\024CHARACTER_"
-    "CLASS_MAGE\020\002\022\032\n\026CHARACTER_CLASS_ARCHER\020\003"
-    "*\252\002\n\031CreateCharacterResultCode\022#\n\037CREATE"
-    "_CHARACTER_RESULT_CODE_OK\020\000\022-\n)CREATE_CH"
-    "ARACTER_RESULT_CODE_INVALID_NAME\020\001\022+\n\'CR"
-    "EATE_CHARACTER_RESULT_CODE_NAME_TAKEN\020\002\022"
-    ")\n%CREATE_CHARACTER_RESULT_CODE_TOO_MANY"
-    "\020\003\022.\n*CREATE_CHARACTER_RESULT_CODE_INVAL"
-    "ID_CLASS\020\004\0221\n-CREATE_CHARACTER_RESULT_CO"
-    "DE_DEMO_UNAVAILABLE\020\005*\233\001\n\024EnterWorldResu"
-    "ltCode\022\036\n\032ENTER_WORLD_RESULT_CODE_OK\020\000\022-"
-    "\n)ENTER_WORLD_RESULT_CODE_NO_SUCH_CHARAC"
-    "TER\020\001\0224\n0ENTER_WORLD_RESULT_CODE_OTHER_C"
-    "HARACTER_IN_WORLD\020\002*\301\001\n\nEntityKind\022\033\n\027EN"
-    "TITY_KIND_UNSPECIFIED\020\000\022\026\n\022ENTITY_KIND_P"
-    "LAYER\020\001\022\027\n\023ENTITY_KIND_MONSTER\020\002\022\023\n\017ENTI"
-    "TY_KIND_NPC\020\003\022\033\n\027ENTITY_KIND_GATHER_NODE"
-    "\020\004\022\033\n\027ENTITY_KIND_GROUND_ITEM\020\005\022\026\n\022ENTIT"
-    "Y_KIND_SUMMON\020\006*S\n\tNameColor\022\025\n\021NAME_COL"
-    "OR_NORMAL\020\000\022\030\n\024NAME_COLOR_AGGRESSOR\020\001\022\025\n"
-    "\021NAME_COLOR_OUTLAW\020\002*\213\001\n\014ProgressKind\022\026\n"
-    "\022PROGRESS_KIND_NONE\020\000\022\026\n\022PROGRESS_KIND_C"
-    "AST\020\001\022\030\n\024PROGRESS_KIND_GATHER\020\002\022\027\n\023PROGR"
-    "ESS_KIND_CRAFT\020\003\022\030\n\024PROGRESS_KIND_RECALL"
-    "\020\004*\236\001\n\017FieldNoticeKind\022!\n\035FIELD_NOTICE_K"
-    "IND_UNSPECIFIED\020\000\022#\n\037FIELD_NOTICE_KIND_B"
-    "OSS_APPEARED\020\001\022\037\n\033FIELD_NOTICE_KIND_BOSS"
-    "_DIED\020\002\022\"\n\036FIELD_NOTICE_KIND_BOSS_PRESEN"
-    "T\020\003*W\n\tItemPlace\022\030\n\024ITEM_PLACE_INVENTORY"
-    "\020\000\022\030\n\024ITEM_PLACE_EQUIPMENT\020\001\022\026\n\022ITEM_PLA"
-    "CE_STORAGE\020\002*\301\001\n\nGainReason\022\033\n\027GAIN_REAS"
-    "ON_UNSPECIFIED\020\000\022\033\n\027GAIN_REASON_DEV_COMM"
-    "AND\020\001\022\027\n\023GAIN_REASON_PICK_UP\020\002\022\023\n\017GAIN_R"
-    "EASON_BUY\020\003\022\026\n\022GAIN_REASON_GATHER\020\004\022\025\n\021G"
-    "AIN_REASON_CRAFT\020\005\022\034\n\030GAIN_REASON_QUEST_"
-    "REWARD\020\006*\\\n\rQuickslotKind\022\030\n\024QUICKSLOT_K"
-    "IND_EMPTY\020\000\022\030\n\024QUICKSLOT_KIND_SKILL\020\001\022\027\n"
-    "\023QUICKSLOT_KIND_ITEM\020\002*\216\001\n\013ChatChannel\022\034"
-    "\n\030CHAT_CHANNEL_UNSPECIFIED\020\000\022\027\n\023CHAT_CHA"
-    "NNEL_NEARBY\020\001\022\026\n\022CHAT_CHANNEL_PARTY\020\002\022\026\n"
-    "\022CHAT_CHANNEL_WORLD\020\003\022\030\n\024CHAT_CHANNEL_WH"
-    "ISPER\020\004*\361\n\n\nFailReason\022\024\n\020FAIL_REASON_NO"
-    "NE\020\000\022\031\n\025FAIL_REASON_NO_TARGET\020\001\022\036\n\032FAIL_"
-    "REASON_INVALID_TARGET\020\002\022\024\n\020FAIL_REASON_D"
-    "EAD\020\003\022\030\n\024FAIL_REASON_NOT_DEAD\020\004\022\033\n\027FAIL_"
-    "REASON_NOT_LEARNED\020\005\022\030\n\024FAIL_REASON_COOL"
-    "DOWN\020\006\022\035\n\031FAIL_REASON_NOT_ENOUGH_MP\020\007\022\034\n"
-    "\030FAIL_REASON_OUT_OF_RANGE\020\010\022\027\n\023FAIL_REAS"
-    "ON_BLOCKED\020\t\022\024\n\020FAIL_REASON_BUSY\020\n\022\027\n\023FA"
-    "IL_REASON_STUNNED\020\013\022\031\n\025FAIL_REASON_CANCE"
-    "LLED\020\014\022\037\n\033FAIL_REASON_INVALID_COMMAND\020\r\022"
-    "\036\n\032FAIL_REASON_INVENTORY_FULL\020\016\022\027\n\023FAIL_"
-    "REASON_NO_ITEM\020\017\022\035\n\031FAIL_REASON_UNUSABLE"
-    "_ITEM\020\020\022\031\n\025FAIL_REASON_IN_COMBAT\020\021\022\030\n\024FA"
-    "IL_REASON_TOO_FAST\020\022\022\034\n\030FAIL_REASON_ALRE"
-    "ADY_GONE\020\023\022\031\n\025FAIL_REASON_NOT_YOURS\020\024\022\035\n"
-    "\031FAIL_REASON_LEVEL_TOO_LOW\020\025\022\033\n\027FAIL_REA"
-    "SON_WRONG_CLASS\020\026\022\033\n\027FAIL_REASON_MAX_ENC"
-    "HANT\020\027\022\037\n\033FAIL_REASON_ALREADY_LEARNED\020\030\022"
-    "\037\n\033FAIL_REASON_NOT_ENOUGH_GOLD\020\031\022\032\n\026FAIL"
-    "_REASON_UNSELLABLE\020\032\022\034\n\030FAIL_REASON_STOR"
-    "AGE_FULL\020\033\022\034\n\030FAIL_REASON_NO_RECIPIENT\020\034"
-    "\022\035\n\031FAIL_REASON_TEXT_TOO_LONG\020\035\022\035\n\031FAIL_"
-    "REASON_CHAT_TOO_FAST\020\036\022\030\n\024FAIL_REASON_NO"
-    "_PARTY\020\037\022\032\n\026FAIL_REASON_NOT_LEADER\020 \022\032\n\026"
-    "FAIL_REASON_PARTY_FULL\020!\022 \n\034FAIL_REASON_"
-    "ALREADY_IN_PARTY\020\"\022\036\n\032FAIL_REASON_INVITE"
-    "_PENDING\020#\022\031\n\025FAIL_REASON_NO_INVITE\020$\022\037\n"
-    "\033FAIL_REASON_INVITE_DECLINED\020%\022\026\n\022FAIL_R"
-    "EASON_NO_PET\020(\022 \n\034FAIL_REASON_ALREADY_HA"
-    "VE_PET\020)\022 \n\034FAIL_REASON_PK_LEVEL_TOO_LOW"
-    "\020&\022\034\n\030FAIL_REASON_PARTY_MEMBER\020\'\022$\n FAIL"
-    "_REASON_NOT_ENOUGH_MATERIALS\020*\022!\n\035FAIL_R"
-    "EASON_QUEST_IN_PROGRESS\020+\022!\n\035FAIL_REASON"
-    "_NO_QUEST_ACCEPTED\020,\022\035\n\031FAIL_REASON_NO_Q"
-    "UEST_LEFT\020-\022\036\n\032FAIL_REASON_QUEST_NOT_DON"
-    "E\020.*\211\002\n\013RequestKind\022\034\n\030REQUEST_KIND_UNSP"
-    "ECIFIED\020\000\022\027\n\023REQUEST_KIND_ATTACK\020\001\022\027\n\023RE"
-    "QUEST_KIND_REVIVE\020\002\022\026\n\022REQUEST_KIND_SKIL"
-    "L\020\003\022\025\n\021REQUEST_KIND_CHAT\020\004\022\032\n\026REQUEST_KI"
-    "ND_QUICKSLOT\020\005\022\030\n\024REQUEST_KIND_STORAGE\020\006"
-    "\022\026\n\022REQUEST_KIND_PARTY\020\007\022\024\n\020REQUEST_KIND"
-    "_PET\020\010\022\027\n\023REQUEST_KIND_GATHER\020\tB\030\252\002\025Port"
+    "rtfolio.mmo.FieldNoticeH\000\0222\n\014map_telepor"
+    "t\030k \001(\0132\032.portfolio.mmo.MapTeleportH\000\0221\n"
+    "\013self_vitals\030\310\001 \001(\0132\031.portfolio.mmo.Self"
+    "VitalsH\000\0225\n\rentity_vitals\030\311\001 \001(\0132\033.portf"
+    "olio.mmo.EntityVitalsH\000\0223\n\014attack_start\030"
+    "\312\001 \001(\0132\032.portfolio.mmo.AttackStartH\000\0221\n\013"
+    "attack_stop\030\313\001 \001(\0132\031.portfolio.mmo.Attac"
+    "kStopH\000\0223\n\014attack_swing\030\314\001 \001(\0132\032.portfol"
+    "io.mmo.AttackSwingH\000\022*\n\007damaged\030\315\001 \001(\0132\026"
+    ".portfolio.mmo.DamagedH\000\022$\n\004died\030\316\001 \001(\0132"
+    "\023.portfolio.mmo.DiedH\000\022(\n\006revive\030\317\001 \001(\0132"
+    "\025.portfolio.mmo.ReviveH\000\022*\n\007revived\030\320\001 \001"
+    "(\0132\026.portfolio.mmo.RevivedH\000\022-\n\tuse_skil"
+    "l\030\321\001 \001(\0132\027.portfolio.mmo.UseSkillH\000\022/\n\ns"
+    "kill_used\030\322\001 \001(\0132\030.portfolio.mmo.SkillUs"
+    "edH\000\022,\n\010progress\030\323\001 \001(\0132\027.portfolio.mmo."
+    "ProgressH\000\022\?\n\022progress_cancelled\030\324\001 \001(\0132"
+    " .portfolio.mmo.ProgressCancelledH\000\0227\n\016e"
+    "ffect_applied\030\325\001 \001(\0132\034.portfolio.mmo.Eff"
+    "ectAppliedH\000\022.\n\tcooldowns\030\326\001 \001(\0132\030.portf"
+    "olio.mmo.CooldownsH\000\022A\n\023projectile_launc"
+    "hed\030\327\001 \001(\0132!.portfolio.mmo.ProjectileLau"
+    "nchedH\000\022;\n\020projectile_ended\030\330\001 \001(\0132\036.por"
+    "tfolio.mmo.ProjectileEndedH\000\0223\n\014area_war"
+    "ning\030\331\001 \001(\0132\032.portfolio.mmo.AreaWarningH"
+    "\000\022/\n\nself_stats\030\254\002 \001(\0132\030.portfolio.mmo.S"
+    "elfStatsH\000\022/\n\nexp_gained\030\255\002 \001(\0132\030.portfo"
+    "lio.mmo.ExpGainedH\000\022.\n\tinventory\030\256\002 \001(\0132"
+    "\030.portfolio.mmo.InventoryH\000\022=\n\021inventory"
+    "_changed\030\257\002 \001(\0132\037.portfolio.mmo.Inventor"
+    "yChangedH\000\022+\n\010use_item\030\260\002 \001(\0132\026.portfoli"
+    "o.mmo.UseItemH\000\0227\n\016request_result\030\261\002 \001(\013"
+    "2\034.portfolio.mmo.RequestResultH\000\022)\n\007pick"
+    "_up\030\262\002 \001(\0132\025.portfolio.mmo.PickUpH\000\022-\n\td"
+    "rop_item\030\263\002 \001(\0132\027.portfolio.mmo.DropItem"
+    "H\000\022&\n\005equip\030\264\002 \001(\0132\024.portfolio.mmo.Equip"
+    "H\000\022*\n\007unequip\030\265\002 \001(\0132\026.portfolio.mmo.Une"
+    "quipH\000\022*\n\007enchant\030\266\002 \001(\0132\026.portfolio.mmo"
+    ".EnchantH\000\0227\n\016enchant_result\030\267\002 \001(\0132\034.po"
+    "rtfolio.mmo.EnchantResultH\000\0227\n\016learned_s"
+    "kills\030\270\002 \001(\0132\034.portfolio.mmo.LearnedSkil"
+    "lsH\000\0225\n\rskill_learned\030\271\002 \001(\0132\033.portfolio"
+    ".mmo.SkillLearnedH\000\0225\n\rset_quickslot\030\272\002 "
+    "\001(\0132\033.portfolio.mmo.SetQuickslotH\000\0220\n\nqu"
+    "ickslots\030\273\002 \001(\0132\031.portfolio.mmo.Quickslo"
+    "tsH\000\022\"\n\003buy\030\274\002 \001(\0132\022.portfolio.mmo.BuyH\000"
+    "\022$\n\004sell\030\275\002 \001(\0132\023.portfolio.mmo.SellH\000\0223"
+    "\n\014storage_open\030\276\002 \001(\0132\032.portfolio.mmo.St"
+    "orageOpenH\000\022*\n\007storage\030\277\002 \001(\0132\026.portfoli"
+    "o.mmo.StorageH\000\0229\n\017storage_changed\030\300\002 \001("
+    "\0132\035.portfolio.mmo.StorageChangedH\000\0229\n\017st"
+    "orage_deposit\030\301\002 \001(\0132\035.portfolio.mmo.Sto"
+    "rageDepositH\000\022;\n\020storage_withdraw\030\302\002 \001(\013"
+    "2\036.portfolio.mmo.StorageWithdrawH\000\022-\n\tpe"
+    "t_state\030\303\002 \001(\0132\027.portfolio.mmo.PetStateH"
+    "\000\0220\n\013set_pet_out\030\304\002 \001(\0132\030.portfolio.mmo."
+    "SetPetOutH\000\022$\n\004chat\030\220\003 \001(\0132\023.portfolio.m"
+    "mo.ChatH\000\0225\n\rchat_received\030\221\003 \001(\0132\033.port"
+    "folio.mmo.ChatReceivedH\000\0223\n\014party_invite"
+    "\030\222\003 \001(\0132\032.portfolio.mmo.PartyInviteH\000\0225\n"
+    "\rparty_invited\030\223\003 \001(\0132\033.portfolio.mmo.Pa"
+    "rtyInvitedH\000\0223\n\014party_answer\030\224\003 \001(\0132\032.po"
+    "rtfolio.mmo.PartyAnswerH\000\0221\n\013party_leave"
+    "\030\225\003 \001(\0132\031.portfolio.mmo.PartyLeaveH\000\022/\n\n"
+    "party_kick\030\226\003 \001(\0132\030.portfolio.mmo.PartyK"
+    "ickH\000\0221\n\013party_state\030\227\003 \001(\0132\031.portfolio."
+    "mmo.PartyStateH\000\022@\n\023party_member_vitals\030"
+    "\230\003 \001(\0132 .portfolio.mmo.PartyMemberVitals"
+    "H\000\022&\n\005karma\030\231\003 \001(\0132\024.portfolio.mmo.Karma"
+    "H\000\0225\n\rdeath_penalty\030\232\003 \001(\0132\033.portfolio.m"
+    "mo.DeathPenaltyH\000\022(\n\006gather\030\364\003 \001(\0132\025.por"
+    "tfolio.mmo.GatherH\000\022&\n\005craft\030\365\003 \001(\0132\024.po"
+    "rtfolio.mmo.CraftH\000\0223\n\014quest_accept\030\366\003 \001"
+    "(\0132\032.portfolio.mmo.QuestAcceptH\000\0227\n\016ques"
+    "t_complete\030\367\003 \001(\0132\034.portfolio.mmo.QuestC"
+    "ompleteH\000\0221\n\013quest_state\030\370\003 \001(\0132\031.portfo"
+    "lio.mmo.QuestStateH\000B\006\n\004body\"f\n\005Login\0228\n"
+    "\020protocol_version\030\001 \001(\0162\036.portfolio.mmo."
+    "ProtocolVersion\022\020\n\010login_id\030\002 \001(\t\022\021\n\tdat"
+    "a_hash\030\003 \001(\006\"a\n\013LoginResult\022.\n\006result\030\001 "
+    "\001(\0162\036.portfolio.mmo.LoginResultCode\022\026\n\016d"
+    "emo_available\030\004 \001(\010J\004\010\002\020\003J\004\010\003\020\004\"3\n\006Kicke"
+    "d\022)\n\006reason\030\001 \001(\0162\031.portfolio.mmo.KickRe"
+    "ason\"\032\n\nDevCommand\022\014\n\004line\030\001 \001(\t\"\006\n\004Ping"
+    "\"\213\001\n\020CharacterSummary\022\n\n\002id\030\001 \001(\004\022\014\n\004nam"
+    "e\030\002 \001(\t\0226\n\017character_class\030\003 \001(\0162\035.portf"
+    "olio.mmo.CharacterClass\022\r\n\005level\030\004 \001(\r\022\026"
+    "\n\016weapon_item_id\030\005 \001(\r\"D\n\rCharacterList\022"
+    "3\n\ncharacters\030\001 \003(\0132\037.portfolio.mmo.Char"
+    "acterSummary\"e\n\017CreateCharacter\022\014\n\004name\030"
+    "\001 \001(\t\0226\n\017character_class\030\002 \001(\0162\035.portfol"
+    "io.mmo.CharacterClass\022\014\n\004demo\030\003 \001(\010\"Q\n\025C"
+    "reateCharacterResult\0228\n\006result\030\001 \001(\0162(.p"
+    "ortfolio.mmo.CreateCharacterResultCode\"\""
+    "\n\nEnterWorld\022\024\n\014character_id\030\001 \001(\004\"w\n\020En"
+    "terWorldResult\0223\n\006result\030\001 \001(\0162#.portfol"
+    "io.mmo.EnterWorldResultCode\022\017\n\007self_id\030\002"
+    " \001(\r\022\014\n\004tick\030\003 \001(\r\022\017\n\007revived\030\004 \001(\010\"\010\n\006L"
+    "ogout\"\014\n\nLeaveWorld\"\024\n\004Pong\022\014\n\004tick\030\001 \001("
+    "\r\"F\n\004Move\022\t\n\001x\030\001 \001(\021\022\t\n\001z\030\002 \001(\021\022\013\n\003yaw\030\003"
+    " \001(\r\022\013\n\003ack\030\004 \001(\r\022\016\n\006moving\030\005 \001(\010\"2\n\rPos"
+    "itionReset\022\t\n\001x\030\001 \001(\021\022\t\n\001z\030\002 \001(\021\022\013\n\003ack\030"
+    "\003 \001(\r\"#\n\013MapTeleport\022\t\n\001x\030\001 \001(\021\022\t\n\001z\030\002 \001"
+    "(\021\"K\n\rEntitiesEnter\022,\n\010entities\030\001 \003(\0132\032."
+    "portfolio.mmo.EntityEnter\022\014\n\004tick\030\002 \001(\r\""
+    "\272\005\n\013EntityEnter\022\n\n\002id\030\001 \001(\r\022\t\n\001x\030\002 \001(\021\022\t"
+    "\n\001z\030\003 \001(\021\022\013\n\003yaw\030\004 \001(\r\022\'\n\004kind\030\007 \001(\0162\031.p"
+    "ortfolio.mmo.EntityKind\022\014\n\004name\030\005 \001(\t\0226\n"
+    "\017character_class\030\006 \001(\0162\035.portfolio.mmo.C"
+    "haracterClass\022\r\n\005level\030\010 \001(\r\022,\n\nname_col"
+    "or\030\t \001(\0162\030.portfolio.mmo.NameColor\022\026\n\016we"
+    "apon_item_id\030\n \001(\r\022\023\n\013template_id\030\013 \001(\r\022"
+    "\n\n\002hp\030\014 \001(\r\022\016\n\006max_hp\030\r \001(\r\022+\n\007effects\030\016"
+    " \003(\0132\032.portfolio.mmo.EffectState\022.\n\010prog"
+    "ress\030\017 \001(\0132\034.portfolio.mmo.ProgressState"
+    "\022\014\n\004dead\030\020 \001(\010\022\r\n\005speed\030\021 \001(\r\022\016\n\006next_x\030"
+    "\023 \001(\021\022\016\n\006next_z\030\024 \001(\021\022\017\n\007item_id\030\025 \001(\r\022\r"
+    "\n\005count\030\026 \001(\r\022\017\n\007enchant\030\027 \001(\r\022\031\n\017owner_"
+    "player_id\030\030 \001(\rH\000\022\030\n\016owner_party_id\030\031 \001("
+    "\rH\000\022\033\n\023owner_only_end_tick\030\032 \001(\r\022\031\n\021drop"
+    "ped_by_player\030\033 \001(\010\022\027\n\017summon_owner_id\030\034"
+    " \001(\r\022\027\n\017summon_end_tick\030\035 \001(\r\022\016\n\006pet_id\030"
+    "\036 \001(\rB\007\n\005ownerJ\004\010\022\020\023\"2\n\013EffectState\022\021\n\te"
+    "ffect_id\030\001 \001(\r\022\020\n\010end_tick\030\002 \001(\r\"X\n\rProg"
+    "ressState\022)\n\004kind\030\001 \001(\0162\033.portfolio.mmo."
+    "ProgressKind\022\n\n\002id\030\002 \001(\r\022\020\n\010end_tick\030\003 \001"
+    "(\r\"~\n\013EntityState\022\n\n\002id\030\001 \001(\r\022,\n\nname_co"
+    "lor\030\002 \001(\0162\030.portfolio.mmo.NameColor\022\026\n\016w"
+    "eapon_item_id\030\003 \001(\r\022\r\n\005level\030\004 \001(\r\022\016\n\006pe"
+    "t_id\030\005 \001(\r\"f\n\013FieldNotice\022,\n\004kind\030\001 \001(\0162"
+    "\036.portfolio.mmo.FieldNoticeKind\022\023\n\013templ"
+    "ate_id\030\002 \001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021\"\034\n\rEn"
+    "titiesLeave\022\013\n\003ids\030\001 \003(\r\"H\n\013EntityMoves\022"
+    "\014\n\004tick\030\001 \001(\r\022+\n\010entities\030\002 \003(\0132\031.portfo"
+    "lio.mmo.EntityMove\"|\n\nEntityMove\022\n\n\002id\030\001"
+    " \001(\r\022\t\n\001x\030\002 \001(\021\022\t\n\001z\030\003 \001(\021\022\013\n\003yaw\030\004 \001(\r\022"
+    "\020\n\010teleport\030\005 \001(\010\022\r\n\005speed\030\006 \001(\r\022\016\n\006next"
+    "_x\030\007 \001(\021\022\016\n\006next_z\030\010 \001(\021\"Y\n\nSelfVitals\022\n"
+    "\n\002hp\030\001 \001(\r\022\n\n\002mp\030\002 \001(\r\022\027\n\017combat_end_tic"
+    "k\030\003 \001(\r\022\032\n\022aggressor_end_tick\030\004 \001(\r\"<\n\014E"
+    "ntityVitals\022,\n\010entities\030\001 \003(\0132\032.portfoli"
+    "o.mmo.EntityVital\"5\n\013EntityVital\022\n\n\002id\030\001"
+    " \001(\r\022\n\n\002hp\030\002 \001(\r\022\016\n\006max_hp\030\003 \001(\r\"L\n\tSelf"
+    "Stats\022\016\n\006max_hp\030\001 \001(\r\022\016\n\006max_mp\030\002 \001(\r\022\016\n"
+    "\006attack\030\003 \001(\r\022\017\n\007defense\030\004 \001(\r\"(\n\tExpGai"
+    "ned\022\016\n\006amount\030\001 \001(\021\022\013\n\003exp\030\002 \001(\r\"s\n\010Item"
+    "Slot\022\'\n\005place\030\001 \001(\0162\030.portfolio.mmo.Item"
+    "Place\022\r\n\005index\030\002 \001(\r\022\017\n\007item_id\030\003 \001(\r\022\r\n"
+    "\005count\030\004 \001(\r\022\017\n\007enchant\030\005 \001(\r\"A\n\tInvento"
+    "ry\022&\n\005slots\030\001 \003(\0132\027.portfolio.mmo.ItemSl"
+    "ot\022\014\n\004gold\030\002 \001(\004\",\n\nItemAmount\022\017\n\007item_i"
+    "d\030\001 \001(\r\022\r\n\005count\030\002 \001(\r\"t\n\004Gain\022)\n\006reason"
+    "\030\001 \001(\0162\031.portfolio.mmo.GainReason\022)\n\004ite"
+    "m\030\002 \001(\0132\031.portfolio.mmo.ItemAmountH\000\022\016\n\004"
+    "gold\030\003 \001(\004H\000B\006\n\004what\"l\n\020InventoryChanged"
+    "\022&\n\005slots\030\001 \003(\0132\027.portfolio.mmo.ItemSlot"
+    "\022\014\n\004gold\030\002 \001(\004\022\"\n\005gains\030\003 \003(\0132\023.portfoli"
+    "o.mmo.Gain\"+\n\007UseItem\022\014\n\004slot\030\001 \001(\r\022\022\n\nr"
+    "equest_id\030\002 \001(\r\"/\n\006PickUp\022\021\n\tentity_id\030\001"
+    " \001(\r\022\022\n\nrequest_id\030\002 \001(\r\";\n\010DropItem\022\014\n\004"
+    "slot\030\001 \001(\r\022\r\n\005count\030\002 \001(\r\022\022\n\nrequest_id\030"
+    "\003 \001(\r\")\n\005Equip\022\014\n\004slot\030\001 \001(\r\022\022\n\nrequest_"
+    "id\030\002 \001(\r\"1\n\007Unequip\022\022\n\nequip_slot\030\001 \001(\r\022"
+    "\022\n\nrequest_id\030\002 \001(\r\"i\n\007Enchant\022\'\n\005place\030"
+    "\001 \001(\0162\030.portfolio.mmo.ItemPlace\022\014\n\004slot\030"
+    "\002 \001(\r\022\023\n\013scroll_slot\030\003 \001(\r\022\022\n\nrequest_id"
+    "\030\004 \001(\r\"1\n\rEnchantResult\022\017\n\007success\030\001 \001(\010"
+    "\022\017\n\007enchant\030\002 \001(\r\"\037\n\rLearnedSkills\022\016\n\006sk"
+    "ills\030\001 \003(\r\"\035\n\014SkillLearned\022\r\n\005skill\030\001 \001("
+    "\r\"C\n\tQuickslot\022*\n\004kind\030\001 \001(\0162\034.portfolio"
+    ".mmo.QuickslotKind\022\n\n\002id\030\002 \001(\r\"E\n\014SetQui"
+    "ckslot\022\r\n\005index\030\001 \001(\r\022&\n\004slot\030\002 \001(\0132\030.po"
+    "rtfolio.mmo.Quickslot\"5\n\nQuickslots\022\'\n\005s"
+    "lots\030\001 \003(\0132\030.portfolio.mmo.Quickslot\"9\n\003"
+    "Buy\022\017\n\007item_id\030\001 \001(\r\022\r\n\005count\030\002 \001(\r\022\022\n\nr"
+    "equest_id\030\003 \001(\r\"7\n\004Sell\022\014\n\004slot\030\001 \001(\r\022\r\n"
+    "\005count\030\002 \001(\r\022\022\n\nrequest_id\030\003 \001(\r\"\r\n\013Stor"
+    "ageOpen\"1\n\007Storage\022&\n\005slots\030\001 \003(\0132\027.port"
+    "folio.mmo.ItemSlot\"8\n\016StorageChanged\022&\n\005"
+    "slots\030\001 \003(\0132\027.portfolio.mmo.ItemSlot\"A\n\016"
+    "StorageDeposit\022\014\n\004slot\030\001 \001(\r\022\r\n\005count\030\002 "
+    "\001(\r\022\022\n\nrequest_id\030\003 \001(\r\"B\n\017StorageWithdr"
+    "aw\022\014\n\004slot\030\001 \001(\r\022\r\n\005count\030\002 \001(\r\022\022\n\nreque"
+    "st_id\030\003 \001(\r\"M\n\004Chat\022+\n\007channel\030\001 \001(\0162\032.p"
+    "ortfolio.mmo.ChatChannel\022\n\n\002to\030\002 \001(\t\022\014\n\004"
+    "text\030\003 \001(\t\"}\n\014ChatReceived\022+\n\007channel\030\001 "
+    "\001(\0162\032.portfolio.mmo.ChatChannel\022\021\n\tsende"
+    "r_id\030\002 \001(\r\022\023\n\013sender_name\030\003 \001(\t\022\n\n\002to\030\004 "
+    "\001(\t\022\014\n\004text\030\005 \001(\t\" \n\013PartyInvite\022\021\n\ttarg"
+    "et_id\030\001 \001(\r\"M\n\014PartyInvited\022\022\n\ninviter_i"
+    "d\030\001 \001(\r\022\024\n\014inviter_name\030\002 \001(\t\022\023\n\013expire_"
+    "tick\030\003 \001(\r\"\035\n\013PartyAnswer\022\016\n\006accept\030\001 \001("
+    "\010\"\014\n\nPartyLeave\"\036\n\tPartyKick\022\021\n\ttarget_i"
+    "d\030\001 \001(\r\"^\n\nPartyState\022\020\n\010party_id\030\001 \001(\r\022"
+    "\021\n\tleader_id\030\002 \001(\r\022+\n\007members\030\003 \003(\0132\032.po"
+    "rtfolio.mmo.PartyMember\"_\n\013PartyMember\022\n"
+    "\n\002id\030\001 \001(\r\022\014\n\004name\030\002 \001(\t\0226\n\017character_cl"
+    "ass\030\003 \001(\0162\035.portfolio.mmo.CharacterClass"
+    "\"E\n\021PartyMemberVitals\0220\n\007members\030\001 \003(\0132\037"
+    ".portfolio.mmo.PartyMemberVital\"_\n\020Party"
+    "MemberVital\022\n\n\002id\030\001 \001(\r\022\n\n\002hp\030\002 \001(\r\022\016\n\006m"
+    "ax_hp\030\003 \001(\r\022\t\n\001x\030\004 \001(\021\022\t\n\001z\030\005 \001(\021\022\r\n\005lev"
+    "el\030\006 \001(\r\"\'\n\010PetState\022\016\n\006pet_id\030\001 \001(\r\022\013\n\003"
+    "out\030\002 \001(\010\"\030\n\tSetPetOut\022\013\n\003out\030\001 \001(\010\"H\n\014D"
+    "eathPenalty\022\020\n\010exp_lost\030\001 \001(\r\022&\n\005items\030\002"
+    " \003(\0132\027.portfolio.mmo.ItemSlot\"\026\n\005Karma\022\r"
+    "\n\005karma\030\001 \001(\021\"N\n\rRequestResult\022\022\n\nreques"
+    "t_id\030\001 \001(\r\022)\n\006result\030\002 \001(\0162\031.portfolio.m"
+    "mo.FailReason\"f\n\014ActionFailed\022)\n\006reason\030"
+    "\001 \001(\0162\031.portfolio.mmo.FailReason\022+\n\007requ"
+    "est\030\002 \001(\0162\032.portfolio.mmo.RequestKind\" \n"
+    "\013AttackStart\022\021\n\ttarget_id\030\001 \001(\r\"\014\n\nAttac"
+    "kStop\"5\n\013AttackSwing\022\023\n\013attacker_id\030\001 \001("
+    "\r\022\021\n\ttarget_id\030\002 \001(\r\"_\n\007Damaged\022\023\n\013attac"
+    "ker_id\030\001 \001(\r\022\021\n\ttarget_id\030\002 \001(\r\022\016\n\006damag"
+    "e\030\003 \001(\r\022\n\n\002hp\030\004 \001(\r\022\020\n\010critical\030\005 \001(\010\"%\n"
+    "\004Died\022\n\n\002id\030\001 \001(\r\022\021\n\tkiller_id\030\002 \001(\r\"\010\n\006"
+    "Revive\"1\n\007Revived\022\n\n\002id\030\001 \001(\r\022\n\n\002hp\030\002 \001("
+    "\r\022\016\n\006max_hp\030\003 \001(\r\"E\n\010UseSkill\022\020\n\010skill_i"
+    "d\030\001 \001(\r\022\021\n\ttarget_id\030\002 \001(\r\022\024\n\014force_atta"
+    "ck\030\003 \001(\010\"C\n\tSkillUsed\022\021\n\tcaster_id\030\001 \001(\r"
+    "\022\020\n\010skill_id\030\002 \001(\r\022\021\n\ttarget_id\030\003 \001(\r\"C\n"
+    "\010Progress\022\n\n\002id\030\001 \001(\r\022+\n\005state\030\002 \001(\0132\034.p"
+    "ortfolio.mmo.ProgressState\"J\n\021ProgressCa"
+    "ncelled\022\n\n\002id\030\001 \001(\r\022)\n\006reason\030\002 \001(\0162\031.po"
+    "rtfolio.mmo.FailReason\"G\n\rEffectApplied\022"
+    "\n\n\002id\030\001 \001(\r\022*\n\006effect\030\002 \001(\0132\032.portfolio."
+    "mmo.EffectState\"5\n\tCooldowns\022(\n\007entries\030"
+    "\001 \003(\0132\027.portfolio.mmo.Cooldown\">\n\010Cooldo"
+    "wn\022\020\n\010skill_id\030\001 \001(\r\022\020\n\010end_tick\030\002 \001(\r\022\016"
+    "\n\006potion\030\003 \001(\r\"s\n\022ProjectileLaunched\022\n\n\002"
+    "id\030\001 \001(\r\022\021\n\tcaster_id\030\002 \001(\r\022\t\n\001x\030\003 \001(\021\022\t"
+    "\n\001z\030\004 \001(\021\022\014\n\004tick\030\005 \001(\r\022\013\n\003yaw\030\006 \001(\r\022\r\n\005"
+    "speed\030\007 \001(\r\"\035\n\017ProjectileEnded\022\n\n\002id\030\001 \001"
+    "(\r\"Z\n\013AreaWarning\022\021\n\tcaster_id\030\001 \001(\r\022\020\n\010"
+    "skill_id\030\002 \001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021\022\020\n\010"
+    "hit_tick\030\005 \001(\r\"\033\n\006Gather\022\021\n\tentity_id\030\001 "
+    "\001(\r\".\n\005Craft\022\021\n\trecipe_id\030\001 \001(\r\022\022\n\nreque"
+    "st_id\030\002 \001(\r\"!\n\013QuestAccept\022\022\n\nrequest_id"
+    "\030\001 \001(\r\"#\n\rQuestComplete\022\022\n\nrequest_id\030\001 "
+    "\001(\r\"C\n\nQuestState\022\021\n\tcompleted\030\001 \001(\r\022\020\n\010"
+    "accepted\030\002 \001(\010\022\020\n\010progress\030\003 \001(\r*Q\n\017Prot"
+    "ocolVersion\022 \n\034PROTOCOL_VERSION_UNSPECIF"
+    "IED\020\000\022\034\n\030PROTOCOL_VERSION_CURRENT\020\003*\355\002\n\010"
+    "Constant\022\030\n\024CONSTANT_UNSPECIFIED\020\000\022\034\n\030CO"
+    "NSTANT_UNITS_PER_METER\020 \022$\n\037CONSTANT_MAP"
+    "_HALF_EXTENT_METERS\020\200\010\022\027\n\022CONSTANT_YAW_S"
+    "TEPS\020\200\002\022\035\n\031CONSTANT_TICKS_PER_SECOND\020\024\022("
+    "\n$CONSTANT_MAX_SPEED_METERS_PER_SECOND\020\006"
+    "\022\"\n\036CONSTANT_PING_INTERVAL_SECONDS\020\005\022!\n\035"
+    "CONSTANT_IDLE_TIMEOUT_SECONDS\020\017\022\033\n\027CONST"
+    "ANT_MAX_CHARACTERS\020\004\022\034\n\030CONSTANT_QUICKSL"
+    "OT_COUNT\020\010\022\033\n\027CONSTANT_MAX_PARTY_SIZE\020\005\032"
+    "\002\020\001*\303\001\n\017LoginResultCode\022\030\n\024LOGIN_RESULT_"
+    "CODE_OK\020\000\022&\n\"LOGIN_RESULT_CODE_INVALID_L"
+    "OGIN_ID\020\001\022&\n\"LOGIN_RESULT_CODE_VERSION_M"
+    "ISMATCH\020\002\022!\n\035LOGIN_RESULT_CODE_SERVER_FU"
+    "LL\020\003\022#\n\037LOGIN_RESULT_CODE_DATA_MISMATCH\020"
+    "\004*\347\001\n\nKickReason\022\033\n\027KICK_REASON_UNSPECIF"
+    "IED\020\000\022\037\n\033KICK_REASON_DUPLICATE_LOGIN\020\001\022\037"
+    "\n\033KICK_REASON_SERVER_SHUTDOWN\020\002\022 \n\034KICK_"
+    "REASON_MALFORMED_PACKET\020\003\022\034\n\030KICK_REASON"
+    "_IDLE_TIMEOUT\020\004\022\034\n\030KICK_REASON_RATE_LIMI"
+    "TED\020\005\022\034\n\030KICK_REASON_SERVER_ERROR\020\006*\203\001\n\016"
+    "CharacterClass\022\037\n\033CHARACTER_CLASS_UNSPEC"
+    "IFIED\020\000\022\032\n\026CHARACTER_CLASS_KNIGHT\020\001\022\030\n\024C"
+    "HARACTER_CLASS_MAGE\020\002\022\032\n\026CHARACTER_CLASS"
+    "_ARCHER\020\003*\252\002\n\031CreateCharacterResultCode\022"
+    "#\n\037CREATE_CHARACTER_RESULT_CODE_OK\020\000\022-\n)"
+    "CREATE_CHARACTER_RESULT_CODE_INVALID_NAM"
+    "E\020\001\022+\n\'CREATE_CHARACTER_RESULT_CODE_NAME"
+    "_TAKEN\020\002\022)\n%CREATE_CHARACTER_RESULT_CODE"
+    "_TOO_MANY\020\003\022.\n*CREATE_CHARACTER_RESULT_C"
+    "ODE_INVALID_CLASS\020\004\0221\n-CREATE_CHARACTER_"
+    "RESULT_CODE_DEMO_UNAVAILABLE\020\005*\233\001\n\024Enter"
+    "WorldResultCode\022\036\n\032ENTER_WORLD_RESULT_CO"
+    "DE_OK\020\000\022-\n)ENTER_WORLD_RESULT_CODE_NO_SU"
+    "CH_CHARACTER\020\001\0224\n0ENTER_WORLD_RESULT_COD"
+    "E_OTHER_CHARACTER_IN_WORLD\020\002*\301\001\n\nEntityK"
+    "ind\022\033\n\027ENTITY_KIND_UNSPECIFIED\020\000\022\026\n\022ENTI"
+    "TY_KIND_PLAYER\020\001\022\027\n\023ENTITY_KIND_MONSTER\020"
+    "\002\022\023\n\017ENTITY_KIND_NPC\020\003\022\033\n\027ENTITY_KIND_GA"
+    "THER_NODE\020\004\022\033\n\027ENTITY_KIND_GROUND_ITEM\020\005"
+    "\022\026\n\022ENTITY_KIND_SUMMON\020\006*S\n\tNameColor\022\025\n"
+    "\021NAME_COLOR_NORMAL\020\000\022\030\n\024NAME_COLOR_AGGRE"
+    "SSOR\020\001\022\025\n\021NAME_COLOR_OUTLAW\020\002*\213\001\n\014Progre"
+    "ssKind\022\026\n\022PROGRESS_KIND_NONE\020\000\022\026\n\022PROGRE"
+    "SS_KIND_CAST\020\001\022\030\n\024PROGRESS_KIND_GATHER\020\002"
+    "\022\027\n\023PROGRESS_KIND_CRAFT\020\003\022\030\n\024PROGRESS_KI"
+    "ND_RECALL\020\004*\236\001\n\017FieldNoticeKind\022!\n\035FIELD"
+    "_NOTICE_KIND_UNSPECIFIED\020\000\022#\n\037FIELD_NOTI"
+    "CE_KIND_BOSS_APPEARED\020\001\022\037\n\033FIELD_NOTICE_"
+    "KIND_BOSS_DIED\020\002\022\"\n\036FIELD_NOTICE_KIND_BO"
+    "SS_PRESENT\020\003*W\n\tItemPlace\022\030\n\024ITEM_PLACE_"
+    "INVENTORY\020\000\022\030\n\024ITEM_PLACE_EQUIPMENT\020\001\022\026\n"
+    "\022ITEM_PLACE_STORAGE\020\002*\301\001\n\nGainReason\022\033\n\027"
+    "GAIN_REASON_UNSPECIFIED\020\000\022\033\n\027GAIN_REASON"
+    "_DEV_COMMAND\020\001\022\027\n\023GAIN_REASON_PICK_UP\020\002\022"
+    "\023\n\017GAIN_REASON_BUY\020\003\022\026\n\022GAIN_REASON_GATH"
+    "ER\020\004\022\025\n\021GAIN_REASON_CRAFT\020\005\022\034\n\030GAIN_REAS"
+    "ON_QUEST_REWARD\020\006*\\\n\rQuickslotKind\022\030\n\024QU"
+    "ICKSLOT_KIND_EMPTY\020\000\022\030\n\024QUICKSLOT_KIND_S"
+    "KILL\020\001\022\027\n\023QUICKSLOT_KIND_ITEM\020\002*\216\001\n\013Chat"
+    "Channel\022\034\n\030CHAT_CHANNEL_UNSPECIFIED\020\000\022\027\n"
+    "\023CHAT_CHANNEL_NEARBY\020\001\022\026\n\022CHAT_CHANNEL_P"
+    "ARTY\020\002\022\026\n\022CHAT_CHANNEL_WORLD\020\003\022\030\n\024CHAT_C"
+    "HANNEL_WHISPER\020\004*\361\n\n\nFailReason\022\024\n\020FAIL_"
+    "REASON_NONE\020\000\022\031\n\025FAIL_REASON_NO_TARGET\020\001"
+    "\022\036\n\032FAIL_REASON_INVALID_TARGET\020\002\022\024\n\020FAIL"
+    "_REASON_DEAD\020\003\022\030\n\024FAIL_REASON_NOT_DEAD\020\004"
+    "\022\033\n\027FAIL_REASON_NOT_LEARNED\020\005\022\030\n\024FAIL_RE"
+    "ASON_COOLDOWN\020\006\022\035\n\031FAIL_REASON_NOT_ENOUG"
+    "H_MP\020\007\022\034\n\030FAIL_REASON_OUT_OF_RANGE\020\010\022\027\n\023"
+    "FAIL_REASON_BLOCKED\020\t\022\024\n\020FAIL_REASON_BUS"
+    "Y\020\n\022\027\n\023FAIL_REASON_STUNNED\020\013\022\031\n\025FAIL_REA"
+    "SON_CANCELLED\020\014\022\037\n\033FAIL_REASON_INVALID_C"
+    "OMMAND\020\r\022\036\n\032FAIL_REASON_INVENTORY_FULL\020\016"
+    "\022\027\n\023FAIL_REASON_NO_ITEM\020\017\022\035\n\031FAIL_REASON"
+    "_UNUSABLE_ITEM\020\020\022\031\n\025FAIL_REASON_IN_COMBA"
+    "T\020\021\022\030\n\024FAIL_REASON_TOO_FAST\020\022\022\034\n\030FAIL_RE"
+    "ASON_ALREADY_GONE\020\023\022\031\n\025FAIL_REASON_NOT_Y"
+    "OURS\020\024\022\035\n\031FAIL_REASON_LEVEL_TOO_LOW\020\025\022\033\n"
+    "\027FAIL_REASON_WRONG_CLASS\020\026\022\033\n\027FAIL_REASO"
+    "N_MAX_ENCHANT\020\027\022\037\n\033FAIL_REASON_ALREADY_L"
+    "EARNED\020\030\022\037\n\033FAIL_REASON_NOT_ENOUGH_GOLD\020"
+    "\031\022\032\n\026FAIL_REASON_UNSELLABLE\020\032\022\034\n\030FAIL_RE"
+    "ASON_STORAGE_FULL\020\033\022\034\n\030FAIL_REASON_NO_RE"
+    "CIPIENT\020\034\022\035\n\031FAIL_REASON_TEXT_TOO_LONG\020\035"
+    "\022\035\n\031FAIL_REASON_CHAT_TOO_FAST\020\036\022\030\n\024FAIL_"
+    "REASON_NO_PARTY\020\037\022\032\n\026FAIL_REASON_NOT_LEA"
+    "DER\020 \022\032\n\026FAIL_REASON_PARTY_FULL\020!\022 \n\034FAI"
+    "L_REASON_ALREADY_IN_PARTY\020\"\022\036\n\032FAIL_REAS"
+    "ON_INVITE_PENDING\020#\022\031\n\025FAIL_REASON_NO_IN"
+    "VITE\020$\022\037\n\033FAIL_REASON_INVITE_DECLINED\020%\022"
+    "\026\n\022FAIL_REASON_NO_PET\020(\022 \n\034FAIL_REASON_A"
+    "LREADY_HAVE_PET\020)\022 \n\034FAIL_REASON_PK_LEVE"
+    "L_TOO_LOW\020&\022\034\n\030FAIL_REASON_PARTY_MEMBER\020"
+    "\'\022$\n FAIL_REASON_NOT_ENOUGH_MATERIALS\020*\022"
+    "!\n\035FAIL_REASON_QUEST_IN_PROGRESS\020+\022!\n\035FA"
+    "IL_REASON_NO_QUEST_ACCEPTED\020,\022\035\n\031FAIL_RE"
+    "ASON_NO_QUEST_LEFT\020-\022\036\n\032FAIL_REASON_QUES"
+    "T_NOT_DONE\020.*\250\002\n\013RequestKind\022\034\n\030REQUEST_"
+    "KIND_UNSPECIFIED\020\000\022\027\n\023REQUEST_KIND_ATTAC"
+    "K\020\001\022\027\n\023REQUEST_KIND_REVIVE\020\002\022\026\n\022REQUEST_"
+    "KIND_SKILL\020\003\022\025\n\021REQUEST_KIND_CHAT\020\004\022\032\n\026R"
+    "EQUEST_KIND_QUICKSLOT\020\005\022\030\n\024REQUEST_KIND_"
+    "STORAGE\020\006\022\026\n\022REQUEST_KIND_PARTY\020\007\022\024\n\020REQ"
+    "UEST_KIND_PET\020\010\022\027\n\023REQUEST_KIND_GATHER\020\t"
+    "\022\035\n\031REQUEST_KIND_MAP_TELEPORT\020\nB\030\252\002\025Port"
     "folioMmo.Contractb\006proto3"
 };
 static ::absl::once_flag descriptor_table_packets_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_packets_2eproto = {
     false,
     false,
-    14945,
+    15065,
     descriptor_table_protodef_packets_2eproto,
     "packets.proto",
     &descriptor_table_packets_2eproto_once,
     nullptr,
     0,
-    94,
+    95,
     schemas,
     file_message_globals,
     TableStruct_packets_2eproto::offsets,
@@ -16780,7 +16949,7 @@ RequestKind_descriptor() {
   return file_level_enum_descriptors_packets_2eproto[16];
 }
 PROTOBUF_CONSTINIT const uint32_t RequestKind_internal_data_[] = {
-    655360u, 0u, };
+    720896u, 0u, };
 // ===================================================================
 
 void Packet::set_allocated_login(::portfolio::mmo::Login* PROTOBUF_NULLABLE login) {
@@ -17055,6 +17224,19 @@ void Packet::set_allocated_field_notice(::portfolio::mmo::FieldNotice* PROTOBUF_
     _impl_.body_.field_notice_ = field_notice;
   }
   // @@protoc_insertion_point(field_set_allocated:portfolio.mmo.Packet.field_notice)
+}
+void Packet::set_allocated_map_teleport(::portfolio::mmo::MapTeleport* PROTOBUF_NULLABLE map_teleport) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_body();
+  if (map_teleport) {
+    ::google::protobuf::Arena* submessage_arena = map_teleport->GetArena();
+    if (message_arena != submessage_arena) {
+      map_teleport = ::google::protobuf::internal::GetOwnedMessage(message_arena, map_teleport, submessage_arena);
+    }
+    set_has_map_teleport();
+    _impl_.body_.map_teleport_ = map_teleport;
+  }
+  // @@protoc_insertion_point(field_set_allocated:portfolio.mmo.Packet.map_teleport)
 }
 void Packet::set_allocated_self_vitals(::portfolio::mmo::SelfVitals* PROTOBUF_NULLABLE self_vitals) {
   ::google::protobuf::Arena* message_arena = GetArena();
@@ -17919,6 +18101,9 @@ Packet::Packet(
       case kFieldNotice:
         _impl_.body_.field_notice_ = Super_::CopyConstruct(arena, *from._impl_.body_.field_notice_);
         break;
+      case kMapTeleport:
+        _impl_.body_.map_teleport_ = Super_::CopyConstruct(arena, *from._impl_.body_.map_teleport_);
+        break;
       case kSelfVitals:
         _impl_.body_.self_vitals_ = Super_::CopyConstruct(arena, *from._impl_.body_.self_vitals_);
         break;
@@ -18295,6 +18480,14 @@ void Packet::clear_body() {
         delete _impl_.body_.field_notice_;
       } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
         ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.body_.field_notice_);
+      }
+      break;
+    }
+    case kMapTeleport: {
+      if (GetArena() == nullptr) {
+        delete _impl_.body_.map_teleport_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.body_.map_teleport_);
       }
       break;
     }
@@ -18959,6 +19152,12 @@ PROTOBUF_NOINLINE void Packet::Clear() {
           stream);
       break;
     }
+    case kMapTeleport: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          107, *this_._impl_.body_.map_teleport_, this_._impl_.body_.map_teleport_->GetCachedSize(), target,
+          stream);
+      break;
+    }
     case kSelfVitals: {
       target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
           200, *this_._impl_.body_.self_vitals_, this_._impl_.body_.self_vitals_->GetCachedSize(), target,
@@ -19462,6 +19661,12 @@ PROTOBUF_NOINLINE void Packet::Clear() {
     case kFieldNotice: {
       total_size += 2 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.body_.field_notice_);
+      break;
+    }
+    // .portfolio.mmo.MapTeleport map_teleport = 107;
+    case kMapTeleport: {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.body_.map_teleport_);
       break;
     }
     // .portfolio.mmo.SelfVitals self_vitals = 200;
@@ -20016,6 +20221,14 @@ void Packet::MergeImpl(::google::protobuf::MessageLite& to_msg,
           _this->_impl_.body_.field_notice_ = Super_::CopyConstruct(arena, *from._impl_.body_.field_notice_);
         } else {
           _this->_impl_.body_.field_notice_->MergeFrom(*from._impl_.body_.field_notice_);
+        }
+        break;
+      }
+      case kMapTeleport: {
+        if (oneof_needs_init) {
+          _this->_impl_.body_.map_teleport_ = Super_::CopyConstruct(arena, *from._impl_.body_.map_teleport_);
+        } else {
+          _this->_impl_.body_.map_teleport_->MergeFrom(*from._impl_.body_.map_teleport_);
         }
         break;
       }
@@ -23784,6 +23997,233 @@ void PositionReset::InternalSwap(PositionReset* PROTOBUF_RESTRICT PROTOBUF_NONNU
 }
 
 ::google::protobuf::Metadata PositionReset::GetMetadata() const {
+  return Super_::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+MapTeleport::MapTeleport(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, MapTeleport_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:portfolio.mmo.MapTeleport)
+}
+MapTeleport::MapTeleport(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const MapTeleport& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, MapTeleport_get_class_data()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(from._impl_) {
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+PROTOBUF_NDEBUG_INLINE MapTeleport::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+     {}
+
+inline void MapTeleport::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, x_),
+           0,
+           offsetof(Impl_, z_) -
+               offsetof(Impl_, x_) +
+               sizeof(Impl_::z_));
+}
+MapTeleport::~MapTeleport() {
+  // @@protoc_insertion_point(destructor:portfolio.mmo.MapTeleport)
+  SharedDtor(*this);
+}
+inline void MapTeleport::SharedDtor(MessageLite& self) {
+  MapTeleport& this_ = static_cast<MapTeleport&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull MapTeleport_class_data_ =
+        MapTeleport::InternalGenerateClassData_(MapTeleport_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+MapTeleport::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&MapTeleport_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(MapTeleport_class_data_.tc_table);
+  return MapTeleport_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+MapTeleport::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&MapTeleport_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&MapTeleport_globals_));
+  return MapTeleport_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const MapTeleport::ParseTableT_
+    MapTeleport::_table_ =
+        MapTeleport::InternalGenerateParseTable_(MapTeleport_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void MapTeleport::Clear() {
+  auto& this_ [[maybe_unused]] = *this;
+  // @@protoc_insertion_point(message_clear_start:portfolio.mmo.MapTeleport)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    ::memset(&this_._impl_.x_, 0,
+             static_cast<::size_t>(
+                 reinterpret_cast<char*>(&this_._impl_.z_) -
+                 reinterpret_cast<char*>(&this_._impl_.x_)) +
+                 sizeof(_impl_.z_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL MapTeleport::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const MapTeleport& this_ = static_cast<const MapTeleport&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL MapTeleport::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const MapTeleport& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:portfolio.mmo.MapTeleport)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // sint32 x = 1;
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (this_._internal_x() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteSInt32ToArray(
+          1, this_._internal_x(), target);
+    }
+  }
+
+  // sint32 z = 2;
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (this_._internal_z() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteSInt32ToArray(
+          2, this_._internal_z(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:portfolio.mmo.MapTeleport)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t MapTeleport::ByteSizeLong(const MessageLite& base) {
+  const MapTeleport& this_ = static_cast<const MapTeleport&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t MapTeleport::ByteSizeLong() const {
+  const MapTeleport& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:portfolio.mmo.MapTeleport)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    // sint32 x = 1;
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (this_._internal_x() != 0) {
+        total_size += ::_pbi::WireFormatLite::SInt32SizePlusOne(
+            this_._internal_x());
+      }
+    }
+    // sint32 z = 2;
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (this_._internal_z() != 0) {
+        total_size += ::_pbi::WireFormatLite::SInt32SizePlusOne(
+            this_._internal_z());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void MapTeleport::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<MapTeleport*>(&to_msg);
+  auto& from = static_cast<const MapTeleport&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:portfolio.mmo.MapTeleport)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (from._internal_x() != 0) {
+        _this->_impl_.x_ = from._impl_.x_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (from._internal_z() != 0) {
+        _this->_impl_.z_ = from._impl_.z_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void MapTeleport::CopyFrom(const MapTeleport& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:portfolio.mmo.MapTeleport)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void MapTeleport::InternalSwap(MapTeleport* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_.z_)
+      + sizeof(MapTeleport::_impl_.z_)
+      - PROTOBUF_FIELD_OFFSET(MapTeleport, _impl_.x_)>(
+          reinterpret_cast<char*>(&_impl_.x_),
+          reinterpret_cast<char*>(&other->_impl_.x_));
+}
+
+::google::protobuf::Metadata MapTeleport::GetMetadata() const {
   return Super_::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

@@ -33,6 +33,7 @@ message Packet {
     EntityMoves entity_moves = 104;
     EntityState entity_state = 105;
     FieldNotice field_notice = 106;
+    MapTeleport map_teleport = 107;
 
     // 200–299: 전투
     SelfVitals self_vitals = 200;
@@ -328,6 +329,13 @@ message PositionReset {
   sint32 z = 2;
   // 되돌릴 때마다 1씩 오른다.
   uint32 ack = 3;
+}
+
+// 클라이언트 → 서버. 지도에서 고른 자리로 순간이동한다. 성공하면 PositionReset으로 답하고, 실패는 ActionFailed(REQUEST_KIND_MAP_TELEPORT)다:
+// 막힌 칸과 필드 밖은 BLOCKED, 전투 중은 IN_COMBAT(귀환 주문서와 같음).
+message MapTeleport {
+  sint32 x = 1;
+  sint32 z = 2;
 }
 
 // 서버 → 클라이언트. 시야에 들어온 개체들. 로그인 직후에는 내 개체도 들어 있다.
@@ -956,6 +964,8 @@ enum RequestKind {
   REQUEST_KIND_PET = 8;
   // 채집 시작(47).
   REQUEST_KIND_GATHER = 9;
+  // 지도의 순간이동.
+  REQUEST_KIND_MAP_TELEPORT = 10;
 }
 
 // 클라이언트 → 서버. 대상을 기본 공격한다. 이미 공격 중이면 대상만 바꾼다. 다가가는 것은 클라이언트의 이동이다.

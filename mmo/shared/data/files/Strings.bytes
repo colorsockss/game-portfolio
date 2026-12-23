@@ -106,8 +106,8 @@ Y
 settings.logOutQuestion{로그아웃할까요?
 전투 중이거나 선공 표시가 있으면 캐릭터가 끝날 때까지 월드에 남습니다.^Log out?
 In combat or marked as an aggressor, your character stays in the world until it ends.
-,
-settings.stats성능 표시Performance
+9
+settings.stats자세한 성능 표시Detailed stats
 
 settings.off끔Off
 +
@@ -144,6 +144,8 @@ hud.combat전투Combat
 	hud.level{0}  Lv {1}{0}  Lv {1}
 
 hud.myLevelLv {0}Lv {0}
+
+hud.fps{0} FPS{0} FPS
 O
 	hud.stats"{0} FPS  캐릭터 {1}  지연 {2}{0} FPS  Players {1}  Ping {2}
 
@@ -867,11 +869,11 @@ I
 (
 map.goal퀘스트 목표
 Quest goal
-Y
-map.hint1지도를 누르면 그곳으로 걸어갑니다.Tap the map to walk there.
-Q
+c
+map.hint7지도를 누르면 그곳으로 순간이동합니다.Tap the map to teleport there.
+O
 
-map.noPath+그곳으로는 걸어갈 수 없습니다.You cannot walk there.
+map.noPath+그곳으로는 이동할 수 없습니다.You cannot go there.
 +
 settings.effectVolume	효과음Effects
 (

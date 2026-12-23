@@ -55,6 +55,9 @@ public:
 	/** 땅의 자리(월드, 높이는 버림)까지 길을 찾아 걷기 시작한다. 길이 없으면 걷지 않고 false다. 걷던 경로는 바꾼다. */
 	bool WalkTo(const FVector& Ground);
 
+	/** 지도에서 고른 자리로 순간이동을 청한다. 막힌 자리면 가까운 열린 칸으로 바꾼다. 근처에 열린 칸이 없으면 보내지 않고 false다. */
+	bool TeleportOnMap(int32 X, int32 Z);
+
 	/** 퀘스트의 목표(50. UMmoSession::QuestGoal)까지 길을 찾아 걷는다. 목표나 길이 없으면 걷지 않고 false다. 이동 입력이 들어오면 경로를 버린다(88과 같음). */
 	bool WalkToQuestGoal();
 

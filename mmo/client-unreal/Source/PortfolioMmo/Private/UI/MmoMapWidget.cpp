@@ -137,7 +137,7 @@ FReply UMmoMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const
 		}
 	}
 	UUiScreenManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
-	if (Controller->WalkTo(MmoCoordinates::ToWorld(X, Z)))
+	if (Controller->TeleportOnMap(X, Z))
 	{
 		Ui->Close(MmoScreen::EScreen::Map);
 	}

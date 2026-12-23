@@ -350,6 +350,11 @@ namespace PortfolioMmo.Server
                     Answer(player, _movement.Move(player, packet.Move), RequestKind.Unspecified);
                     _progress.Moved(player);
                     break;
+                case Packet.BodyOneofCase.MapTeleport when player != null:
+                    // 귀환 주문서와 같이 싸우다 빠져나가지는 못한다.
+                    Answer(player, player.InCombat(Tick) ? Outcome.Fail(FailReason.InCombat) : _movement.TeleportTo(player, packet.MapTeleport.X, packet.MapTeleport.Z), RequestKind.MapTeleport);
+                    _progress.Moved(player);
+                    break;
                 case Packet.BodyOneofCase.UseSkill when player != null:
                     Answer(player, _skills.Use(player, packet.UseSkill, Tick), RequestKind.Skill);
                     break;
@@ -465,6 +470,7 @@ namespace PortfolioMmo.Server
                 Packet.BodyOneofCase.Revive => RequestKind.Revive,
                 Packet.BodyOneofCase.StorageOpen => RequestKind.Storage,
                 Packet.BodyOneofCase.Gather => RequestKind.Gather,
+                Packet.BodyOneofCase.MapTeleport => RequestKind.MapTeleport,
                 Packet.BodyOneofCase.PartyInvite or Packet.BodyOneofCase.PartyAnswer or Packet.BodyOneofCase.PartyLeave or Packet.BodyOneofCase.PartyKick => RequestKind.Party,
                 _ => null,
             };

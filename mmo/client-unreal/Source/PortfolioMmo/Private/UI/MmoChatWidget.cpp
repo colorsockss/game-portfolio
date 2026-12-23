@@ -19,6 +19,9 @@ void UMmoChatWidget::NativeOnInitialized()
 	Bind(*Chat);
 	Chat->AddFieldValueChangedDelegate(UMmoChatViewModel::FFieldNotificationClassDescriptor::Lines,
 		INotifyFieldValueChanged::FFieldValueChangedDelegate::CreateUObject(this, &UMmoChatWidget::ShowLines));
+	// 받는 사람 칸이 펼쳐지면 줄 목록이 줄어든다. 마지막 줄이 가려지지 않게 다시 끝으로 내린다.
+	Chat->AddFieldValueChangedDelegate(UMmoChatViewModel::FFieldNotificationClassDescriptor::ToVisibility,
+		INotifyFieldValueChanged::FFieldValueChangedDelegate::CreateUObject(this, &UMmoChatWidget::ShowLines));
 	ShowLines(Chat, UMmoChatViewModel::FFieldNotificationClassDescriptor::Lines);
 	ChannelButton->OnClicked().AddUObject(Chat.Get(), &UMmoChatViewModel::CycleChannel);
 	SendButton->OnClicked().AddWeakLambda(this, [this] { Send(); });

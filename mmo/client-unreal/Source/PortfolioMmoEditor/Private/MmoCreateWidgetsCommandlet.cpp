@@ -232,8 +232,8 @@ namespace
 		float TagBarHeight = 6.0f;
 		/** 퀵슬롯 한 칸(정사각형)의 변. */
 		float SlotWidth = 76.0f;
-		/** 채팅창의 폭, 줄 목록의 높이(41). 말풍선의 가장 넓은 폭. */
-		float ChatWidth = 420.0f;
+		/** 채팅창의 폭, 줄 목록의 높이(41). 말풍선의 가장 넓은 폭. 폭은 16:9 화면에서 터치 배율로 키워도 옆의 퀵슬롯에 닿지 않는 값이다. */
+		float ChatWidth = 380.0f;
 		float ChatLinesHeight = 120.0f;
 		float BubbleWidth = 240.0f;
 		/** 미니맵·구역 아래에 이어지는 파티원 칸의 폭(42). */
@@ -1191,6 +1191,12 @@ namespace
 		return Button;
 	}
 
+	/** 채팅창의 가장 큰 높이(터치): 줄 목록과 그 여백, 입력 줄. */
+	float ChatHeight()
+	{
+		return Style.ChatLinesHeight + Style.Gap * 2.5f + Style.PlaqueHeightTouch;
+	}
+
 	/**
 	 * 채팅창(41): 반투명한 바탕 위에 줄 목록(스크롤)과 그 아래 채널 버튼, 받는 사람 칸(귓속말만), 입력 칸, 보내기 버튼. HUD가 담는다.
 	 * 줄의 색과 크기는 HUD가 놓을 때 정한다(UMmoChatWidget의 KindColors, LineSize).
@@ -1200,6 +1206,8 @@ namespace
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Chat, UMmoChatWidget::StaticClass());
 		USizeBox* Size = Builder.Add<USizeBox>(TEXT("Size"));
 		Size->SetWidthOverride(Style.ChatWidth);
+		// 귓속말의 받는 사람 칸이 펼쳐지면 줄 목록이 그만큼 줄어, 바로 위의 조이스틱을 덮지 않는다.
+		Size->SetMaxDesiredHeight(ChatHeight());
 		Builder.SetRoot(Size);
 		UVerticalBox* Column = Builder.Add<UVerticalBox>(TEXT("Column"));
 		Size->SetContent(Column);
@@ -1211,6 +1219,7 @@ namespace
 		LinesSize->SetContent(Builder.Add<UScrollBox>(TEXT("LinesBox"), true));
 		Back->SetContent(LinesSize);
 		AddWithGap(*Column, Back, Style.Gap * .5f);
+		Cast<UVerticalBoxSlot>(Back->Slot)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		UHorizontalBox* Input = Builder.Add<UHorizontalBox>(TEXT("Input"));
 		UMmoButtonWidget* Channel = Builder.Button(TEXT("ChannelButton"), FText::GetEmpty());
 		Input->AddChildToHorizontalBox(HudChip(Channel));
@@ -1274,8 +1283,8 @@ namespace
 	 * HUD(101: 리니지 라이크 배치). 전투 시야는 열어 두고 가장자리 버튼과 체력 바에 금속 장식을 붙인다.
 	 *   왼쪽 위: 체력·마나 바, 걸린 효과, 미니맵, 구역, 그 아래 파티. 오른쪽 위: 메뉴 아이콘 줄과 그 아래 퀘스트 추적.
 	 *   위 가운데: 대상과 보스. 아래 가운데: 시전 바와 정사각형 퀵슬롯 8칸. 맨 아래: 전체 폭의 얇은 경험치 바(왼쪽 아래에 %).
-	 *   오른쪽 아래: 큰 원형 공격 버튼과 그 둘레(왼쪽 위로 원호)의 자동 사냥·대상·상호작용·강제 공격. 왼쪽 아래: 조이스틱(터치)과 그 위 채팅.
-	 * PC에서는 터치 버튼과 조이스틱이 감춰지고 채팅이 조이스틱 자리로 내려간다(UMmoHudWidget).
+	 *   오른쪽 아래: 큰 원형 공격 버튼과 그 둘레(왼쪽 위로 원호)의 자동 사냥·대상·상호작용·강제 공격. 왼쪽 아래: 맨 아래 채팅과 그 위 조이스틱(터치).
+	 * PC에서는 터치 버튼과 조이스틱이 감춰지고 채팅이 퀵슬롯과 겹치지 않는 높이에 놓인다(UMmoHudWidget).
 	 */
 	bool CreateHud()
 	{
@@ -1309,16 +1318,21 @@ namespace
 		UTextBlock* ExpText = Builder.Text(TEXT("ExpText"), FText::GetEmpty(), Style.SmallSize, true);
 		ExpText->SetVisibility(ESlateVisibility::HitTestInvisible);
 		Corner(*Root, ExpText, ECorner::BottomLeft, FVector2D(Style.HudMargin, Bottom + 2.0f));
+		// 맞은편 오른쪽 아래의 프레임. 시연 표시(30)를 켜면 캐릭터 수와 지연이 왼쪽으로 붙는다.
+		UTextBlock* Stats = Builder.Text(TEXT("StatsText"), FText::GetEmpty(), Style.SmallSize, true, Style.TextDim);
+		Stats->SetVisibility(ESlateVisibility::HitTestInvisible);
+		Corner(*Root, Stats, ECorner::BottomRight, FVector2D(Style.HudMargin, Bottom + 2.0f));
 
-		// 채팅창(41)은 왼쪽 아래, 터치 기기에서는 조이스틱 위다(PC에서는 UMmoHudWidget이 퀵슬롯 바로 위로 내림).
+		// 채팅창(41)은 왼쪽 맨 아래, 경험치 글 바로 위다(PC에서는 UMmoHudWidget이 퀵슬롯과 겹치지 않는 높이로 옮김).
+		const float ChatBottom = Bottom + Style.SmallSize * 2.f;
 		UMmoChatWidget* Chat = Builder.Add<UMmoChatWidget>(Part<UMmoChatWidget>(MmoUiPaths::Chat), TEXT("ChatBox"), true);
 		Chat->ChatPointerInset = Bottom + Style.SlotWidth + Style.Gap * 4.f;
 		Chat->KindColors = { Style.ChatNearby, Style.ChatParty, Style.ChatWorld, Style.ChatWhisper, Style.ChatSystem };
 		Chat->LineSize = Style.SmallSize;
-		Corner(*Root, Touch(TEXT("ChatScale"), Chat, Style.HudTouchScale), ECorner::BottomLeft, FVector2D(Style.HudMargin, Style.HudMargin * 2.5 + Style.JoystickSize + Style.Gap + Bottom));
-		// 조이스틱은 왼쪽 아래(터치 기기에서만 보임. UMmoHudWidget).
+		Corner(*Root, Touch(TEXT("ChatScale"), Chat, Style.HudTouchScale), ECorner::BottomLeft, FVector2D(Style.HudMargin, ChatBottom));
+		// 조이스틱은 채팅창 위(터치 기기에서만 보임. UMmoHudWidget). 채팅의 줄 수가 바뀌어도 움직이지 않게 가장 큰 높이를 비워 둔다.
 		Corner(*Root, Builder.Add<UUserWidget>(Part<UUserWidget>(MmoUiPaths::Joystick), TEXT("Joystick"), true), ECorner::BottomLeft,
-			FVector2D(Style.HudMargin * 2.5, Style.HudMargin * 2.5 + Bottom));
+			FVector2D(Style.HudMargin * 2.5, ChatBottom + ChatHeight() * Style.HudTouchScale + Style.Gap * 2.f));
 
 		// 왼쪽 위: 체력·마나 바, 걸린 효과의 아이콘과 남은 초(100), 그림이 없는 효과·전투 상태·소환수·선공 표시의 글 줄, 미니맵(76), 구역.
 		UVerticalBox* Zone = Builder.Add<UVerticalBox>(TEXT("Zone"));
@@ -1607,9 +1621,9 @@ namespace
 		RoundButton(Builder, *Cluster, TEXT("TargetButton"), TEXT("hud.target"), TEXT("action_target"), true, Style.RoundSize, Around(150.0), Style.Line);
 		RoundButton(Builder, *Cluster, TEXT("InteractButton"), TEXT("interact.none"), TEXT("action_interact"), true, Style.RoundSize, Around(115.0), Style.Line);
 		RoundButton(Builder, *Cluster, TEXT("ForceButton"), TEXT("hud.forceAttack"), TEXT("action_force"), true, Style.RoundSize, Around(85.0), Red);
-		Corner(*Root, Touch(TEXT("ActionClusterScale"), ClusterSize, Style.HudTouchScale), ECorner::BottomRight, FVector2D(Style.HudMargin, Bottom + Style.Gap * 2.0f));
+		Corner(*Root, Touch(TEXT("ActionClusterScale"), ClusterSize, Style.HudTouchScale), ECorner::BottomRight, FVector2D(Style.HudMargin, ChatBottom)); // 프레임 글 바로 위
 
-		// 오른쪽 위에 메뉴 아이콘 줄(PC와 터치 기기 모두. 키 표시와 누를 수 있는지는 UMmoHudWidget이 정함), 그 아래 퀘스트 추적과 시연 표시.
+		// 오른쪽 위에 메뉴 아이콘 줄(PC와 터치 기기 모두. 키 표시와 누를 수 있는지는 UMmoHudWidget이 정함), 그 아래 퀘스트 추적.
 		UVerticalBox* TopRight = Builder.Add<UVerticalBox>(TEXT("TopRightColumn"));
 		TopRight->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		Corner(*Root, Touch(TEXT("TopRight"), TopRight, Style.WindowTouchScale), ECorner::TopRight, FVector2D(Style.HudMargin, Style.Gap * 2.0f));
@@ -1649,9 +1663,6 @@ namespace
 		TopRight->AddChildToVerticalBox(QuestLine)->SetHorizontalAlignment(HAlign_Right);
 		// 옆 창이 여기서 시작한다. 그 위로 글이 반쯤 나오지 않게 내려 둔다.
 		CastChecked<UVerticalBoxSlot>(QuestLine->Slot)->SetPadding(FMargin(0.f, 28.f, 0.f, 0.f));
-		UTextBlock* Stats = Builder.Text(TEXT("StatsText"), FText::GetEmpty(), Style.SmallSize, true);
-		Stats->SetVisibility(ESlateVisibility::Collapsed);
-		TopRight->AddChildToVerticalBox(Stats)->SetHorizontalAlignment(HAlign_Right);
 
 		return Builder.Save();
 	}
