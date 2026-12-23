@@ -1,10 +1,11 @@
 import type { SkillEntry, SkillSlot, SkillsViewModel } from "../../presentation/view-models/skills.js";
+import { smallIcon } from "./pixel-ui.js";
 import { active, button, icon, label, list, row, text, tint, view } from "../binding/view.js";
 
 /** 슬롯 줄의 칸 하나(SkillSlot). 칸 전체가 고르는 버튼이고 고른 슬롯에 주황 테두리가 켜진다. */
 const slotView = row<SkillSlot>({
   labelText: text(slot => slot.label),
-  icon: icon(slot => slot.icon),
+  icon: smallIcon(slot => slot.icon),
   tint: tint(slot => slot.tint),
   nameText: text(slot => slot.name),
   levelText: text(slot => slot.level),

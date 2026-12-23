@@ -6,7 +6,7 @@ import type { BattleService } from "../../application/battle/battle.js";
 import type { AppState } from "../../application/state/app-state.js";
 import { formatBig } from "../format/big.js";
 import { formatTimer } from "../format/time.js";
-import type { Translate } from "../text.js";
+import { iconOf, type Translate } from "../text.js";
 import type { Badge } from "../widgets/badge.js";
 import { createCurrencyBarViewModel, type CurrencyBarViewModel } from "../widgets/currency.js";
 import { elementTint } from "./skills.js";
@@ -56,7 +56,7 @@ export type BattleHud = { readonly [K in keyof HudState]: ReadonlySignal<HudStat
 /** 영웅 띠의 스킬 칸 하나: 장착한 스킬(슬롯 순서)과 그 재사용 대기. */
 export interface SkillBarSlot {
   readonly skillId: number;
-  /** 아이콘 이름(Skills.icon). 없으면 비어 있다. */
+  /** 아이콘 이름(Strings.icon). 없으면 비어 있다. */
   readonly icon: string;
   /** 속성 색 번호(elementTint). */
   readonly tint: number;
@@ -181,7 +181,7 @@ function createHeroStrip(data: GameData, snapshot: ReadonlySignal<BattleSnapshot
       const live = computed(() => hero.value?.skills[slot]);
       return {
         skillId,
-        icon: row?.icon ?? "",
+        icon: iconOf(data.strings, row),
         tint: row ? elementTint(row.element) : 0,
         cooldown: computed(() => (live.value && live.value.cooldownTicks > 0 ? live.value.readyInTicks / live.value.cooldownTicks : 0)),
         seconds: computed(() => (live.value && live.value.readyInTicks > 0 ? `${Math.ceil((live.value.readyInTicks * TICK_MS) / 1000)}` : "")),
@@ -202,7 +202,7 @@ function createLoadout(state: AppState, data: GameData, t: Translate, open: (tab
         const row = instance && data.items.get(instance.itemId);
         if (!instance || !row) return empty(icon, "equipment");
         return {
-          icon: row.icon, tint: row.grade ?? 0, level: instance.enhance === 0 ? "" : `+${instance.enhance}`, name: t(row.nameKey),
+          icon: iconOf(data.strings, row), tint: row.grade ?? 0, level: instance.enhance === 0 ? "" : `+${instance.enhance}`, name: t(row.nameKey),
           open: () => open("equipment"),
         };
       });
@@ -214,7 +214,7 @@ function createLoadout(state: AppState, data: GameData, t: Translate, open: (tab
         const row = data.skills.get(held.equipped[slot] ?? -1);
         if (!row) return empty("", "skills");
         return {
-          icon: row.icon ?? "", tint: elementTint(row.element), level: t("common.level", { level: skillLevel(held, row.id) }),
+          icon: iconOf(data.strings, row), tint: elementTint(row.element), level: t("common.level", { level: skillLevel(held, row.id) }),
           name: t(row.nameKey), open: () => open("skills"),
         };
       });

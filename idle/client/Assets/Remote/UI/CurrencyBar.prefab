@@ -27,6 +27,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8408542048105910553}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -38,7 +39,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 330, y: 84}
+  m_SizeDelta: {x: 328, y: 84}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &1940899080064511539
 MonoBehaviour:
@@ -58,7 +59,7 @@ MonoBehaviour:
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 5
-  m_Spacing: 16
+  m_Spacing: 10
   m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 1
   m_ChildControlWidth: 1
@@ -155,7 +156,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8313779431758658510, guid: b9e2e2c25dcc249a8b690826e595bec2, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 330
+      value: 328
       objectReference: {fileID: 0}
     - target: {fileID: 8313779431758658510, guid: b9e2e2c25dcc249a8b690826e595bec2, type: 3}
       propertyPath: m_SizeDelta.y

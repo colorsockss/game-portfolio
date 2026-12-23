@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { connect, type AddressInfo, type Socket } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Opcode } from "@idle/codes";
-import { fingerprint } from "@idle/data-schema";
+import { fingerprint, loadGameData } from "@idle/data-schema";
 import { CloseCode, MAX_UNANSWERED_COMMANDS, ResultCode, decodeMessage, encodeMessage, socketPath } from "@idle/protocol";
 import { WebSocket, type ClientOptions } from "ws";
 import { afterEach, expect, test, vi } from "vitest";
@@ -190,6 +190,16 @@ test("the data version is the fingerprint of the rule tables, leaving out the cl
   const changed = Buffer.from(bytes[7]);
   changed[changed.length - 1] ^= 1;
   expect(fingerprint([...bytes.slice(0, 7), changed, ...bytes.slice(8)])).not.toBe(data.version);
+
+  // 아이콘만 바뀐 클라이언트는 서버를 다시 배포하지 않아도 접속한다.
+  const strings = await readFile(new URL("Strings.bytes", tables));
+  const at = strings.indexOf("item_oldSword");
+  expect(at).toBeGreaterThan(0);
+  const renamed = Buffer.from(strings);
+  renamed.write("item_newSword", at);
+  const patched = await loadGameData(name => (name === "Strings" ? renamed : readFile(new URL(`${name}.bytes`, tables))));
+  expect(patched.strings.get("item.oldSword")?.icon).toBe("item_newSword");
+  expect(patched.version).toBe(data.version);
 });
 
 // 클라이언트 하나가 한꺼번에 가질 수 있는 요청(커맨드 MAX_UNANSWERED_COMMANDS개와 로그인·재개, 받아 오기, 핑)의 두 배.

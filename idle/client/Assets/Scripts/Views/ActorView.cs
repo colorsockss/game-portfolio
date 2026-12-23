@@ -24,26 +24,33 @@ namespace PortfolioIdleRpg.Views
         /// <summary>피격 깜빡임이 이어지는 시간(초).</summary>
         private const float FlashSeconds = 0.1f;
 
-        /// <summary>쓰러지며 사라지는 데 걸리는 시간(초).</summary>
-        private const float DieSeconds = 0.3f;
-
         /// <summary>쓰러지지 않고 물러나며(소환수의 만료) 흐려지는 데 걸리는 시간(초).</summary>
         private const float LeaveSeconds = 0.3f;
 
-        /// <summary>효과 칸 줄의 아래 끝이 HP 바 가운데보다 위로 떨어진 거리(유닛). HP 바의 위 끝(0.09)과 조금 띄운다.</summary>
-        private const float EffectsOffset = 0.14f;
+        /// <summary>월드 아트 한 픽셀의 길이(유닛).</summary>
+        private const float Pixel = 1f / BattleArt.WorldPixelsPerUnit;
 
-        /// <summary>HP 바가 몸 윗면에서 떨어진 거리(유닛). 크기 1이면 몸 중심 위 0.7유닛이다.</summary>
-        private const float BarOffset = 0.2f;
+        /// <summary>손 좌표가 없을 때 대기 실루엣의 아래에서 잰 높이와 중심에서 앞쪽으로 옮기는 너비 비율.</summary>
+        private const float LaunchHeight = 0.58f;
+        private const float LaunchForward = 0.35f;
 
-        /// <summary>HP 바의 높이(유닛).</summary>
-        private const float BarHeight = 0.12f;
+        /// <summary>HP 바 채움의 높이(월드 픽셀).</summary>
+        private const int BarFillHeight = 2;
 
-        /// <summary>HP 바 뒤판이 채움 둘레로 더 나온 두께(유닛).</summary>
-        private const float BarBorder = 0.03f;
+        /// <summary>HP 바 테두리의 두께(월드 픽셀).</summary>
+        private const int BarBorder = 1;
 
-        /// <summary>발이 몸 중심보다 아래인 거리(크기 1의 유닛). 그림은 프레임 중심보다 64픽셀 아래가 접지선이고 PPU가 150이다.</summary>
-        private const float FootOffset = 64f / 150f;
+        /// <summary>몸 윗면에서 HP 바 아래 끝까지의 기본 여백(유닛).</summary>
+        private const float BarGap = 2f * Pixel;
+
+        /// <summary>배우 위에 뜨는 숫자가 띠의 천장에 닿기까지 남겨 둘 공간(텍셀). 효과 칸이 있으면 숫자가 칸 위로 겹친다.</summary>
+        private const int HitTextHeadroom = 8;
+
+        /// <summary>대기 자세의 가장 가까운 두 경계 사이에 둘 원본 픽셀 수.</summary>
+        private const int StandingGap = 3;
+
+        /// <summary>영웅 뒤에 그리는 소환수의 몸만 영웅 쪽으로 이만큼 들여놓을 수 있다.</summary>
+        private const int RearOverlap = 11;
 
         /// <summary>그림자 타원의 너비(크기 1의 유닛).</summary>
         private const float ShadowWidth = 0.8f;
@@ -54,11 +61,15 @@ namespace PortfolioIdleRpg.Views
         /// <summary>
         /// 피격 깜빡임의 몸 색. 그림이 있는 배우는 색을 입히지 않아(흰색) 흰색으로는 깜빡임이 보이지 않으므로 붉게 물들인다.
         /// </summary>
-        private static readonly Color s_flashColor = new Color(1f, 0.45f, 0.45f, 1f);
+        private static readonly Color s_flashColor = new Color(1f, 0.66f, 0.62f, 1f);
 
         /// <summary>클립의 프레임을 보이는 몸. 색은 프레임에 곱해진다.</summary>
         [SerializeField]
         private SpriteRenderer _body;
+
+        /// <summary>몸의 자식이며 바로 뒤에 그리는, 손에 든 무기.</summary>
+        [SerializeField]
+        private SpriteRenderer _weapon;
 
         /// <summary>몸에 클립의 프레임을 넣는다.</summary>
         [SerializeField]
@@ -68,6 +79,20 @@ namespace PortfolioIdleRpg.Views
         // shortcut: 모든 묶음을 프리팹이 쥐어 배우 하나가 모든 시트를 함께 불러온다. 62–63에서 시트가 늘면 키로 불러온다.
         [SerializeField]
         private SpriteClipSet[] _clipSets;
+
+        /// <summary>같은 순서의 클립 묶음에서 빌더가 잰 첫 대기 프레임의 실루엣.</summary>
+        [SerializeField]
+        private ActorSilhouette[] _silhouettes;
+
+        /// <summary>몸 피벗에서 좌우 불투명 경계까지의 거리. 뒤집기를 반영한 월드 픽셀 단위다.</summary>
+        private float _bodyLeft;
+        private float _bodyRight;
+
+        /// <summary>적의 찌르기가 끝나는 가장 왼쪽의 월드 x.</summary>
+        private float _lungeStop;
+
+        /// <summary>중앙 피벗이 남은 프리팹에서 모든 동작에 공통으로 적용할 접지 보정.</summary>
+        private float _bodyGroundOffset;
 
         /// <summary>발밑의 그림자. 몸 아래에 그려지고 몸 크기를 따른다.</summary>
         [SerializeField]
@@ -97,8 +122,21 @@ namespace PortfolioIdleRpg.Views
         /// <summary>Setup이 정한 몸의 색.</summary>
         private Color _color = Color.white;
 
-        /// <summary>Setup이 정한 몸의 한 변(유닛).</summary>
-        private float _size = 1f;
+        /// <summary>HP 바와 머리 효과가 몸 위에 놓이는 기준 높이.</summary>
+        private float _headHeight = 0.5f;
+
+        /// <summary>몸의 좌우 반전을 반영한 HP 바의 가로 위치.</summary>
+        private float _indicatorX;
+
+        /// <summary>대기 실루엣에서 잰 몸 중심과 기본 발사점. 좌우 반전을 반영한 몸 피벗 기준 좌표다.</summary>
+        private Vector2 _bodyCenter;
+        private Vector2 _defaultLaunch;
+
+        /// <summary>대기 실루엣의 앞 가장자리. 몸 피벗 기준 가로 좌표다.</summary>
+        private float _bodyFront;
+
+        /// <summary>가득 채웠을 때 HP 바의 안쪽 너비(월드 픽셀).</summary>
+        private int _barFillWidth;
 
         /// <summary>Place나 MoveTo가 정한 자리. 옮겨 가는 중이면 도착할 자리다.</summary>
         private Vector2 _home;
@@ -133,14 +171,14 @@ namespace PortfolioIdleRpg.Views
         /// <summary>물러나는 중이거나 물러났으면 true.</summary>
         private bool _leaving;
 
+        /// <summary>풀에서 새 배우로 초기화되었는지 구별하는 번호.</summary>
+        internal int Appearance { get; private set; }
+
         /// <summary>물러나기 시작한 뒤 지난 시간(초).</summary>
         private float _leaveElapsed;
 
         /// <summary>프리팹이 정한 그림자의 색. 물러날 때 흐리게 한다.</summary>
         private Color _shadowColor;
-
-        /// <summary>프리팹이 정한 HP 바 뒤판의 색. 물러날 때 흐리게 한다.</summary>
-        private Color _hpBackColor;
 
         /// <summary>프리팹이 정한 HP 바 채움의 색.</summary>
         private Color _hpFillColor;
@@ -148,11 +186,11 @@ namespace PortfolioIdleRpg.Views
         /// <summary>그림자와 HP 바에 도형 스프라이트를 넣고, Setup 전에도 부를 수 있게 첫 클립 묶음의 대기를 재생한다.</summary>
         private void Awake()
         {
-            _shadow.sprite = ShapeSprites.Shadow;
-            _hpBack.sprite = ShapeSprites.Square;
+            _hpBack.sprite = ShapeSprites.HealthTrack;
+            _hpBack.drawMode = SpriteDrawMode.Sliced;
             _hpFill.sprite = ShapeSprites.Square;
+            _hpFill.drawMode = SpriteDrawMode.Sliced;
             _shadowColor = _shadow.color;
-            _hpBackColor = _hpBack.color;
             _hpFillColor = _hpFill.color;
             _clips = _clipSets[0];
             PlayBase();
@@ -173,6 +211,9 @@ namespace PortfolioIdleRpg.Views
             Apply();
         }
 
+        /// <summary>카메라와 UI 배치가 끝나면 HP 바와 아이콘 줄을 띠에 맞춘다.</summary>
+        private void LateUpdate() => PlaceIndicators();
+
         /// <summary>
         /// 클립 묶음, 몸의 색과 크기를 정하고 HP 바를 가득 채우며 진행 중인 움직임과 예약한 공격을 모두
         /// 끝낸다. 풀에서 다시 꺼낸 배우도 이것으로 새로 시작한다.
@@ -181,36 +222,109 @@ namespace PortfolioIdleRpg.Views
         /// <param name="r">몸 색의 빨강(0~1).</param>
         /// <param name="g">몸 색의 초록(0~1).</param>
         /// <param name="b">몸 색의 파랑(0~1).</param>
-        /// <param name="size">몸의 한 변(유닛).</param>
-        /// <param name="facing">바라보고 찌르는 쪽. 원본은 오른쪽을 보며, 음수면 몸 그림만 좌우 반전한다.</param>
+        /// <param name="size">HP 바 너비와 그림자 높이에 쓰는 크기(유닛).</param>
+        /// <param name="bodyScale">이전 브리지 호출과 호환하기 위한 인수. 몸의 배율은 항상 1이다.</param>
+        /// <param name="facing">바라보고 찌르는 쪽. 양수는 오른쪽이고 음수는 왼쪽이다.</param>
         [Preserve]
-        public void Setup(string clips, float r, float g, float b, float size, float facing)
+        public void Setup(string clips, float r, float g, float b, float size, float bodyScale, float facing)
         {
-            _clips = _clipSets[0];
-            foreach (SpriteClipSet set in _clipSets)
+            Appearance++;
+            int clipIndex = 0;
+            for (int i = 0; i < _clipSets.Length; i++)
             {
-                if (set.name == clips)
-                    _clips = set;
+                if (_clipSets[i].name == clips)
+                    clipIndex = i;
             }
+            _clips = _clipSets[clipIndex];
             _pending.Clear();
             _effects.SetCount(0);
             _leaving = false;
             _color = new Color(r, g, b, 1f);
-            _size = size;
-            _body.transform.localScale = new Vector3(size, size, 1f);
-            _shadow.transform.localPosition = new Vector3(0f, -FootOffset * size, 0f);
-            _shadow.transform.localScale = new Vector3(ShadowWidth * size, ShadowHeight * size, 1f);
+            // 작은 몬스터도 충분한 칸을 쓰고, 큰 배우의 바도 이웃의 영역을 덜 가리도록 너비를 제한한다.
+            _barFillWidth = 2 * Mathf.Clamp(Mathf.RoundToInt(size * 8f), 5, 14);
+            _hpBack.size = new Vector2((_barFillWidth + (2 * BarBorder)) * Pixel, (BarFillHeight + (2 * BarBorder)) * Pixel);
+            _body.transform.localScale = Vector3.one;
+            _body.sortingOrder = 0;
+            _shadow.sortingOrder = -3;
+            _lungeStop = float.NegativeInfinity;
             _facing = (facing >= 0f) ? 1f : -1f;
             _body.flipX = _facing < 0f;
+            SetSilhouette(clipIndex, size);
             _moveSeconds = 0f;
             _moveElapsed = 0f;
             _walking = false;
             _lungeElapsed = LungeSeconds;
             _flashElapsed = FlashSeconds;
             _dead = false;
-            Layout(1f);
+            SetHp(1f);
             PlayBase();
             Apply();
+        }
+
+        /// <summary>첫 대기 자세에서 머리와 발의 위치를 잡는다. 이전 프리팹에는 기존 크기 기준을 쓴다.</summary>
+        private void SetSilhouette(int clipIndex, float size)
+        {
+            ActorSilhouette shape = (_silhouettes != null) && (clipIndex < _silhouettes.Length)
+                ? _silhouettes[clipIndex] : default;
+            float direction = _body.flipX ? -1f : 1f;
+            // 이전 프리팹은 대기 스프라이트의 사각형을 보수적인 경계로 쓴다.
+            Sprite idle = _clips.Find("idle").Frames[0];
+            Bounds frame = idle.bounds;
+            // 실루엣은 원본 픽셀 단위라, 월드보다 촘촘하게 그린 그림(영웅)은 월드 텍셀로 환산한다.
+            float texels = BattleArt.WorldPixelsPerUnit / idle.pixelsPerUnit;
+            float center = (shape.Width > 0 ? shape.Center * texels : frame.center.x / Pixel) * direction;
+            float width = (shape.Width > 0) ? shape.Width * texels : frame.size.x / Pixel;
+            float halfWidth = 0.5f * width;
+            _bodyLeft = halfWidth - center;
+            _bodyRight = halfWidth + center;
+            float bottom = (shape.FootWidth > 0) ? shape.Bottom * texels * Pixel : frame.min.y;
+            float top = (shape.FootWidth > 0) ? shape.Top * texels * Pixel : frame.max.y;
+            _bodyCenter = new Vector2(center * Pixel, (bottom + top) * 0.5f);
+            _bodyFront = _bodyCenter.x + (_facing * halfWidth * Pixel);
+            _defaultLaunch = new Vector2(
+                _bodyCenter.x + (_facing * LaunchForward * width * Pixel),
+                Mathf.Lerp(bottom, top, LaunchHeight));
+            float shadowWidth;
+            _bodyGroundOffset = (shape.FootWidth > 0) ? -bottom : 0f;
+            if (shape.FootWidth > 0)
+            {
+                _headHeight = top - bottom;
+                _indicatorX = shape.Center * texels * Pixel * direction;
+                shadowWidth = Mathf.Round(shape.FootWidth * texels) * Pixel;
+            }
+            else
+            {
+                _headHeight = frame.max.y;
+                _indicatorX = 0f;
+                shadowWidth = ShadowWidth * size;
+            }
+            _shadow.sprite = ShapeSprites.Shadow(shadowWidth, ShadowHeight * size);
+            // 홀수 너비도 스프라이트 경계가 격자에 오도록 그림자 피벗만큼 옮긴다.
+            float shadowX = (shape.FootCenter * texels * direction * Pixel) + ((_shadow.sprite.pivot.x * Pixel) - (shadowWidth * 0.5f));
+            _shadow.transform.localPosition = BattleArt.Snap(new Vector3(shadowX, 0f, 0f));
+        }
+
+        /// <summary>영웅과 사이에 둘 표시 거리를 반환하고, 몸을 영웅과 그 무기보다 뒤에 그린다. 찌르는 검이 적에 가려지지 않는다.</summary>
+        /// <param name="hero">거리의 기준이 되는 영웅.</param>
+        /// <param name="behind">영웅 뒤에 서는 아군 소환수인지.</param>
+        /// <param name="laneY">이전 브리지 호출과 호환하기 위한 줄 높이.</param>
+        /// <returns>영웅 피벗에서부터의 부호 있는 월드 거리.</returns>
+        [Preserve]
+        public float SetFormation(ActorView hero, bool behind, float laneY)
+        {
+            _body.sortingOrder = -2;
+            if (behind)
+            {
+                // 낮은 소환수의 바는 소환수 높이를 따르며 영웅 HP 바와 가로 공간을 나눈다.
+                float distance = Mathf.Ceil(hero._bodyLeft + _bodyRight - RearOverlap + StandingGap);
+                return -distance * Pixel;
+            }
+
+            float barCenter = Mathf.Round(_indicatorX / Pixel);
+            float barHalfWidth = (_barFillWidth * 0.5f) + BarBorder;
+            float edge = hero._bodyRight + Mathf.Max(_bodyLeft, barHalfWidth - barCenter);
+            _lungeStop = hero._home.x + (Mathf.Ceil(hero._bodyRight + _bodyLeft) * Pixel);
+            return Mathf.Ceil(edge + StandingGap) * Pixel;
         }
 
         /// <summary>배우를 자리에 바로 놓고 걷기를 멈춘다. 걷기 클립은 다음 프레임에 대기로 바뀐다.</summary>
@@ -270,7 +384,7 @@ namespace PortfolioIdleRpg.Views
         public void Hit(float hpRatio)
         {
             _flashElapsed = 0f;
-            Layout(hpRatio);
+            SetHp(hpRatio);
             bool attacking = !_onBase && !_animator.Finished && (_animator.Clip.ImpactFrame >= 0);
             if (!_dead && !attacking)
                 PlayOnce(_clips.Find("hit"), 0f);
@@ -282,10 +396,17 @@ namespace PortfolioIdleRpg.Views
         [Preserve]
         public void SetHp(float hpRatio)
         {
-            Layout(hpRatio);
+            if (_hpFill != null)
+            {
+                float ratio = Mathf.Clamp01(hpRatio);
+                int width = ratio > 0f ? Mathf.Max(1, Mathf.RoundToInt(_barFillWidth * ratio)) : 0;
+                _hpFill.size = new Vector2(width * Pixel, BarFillHeight * Pixel);
+                _hpFill.enabled = !_dead && (width > 0);
+            }
+            PlaceIndicators();
         }
 
-        /// <summary>사망 클립을 재생하며 0.3초 동안 작아지며 사라진다. 예약한 공격과 효과 칸은 버린다.</summary>
+        /// <summary>사망 클립을 재생하며 그 길이 동안 흐려진다. 예약한 공격과 효과 칸은 버린다.</summary>
         [Preserve]
         public void Die()
         {
@@ -308,6 +429,64 @@ namespace PortfolioIdleRpg.Views
             Apply();
         }
 
+        /// <summary>전투 효과가 따라갈 수 있는 배우인지.</summary>
+        internal bool CanShowEffects => isActiveAndEnabled && !_dead && !_leaving;
+
+        /// <summary>현재 그려지는 HP 바 또는 아이콘 줄 바로 위의 글자 기준점을 구한다.</summary>
+        internal bool TryGetHitTextAnchor(out Vector3 position, bool includeEffects = true)
+        {
+            if ((_hpBack == null) || _hpBack.forceRenderingOff)
+            {
+                position = default;
+                return false;
+            }
+
+            float height = (_hpBack.size.y * 0.5f) + Pixel;
+            if (includeEffects && (_effects != null) && _effects.FitsBand && (_effects.RowHeight > 0))
+                height += (1 + _effects.RowHeight) * Pixel;
+            position = _hpBack.transform.TransformPoint(new Vector3(0f, height, 0f));
+            return true;
+        }
+
+        /// <summary>첫 대기 실루엣의 중심을 움직이는 몸의 현재 월드 위치로 옮긴다.</summary>
+        internal Vector3 BodyAnchor => _body.transform.TransformPoint(_bodyCenter);
+
+        /// <summary>접지 띠의 가운데에 놓인 발밑 효과의 기준점.</summary>
+        internal Vector3 FeetAnchor => _shadow.transform.position;
+
+        /// <summary>움직이는 몸의 앞 가장자리와 접지선이 만나는 곳.</summary>
+        internal Vector3 FrontAnchor
+        {
+            get
+            {
+                Vector3 front = _body.transform.TransformPoint(new Vector2(_bodyFront, 0f));
+                front.y = FeetAnchor.y;
+                return front;
+            }
+        }
+
+        /// <summary>보이는 프레임의 손 좌표를 쓰고, 없으면 대기 실루엣 앞쪽에서 발사한다.</summary>
+        internal Vector3 LaunchAnchor
+        {
+            get
+            {
+                if (!_animator.TryGetLaunchOffset(out Vector2 offset))
+                    return _body.transform.TransformPoint(_defaultLaunch);
+                if (_body.flipX)
+                    offset.x = -offset.x;
+                return _body.transform.TransformPoint(offset);
+            }
+        }
+
+        /// <summary>배우의 중심 또는 접지선. 머리 효과는 실루엣 윗면에서 원본 피벗 거리를 뺀 곳에 둔다.</summary>
+        internal Vector3 EffectAnchor(bool atFeet, float headOffset = -1f)
+        {
+            if (headOffset >= 0f)
+                return _body.transform.TransformPoint(
+                    new Vector2(_bodyCenter.x, _headHeight - _bodyGroundOffset - headOffset));
+            return atFeet ? FeetAnchor : BodyAnchor;
+        }
+
         /// <summary>쓰러진 배우를 되살리고 HP 바를 갱신한다. 깜빡임은 없다.</summary>
         /// <param name="hpRatio">남은 HP 비율(0~1).</param>
         [Preserve]
@@ -315,7 +494,7 @@ namespace PortfolioIdleRpg.Views
         {
             _dead = false;
             _leaving = false;
-            Layout(hpRatio);
+            SetHp(hpRatio);
             PlayBase();
             Apply();
         }
@@ -354,6 +533,9 @@ namespace PortfolioIdleRpg.Views
             }
         }
 
+        /// <summary>쓰러지며 사라지는 데 걸리는 시간(초), 곧 사망 클립의 길이.</summary>
+        private float DieSeconds => _clips.Find("die").Duration;
+
         /// <summary>지금 상태의 바탕 클립: 걷는 중이면 걷기, 아니면 대기.</summary>
         /// <returns>바탕 클립.</returns>
         private SpriteClip BaseClip() => _clips.Find(_walking ? "walk" : "idle");
@@ -379,37 +561,67 @@ namespace PortfolioIdleRpg.Views
             _animator.Play(clip, time);
         }
 
-        /// <summary>HP 바를 몸 위에 놓고 비율만큼 채운다.</summary>
-        /// <param name="hpRatio">남은 HP 비율(0~1).</param>
-        private void Layout(float hpRatio)
+        /// <summary>HP 바와 효과 칸을 월드 픽셀 격자와 전투 띠 안에 함께 배치한다.</summary>
+        private void PlaceIndicators()
         {
-            float y = BarOffset + (_size * 0.5f);
-            float width = _size * Mathf.Clamp01(hpRatio);
-            _hpBack.transform.localPosition = new Vector3(0f, y, 0f);
-            _hpBack.transform.localScale = new Vector3(
-                _size + (2f * BarBorder), BarHeight + (2f * BarBorder), 1f);
-            _hpFill.transform.localPosition = new Vector3((width - _size) * 0.5f, y, 0f);
-            _hpFill.transform.localScale = new Vector3(width, BarHeight, 1f);
-            _effects.transform.localPosition = new Vector3(0f, y + EffectsOffset, 0f);
+            if ((_hpBack == null) || (_hpFill == null) || (_effects == null))
+                return;
+            Vector3 anchor = BattleArt.Snap(new Vector3(_indicatorX, _headHeight + BarGap, 0f));
+            const int barHeight = BarFillHeight + (2 * BarBorder);
+            int rowHeight = _effects.RowHeight;
+            int stackHeight = barHeight + ((rowHeight > 0) ? 1 + rowHeight : 0);
+            Vector2 range = BattleFrame.WorldAnchorRange(1, stackHeight + 1);
+            bool showIcons = range.x <= range.y;
+            if (!showIcons)
+                range = BattleFrame.WorldAnchorRange(1, barHeight + 1);
+            bool showBar = range.x <= range.y;
+            _hpBack.forceRenderingOff = _hpFill.forceRenderingOff = !showBar;
+            _effects.SetFitsBand(showIcons);
+            if (!showBar)
+                return;
+
+            // 효과 칸까지 띄우면 큰 배우의 바가 눈까지 내려오므로, 그때는 숫자 자리를 남기지 않는다.
+            int headroom = (showIcons && (rowHeight > 0)) ? 0 : HitTextHeadroom;
+            float top = Mathf.Max(range.x, range.y - headroom);
+            float actorY = transform.position.y;
+            float worldTexel = Mathf.Round((actorY + anchor.y) * BattleArt.WorldPixelsPerUnit);
+            anchor.y = (Mathf.Clamp(worldTexel, range.x, top) * Pixel) - actorY;
+            float halfHeight = barHeight * 0.5f * Pixel;
+            float fillInset = (_hpFill.size.x - (_barFillWidth * Pixel)) * 0.5f;
+            _hpBack.transform.localPosition = new Vector3(anchor.x, anchor.y + halfHeight, 0f);
+            _hpFill.transform.localPosition = new Vector3(anchor.x + fillInset, anchor.y + halfHeight, 0f);
+            _effects.transform.localPosition = new Vector3(anchor.x, anchor.y + (2f * halfHeight) + Pixel, 0f);
         }
 
-        /// <summary>지금 시각의 위치, 크기, 몸 색을 계산해 넣는다.</summary>
+        /// <summary>지금 시각의 위치와 색을 계산해 넣는다.</summary>
         private void Apply()
         {
             float lunge = (_lungeElapsed < LungeSeconds)
                 ? (Mathf.Sin(Mathf.PI * _lungeElapsed / LungeSeconds) * LungeDistance)
                 : 0f;
             Vector2 position = Position();
-            transform.localPosition = new Vector3(position.x + (_facing * lunge), position.y, 0f);
+            transform.localPosition = BattleArt.Snap(new Vector3(position.x, position.y, 0f));
+            float bodyShift = Mathf.Max(_facing * lunge, _lungeStop - transform.localPosition.x);
+            _body.transform.localPosition = BattleArt.Snap(new Vector3(bodyShift, _bodyGroundOffset, 0f));
 
-            float scale = _dead ? (1f - Mathf.Clamp01(_dieElapsed / DieSeconds)) : 1f;
-            transform.localScale = new Vector3(scale, scale, 1f);
             Color body = (_flashElapsed < FlashSeconds) ? s_flashColor : _color;
-            float alpha = _leaving ? (1f - (_leaveElapsed / LeaveSeconds)) : 1f;
+            float alpha = _leaving ? (1f - (_leaveElapsed / LeaveSeconds)) :
+                _dead ? (1f - (_dieElapsed / DieSeconds)) : 1f;
             _body.color = new Color(body.r, body.g, body.b, alpha);
+            if (_weapon != null)
+                _weapon.color = _body.color;
             _shadow.color = new Color(_shadowColor.r, _shadowColor.g, _shadowColor.b, _shadowColor.a * alpha);
-            _hpBack.color = new Color(_hpBackColor.r, _hpBackColor.g, _hpBackColor.b, alpha);
-            _hpFill.color = new Color(_hpFillColor.r, _hpFillColor.g, _hpFillColor.b, alpha);
+            if (_hpBack != null)
+            {
+                _hpBack.enabled = !_dead;
+                _hpBack.color = new Color(1f, 1f, 1f, alpha);
+            }
+            if (_hpFill != null)
+            {
+                if (_dead)
+                    _hpFill.enabled = false;
+                _hpFill.color = new Color(_hpFillColor.r, _hpFillColor.g, _hpFillColor.b, alpha);
+            }
         }
 
         /// <summary>Attack이 예약한 공격 하나.</summary>

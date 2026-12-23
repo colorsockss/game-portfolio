@@ -1,0 +1,98 @@
+{
+  "tool": "Codex built-in image_gen",
+  "transparent_background": true,
+  "run_id": "01a21d84-0229-79e0-b905-840e1d1ed30a",
+  "takes": [
+    {
+      "actor": "poison_slime",
+      "pass": "base_concept",
+      "id": "e358db2a-faed-4160-8b84-87b24c9b05d0",
+      "result": "reference",
+      "prompt": "Create one full-body pixel-art concept sprite for a dark-fantasy action RPG enemy, Poison Slime. Image 1 shows the existing Poison Slime identity: squat plum-purple jelly dome, two tiny dark eyes on the RIGHT side, chartreuse toxic ooze gathered at the lower edge, flat bottom. Image 2 is the approved moss slime and image 3 is the approved Stormblade hero, references for the shared palette discipline, black-plum one-pixel contour, readable clustered highlights, directional rim light, strong graphic silhouette and detail density. Use rich aubergine, violet and lilac jelly with a muted lime lower band and a little acidic yellow-green reflected edge. Slime faces RIGHT and has no limbs. Grounded, low and broad, subtle asymmetry. Large natural square pixel blocks roughly 13 px across, deliberately rendered like a small native game sprite, crisp entire square texels; no gradients, antialiasing, busy texture, text, shadow, particle flecks, environment, or floor. One isolated sprite centered on a genuinely transparent square canvas."
+    },
+    {
+      "actor": "spirit_wolf",
+      "pass": "base_concept",
+      "id": "903cd050-d973-4200-9a5a-e034a09ec7a1",
+      "result": "reference",
+      "prompt": "One isolated game sprite: redraw the existing summoned Spirit Wolf (image 1) into the very same dark-fantasy pixel RPG as the approved Stormblade hero (image 2). Retain a small compact spectral wolf, pointed ears and muzzle, pale mint rump and chest detailing, ice-blue and dark teal-blue body, very distinctive large swept-up ghost-flame tail on the LEFT, facing strictly to the RIGHT in crouched side profile. Four anatomically readable paws with two nearer, on a common ground line. Luminous icy mint rim in clusters at ears, cheek, ruff and tail, dark navy-violet one-texel outer contour; stylized compact chunky rendering, mirroring the hero's color richness and shadow grouping. No translucent inner haze, no gradients, no external glow or particles, no shadow, no floor, no text. Concept first pass, use clear natural large square pixel blocks, stair steps and flat colors. Center one sprite on a genuinely transparent square canvas."
+    },
+    {
+      "actor": "hero",
+      "pass": "key_poses",
+      "id": "245e04a2-3cb1-4b23-aa4e-1d38bcf1b3fe",
+      "result": "selected",
+      "prompt": "Draw a precise character animation key-pose sheet for the exact Stormblade in image 1, the pixel sample is the canonical in-game sprite (31 wide including raised scarf and sword, 30 tall, facing right). A square 1280 x 1280 transparent PNG with a perfectly even 3-by-3 invisible tile arrangement, 9 isolated full-body poses, one center per tile. Keep pixels visibly square and chunky across the entire sheet, each character approx. 30 texels tall in its tile (about 310 screen pixels: natural ~10 pixel blocks). Each row has a common baseline. Use the EXACT same young chibi proportions, swept white hair, tan skin, ivory scarf trailing to the LEFT, deep-indigo coat, silver pauldrons and cyan-tipped silver sword as the reference. They all face the RIGHT; no mirroring. Reading order: (1) quiet idle inhale, scarf flutters by 1px, (2) walk contact right boot forward straight and left boot back, sword low, (3) walk opposite contact left boot forward straight and right boot back, same sword, (4) attack wind-up torso wound back, sword drawn up and behind but under hair height, (5) strike thrust firmly right with outstretched short sword, asymmetric planted legs, (6) hit recoil, body bent back left, blade dips but no extra effects, (7) dying drops to one knee sword dips to floor, (8) dead lies prone side-on horizontal face to right and sword alongside on ground (keep entirely within own tile), (9) cast one hand reaches forward, lowered sword in other hand, no magic sphere. Exact compact proportions, heavy nearly black 1 texel contour, tightly grouped pixel highlights as in sample; same palette in all poses. Clean transparent background outside figures, no layout lines, floor, shadow, bubbles, letters, or particles. Extra gaps between silhouettes so they never touch other tiles."
+    },
+    {
+      "actor": "green_slime",
+      "pass": "key_poses",
+      "id": "3eeefb03-c9cd-4784-827f-09536c51c63a",
+      "result": "selected",
+      "prompt": "Draw an animation key-pose sprite sheet of the exact tiny approved moss slime in image 1. It is a dark-fantasy LEFT-facing forest slime with deep moss-green shadowed gelatin, olive cap, 2 square yellow eyes and a crooked dark brown twig with two small leaves. Its native standing size including twig is 17 wide x 12 high. Give a square transparent image with a perfectly even 3x3 invisible layout, 9 separated full sprites with centers on regular grid. Maintain small detail density and a natural ~16-18 screen pixel width for each native texel. Same body and relative scale and color palette in every tile. Read order: 1 subtle idle inhale dome rises a single pixel; 2 first walk contact spreads the sole, twig bends right; 3 second walk contact raised front left with compressed back right; 4 attack anticipation retracts to the right and tenses; 5 attack strike lunging left as gelatin wedge, same ~17-20 width; 6 hit recoil draws away from LEFT, winds twig back to right; 7 dying dome slumping, twig tipping right; 8 dead lies low flat moss puddle with twig lying horizontal; 9 entry crouch, face and twig visible. Every frame faces LEFT including the body ellipse and placement of both eyes near its left side. Each row uses a common bottom baseline and plenty of transparent padding on all sides, no tile lines, no floor, no captions, no shadows, no effects or droplets. Hard pixel clusters, flat rectangular colors, no subpixel detail, no gradient."
+    },
+    {
+      "actor": "poison_slime",
+      "pass": "base_grid",
+      "id": "8d433971-5091-480c-8cd2-dfa1389c5dcb",
+      "result": "selected",
+      "prompt": "Redraw the Poison Slime design from image 1 on the exact coarse pixel grid from image 2. Image 2 is a strict silhouette, scale and grid guide: square 1024 canvas divided into 32 columns and rows of 32 pixels; one 18-texel-wide, 13-texel-high image centered horizontally and within the guide's existing footprint. Do not zoom to fill the canvas. Same broad jewel-purple gel with a dark aubergine contour, bright lilac glint, small chartreuse glints and toxic green pooled lower rim, two square dark eyes on the right. Use the design of image 1, drawing whole solid squares directly on the implied grid of image 2. Transparent margins, extremely crisp stepped pixels, no internal fine texture or blurry edges, no outer glow, no other objects. Preserve target dimensions and the negative space of the guide."
+    },
+    {
+      "actor": "spirit_wolf",
+      "pass": "base_grid",
+      "id": "fd70159c-3003-4a57-9ddc-f06422490e7b",
+      "result": "reference",
+      "prompt": "Redraw the Spirit Wolf design from image 1 on the exact pixel grid from image 2. Image 2 is a strict scale and grid guide: 1024 square canvas in 32 columns and rows of 32 pixels. Exactly about 28 texels wide by 19 tall, in the same footprint and margins as the guide. Keep the pale icy blue and deep navy wolf, large mint-teal flame tail curling to the LEFT, pointed ears and muzzle facing RIGHT and a small athletic body with four distinct paws. Crouched compact wolf, selected mint rim highlights, pale chest, readable one-texel clustered dark outline like a real small pixel game sprite. Use only big solid squares aligned to the grid, matching every boundary to a 32-pixel cell edge. Clear separated legs, minimal detail, no gradients, no outer glow, no detached particles, no shadow or ground. Genuinely transparent edges."
+    },
+    {
+      "actor": "poison_slime",
+      "pass": "base_grid_retry",
+      "id": "b8fda188-daaa-4bf7-9785-4426909b919b",
+      "result": "discarded",
+      "prompt": "Edit the first image, a deliberately crude 32-texel square game canvas upscaled with perfect NEAREST square pixel blocks. Keep its placement and resolution exactly. Paint better color clusters INSIDE its 18-column by 13-row shape, always using the same large squares aligned to the silhouette. Give it Poison Slime’s right side dark eyes, soft violet glint, purple jelly, and olive-chartreuse poison pooled at its feet, using the same dark plum outline. The second image only provides palette inspiration and must not change image one's pixel count or shape. The sprite stays small with wide transparent margins. Fewer colors and much larger square texels than image two. No gradient, glow, floor or text. Real transparency."
+    },
+    {
+      "actor": "spirit_wolf",
+      "pass": "base_grid_retry_1",
+      "id": "21340615-71d4-4b07-8cc1-297e9b919623",
+      "result": "discarded",
+      "prompt": "Edit first image as a real native low-resolution RGB sprite. First image is the editing target, an exact 28-column by 19-row silhouette on a 32x32 pixel canvas displayed as huge adjacent blocks. Keep the exact outside shape, the negative space, position and its pixel-grid placement. Add flat color clusters inside the shape using only the already existing huge squares, NEVER adding finer divisions: a lovable blue spectral wolf, mint flame tail on the left, pale chest ruff, keen small dark eye, muzzle to the right and distinct grounded feet. Make the first image richer using the second image's color combinations, with dark outline, icy highlights and periwinkle-blue fur, but retain the coarse block structure of the first image without zooming or tracing the finer second image grid. No shadow, floor or text. Hard complete squares, genuine transparency."
+    },
+    {
+      "actor": "poison_slime",
+      "pass": "key_poses",
+      "id": "b34ed212-9474-4367-b82d-d6b7dc510679",
+      "result": "selected",
+      "prompt": "Transparent pixel sprite animation sheet, 9 poses evenly placed in a 3x3 grid (invisible). Use image 1 as the canonical exact same purple gelatinous Poison Slime, two dark tiny eyes near its RIGHT edge, purple top with lilac specular highlight and chartreuse edge light, yellow-green toxic ooze at bottom. Each fully visible sprite roughly 19 native pixels wide and 13 high in its grid tile, rendered as entire natural ~16 screen px square texels. Keep identity and scale identical, change only specific individual pose. Across row 1: subtle idle breathing (1-pixel taller), first walk lean right forward, second walk compress broad at the ground. Row 2: attack anticipate receding towards the left with both eyes on right, attack strike lunge as pointed wedge toward the right with integrated green tip (no particles), hit recoil leaning backward left and eyes compressed. Row 3: dying half-height jelly collapsing, dead a thin wide purple and green puddle, enter as slime crouch with face visible. Distinct poses, chunky same-size pixels and colors, texture like a classic sprite game. Same shared baseline per row; no effects, shadows, text, props, floor or grid lines. Genuinely transparent PNG outside all sprites."
+    },
+    {
+      "actor": "spirit_wolf",
+      "pass": "base_grid_retry_2",
+      "id": "684c4bef-10f3-430e-9556-c307031a5a83",
+      "result": "selected",
+      "prompt": "One tiny game sprite with conspicuously gigantic square texels, exactly the size and placement as in the input. Redraw the provided crude guide of a blue ghost wolf. Keep production pixel art only 28 blocks wide by 19 tall, do not use more cells than the guide. The spectral wolf faces right, with a large swish of pale mint-blue ghost flame at left, short pointed face at right, fluffy jagged collar and pale chest, dark outline, brave intelligent small single dark eye and distinctly canine legs. Use dark desaturated indigo and teal in deep shadow, icy pale blue and mint on the upper lit side. Keep the upright flame shape and all four paws in silhouette. Crisp flat rendered entire squares, no blur, particles, ground or shadow. Leave a lot of transparent margin like input, no cropping or scale changes."
+    },
+    {
+      "actor": "hero",
+      "pass": "key_poses_retry",
+      "id": "16ad7c30-e3b1-4133-8d4b-f2598dc1c25e",
+      "result": "selected",
+      "prompt": "Make a 3 by 2 pixel animation pose atlas for the SAME Stormblade hero from image 1. Exact same appearance, silhouette density and 30 native pixels tall, chibi, pale swept hair, white twin scarf tails flowing left, indigo coat, silver shoulder pad, silver sword with cyan tip, ALWAYS facing right. 6 carefully separated sprites on a genuinely transparent canvas, common floor line. Tile 1: first step contact reaches RIGHT with near boot, long rear leg stretched diagonally LEFT, sword low. Tile 2: follow-through step on OTHER front foot (must visibly swap near and far legs and knee), opposite bent lifted leg, sword low. Tile 3: neutral passing stance one front foot on ground, other foot up passing underneath, cape trails up. Tile 4: casting anticipation, open gauntlet pulled toward the chest with palm rising only slightly, sword low in other hand. Tile 5: cast with front hand extended firmly out to right, other arm keeps blade toward floor, feet firmly apart, no magic effects. Tile 6: relaxed preparatory idle, same silhouette, the cape lifted only a pixel. Use very regular square pixels in matched poses. No text, ground, shadow, tool lines, or detached objects. generous gutters. Keep head exactly same size across tiles."
+    },
+    {
+      "actor": "green_slime",
+      "pass": "key_poses_retry",
+      "id": "91017492-9b0c-4e68-9128-09571c5fcc08",
+      "result": "selected",
+      "prompt": "Draw 6 animation keys in 3 columns by 2 rows of the exact moss slime in image 1. Exact colors and scale, use whole chunky squares; standing sprite only 17 texels wide, 12 tall including twig. Original moss slime has two square yellow eyes at left, curly twig and leaves on head, and olive moss coating and dark greens. Always face LEFT. Each cell has centered art with matching baselines and transparent gutters. Row 1 from left: subtle breathing pose with gel crown and twig rising just one texel, walk contact #2 muzzle (left side) raised diagonally, right/rear sole grounded, and attack anticipation while crouching with face drawn back and twig bent backwards. Row 2 from left: forceful sharply angled elastic lunge stretching to left just 3 texels wider, with a point leading (left edge) and compressed tail; hit recoil shifts top right sharply whilst sole stays planted; final dead flat puddle with fallen twig and closed eyes. No gradients, detached effects, grid lines, words, shadows or backgrounds. Produce genuine transparency and even well-spaced 3 by 2 layout."
+    },
+    {
+      "actor": "spirit_wolf",
+      "pass": "key_poses",
+      "id": "1ea56316-96b1-4b2c-9a42-e6895484a33d",
+      "result": "selected",
+      "prompt": "Make a genuine transparent 3x3 KEY POSE ATLAS for the exact tiny Spirit Wolf in image 1. This is a truly small native pixel-art in-game familiar, only ~28 columns wide and 19 tall including the tail, roughly 13-14 image pixels per texel per pose. Use coarse crisp full square pixel clusters and maintain the same tiny body size, long swept up mint-tipped ghost-flame tail on the left, light blue icy fur, dark navy outline, pale cheek and spiked neck ruff, right-facing snout and two pointed ears. Face right in all 9 tiles. Give it four paws, the two far legs shaded dark teal. Each separate animal centered within equal square invisible cells and with generous empty transparent gutters. Reading order: (1) same stance, subtle chest inhale and tail flick; (2) first walk contact, near front paw reaches forward and near rear stretches back; (3) opposite walk contact, near front foot pushes back and opposite foot forward, near rear lifts; (4) anticipation compressed on hindlegs, shoulders and muzzle low, tail elevated; (5) attack strike a rightward bite with open muzzle and forepaw reaching, other feet touch ground; (6) hit recoil head tipped back and tail drawn in; (7) dying collapsing on bent forelegs, tail falling; (8) dead lying flat on side with pale muzzle still at right and tail curled beside body; (9) enter/summon, low stance looking right with flame tail close. Keep silhouette placement and scale consistent and each row on the same implied floor line. No grid lines, text, shadow, effects, detached flecks, or floor."
+    }
+  ]
+}

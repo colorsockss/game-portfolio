@@ -1,0 +1,581 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbc0ed3baebca4c87b1dd3180ae8a538, type: 3}
+  m_Name: effects
+  m_EditorClassIdentifier: PortfolioIdleRpg.Views::PortfolioIdleRpg.Views.SpriteClipSet
+  _clips:
+  - Name: hit
+    Frames:
+    - {fileID: 1661937689, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -573612688, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1643526422, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 521197932, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1461564341, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: hit-ice
+    Frames:
+    - {fileID: 466514738, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1267771883, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1525901334, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1965546480, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -951476013, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: hit-poison
+    Frames:
+    - {fileID: 832158408, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1819512548, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1888705525, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1243374353, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 885385162, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: hit-holy
+    Frames:
+    - {fileID: 541408579, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 246890257, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1151756795, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1293515796, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2110957334, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: crit
+    Frames:
+    - {fileID: -1957340050, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1677103412, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2013005538, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -979831628, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1606749760, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -194994176, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: fire-impact
+    Frames:
+    - {fileID: 541104601, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1246809854, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1070760544, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 553494745, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 449678060, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: meteor-impact
+    Frames:
+    - {fileID: 870128028, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -623984790, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -913959790, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 805122595, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -726566712, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 756913610, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 498223792, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 12
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: slash
+    Frames:
+    - {fileID: -1363889327, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -604360244, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 815002078, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -581162433, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1414538640, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: claw
+    Frames:
+    - {fileID: -1389357039, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1561753632, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 400436293, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 307458179, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 12
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: slam
+    Frames:
+    - {fileID: -2095564224, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1316360525, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 310002138, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 747048148, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1441645297, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -671425351, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 445116700, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 12
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: frost-cast
+    Frames:
+    - {fileID: 1675690186, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1679162215, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2105679007, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1238200600, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1053597890, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 474156763, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1066388917, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 10
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: roar
+    Frames:
+    - {fileID: 652602691, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 419752118, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 391964244, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1378736006, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1808869430, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 306433927, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 12
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: cast-arrow
+    Frames:
+    - {fileID: -1373589451, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1101287174, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2014590309, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1015376219, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -280919532, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: cast-fire
+    Frames:
+    - {fileID: 1455385908, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 702880996, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 181117341, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1396938588, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1148980767, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -975543514, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: cast-poison
+    Frames:
+    - {fileID: -1240273407, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 242216947, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2022426237, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -389782184, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1267111844, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1205041357, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: cast-meteor
+    Frames:
+    - {fileID: 913908450, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1477291557, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2023279453, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -29558347, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -967857255, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1839882601, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: cast-heal
+    Frames:
+    - {fileID: 482579795, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2119804408, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -324576535, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 465600936, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1918517113, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1270546292, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: cast-wolf
+    Frames:
+    - {fileID: -293247564, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1331217296, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1156670223, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -753163172, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1817274873, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 996712052, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: cleanse
+    Frames:
+    - {fileID: 1350406628, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -209404435, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1726383472, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2100071233, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -948686823, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 849857624, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: wave
+    Frames:
+    - {fileID: 597321079, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 795384503, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1195376138, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 886578937, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -369210201, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1651891920, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: clear
+    Frames:
+    - {fileID: -1338446682, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -739994531, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 161345257, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -741126476, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 864987721, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -988820141, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: boss-win
+    Frames:
+    - {fileID: 1506583214, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1146446383, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1055932800, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1788156671, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1393670154, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 333075270, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: boss-lose
+    Frames:
+    - {fileID: -1775530376, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2106393686, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -192603281, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -864744507, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 357115526, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 71234948, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: heal
+    Frames:
+    - {fileID: 1180831239, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 832663290, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -991434144, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2118633188, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1242387271, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 921603618, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1458065772, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 124330826, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 10
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: death
+    Frames:
+    - {fileID: 1431950016, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1285370526, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1019840828, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1297954272, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1971057929, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -351059967, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 12
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: summon
+    Frames:
+    - {fileID: -1781758794, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1349886961, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 919015198, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -622942384, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2092812140, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1440998599, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 428705101, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 10
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: summon-leave
+    Frames:
+    - {fileID: -472025881, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -827400375, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -787225229, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1989437336, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1598517353, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -352885344, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: revive
+    Frames:
+    - {fileID: -1354550292, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1572606379, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1462270330, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1752857845, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 870478493, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1850147871, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1944373711, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 10
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: boss-start
+    Frames:
+    - {fileID: 1331613840, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1231261087, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -138031918, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2123717454, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 2119441016, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1480023783, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -179171845, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 10
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: level
+    Frames:
+    - {fileID: -300595521, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 691755084, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -228043312, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1292784169, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 578300787, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1736523998, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1948519639, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 10
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: shield-break
+    Frames:
+    - {fileID: 1055522810, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1717689172, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1909137610, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1142756953, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -477267807, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 12
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-shield
+    Frames:
+    - {fileID: -2123129939, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -509422901, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -150291584, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -729348808, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1680145493, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 49298441, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 6
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-regen
+    Frames:
+    - {fileID: -1510303135, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1782423856, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1201213903, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2068550747, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 365163884, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1469002662, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1381638654, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -851475940, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 6
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-attack
+    Frames:
+    - {fileID: 1268662255, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -561530566, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -136941286, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1727700607, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1070879136, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1846640843, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 6
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-ward
+    Frames:
+    - {fileID: 56032119, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1273989955, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1378290643, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 645703391, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2140564046, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1508839339, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 6
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-stun
+    Frames:
+    - {fileID: 1740919639, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 305934411, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1007637486, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -274514372, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1525688141, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1861986753, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 9
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-slow
+    Frames:
+    - {fileID: 1023149283, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 308589540, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2099917195, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -691484783, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1579034370, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 579826242, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1167634462, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 514608625, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 4
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-burn
+    Frames:
+    - {fileID: 1511807734, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 654952692, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1710458431, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1491995285, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 805604079, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1877610278, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1399590287, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1338190323, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 9
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-poison
+    Frames:
+    - {fileID: -406217097, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1723622009, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1974404075, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -547030446, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 907181535, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1870008197, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1497145844, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1410949989, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 9
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: aura-move-slow
+    Frames:
+    - {fileID: -1368978971, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1419963670, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1207171436, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 101855689, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 267201761, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1259716620, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1449129312, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 490181616, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 9
+    Loop: 1
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: dot-burn
+    Frames:
+    - {fileID: 1966525107, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1802097641, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -124389258, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -19893976, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -65656198, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: dot-poison
+    Frames:
+    - {fileID: -1396939861, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -2063857602, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1710585655, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 624934108, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 142280753, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []
+  - Name: dot-heal
+    Frames:
+    - {fileID: -1509764742, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 341067393, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 1394873892, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1861694522, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: -1110509857, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    - {fileID: 591957391, guid: c5670b774e6c54b8b3cd5275d6d75f08, type: 3}
+    FramesPerSecond: 15
+    Loop: 0
+    ImpactFrame: -1
+    _launchPoints: []
+    _weapons: []

@@ -1,20 +1,16 @@
 # Codex 그림 프롬프트
 
-[art.md](art.md)의 그림을 Codex의 `imagegen` 스킬(기본 `image_gen` 도구)로 뽑는 프롬프트입니다. Codex를 저장소 루트에서 열고 묶음이나 배우를 정해 이렇게 말하면 됩니다.
+Codex의 기본 `image_gen` 도구로 그림을 만들 때 쓰는 프롬프트입니다. 새 그림은 [8. 다크 판타지 네이티브 픽셀 아트](#8-다크-판타지-네이티브-픽셀-아트)와 [다크 판타지 UI 아이콘](#다크-판타지-ui-아이콘)을 따릅니다. 0–7에는 이전 그림의 제작 기록과 소재별 묘사를 보관합니다. [현재 아트 출처](../art/art.md).
 
-> idle/docs/art-prompts.md를 읽고 1. UI 테마를 만들어줘.
->
-> idle/docs/art-prompts.md를 읽고 3·4의 hero를 만들어줘.
->
-> idle/docs/art-prompts.md를 읽고 3·4의 hero에 walk만 더해줘.
+> idle/docs/art-prompts.md의 8을 따라 스톰블레이드의 걷기 클립을 만들어줘.
 
-Codex는 이 문서에서 0의 규칙, 그 묶음의 지시, 틀, 표를 읽고 그림마다 명세를 만듭니다. 묶음을 정하지 않으면 5까지 150장쯤을 한 대화에서 뽑습니다. 그러면 그림체를 중간에 확인할 수 없으니 묶음을 나눠 시킵니다.
+배우나 묶음을 하나씩 정해 그림체를 중간에 확인합니다.
 
 - Codex에 하는 지시는 한국어이고, `image_gen`에 넘기는 그림 명세(코드 블록 안의 `Use case:` …)는 영어입니다. 명세는 `imagegen` 스킬의 형식을 따릅니다.
-- 기본 그림체는 **공통 스타일** 블록이 정합니다. 3·4의 용사와 일반몹에는 최신 피드백을 반영한 **일반몹 단색 스타일**을 대신 씁니다.
-- 생성기는 정확한 픽셀 크기를 지키지 못합니다. 그래서 크게 뽑은 뒤 후처리로 최종 크기에 맞춥니다.
+- 0–6의 이전 제작 기록에서 기본 그림체는 **공통 스타일**이며, 3·4의 용사와 일반몹은 **일반몹 단색 스타일**입니다.
+- 새 그림은 목표 픽셀 수를 크게 그린 가이드로 지정합니다. 생성 결과에서 자연 격자를 추출하고 최종 칸에 정수 좌표로 배치합니다.
 
-## 0. 규칙
+## 0. 이전 제작 규칙
 
 ```text
 idle/docs/art.md의 그림을 imagegen 스킬의 기본 image_gen 도구로 만든다. 프롬프트는 idle/docs/art-prompts.md에 있다. 이번 세션 내내 다음을 지킨다.
@@ -37,8 +33,6 @@ Color palette: saturated but not neon; 3-5 main colors per subject
 Lighting/mood: soft light from the top left; cheerful fantasy
 Constraints: no text, no letters, no numbers, no logos or trademarks, no watermark, no signature
 ```
-
-도트 그림으로 하려면 `Style/medium`을 `pixel art, 32-bit era, crisp 1-pixel dark outline, limited palette, no anti-aliasing`으로 바꾸고, 후처리에서 줄일 때 최근접 보간(NEAREST)을 씁니다.
 
 ## 1. UI 테마 (55)
 
@@ -105,7 +99,7 @@ Constraints: transparent background; no background scene elements
 
 ## 3·4. 영웅·몬스터·보스·소환수 (62, 63)
 
-새 배우를 만들 때는 [배우의 몸 비율과 그림체](art.md#배우의-몸-비율과-그림체)를 먼저 읽습니다. 인간형은 압축된 몸통과 짧은 팔다리로 그리고, 일반몹과 보스는 디테일과 표시 크기를 구분합니다. 아래 150픽셀은 애니메이션 원본 정렬 기준이며, 비교 그림에서는 별도 표시 배율을 반영합니다.
+새 배우를 만들 때는 [배우의 몸 비율과 그림체](art.md#배우의-몸-비율과-그림체)를 먼저 읽습니다. 인간형은 압축된 몸통과 짧은 팔다리로 그리고, 일반몹과 보스는 디테일과 표시 크기를 구분합니다. 아래 150픽셀은 전환 전 애니메이션의 정렬 기준입니다. 현재 픽셀 아트는 마지막 절의 제작 규칙을 따릅니다.
 
 일반 초록 슬라임은 **둥근 몸과 점눈**, 숲 멧돼지는 **네 다리 구조**로 만듭니다. 멧돼지는 어깨 아래 앞다리 두 개, 엉덩이 아래 뒷다리 두 개를 붙이고 가까운 다리와 먼 다리를 일부 겹쳐 네 발을 구별합니다. 네 발을 같은 간격으로 일렬 배치하지 않습니다. 광택·그라데이션·질감을 없애고 면마다 일정한 단색을 사용합니다. 슬라임은 2색입니다. 멧돼지는 짧고 둥근 다리에 짙은 초콜릿색 갈기를 더해 6색입니다. 팔레트는 각 배우의 `art/source/actors/<key>/flat-2026-10-28/palette.json`에 있습니다. 이번 두 그림은 재생성에서도 그라데이션이 남아, 사용자 승인 후 Pillow의 고정 팔레트와 디더링 없음으로 평탄화했습니다. 원본과 평탄화본의 알파는 같습니다. 2026-10-28에 사용자가 **왼손 검 기준 그림을 같은 단색 그림체로 적용**하도록 선택했습니다. 용사는 이 그림의 갈색 머리·파란 튜닉·붉은 망토·짧은 팔다리를 유지한 7색 그림입니다. 검은 먼 쪽 왼손에 고정하고, 공격 때 빈 오른팔은 뒤로 빠져 몸에 가립니다. 시전은 빈 오른손으로 하며 왼손은 검을 놓지 않습니다. 기준과 팔레트는 `art/source/actors/hero/`에 있습니다.
 
@@ -279,9 +273,9 @@ Constraints: no characters, no creatures; opaque background
 | `battle_boss.png` | 보스 도전 | a horned helmet over two crossed swords | red and steel |
 | `battle_next.png` | 다음 스테이지 | a double chevron arrow pointing right | blue and white |
 
-## 6. UI 개편 그림체 (78)
+## 6. 이전 UI 개편 그림체 (78)
 
-메인 화면을 슬레이어 키우기식으로 바꾸면서 UI 틀은 첨부 레퍼런스의 그림체(짙은 외곽선, 크림색 판, 아래 턱이 있는 버튼, 등급 색 칸)로 스크립트가 그렸고, 아이콘은 같은 그림체의 임시 SVG입니다([art.md](art.md)의 1·2). 이 절은 그 임시 아이콘과 지금 도트 배경을 Codex로 다시 그리는 프롬프트입니다. 이 절의 그림에는 공통 스타일 대신 아래 **UI 개편 스타일**을 붙입니다.
+메인 화면을 슬레이어 키우기식으로 바꾸면서 UI 틀은 첨부 레퍼런스의 그림체(짙은 외곽선, 크림색 판, 아래 턱이 있는 버튼, 등급 색 칸)로 스크립트가 그렸고, 아이콘은 같은 그림체의 임시 SVG입니다([art.md](art.md)의 1·2). 이 절은 당시 아이콘과 배경을 Codex로 다시 그릴 때 사용한 프롬프트입니다. 이 절의 그림에는 공통 스타일 대신 아래 **UI 개편 스타일**을 붙입니다.
 
 ```text
 UI 개편 스타일:
@@ -389,4 +383,36 @@ Constraints: keep the canvas size, alignment, style, palette, outlines, framing 
 | `snow` | an endless snowy mountain ridge of similar heights with falling snow; no isolated summit, no open valley | a snowy path with icy rocks |
 | `lava` | inside a volcanic cavern: a continuous cave wall with stalactites, lava streams flowing down between them; no central lavafall, no sky | a basalt floor with glowing cracks only near the top of the path |
 
-2026-11-04에 만든 6장의 실제 프롬프트는 [prompts.json](../art/source/backgrounds/prompts.json)에, 후처리는 [process.py](../art/source/backgrounds/process.py)(초원은 [meadow.py](../art/source/backgrounds/meadow.py))에 있고, 원본 세 장으로 다시 돌리면 지금의 최종본과 같은 파일이 나옵니다. 이음매는 4:7로 줄인 그림의 왼쪽 절반과 그 거울상을 이은 것이라 겹마다 좌우가 대칭입니다(요새는 기둥 중심 x 66–412를 늘려 쓰고, 초원은 언덕 띠만 x 384–768의 거울상이며 하늘과 구름은 원본). 대칭이 눈에 띄는 곳(특히 용암)을 고치려면 이 이음매 방식을 바꿉니다(백로그 78).
+2026-11-04 배경의 프롬프트와 후처리 스크립트는 [당시 생성 원본 폴더](../art/source/backgrounds/)에 보관합니다. 당시 최종본은 [이전 배경](../art/source/backgrounds/previous-style-2026-11-27/)에 있습니다.
+
+## 7. 픽셀 아트
+
+2026-11-27 전환에 사용한 이전 세트의 생성 원본·실제 프롬프트와 변환 기록을 보관합니다. [이전 세트 원본](../art/source/pixel/generated-final/), [당시 변환 명령](art.md#픽셀-아트-전환-2026-11-27).
+
+## 8. 다크 판타지 네이티브 픽셀 아트
+
+스톰블레이드, 이끼 슬라임, 초원을 그림체와 크기의 기준으로 씁니다. 사각 픽셀, 또렷한 계단 윤곽, 재질당 2–3단 명암으로 그립니다. 배경 외의 그림에는 투명 바탕을 요청합니다. [기준 그림과 호출별 프롬프트](../art/source/dark-fantasy/prompts/).
+
+1. Codex `image_gen`으로 디자인을 크게 그립니다. 목표 실루엣이 있는 배우는 첫 그림과 1024×1024 캔버스에 목표 32×32 칸을 표시한 가이드를 함께 줘 다시 그립니다. 동작을 만들 때는 채택한 대기 그림과 자세 가이드를 줍니다.
+2. Sprite Fusion Pixel Snapper(MIT)로 생성 그림의 자연 격자를 추출합니다. 감지가 빗나가면 원본 블록 간격을 재서 지정합니다. 스냅한 격자를 리샘플링 없이 유지하며 원본 픽셀을 잘라내거나 여백을 채우고 정수 좌표로 옮깁니다. 배우와 아이콘은 알파 128을 경계로 0과 255를 나눕니다.
+3. 최근접 확대본으로 색면, 실루엣, 접지와 동작을 확인하고 배경은 한 주기 이상 펼쳐 반복 경계를 봅니다. 생성 원본, 실제 프롬프트, 스냅과 후처리 기록은 `idle/art/source/dark-fantasy/`에 보관합니다. 전투용 원본 한 픽셀은 18 PPU 격자 한 칸입니다.
+
+스톰블레이드와 이끼 슬라임은 승인된 대기 자세에서 동작을 확장했습니다. 독 슬라임은 보라색 점액과 연두색 독, 정령 늑대는 민트색 불꽃 꼬리를 유지합니다. 고블린 세 종과 숲 멧돼지는 호흡·걷기 접지·공격 준비와 타격·피격·사망을 그렸습니다. 궁수의 화살은 준비 자세에서 활에 걸리고 타격 자세에서 빠집니다. 서리 늑대·바위 골렘·오우거 족장·불의 용은 기준 자세를 2×2 포즈 가이드에 놓고 동작을 그렸습니다. 두 보스는 특수기 자세를 더했습니다. [영웅·슬라임·정령 늑대](../art/source/dark-fantasy/A1/prompts.json), [고블린·멧돼지](../art/source/dark-fantasy/A2/prompts.json), [늑대·골렘·보스](../art/source/dark-fantasy/A3/prompts.json).
+
+2026-12-23부터 배경은 [stage32의 프롬프트](../art/source/dark-fantasy/stage32/prompts.json)를, 아이콘은 [simple32의 프롬프트](../art/source/icons/simple32/prompts.json)를 씁니다. 크기와 자리를 잡은 밑그림과 그림체 기준을 함께 넘기고, 결과를 정해 둔 색으로 격자에서 읽습니다. 아래 배경과 아이콘의 설명은 이전 그림의 기록입니다.
+
+배경은 초원을 참고해 장면마다 1536×1024에 약 10px 정사각형 격자와 낮은 대비의 보행 띠를 요청했습니다. 스냅한 원본을 잘라내거나 행을 채워 144×106 원경을 만들고, 같은 그림에서 보행 띠부터 아래를 남겨 근경을 만듭니다. 투명 경계의 첫 행은 위를 0행으로 세어 초원 75–76행, 숲 72–73행, 야영지 74–75행, 요새·설원·용암 73–74행에 있습니다. 두 겹을 포개면 근경에 남긴 픽셀의 위치와 색이 원경과 같습니다. 배우의 가운데 줄 발은 위에서 86행 경계에 맞춥니다. 용의 둥지는 격자 가이드로 다시 생성한 뒤 자연 10px 격자에서 스냅한 안을 채택했습니다. [스테이지별 프롬프트와 근경 경계 기록](../art/source/dark-fantasy/backgrounds/prompts.json), [현행 용암 프롬프트와 근경 색상](../art/source/dark-fantasy/backgrounds/lava-prompts.json).
+
+### 다크 판타지 UI 아이콘
+
+Codex `image_gen`에 어두운 중세 판타지 RPG의 독립적인 픽토그램을 요청했습니다. 3×3 투명 시트의 셀 중앙에 하나씩 넓은 간격으로 놓고, 8비트 게임처럼 큰 사각형 픽셀과 진한 한 칸 외곽선으로 그립니다. 철제 청회색, 오래된 청동색, 은은한 청록색과 불씨색을 사용합니다. 글자, 슬롯, 배경, 그림자와 그라데이션을 제외합니다. 기본 네 시트는 1024×1024에서 화폭 기준 20–25px 블록으로, 보조 시트는 약 25px 블록으로 요청했습니다.
+
+| 시트 | 각 줄의 요청 순서 |
+| --- | --- |
+| `gear` | 대각선 검, 철제 흉갑, 청록 보석 반지 / 교차한 칼, 가죽 배낭, 보라 회오리 불꽃 / 철제 톱니, 청동 상향 꺾쇠, 푸른 주문서 |
+| `combat` | 주홍 불덩이, 민트 회복 십자, 붉은 포효의 턱 / 은빛 초승달 베기, 황금 화살 세 개, 은색 늑대 옆모습 / 푸른 철검, 황금 섬광, 녹슨 붉은 하트 |
+| `effects` | 주황 상향 꺾쇠, 주황 불꽃, 흰색과 민트색 정화 불꽃 / 파란 하향 꺾쇠, 올리브색 독방울, 옅은 녹색 싹 / 철제 방패, 얼음 눈송이, 갈라진 노란 번개 |
+| `interface` | 새긴 금화, 청록 경험치 결정, 밖을 향한 청동 문 / 뼈 해골, 검붉은 철제 사각형의 크림색 X, 청동 상향 화살표 / 청동 자물쇠, 좌향 강철 꺾쇠, 우향 강철 꺾쇠 |
+| `controls` | 청록 날개가 하나인 청동 회전자, 주황 표식이 있는 8칸 청동 고리, 남색과 청록색의 나침반 왕관 / 청록 중심을 가진 6칸 톱니, 검은 홈이 있는 금화, 청록 자수정 / 얼음색 왼쪽 화살표, 얼음색 오른쪽 화살표, 주황 눈의 뼈 해골 |
+
+최종 선택은 [시트·셀과 스냅 간격을 기록한 추출기](../art/source/icons/dark-fantasy/extract.py)에 있습니다. 스냅한 픽셀을 정수 좌표로 옮겨 중앙에 놓고 알파 128을 경계로 불투명과 투명을 나눴습니다. 생성 시트와 12×12·8×8 출력은 [아이콘 원본](../art/source/icons/dark-fantasy/)과 [런타임용 그림](../art/icons/)에 있습니다.

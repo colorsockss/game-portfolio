@@ -6,7 +6,7 @@ import type { DeviceStorage, Display, Logger } from "../ports.js";
 export const CHANNELS: readonly SoundChannel[] = Object.values(SoundChannel);
 
 /** 화면 문장의 언어: Strings 테이블의 언어 열(ISO 639-1). 열을 더하면 언어가 는다. */
-export type Language = Exclude<keyof StringsRow, "id">;
+export type Language = Exclude<keyof StringsRow, "id" | "icon">;
 
 /** 고를 수 있는 초당 프레임. */
 export const FRAME_RATES = [30, 60] as const;

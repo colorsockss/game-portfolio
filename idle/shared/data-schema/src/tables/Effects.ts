@@ -1,6 +1,7 @@
 // sheet-baker가 자동 생성한 파일. 직접 수정하지 마세요.
 // sheet-baker가 검증하고 정규화한 데이터를 읽는다. 데이터와 코드는 함께 다시 생성한다.
 import type { EffectKind, Stat } from './Enums.js';
+import type { StringsId } from './Strings.js';
 import { readMessagePack } from './runtime/messagepack.js';
 
 export interface EffectsRow {
@@ -22,8 +23,8 @@ export interface EffectsRow {
   "effectIds": number[] | null;
   // 인덱스 8: 기획 메모 (선택)
   "note": string | null;
-  // 인덱스 9: 효과 칸의 아이콘 그림 이름(클라이언트 Assets/Battle/EffectIcons의 파일 이름). 비우면 효과의 색 사각형이다
-  "icon": string | null;
+  // 인덱스 9: 효과 이름의 키 (Strings). 효과 칸의 아이콘도 이 줄의 icon이다
+  "nameKey": StringsId;
 }
 
 export async function deserializeEffectsMessagePack(bytes: Uint8Array | ArrayBuffer): Promise<Map<number, EffectsRow>> {
@@ -39,7 +40,7 @@ export async function deserializeEffectsMessagePack(bytes: Uint8Array | ArrayBuf
       "power": row[6] as number | null,
       "effectIds": row[7] as number[] | null,
       "note": row[8] as string | null,
-      "icon": row[9] as string | null,
+      "nameKey": row[9] as StringsId,
     };
     result.set(record.id, record);
   }

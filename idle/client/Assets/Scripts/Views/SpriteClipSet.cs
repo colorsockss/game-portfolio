@@ -20,17 +20,26 @@ namespace PortfolioIdleRpg.Views
         /// <returns>찾은 클립.</returns>
         public SpriteClip Find(string name)
         {
-            foreach (SpriteClip clip in _clips)
-            {
-                if (clip.Name == name)
-                    return clip;
-            }
-            return name switch
+            return FindExact(name) ?? (name switch
             {
                 "cast" or "special" => Find("attack"),
                 "walk" => Find("enter"),
                 _ => _clips[0],
-            };
+            });
+        }
+
+        /// <summary>일치하는 클립만 찾는다. 비어 있는 칸과 다른 이름은 건너뛴다.</summary>
+        internal SpriteClip FindExact(string name)
+        {
+            if (_clips != null)
+            {
+                foreach (SpriteClip clip in _clips)
+                {
+                    if ((clip != null) && (clip.Name == name))
+                        return clip;
+                }
+            }
+            return null;
         }
     }
 }

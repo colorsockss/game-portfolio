@@ -3,7 +3,8 @@ import type { Currency, CurrencyBarViewModel } from "../../presentation/widgets/
 import type { LoadingViewModel } from "../../presentation/widgets/loading.js";
 import type { RewardViewModel } from "../../presentation/widgets/reward.js";
 import type { ToastViewModel } from "../../presentation/widgets/toast.js";
-import { bigNumber, button, icon, label, list, text, toast, view } from "../binding/view.js";
+import { bigNumber, button, label, list, text, toast, view } from "../binding/view.js";
+import { smallIcon } from "./pixel-ui.js";
 
 // 공용 위젯의 뷰. 프리팹은 Tools/UI/Build Widget Prefabs(Assets/Editor/UI/WidgetPrefabs.cs)가 만든다.
 
@@ -35,7 +36,7 @@ export const loadingView = view<LoadingViewModel>("UI/Loading", {
 /** 재화 바의 한 칸. 재화 바의 ViewList가 틀로 복제한다. */
 export const currencyView = view<Currency>("UI/CurrencySlot", {
   nameText: text(vm => vm.name),
-  icon: icon(vm => vm.icon),
+  icon: smallIcon(vm => vm.icon),
   amountText: bigNumber(vm => vm.amount),
 });
 

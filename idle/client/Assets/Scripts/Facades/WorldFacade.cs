@@ -1,4 +1,5 @@
 using PortfolioIdleRpg.Views;
+using UnityEngine;
 using UnityEngine.Scripting;
 
 namespace PortfolioIdleRpg.Facades
@@ -16,7 +17,7 @@ namespace PortfolioIdleRpg.Facades
         /// <returns>인스턴스 루트의 ViewRefs.</returns>
         [Preserve]
         public static ViewRefs Create(int assetId) =>
-            ResourceFacade.Instantiate(assetId, WorldRoot.Get());
+            WorldRoot.Create(assetId);
 
         /// <summary>인스턴스를 보이거나 숨긴다. 이미 없어졌으면 아무것도 하지 않는다.</summary>
         /// <param name="view">Create가 돌려준 ViewRefs.</param>
@@ -33,8 +34,11 @@ namespace PortfolioIdleRpg.Facades
         [Preserve]
         public static void Destroy(ViewRefs view)
         {
-            if (view != null)
-                UiRoot.Discard(view.gameObject);
+            if (view == null)
+                return;
+            GameObject instance = view.gameObject;
+            instance.SetActive(false);
+            UiRoot.Discard(instance);
         }
 
         /// <summary>월드 카메라를 흔든다. 흔들리는 중이면 지금보다 센 흔들림만 받는다.</summary>

@@ -35,8 +35,10 @@ namespace PortfolioIdleRpg.Editor
                 UiPrefabs.Stretch((RectTransform)root.transform, Vector2.zero, Vector2.zero);
 
                 Button toggle = UiParts.AddButton(root.transform, "ToggleButton", ButtonStyle.Secondary);
-                // 메인 화면의 아래 판과 영웅 띠를 가리지 않게 위쪽 HUD와 스테이지 막대 아래 왼쪽에 둔다.
-                UiPrefabs.Place(toggle, Vector2.up, new Vector2(20f, -ScreenPrefabs.HudHeight - 140f), new Vector2(140f, 70f));
+                // 대사 창을 가리지 않게 스테이지 이름과 같은 높이의 왼쪽 빈 자리에 둔다.
+                UiPrefabs.Place(toggle, Vector2.up, new Vector2(20f, -ScreenPrefabs.HudHeight - 8f), new Vector2(144f, 72f));
+
+                theme.ApplyFont(UiPrefabs.LabelOf(toggle), theme.SmallSize);
 
                 Image panel = UiPrefabs.AddImage(root.transform, "Panel", s_panelColor);
                 UiPrefabs.Stretch(panel.rectTransform, new Vector2(20f, 320f), new Vector2(-20f, -320f));
@@ -133,10 +135,10 @@ namespace PortfolioIdleRpg.Editor
             rect.offsetMin = new Vector2(20f, 140f);
             rect.offsetMax = new Vector2(-260f, 240f);
             field.GetComponent<Image>().color = theme.Backdrop;
-            field.textComponent.fontSize = theme.LabelSize;
+            theme.ApplyFont(field.textComponent, theme.BodySize, ink: true);
             field.textComponent.color = theme.Text;
             var placeholder = (TMP_Text)field.placeholder;
-            placeholder.fontSize = theme.CaptionSize;
+            theme.ApplyFont(placeholder, theme.BodySize, ink: true);
             // 어두운 바탕에서도 읽히게 흐린 글자색이다.
             placeholder.color = theme.Muted;
             return field;

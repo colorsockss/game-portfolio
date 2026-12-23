@@ -9,7 +9,7 @@ import type { Logger } from "../../application/ports.js";
 import { unsent, type Progress } from "../../application/progress/progress.js";
 import type { AppState } from "../../application/state/app-state.js";
 import { formatBig } from "../format/big.js";
-import type { TextKey, Translate } from "../text.js";
+import { iconOf, type TextKey, type Translate } from "../text.js";
 import { anyOf, type Badge } from "../widgets/badge.js";
 import type { Currency } from "../widgets/currency.js";
 import { localTabs, type Tabs } from "./tabs.js";
@@ -97,7 +97,7 @@ export interface EquipmentEntry {
   readonly better: boolean;
   /** 고른 장비(강화·합성 패널의 장비)인지. */
   readonly selected: boolean;
-  /** 아이콘 이름(Items.icon). */
+  /** 아이콘 이름(Strings.icon). */
   readonly icon: string;
   /** 칸의 등급 색 번호(Items.grade). */
   readonly tint: number;
@@ -252,7 +252,7 @@ export function createEquipmentViewModel(
       const held = counts.value.get(piece.row.id) ?? 0;
       const need = piece.row.mergeItemId === null ? 0 : piece.row.mergeCount ?? 0;
       return {
-        equipmentId, worn: on, better: better.has(equipmentId), selected: selectedId.value === equipmentId, icon: piece.row.icon,
+        equipmentId, worn: on, better: better.has(equipmentId), selected: selectedId.value === equipmentId, icon: iconOf(data.strings, piece.row),
         tint: piece.row.grade ?? 0, level: piece.enhance === 0 ? "" : `+${piece.enhance}`,
         count: need > 0 ? Math.min(1, held / need) : 0, countText: need > 0 ? `${held}/${need}` : "",
         name: nameOf(piece, t), detail: detailOf(piece, t), state: mark,

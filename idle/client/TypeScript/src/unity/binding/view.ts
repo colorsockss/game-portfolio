@@ -83,7 +83,7 @@ export function text<VM>(get: (vm: VM) => Value<string>): Binder<VM> {
   return { kind: Kind.Object, bind: (scope, target, vm) => bindText(scope, target as TextTarget, get(vm)) };
 }
 
-/** 아이콘 이름(Items.icon)의 그림을 아이콘 칸(IconView)에 보인다. 빈 이름이면 칸이 숨는다. */
+/** 아이콘 이름(Strings.icon)의 그림을 아이콘 칸(IconView)에 보인다. 빈 이름이면 칸이 숨는다. */
 export function icon<VM>(get: (vm: VM) => string): Binder<VM> {
   return { kind: Kind.Object, bind: (_scope, target, vm) => (target as IconTarget).Show(get(vm)) };
 }

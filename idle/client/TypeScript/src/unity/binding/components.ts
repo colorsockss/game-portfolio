@@ -78,7 +78,9 @@ export interface SliderTarget {
 /** 전투 월드의 배우(idle/client/Assets/Scripts/Views/ActorView.cs). */
 export interface ActorTarget {
   /** `facing`은 바라보고 찌르는 쪽이다(1이면 오른쪽, -1이면 왼쪽). */
-  Setup(clips: string, r: number, g: number, b: number, size: number, facing: number): void;
+  Setup(clips: string, r: number, g: number, b: number, size: number, bodyScale: number, facing: number): void;
+  /** 영웅 기준 표시 거리와 앞뒤 그리기 순서를 정한다. */
+  SetFormation(hero: ActorTarget, behind: boolean, laneY: number): number;
   Place(x: number, y: number): void;
   /** `seconds` 동안 그 자리로 옮겨 간다. `walking`이면 걷기(등장) 클립을 재생한다. */
   MoveTo(x: number, y: number, seconds: number, walking: boolean): void;
@@ -98,17 +100,21 @@ export interface EffectIconsTarget {
 
 /** 날아가는 발사체(idle/client/Assets/Scripts/Views/ProjectileView.cs). */
 export interface ProjectileTarget {
-  Fly(clip: string, fromX: number, fromY: number, toX: number, toY: number, seconds: number, r: number, g: number, b: number, size: number): void;
+  Fly(clip: string, caster: ActorTarget, target: ActorTarget, fromAbove: boolean, seconds: number): void;
   Fizzle(): void;
 }
 
-/** 전투 월드의 배경과 파티클, 장면이 바뀔 때 무대를 덮는 막(idle/client/Assets/Scripts/Views/StageView.cs). */
+/** 전투 월드의 배경과 스프라이트 효과, 장면이 바뀔 때 무대를 덮는 막(idle/client/Assets/Scripts/Views/StageView.cs). */
 export interface StageTarget {
   /** 처음이면 바로 보이고, 보이던 배경과 다르면 무대를 검게 덮은 순간에 바꾼다. */
   Show(background: string): void;
   Cover(r: number, g: number, b: number): void;
   Scroll(distance: number, seconds: number): void;
-  Burst(x: number, y: number, r: number, g: number, b: number, count: number, size: number): void;
+  PlayActorEffect(clip: string, actor: ActorTarget, atFeet: boolean, flip: boolean, behind: boolean, grounded: boolean): void;
+  PlayLaunchEffect(clip: string, actor: ActorTarget, flip: boolean, grounded: boolean): void;
+  PlayFrontEffect(clip: string, actor: ActorTarget, flip: boolean, grounded: boolean): void;
+  PlayBannerEffect(clip: string, centered: boolean, y: number): void;
+  SetAura(clip: string, actor: ActorTarget, active: boolean, behind: boolean, atFeet: boolean, headOffset: number): void;
 }
 
 /** 이름으로 고른 아이콘을 보이는 UI 이미지(idle/client/Assets/Scripts/Views/IconView.cs). 빈 이름이나 없는 이름이면 숨는다. */
@@ -132,10 +138,13 @@ export interface DockTarget {
   Show(key: string): void;
 }
 
-/** 전투 월드에 떠오르는 글자(idle/client/Assets/Scripts/Views/FloatingText.cs). `size`는 크기 배율이다. */
+/** 전투 월드의 고정 위치나 배우 머리 위에 떠오르는 글자. */
 export interface FloatingTextTarget {
-  /** `grounded`면 영웅이 걷는 동안 배경처럼 흐른다(맞은 배우 위의 숫자). */
-  Show(text: string, r: number, g: number, b: number, size: number, x: number, y: number, grounded: boolean): void;
+  readonly gameObject: Pick<CS.UnityEngine.GameObject, "activeSelf">;
+  Show(text: string, r: number, g: number, b: number, x: number, y: number, grounded: boolean): void;
+  /** 배우가 사라진 뒤에도 `grounded`면 마지막 자리가 흐른다. 연출이 끝나면 C#이 글자를 비활성화한다. */
+  ShowOnActor(text: string, r: number, g: number, b: number, actor: ActorTarget, sideOffset: number, grounded: boolean): void;
+  ShowLevelUp(text: string, r: number, g: number, b: number, actor: ActorTarget): void;
 }
 
 /**

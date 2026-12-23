@@ -1,127 +1,85 @@
-"""앱 아이콘을 게임 그림(초원 배경 색, 영웅, 몬스터)으로 합성한다.
+"""게임의 배경과 배우를 한 픽셀 격자에서 합성한다. 용은 배경층에 두어 마스크에 잘려도 된다.
 
-사용: python compose.py <idle/art/source/actors 경로> <출력 폴더>
-좌표는 보이는 아이콘의 한 변을 1로 둔 단위(u)다. 적응형 아이콘(108dp)은 가운데 72dp가
-보이므로 [-0.25, 1.25] 범위를 그린다.
+    python3 idle/art/source/app-icon/compose.py idle/art idle/client/Assets/AppIcon
 """
-import math
-import sys
+import argparse
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageOps
 
-# Backgrounds.cs의 meadow 색.
-SKY_TOP = (0.42, 0.62, 0.85)
-SKY_BOTTOM = (0.7, 0.82, 0.92)
-FAR = (0.32, 0.5, 0.32)
-GROUND = (0.36, 0.52, 0.3)
-MARK = (0.28, 0.42, 0.24)
-HORIZON = 0.66
+GRID = 72  # 적응형 아이콘 한 변(108dp)의 칸 수
+VISIBLE = 48  # 그 가운데 72dp. 원형 마스크의 지름이기도 하다.
+SAFE = 22  # 어떤 마스크에도 잘리지 않는 반지름(33dp)
+HERO_FRAME = 1  # 검을 들고 뛰어드는 공격 프레임
 
 
-def rgb(color, alpha=255):
-    return tuple(round(c * 255) for c in color) + (alpha,)
+def load(path: Path) -> Image.Image:
+    with Image.open(path) as image:
+        return image.convert("RGBA")
 
 
-def lerp(a, b, t):
-    return tuple(x + (y - x) * t for x, y in zip(a, b))
+def enlarge(image: Image.Image, factor: int) -> Image.Image:
+    return image.resize((image.width * factor, image.height * factor), Image.Resampling.NEAREST)
 
 
-def frame(sheet: Path, index: int, flip: bool) -> Image.Image:
-    image = Image.open(sheet).convert("RGBA")
-    side = image.height
-    cell = image.crop((index * side, 0, (index + 1) * side, side))
-    cell = cell.crop(cell.getbbox())
-    return cell.transpose(Image.FLIP_LEFT_RIGHT) if flip else cell
+def background(art: Path) -> Image.Image:
+    box = (8, 30, 8 + GRID, 30 + GRID)
+    image = load(art / "backgrounds/lava_far.png").crop(box)
+    image.alpha_composite(load(art / "backgrounds/lava_near.png").crop(box))
+    sheet = load(art / "actors/fire_dragon/idle.png")
+    dragon = sheet.crop((0, 0, sheet.height, sheet.height))
+    # 용은 영웅을 보도록 좌우를 뒤집는다.
+    dragon = ImageOps.mirror(dragon.crop(dragon.getbbox()))
+    image.paste(dragon, (37, 0), dragon)
+    return image
 
 
-def background(size: int, lo: float, hi: float) -> Image.Image:
-    scale = 2
-    big = size * scale
-    image = Image.new("RGBA", (big, big))
-    draw = ImageDraw.Draw(image)
-    span = hi - lo
-
-    def px(u: float) -> float:
-        return (u - lo) / span * big
-
-    for y in range(big):
-        u = lo + y / big * span
-        t = min(max((u - lo) / (HORIZON - lo), 0), 1)
-        draw.line([(0, y), (big, y)], fill=rgb(lerp(SKY_TOP, SKY_BOTTOM, t)))
-    hills = [(0, big)]
-    for x in range(0, big + 1, 4):
-        u = lo + x / big * span
-        top = 0.6 - 0.045 * math.sin(u * 7.5 + 0.6) - 0.025 * math.sin(u * 15 + 1.3)
-        hills.append((x, px(top)))
-    hills.append((big, big))
-    draw.polygon(hills, fill=rgb(FAR))
-    draw.rectangle([0, px(0.72), big, big], fill=rgb(GROUND))
-    ground = [(0, big)]
-    for x in range(0, big + 1, 4):
-        u = lo + x / big * span
-        ground.append((x, px(0.72 - 0.012 * math.sin(u * 9 + 2))))
-    ground.append((big, big))
-    draw.polygon(ground, fill=rgb(GROUND))
-    # 풀 무늬: 작은 V자 묶음.
-    for i in range(-6, 16):
-        u = i * 0.13 + 0.03
-        v = 0.86 + 0.06 * ((i * 37) % 5) / 4
-        x, y, w = px(u), px(v), 0.018 / span * big
-        draw.line([(x - w, y - w * 1.6), (x, y), (x + w, y - w * 1.6)], fill=rgb(MARK), width=max(2, round(w * 0.45)))
-    return image.resize((size, size), Image.LANCZOS)
-
-
-def place(canvas: Image.Image, sprite: Image.Image, cx: float, foot: float, height: float, lo: float, hi: float):
-    span = hi - lo
-    size = canvas.width
-    h = round(height / span * size)
-    w = round(sprite.width * h / sprite.height)
-    sprite = sprite.resize((w, h), Image.LANCZOS)
-    x = round((cx - lo) / span * size - w / 2)
-    y = round((foot - lo) / span * size - h)
-    canvas.alpha_composite(sprite, (x, y))
-
-
-def shadow(canvas: Image.Image, cx: float, foot: float, width: float, lo: float, hi: float):
-    span = hi - lo
-    size = canvas.width
-    layer = Image.new("RGBA", canvas.size)
-    draw = ImageDraw.Draw(layer)
-    x, y, w = (cx - lo) / span * size, (foot - lo) / span * size, width / span * size
-    draw.ellipse([x - w / 2, y - w * 0.12, x + w / 2, y + w * 0.06], fill=(30, 45, 25, 90))
-    canvas.alpha_composite(layer.filter(ImageFilter.GaussianBlur(size * 0.006)))
-
-
-def characters(actors: Path):
-    hero = frame(actors / "hero/flat/idle.png", 0, False)
-    slime = Image.open(actors / "green_slime/flat-master.png").convert("RGBA")
-    slime = slime.crop(slime.getbbox())
-    dragon = frame(actors / "fire_dragon/flat/idle.png", 0, True)
-    return [
-        (dragon, 0.72, 0.42, 0.27, 0),
-        (slime, 0.76, 0.84, 0.2, 0.2),
-        (hero, 0.40, 0.84, 0.66, 0.3),
-    ]
-
-
-def render(actors: Path, size: int, lo: float, hi: float, layer: str) -> Image.Image:
-    canvas = background(size, lo, hi) if layer != "foreground" else Image.new("RGBA", (size, size))
-    if layer == "background":
-        return canvas
-    for sprite, cx, foot, height, shadow_width in characters(actors):
-        if shadow_width:
-            shadow(canvas, cx, foot, shadow_width, lo, hi)
-        place(canvas, sprite, cx, foot, height, lo, hi)
-    return canvas
+def foreground(art: Path) -> Image.Image:
+    folder = art / "actors/hero"
+    sheet = load(folder / "attack.png")
+    size = sheet.height
+    point = json.loads((folder / "attack.weapon.json").read_text())["Points"][HERO_FRAME]
+    sword = load(art / f"weapons/{point['Sprite']}.png")
+    # 검 그림은 자루를 쥐는 칸이 정가운데다. 뒤집지 않는 프레임만 쓴다.
+    assert not point["FlipX"] and not point["FlipY"]
+    hero = Image.new("RGBA", (2 * size, 2 * size))
+    hero.alpha_composite(sheet.crop((HERO_FRAME * size, 0, (HERO_FRAME + 1) * size, size)))
+    hero.alpha_composite(sword, (point["X"] - sword.width // 2, point["Y"] - sword.height // 2))
+    hero = hero.crop(hero.getbbox())
+    image = Image.new("RGBA", (GRID, GRID))
+    image.alpha_composite(hero, (33 - hero.width // 2, 51 - hero.height))
+    return image
 
 
 def main():
-    actors, out = Path(sys.argv[1]), Path(sys.argv[2])
-    out.mkdir(parents=True, exist_ok=True)
-    render(actors, 1024, 0, 1, "full").convert("RGB").save(out / "icon.png")
-    render(actors, 432, -0.25, 1.25, "background").convert("RGB").save(out / "background.png")
-    render(actors, 432, -0.25, 1.25, "foreground").save(out / "foreground.png")
+    parser = argparse.ArgumentParser(description="Compose the full and adaptive app icons.")
+    parser.add_argument("art", type=Path)
+    parser.add_argument("out", type=Path)
+    args = parser.parse_args()
+    bg = background(args.art)
+    fg = foreground(args.art)
+    if bg.getchannel("A").getextrema() != (255, 255) or set(fg.getchannel("A").getdata()) != {0, 255}:
+        raise ValueError("App icon layers must have an opaque background and binary-alpha foreground")
+    middle = GRID / 2
+    if any((x + 0.5 - middle) ** 2 + (y + 0.5 - middle) ** 2 > SAFE ** 2
+           for y in range(GRID) for x in range(GRID) if fg.getpixel((x, y))[3]):
+        raise ValueError("App icon character outside the adaptive icon safe circle")
+    edge = (GRID - VISIBLE) // 2
+    full = enlarge(Image.alpha_composite(bg, fg).crop((edge, edge, edge + VISIBLE, edge + VISIBLE)).convert("RGB"), 22)
+    trim = (full.width - 1024) // 2
+    images = {
+        "icon.png": full.crop((trim, trim, trim + 1024, trim + 1024)),
+        "adaptive-background.png": enlarge(bg.convert("RGB"), 6),
+        "adaptive-foreground.png": enlarge(fg, 6),
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.out) as directory:
+        for name, image in images.items():
+            temp = Path(directory) / name
+            image.save(temp)
+            temp.replace(args.out / name)
 
 
 if __name__ == "__main__":

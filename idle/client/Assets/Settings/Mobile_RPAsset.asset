@@ -18,7 +18,8 @@ MonoBehaviour:
   m_RendererData: {fileID: 0}
   m_RendererDataList:
   - {fileID: 11400000, guid: 65bc7dbf4170f435aa868c779acfb082, type: 2}
-  m_DefaultRendererIndex: 0
+  - {fileID: 11400000, guid: e6d536c8a78df40cfa7a322a8dc0ec0f, type: 2}
+  m_DefaultRendererIndex: 1
   m_RequireDepthTexture: 0
   m_RequireOpaqueTexture: 0
   m_OpaqueDownsampling: 0
@@ -26,7 +27,7 @@ MonoBehaviour:
   m_SupportsHDR: 1
   m_HDRColorBufferPrecision: 0
   m_MSAA: 1
-  m_RenderScale: 0.8
+  m_RenderScale: 1
   m_UpscalingFilter: 0
   m_ScalingMode: 1
   m_SelectedUpscalerName: 

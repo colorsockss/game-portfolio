@@ -2,6 +2,7 @@ using System;
 using PortfolioIdleRpg.Views;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -53,9 +54,28 @@ namespace PortfolioIdleRpg.Editor
         /// <summary>탭 막대를 놓는다. 자리는 부르는 쪽이 정한다.</summary>
         /// <param name="parent">부모.</param>
         /// <param name="name">오브젝트 이름.</param>
+        /// <param name="labelInset">지정하면 글자 양옆 여백을 바꾼다.</param>
+        /// <param name="labelSize">지정하면 탭 글자에 다른 테마 글자 크기를 쓴다.</param>
         /// <returns>탭 막대.</returns>
-        internal static TabBar AddTabs(Transform parent, string name) =>
-            Instantiate("TabBar", parent, name).GetComponent<TabBar>();
+        internal static TabBar AddTabs(
+            Transform parent, string name, float? labelInset = null, float? labelSize = null)
+        {
+            GameObject bar = Instantiate("TabBar", parent, name);
+            if (labelInset is float inset)
+            {
+                RectTransform label = bar.GetComponentInChildren<TMP_Text>(true).rectTransform;
+                label.offsetMin = new Vector2(inset, label.offsetMin.y);
+                label.offsetMax = new Vector2(-inset, label.offsetMax.y);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(label);
+            }
+            if (labelSize is float size)
+            {
+                var label = bar.GetComponentInChildren<TMP_Text>(true);
+                UiTheme.Load().ApplyFont(label, size);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(label);
+            }
+            return bar.GetComponent<TabBar>();
+        }
 
         /// <summary>화면을 덮는 어두운 바탕과 가운데 패널(팝업 틀)을 놓는다.</summary>
         /// <param name="parent">팝업의 루트.</param>
@@ -115,24 +135,22 @@ namespace PortfolioIdleRpg.Editor
         }
 
         /// <summary>
-        /// 아래 판(UiSpec.Sheet)과 메인 화면의 장착 현황 판이 쓰는 면: 아래 탭 바로 위에서 <paramref name="height"/>만큼
-        /// 올라오는 크림색 면 하나(Surface)다. 아래 영역의 어두운 바탕 위에 테두리 카드를 한 겹 더 두지 않고 면이 곧 바탕이며,
+        /// 아래 판(UiSpec.Sheet)과 메인 화면의 장착 현황 판이 쓰는 면. 아래 탭 위부터 영웅 띠 아래까지 채우는 청회색 면이다.
         /// 위아래 경계는 영웅 띠와 아래 탭 막대의 외곽선이 맡는다. 면은 양옆으로 세이프 에어리어 밖까지 늘이고 탭을 받아 뒤의
         /// 전투가 눌리지 않게 한다. 내용은 돌려준 칸(세이프 에어리어 너비)에 놓는다.
         /// </summary>
         /// <param name="parent">부모(화면의 루트).</param>
         /// <param name="theme">테마.</param>
         /// <param name="name">오브젝트 이름.</param>
-        /// <param name="height">판 높이.</param>
         /// <returns>내용을 놓을 칸.</returns>
-        internal static RectTransform AddSheet(Transform parent, UiTheme theme, string name, float height)
+        internal static RectTransform AddSheet(Transform parent, UiTheme theme, string name)
         {
             RectTransform sheet = UiPrefabs.AddRect(parent, name);
             sheet.anchorMin = Vector2.zero;
-            sheet.anchorMax = Vector2.right;
+            sheet.anchorMax = new Vector2(1f, ScreenPrefabs.StripAnchor);
             sheet.pivot = new Vector2(0.5f, 0f);
             sheet.offsetMin = new Vector2(0f, ScreenPrefabs.NavHeight);
-            sheet.offsetMax = new Vector2(0f, ScreenPrefabs.NavHeight + height);
+            sheet.offsetMax = new Vector2(0f, -ScreenPrefabs.StripHeight);
             Image surface = UiPrefabs.AddImage(sheet, "Surface", theme.Sheet);
             surface.raycastTarget = true;
             UiPrefabs.Stretch(surface.rectTransform, new Vector2(-UiPrefabs.BleedMargin, 0f), new Vector2(UiPrefabs.BleedMargin, 0f));
@@ -192,6 +210,43 @@ namespace PortfolioIdleRpg.Editor
             }
         }
 
+        /// <summary>그림이 기울어지지 않게 90도씩 끊어서 돌린다. 히트스톱 중에도 같은 속도다.</summary>
+        internal static void AddPixelSpin(Image image, string name, float quarterSeconds)
+        {
+            string clipPath = $"{Folder}/{name}.anim";
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+            if (clip == null)
+            {
+                clip = new AnimationClip();
+                AssetDatabase.CreateAsset(clip, clipPath);
+            }
+
+            var curve = new AnimationCurve();
+            for (int quarter = 0; quarter <= 4; quarter++)
+            {
+                int key = curve.AddKey(quarter * quarterSeconds, -90f * quarter);
+                AnimationUtility.SetKeyLeftTangentMode(curve, key, AnimationUtility.TangentMode.Constant);
+                AnimationUtility.SetKeyRightTangentMode(curve, key, AnimationUtility.TangentMode.Constant);
+            }
+            var binding = EditorCurveBinding.FloatCurve(string.Empty, typeof(Transform), "localEulerAnglesRaw.z");
+            AnimationUtility.SetEditorCurve(clip, binding, curve);
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+            string controllerPath = $"{Folder}/{name}.controller";
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+            if (controller == null)
+            {
+                controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+                controller.AddMotion(clip);
+            }
+
+            var animator = image.gameObject.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        }
+
         /// <summary>바탕 이미지에 테마의 스프라이트를 입힌다. 9-slice 테두리가 있으면 늘인다. 스프라이트가 없으면 사각형이다.</summary>
         /// <param name="image">이미지.</param>
         /// <param name="sprite">스프라이트.</param>
@@ -199,6 +254,7 @@ namespace PortfolioIdleRpg.Editor
         internal static void Paint(Image image, Sprite sprite, Color color)
         {
             image.sprite = sprite;
+            image.material = UiPrefabs.PixelArtMaterial();
             image.type = (sprite != null) && (sprite.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
             image.color = color;
         }
@@ -217,11 +273,9 @@ namespace PortfolioIdleRpg.Editor
             TMP_Text label = UiPrefabs.AddText(root.transform, "Text (TMP)", theme.BodySize, Vector2.zero, Vector2.one);
             label.color = theme.Text;
             // 아래 턱만큼 글자를 올려 윗면의 가운데에 둔다.
-            label.rectTransform.offsetMin = new Vector2(12f, 10f);
-            label.rectTransform.offsetMax = new Vector2(-12f, 0f);
-            label.enableAutoSizing = true;
-            label.fontSizeMin = theme.TinySize;
-            label.fontSizeMax = theme.BodySize;
+            label.rectTransform.offsetMin = new Vector2(10f, 4f);
+            label.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            label.overflowMode = TextOverflowModes.Ellipsis;
         });
 
         /// <summary>오른쪽 위 모서리에서 조금 바깥으로 나온 빨간 점. 꺼 둔 채로 두고 TypeScript가 켠다.</summary>
@@ -232,7 +286,7 @@ namespace PortfolioIdleRpg.Editor
             Paint(dot, theme.DotSprite, theme.Badge);
             dot.type = Image.Type.Simple;
             dot.raycastTarget = false;
-            UiPrefabs.Place(dot, Vector2.one, new Vector2(12f, 12f), new Vector2(46f, 46f));
+            UiPrefabs.Place(dot, Vector2.one, new Vector2(12f, 12f), Vector2.one * UiTheme.BadgeSize);
             root.SetActive(false);
         });
 
@@ -248,8 +302,8 @@ namespace PortfolioIdleRpg.Editor
             var track = root.AddComponent<Image>();
             Paint(track, theme.PillSprite, theme.Pill);
             var layout = root.AddComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(7, 7, 7, 7);
-            layout.spacing = 4f;
+            layout.padding = new RectOffset(10, 10, 5, 5);
+            layout.spacing = 10f;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
@@ -272,9 +326,12 @@ namespace PortfolioIdleRpg.Editor
             button.colors = colors;
             TMP_Text label = UiPrefabs.AddText(template.transform, "Text (TMP)", theme.LabelSize, Vector2.zero, Vector2.one);
             label.color = theme.Text;
-            label.rectTransform.offsetMin = new Vector2(8f, 2f);
-            label.rectTransform.offsetMax = new Vector2(-8f, 0f);
-            AddBadge(template.transform);
+            // 말줄임은 줄 높이가 상자를 넘으면 글자를 통째로 숨긴다. 720 너비에서는 줄이 낮은 탭보다 높아서 위아래로 넓힌다.
+            label.rectTransform.offsetMin = new Vector2(UiTheme.TabLabelInset, -6f);
+            label.rectTransform.offsetMax = new Vector2(-UiTheme.TabLabelInset, 8f);
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            GameObject badge = AddBadge(template.transform);
+            UiPrefabs.Place(badge.transform, Vector2.one, UiTheme.s_tabBadgeOffset, Vector2.one * UiTheme.BadgeSize);
             template.SetActive(false);
 
             var tabs = root.AddComponent<TabBar>();
@@ -311,7 +368,7 @@ namespace PortfolioIdleRpg.Editor
             track.raycastTarget = false;
             Image fill = UiPrefabs.AddImage(root.transform, "Fill", theme.Good);
             fill.raycastTarget = false;
-            UiPrefabs.Stretch(fill.rectTransform, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+            UiPrefabs.Stretch(fill.rectTransform, new Vector2(20f, 10f), new Vector2(-20f, -10f));
             // Filled는 스프라이트가 있어야 채운다.
             fill.sprite = theme.GaugeSprite;
             fill.type = Image.Type.Filled;
@@ -328,13 +385,13 @@ namespace PortfolioIdleRpg.Editor
         private static void BuildToggle(UiTheme theme) => Save("Toggle", root =>
         {
             ((RectTransform)root.transform).sizeDelta = new Vector2(240f, 150f);
-            Image box = UiPrefabs.AddImage(root.transform, "Background", theme.Positive);
-            Paint(box, theme.TileSprite, theme.Positive);
-            UiPrefabs.Place(box, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(70f, 70f));
-            Image check = UiPrefabs.AddImage(box.transform, "Checkmark", theme.Text);
+            Image box = UiPrefabs.AddImage(root.transform, "Background", theme.Pill);
+            Paint(box, theme.PillSprite, theme.Pill);
+            UiPrefabs.Place(box, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(80f, 80f));
+            Image check = UiPrefabs.AddImage(box.transform, "Checkmark", theme.GoodInk);
             check.sprite = theme.CheckSprite;
             check.raycastTarget = false;
-            UiPrefabs.Stretch(check.rectTransform, new Vector2(8f, 8f), new Vector2(-8f, -8f));
+            UiPrefabs.Place(check, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 60f));
 
             TMP_Text label = UiPrefabs.AddText(root.transform, "Label", theme.LabelSize, Vector2.zero, Vector2.one);
             label.rectTransform.offsetMin = new Vector2(90f, 0f);
@@ -351,7 +408,7 @@ namespace PortfolioIdleRpg.Editor
         });
 
         /// <summary>
-        /// 0~1의 볼륨 슬라이더: 가운데 40% 높이의 알약 막대와 채움, 동그란 손잡이. 키보드·게임패드로는 움직이지 않게 해서, 값은
+        /// 0~1의 볼륨 슬라이더: 가운데 고정 높이의 알약 막대와 채움, 동그란 손잡이. 키보드·게임패드로는 움직이지 않게 해서, 값은
         /// 놓을 때(Released) 저장된다.
         /// </summary>
         /// <param name="theme">테마.</param>
@@ -364,17 +421,21 @@ namespace PortfolioIdleRpg.Editor
             RectTransform fillArea = UiPrefabs.AddRect(root.transform, "Fill Area");
             SetBand(fillArea);
             // 막대의 외곽선 안쪽만 채운다.
-            fillArea.offsetMin = new Vector2(5f, 5f);
-            fillArea.offsetMax = new Vector2(-5f, -5f);
+            fillArea.offsetMin = new Vector2(20f, -10f);
+            fillArea.offsetMax = new Vector2(-20f, 10f);
             Image fill = UiPrefabs.AddImage(fillArea, "Fill", theme.Accent);
             fill.sprite = theme.GaugeSprite;
             UiPrefabs.Stretch(fill.rectTransform, Vector2.zero, Vector2.zero);
             // 손잡이의 가운데가 양 끝에 닿도록 손잡이 폭의 절반만큼 안쪽에서 움직인다.
             RectTransform handleArea = UiPrefabs.AddRect(root.transform, "Handle Slide Area");
-            UiPrefabs.Stretch(handleArea, new Vector2(35f, 0f), new Vector2(-35f, 0f));
             Image handle = UiPrefabs.AddImage(handleArea, "Handle", theme.Text);
             handle.sprite = theme.DotSprite;
-            handle.rectTransform.sizeDelta = new Vector2(70f, 0f);
+            handleArea.anchorMin = new Vector2(0f, 0.5f);
+            handleArea.anchorMax = new Vector2(1f, 0.5f);
+            // 손잡이는 다섯 칸, 막대는 네 칸이라 가운데를 맞추면 반 칸이 남아 줄마다 다르게 반올림된다. 한 칸 위로 맞춘다.
+            handleArea.offsetMin = new Vector2(25f, -20f);
+            handleArea.offsetMax = new Vector2(-25f, 30f);
+            handle.rectTransform.sizeDelta = new Vector2(50f, 0f);
 
             var slider = root.AddComponent<ReleaseSlider>();
             slider.fillRect = fill.rectTransform;
@@ -388,14 +449,14 @@ namespace PortfolioIdleRpg.Editor
             slider.navigation = new Navigation { mode = Navigation.Mode.None };
         });
 
-        /// <summary>슬라이더 높이의 가운데 40%를 가로로 채운다(막대와 채움).</summary>
+        /// <summary>슬라이더의 가운데에 높이 40인 막대를 놓는다.</summary>
         /// <param name="rect">막대나 채움 영역.</param>
         private static void SetBand(RectTransform rect)
         {
-            rect.anchorMin = new Vector2(0f, 0.3f);
-            rect.anchorMax = new Vector2(1f, 0.7f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.offsetMin = new Vector2(0f, -20f);
+            rect.offsetMax = new Vector2(0f, 20f);
         }
 
         /// <summary>한 줄 입력란: 바탕, 글자 영역, 안내 글자(기울임, 반투명), 입력 글자.</summary>
@@ -410,12 +471,17 @@ namespace PortfolioIdleRpg.Editor
                 Paint(made.GetComponent<Image>(), theme.InputSprite, theme.InputBackground);
                 var field = made.GetComponent<TMP_InputField>();
                 field.lineType = TMP_InputField.LineType.SingleLine;
-                field.textComponent.fontSize = theme.BodySize;
+                field.caretWidth = 4;
+                // 글자와 커서가 테두리에 붙지 않게 양옆을 더 띄운다.
+                field.textViewport.offsetMin = new Vector2(30f, 6f);
+                field.textViewport.offsetMax = new Vector2(-30f, -7f);
+                theme.ApplyFont(field.textComponent, theme.BodySize, ink: true);
                 field.textComponent.color = theme.InputText;
                 field.textComponent.alignment = TextAlignmentOptions.MidlineLeft;
                 var placeholder = (TMP_Text)field.placeholder;
-                placeholder.fontSize = theme.BodySize;
+                theme.ApplyFont(placeholder, theme.BodySize, ink: true);
                 placeholder.alignment = TextAlignmentOptions.MidlineLeft;
+                placeholder.fontStyle = FontStyles.Normal;
                 placeholder.text = string.Empty;
                 placeholder.color = new Color(theme.InputText.r, theme.InputText.g, theme.InputText.b, 0.5f);
                 PrefabIds.Save(made, $"{Folder}/Input.prefab");

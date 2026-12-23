@@ -18314,7 +18314,7 @@ static void b_bS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S
 }
 
 
-// Boolean Invoke(System.Collections.Generic.KeyValuePair`2[System.Int32,UnityEngine.InputSystem.InputTestRuntime+DeviceCommandCallback]) declare in System.Predicate`1[System.Collections.Generic.KeyValuePair`2[System.Int32,UnityEngine.InputSystem.InputTestRuntime+DeviceCommandCallback]]
+// Boolean Invoke(LensFlareCompInfo) declare in System.Predicate`1[UnityEngine.Rendering.LensFlareCommonSRP+LensFlareCompInfo]
 static bool b_bS_i4o_(void* target, struct S_i4o_ p0, MethodInfo* method) {
     // PLog("Running b_bS_i4o_");
 
@@ -39066,7 +39066,7 @@ static void b_i4S_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_
 }
 
 
-// Int32 Invoke(System.Collections.Generic.KeyValuePair`2[System.Int32,UnityEngine.InputSystem.InputTestRuntime+DeviceCommandCallback], System.Collections.Generic.KeyValuePair`2[System.Int32,UnityEngine.InputSystem.InputTestRuntime+DeviceCommandCallback]) declare in System.Comparison`1[System.Collections.Generic.KeyValuePair`2[System.Int32,UnityEngine.InputSystem.InputTestRuntime+DeviceCommandCallback]]
+// Int32 Invoke(LensFlareCompInfo, LensFlareCompInfo) declare in System.Comparison`1[UnityEngine.Rendering.LensFlareCommonSRP+LensFlareCompInfo]
 static int32_t b_i4S_i4o_S_i4o_(void* target, struct S_i4o_ p0, struct S_i4o_ p1, MethodInfo* method) {
     // PLog("Running b_i4S_i4o_S_i4o_");
 
@@ -58354,7 +58354,7 @@ static void b_oS_i4oS_r4r4r4_S_r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4r4_i4bbS_S_r4r4r4_S
 }
 
 
-// TKey Invoke(System.Collections.Generic.KeyValuePair`2[System.Int32,Microsoft.CodeAnalysis.CodeGen.InstrumentationPayloadRootField]) declare in System.Func`2[System.Collections.Generic.KeyValuePair`2[System.Int32,Microsoft.CodeAnalysis.CodeGen.InstrumentationPayloadRootField],TKey]
+// TOutput Invoke(LensFlareCompInfo) declare in System.Converter`2[UnityEngine.Rendering.LensFlareCommonSRP+LensFlareCompInfo,TOutput]
 static Il2CppObject* b_oS_i4o_(void* target, struct S_i4o_ p0, MethodInfo* method) {
     // PLog("Running b_oS_i4o_");
 
@@ -70172,6 +70172,53 @@ static void b_ooS_i4__Invoker(Il2CppMethodPointer func, const MethodInfo* method
 {
     *((Il2CppObject* *)il2ppRetVal) =
     b_ooS_i4_(thisPtr, (Il2CppObject*)args[0], *(struct S_i4_ *)args[1], (MethodInfo*)method);
+}
+
+
+// System.Threading.Tasks.Task`1[System.IO.Stream] Invoke(System.Net.Http.SocketsHttpConnectionContext, System.Threading.CancellationToken) declare in System.Func`3[System.Net.Http.SocketsHttpConnectionContext,System.Threading.CancellationToken,System.Threading.Tasks.Task`1[System.IO.Stream]]
+static Il2CppObject* b_ooS_o_(void* target, Il2CppObject* p0, struct S_o_ p1, MethodInfo* method) {
+    // PLog("Running b_ooS_o_");
+
+    auto TIret = GetReturnType(method);
+    auto TIp0 = GetParameterType(method, 0);
+    auto TIp1 = GetParameterType(method, 1);
+
+    PObjectRefInfo* delegateInfo = GetPObjectRefInfo(target);
+    struct pesapi_ffi* apis = delegateInfo->Apis;
+    
+    pesapi_env_ref envRef = apis->get_ref_associated_env(delegateInfo->ValueRef);
+    AutoValueScope valueScope(apis, envRef);
+    auto env = apis->get_env_from_ref(envRef);
+    if (!env)
+    {
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException("JsEnv had been destroy"));
+        return {};
+    }
+    auto func = apis->get_value_from_ref(env, delegateInfo->ValueRef);
+    
+    pesapi_value argv[2]{
+        CSRefToJsValue(apis, env, TIp0, p0),
+        DataTransfer::CopyValueType(apis, env, p1, TIp1)
+    };
+    auto jsret = apis->call_function(env, func, nullptr, 2, argv);
+    
+    if (apis->has_caught(valueScope.scope()))
+    {
+        auto msg = apis->get_exception_as_string(valueScope.scope(), true);
+        il2cpp::vm::Exception::Raise(il2cpp::vm::Exception::GetInvalidOperationException(msg));
+        return {};
+    }
+    
+    // JSValToCSVal o/O
+    Il2CppObject* ret = JsValueToCSRef(apis, TIret, env, jsret);
+    return ret;
+        
+}
+
+static void b_ooS_o__Invoker(Il2CppMethodPointer func, const MethodInfo* method, void* thisPtr, void** args, void* il2ppRetVal)
+{
+    *((Il2CppObject* *)il2ppRetVal) =
+    b_ooS_o_(thisPtr, (Il2CppObject*)args[0], *(struct S_o_ *)args[1], (MethodInfo*)method);
 }
 
 
@@ -102966,6 +103013,7 @@ static BridgeFuncInfo g_bridgeFuncInfos[] = {
     {"oo", (Il2CppMethodPointer)b_oo, b_oo_Invoker},
     {"ooO", (Il2CppMethodPointer)b_ooO, b_ooO_Invoker},
     {"ooS_i4_", (Il2CppMethodPointer)b_ooS_i4_, b_ooS_i4__Invoker},
+    {"ooS_o_", (Il2CppMethodPointer)b_ooS_o_, b_ooS_o__Invoker},
     {"ooS_oo_", (Il2CppMethodPointer)b_ooS_oo_, b_ooS_oo__Invoker},
     {"ooS_osS_oN_bS_u8__S_o_oooi4__", (Il2CppMethodPointer)b_ooS_osS_oN_bS_u8__S_o_oooi4__, b_ooS_osS_oN_bS_u8__S_o_oooi4___Invoker},
     {"ooS_r4r4_", (Il2CppMethodPointer)b_ooS_r4r4_, b_ooS_r4r4__Invoker},

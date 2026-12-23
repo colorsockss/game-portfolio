@@ -1,0 +1,953 @@
+{
+ "ppu": 32,
+ "actors": {
+  "fire_dragon": {
+   "size": 1.9,
+   "frameSize": 384,
+   "box": [
+    58,
+    36,
+    326,
+    304
+   ],
+   "tier": 1024,
+   "grid": 9.43,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    },
+    "special": {
+     "frames": 5,
+     "canvases": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "forest_boar": {
+   "size": 0.65,
+   "frameSize": 384,
+   "box": [
+    41,
+    28,
+    342,
+    329
+   ],
+   "tier": 512,
+   "grid": 12.27,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "frost_wolf": {
+   "size": 0.8,
+   "frameSize": 384,
+   "box": [
+    47,
+    36,
+    335,
+    324
+   ],
+   "tier": 512,
+   "grid": 10.42,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "goblin_archer": {
+   "size": 0.75,
+   "frameSize": 256,
+   "box": [
+    38,
+    27,
+    219,
+    208
+   ],
+   "tier": 512,
+   "grid": 17.68,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "goblin_scout": {
+   "size": 0.75,
+   "frameSize": 256,
+   "box": [
+    36,
+    23,
+    220,
+    207
+   ],
+   "tier": 512,
+   "grid": 17.39,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "goblin_shaman": {
+   "size": 0.75,
+   "frameSize": 256,
+   "box": [
+    32,
+    20,
+    224,
+    212
+   ],
+   "tier": 512,
+   "grid": 16.67,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "green_slime": {
+   "size": 0.45,
+   "frameSize": 384,
+   "box": [
+    30,
+    10,
+    354,
+    334
+   ],
+   "tier": 512,
+   "grid": 16.46,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "hero": {
+   "size": 1,
+   "frameSize": 256,
+   "box": [
+    25,
+    14,
+    231,
+    220
+   ],
+   "tier": 512,
+   "grid": 11.65,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "cast": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "ogre_chief": {
+   "size": 1.65,
+   "frameSize": 256,
+   "box": [
+    25,
+    9,
+    231,
+    215
+   ],
+   "tier": 768,
+   "grid": 10.59,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1
+      ],
+      [
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "special": {
+     "frames": 5,
+     "canvases": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "poison_slime": {
+   "size": 0.5,
+   "frameSize": 384,
+   "box": [
+    22,
+    10,
+    360,
+    348
+   ],
+   "tier": 512,
+   "grid": 14.2,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "rock_golem": {
+   "size": 1.05,
+   "frameSize": 256,
+   "box": [
+    35,
+    24,
+    220,
+    209
+   ],
+   "tier": 512,
+   "grid": 12.36,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1,
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "spirit_wolf": {
+   "size": 0.9,
+   "frameSize": 384,
+   "box": [
+    38,
+    24,
+    346,
+    332
+   ],
+   "tier": 768,
+   "grid": 12.99,
+   "clips": {
+    "attack": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    },
+    "die": {
+     "frames": 3,
+     "canvases": [
+      [
+       0,
+       1
+      ],
+      [
+       2
+      ]
+     ]
+    },
+    "enter": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "hit": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "idle": {
+     "frames": 2,
+     "canvases": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "walk": {
+     "frames": 4,
+     "canvases": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  }
+ }
+}

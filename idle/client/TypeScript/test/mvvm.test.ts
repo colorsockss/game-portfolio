@@ -135,17 +135,19 @@ function fakeLoginPrefab() {
   const idInput = { text: "", onValueChanged: typed.event };
   const loginButton = { interactable: true, onClick: clicked.event };
   const statusText = { text: "" };
+  const statusRow = { active: true, SetActive(on: boolean) { this.active = on; } };
   const source = fakeRefs({
     idInput: [Kind.Object, idInput],
     loginButton: [Kind.Object, loginButton],
     statusText: [Kind.Object, statusText],
+    statusRow: [Kind.Object, statusRow],
   });
   // Unity의 InputField처럼 text를 설정하면 onValueChanged가 발생한다.
   const type = (text: string) => {
     idInput.text = text;
     typed.fire(text);
   };
-  return { source, idInput, loginButton, statusText, type, click: clicked.fire, typed, clicked };
+  return { source, idInput, loginButton, statusText, statusRow, type, click: clicked.fire, typed, clicked };
 }
 
 /** 뷰가 열릴 때 UI 스택이 하듯이, 새 스코프에서 로그인 뷰를 바인딩한다. */
@@ -197,10 +199,13 @@ describe("MVVM: prefab refs ↔ view ↔ view model", () => {
     const prefab = fakeLoginPrefab();
     const t = loginScreen("", { login: { pending: null, failed: "hero" } });
     bindLoginView(prefab.source, t.vm);
+    expect(prefab.statusRow.active).toBe(false);
     prefab.type("hero");
     expect(prefab.statusText.text).toBe("로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    expect(prefab.statusRow.active).toBe(true);
     prefab.type("hero2");
     expect(prefab.statusText.text).toBe("");
+    expect(prefab.statusRow.active).toBe(false);
   });
 
   test("the screen starts from the saved ID and says why the last session ended", () => {
@@ -246,6 +251,7 @@ describe("MVVM: prefab refs ↔ view ↔ view model", () => {
       idInput: [Kind.Object, idInput],
       loginButton: [Kind.Object, { interactable: true, onClick: fakeEvent().event }],
       statusText: [Kind.Object, { text: "" }],
+      statusRow: [Kind.Object, { SetActive() {} }],
     });
     const t = loginScreen();
     bindLoginView(source, t.vm);
@@ -748,7 +754,7 @@ describe("main screen", () => {
     const equipment = { nextId: 2, owned: { 1: { itemId: 101, enhance: 2 } }, equipped: { 1: 1 } };
     t.state.player.value = { ...player, equipment };
     expect([t.prefab.equipmentCells[0].icon.shown, t.prefab.equipmentCells[0].tint.index, t.prefab.equipmentCells[0].level.text, t.prefab.equipmentCells[0].name.text])
-      .toEqual(["slot_weapon", 1, "+2", "낡은 검"]);
+      .toEqual(["item_oldSword", 1, "+2", "낡은 검"]);
 
     t.prefab.equipmentCells[1].open.click();
     expect(t.vm.tab.value).toBe("equipment");
@@ -823,8 +829,8 @@ describe("inventory screen", () => {
   // 재료 탭을 보려고 재료 하나와 그 이름을 더한 데이터. 지금 Items에는 재화(골드, 경험치)뿐이다.
   const withStone: GameData = {
     ...data,
-    items: new Map([...data.items, [STONE, { id: STONE, nameKey: STONE_KEY, cap: null, note: null, kind: ItemKind.Material, slot: null, attack: null, defense: null, maxHp: null, enhanceMax: null, mergeItemId: null, mergeCount: null, icon: "stone", grade: null }]]),
-    strings: new Map([...data.strings, [STONE_KEY, { id: STONE_KEY, ko: "강화석", en: "Upgrade Stone" }]]),
+    items: new Map([...data.items, [STONE, { id: STONE, nameKey: STONE_KEY, cap: null, note: null, kind: ItemKind.Material, slot: null, attack: null, defense: null, maxHp: null, enhanceMax: null, mergeItemId: null, mergeCount: null, grade: null }]]),
+    strings: new Map([...data.strings, [STONE_KEY, { id: STONE_KEY, ko: "강화석", en: "Upgrade Stone", icon: "stone" }]]),
   };
 
   function setUp(first: ItemAmounts, fields = ["icon", "nameText", "amountText", "tint"]) {
@@ -1060,9 +1066,9 @@ describe("equipment screen", () => {
     ]);
     // 칸은 등급 색(낡은 검·가죽 갑옷은 일반 1, 오우거 대검은 희귀 3)과 합성 재료(셋 중 하나)를 보인다.
     expect(t.shown()).toEqual([
-      ["slot_weapon", 1, "", "1/3", "E", ""],
-      ["slot_weapon", 3, "", "1/3", "", "!"],
-      ["slot_armor", 1, "", "1/3", "", "!"],
+      ["item_oldSword", 1, "", "1/3", "E", ""],
+      ["item_ogreGreatsword", 3, "", "1/3", "", "!"],
+      ["item_leatherArmor", 1, "", "1/3", "", "!"],
     ]);
     expect(t.cells.slice(0, 3).map(cell => cell.count.fillAmount)).toEqual([1 / 3, 1 / 3, 1 / 3]);
   });
@@ -1086,7 +1092,7 @@ describe("equipment screen", () => {
     t.tabClicks[2].fire();
     expect(t.vm.entries.value.map(entry => entry.name)).toEqual(["가죽 갑옷"]);
     expect(t.list.calls.at(-1)).toBe("count 1");
-    expect(t.shown()).toEqual([["slot_armor", 1, "", "1/3", "", "!"]]);
+    expect(t.shown()).toEqual([["item_leatherArmor", 1, "", "1/3", "", "!"]]);
   });
 
   test("tapping a cell wears what is not worn, the forge button takes it off, and a lost request is only logged", async () => {

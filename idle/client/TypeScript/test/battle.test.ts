@@ -314,6 +314,17 @@ test("an upgrade during a fight goes on with the same enemies where they were, w
   expect(t.battle.snapshot.value!.enemies).toEqual(before);
 });
 
+test("rebirth starts a fresh battle even when it keeps the stage", () => {
+  const start = player(3001, AT, 30);
+  const t = setUp(start);
+  const time = AT + 100;
+  t.frames(AT, time);
+  t.setPlayer(accepted(applyCommand(t.player(), { type: Opcode.Rebirth }, { now: time, data })));
+
+  expect(t.frames(time, time)).toEqual([{ tick: 0, type: "reset", fresh: true }]);
+  expect(t.battle.snapshot.value?.stageId).toBe(3001);
+});
+
 test("a checkpoint the shown battle passed through continues without a reset", () => {
   const start = player();
   const t = setUp(start);
@@ -461,4 +472,24 @@ test("bossChallenge and selectStage send their commands", () => {
   t.battle.bossChallenge();
   t.battle.selectStage(3002);
   expect(t.sent).toEqual([{ type: Opcode.BossChallenge }, { type: Opcode.StageSelect, stageId: 3002 }]);
+});
+
+test("stage selection takes effect during combat, and clearing a visited stage can advance again", () => {
+  const start = testPlayer(data, AT, {
+    hero: { level: 42 },
+    stage: { currentId: 3006, clearedIds: [3001, 3002, 3003, 3004, 3005, 3006] },
+  });
+  const t = setUp({ ...start, battle: { ...start.battle, mode: BattleMode.Boss, waves: 3 } });
+  t.frames(AT, AT + 300);
+  expect(t.battle.snapshot.value?.mode).toBe(BattleMode.Boss);
+  expect(t.battle.snapshot.value?.enemies.length).toBeGreaterThan(0);
+
+  t.battle.selectStage(3005);
+  expect(t.player().stage.currentId).toBe(3005);
+  t.battle.selectStage(3004);
+  expect(t.player().stage.currentId).toBe(3004);
+
+  const events = t.frames(AT + 400, AT + 22_000);
+  expect(events).toContainEqual(expect.objectContaining({ type: "stageClear", stageId: 3004, nextId: 3005 }));
+  expect(t.battle.snapshot.value?.stageId).toBe(3005);
 });

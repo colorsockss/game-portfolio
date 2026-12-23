@@ -3,6 +3,7 @@
     "rootNamespace": "PortfolioIdleRpg.Editor.Tests",
     "references": [
         "PortfolioIdleRpg.Editor",
+        "PortfolioIdleRpg.Views",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "UnityEngine.UI"

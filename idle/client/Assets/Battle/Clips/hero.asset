@@ -17,36 +17,165 @@ MonoBehaviour:
     Frames:
     - {fileID: -1627063508, guid: 39163fb42d6b44976b57bbffb8b014be, type: 3}
     - {fileID: -322203795, guid: 39163fb42d6b44976b57bbffb8b014be, type: 3}
-    FramesPerSecond: 4
+    - {fileID: -180470609, guid: 39163fb42d6b44976b57bbffb8b014be, type: 3}
+    - {fileID: 25938418, guid: 39163fb42d6b44976b57bbffb8b014be, type: 3}
+    FramesPerSecond: 5
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons:
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 19
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 19
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 19
+      Y: 37
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 19
+      Y: 37
+      FlipX: 1
+      FlipY: 1
   - Name: walk
     Frames:
     - {fileID: 1635636917, guid: 79c0f10c177ce47ec898f45749336154, type: 3}
     - {fileID: -1433370668, guid: 79c0f10c177ce47ec898f45749336154, type: 3}
     - {fileID: 1877876019, guid: 79c0f10c177ce47ec898f45749336154, type: 3}
     - {fileID: 2078553954, guid: 79c0f10c177ce47ec898f45749336154, type: 3}
-    FramesPerSecond: 8
+    - {fileID: -1136323602, guid: 79c0f10c177ce47ec898f45749336154, type: 3}
+    - {fileID: 1719258756, guid: 79c0f10c177ce47ec898f45749336154, type: 3}
+    FramesPerSecond: 12
     Loop: 1
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons:
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 16
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 18
+      Y: 35
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 19
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 22
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 21
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 17
+      Y: 36
+      FlipX: 1
+      FlipY: 1
   - Name: attack
     Frames:
     - {fileID: -1280856645, guid: dba69d6080fb84d49955aed63bdec33b, type: 3}
     - {fileID: 343398772, guid: dba69d6080fb84d49955aed63bdec33b, type: 3}
     - {fileID: -4029115, guid: dba69d6080fb84d49955aed63bdec33b, type: 3}
     - {fileID: -565467707, guid: dba69d6080fb84d49955aed63bdec33b, type: 3}
+    - {fileID: 395782125, guid: dba69d6080fb84d49955aed63bdec33b, type: 3}
     FramesPerSecond: 12
     Loop: 0
     ImpactFrame: 2
+    _launchPoints:
+    - Frame: 2
+      X: 46
+      Y: 35
+    - Frame: 3
+      X: 44
+      Y: 42
+    _weapons:
+    - Sprite: {fileID: 21300000, guid: 3fb722e45dc2b43298cdfae6054bc049, type: 3}
+      X: 17
+      Y: 37
+      FlipX: 1
+      FlipY: 0
+    - Sprite: {fileID: 21300000, guid: 526a3f556257d4f1387d18a9341a0f89, type: 3}
+      X: 30
+      Y: 34
+      FlipX: 0
+      FlipY: 0
+    - Sprite: {fileID: 21300000, guid: 3fb722e45dc2b43298cdfae6054bc049, type: 3}
+      X: 37
+      Y: 35
+      FlipX: 0
+      FlipY: 0
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 36
+      Y: 38
+      FlipX: 0
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 30
+      Y: 36
+      FlipX: 0
+      FlipY: 1
   - Name: cast
     Frames:
     - {fileID: -35751884, guid: de7e40a738cf24f8c955ab747429410b, type: 3}
     - {fileID: -286081023, guid: de7e40a738cf24f8c955ab747429410b, type: 3}
     - {fileID: -449833041, guid: de7e40a738cf24f8c955ab747429410b, type: 3}
     - {fileID: -819611038, guid: de7e40a738cf24f8c955ab747429410b, type: 3}
+    - {fileID: 39359168, guid: de7e40a738cf24f8c955ab747429410b, type: 3}
     FramesPerSecond: 10
     Loop: 0
     ImpactFrame: 2
+    _launchPoints:
+    - Frame: 2
+      X: 36
+      Y: 30
+    - Frame: 3
+      X: 33
+      Y: 32
+    - Frame: 4
+      X: 33
+      Y: 35
+    _weapons:
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 21
+      Y: 35
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: 526a3f556257d4f1387d18a9341a0f89, type: 3}
+      X: 12
+      Y: 28
+      FlipX: 1
+      FlipY: 0
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 18
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 18
+      Y: 36
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 20
+      Y: 37
+      FlipX: 1
+      FlipY: 1
   - Name: hit
     Frames:
     - {fileID: 1931843994, guid: 827a9203e80cb485c8b10220268e7acd, type: 3}
@@ -54,11 +183,46 @@ MonoBehaviour:
     FramesPerSecond: 12
     Loop: 0
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons:
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 15
+      Y: 34
+      FlipX: 1
+      FlipY: 1
+    - Sprite: {fileID: 21300000, guid: b5ac58db403aa403083842c2d6df0f76, type: 3}
+      X: 17
+      Y: 38
+      FlipX: 1
+      FlipY: 1
   - Name: die
     Frames:
     - {fileID: 1555659332, guid: 86146f1acc3824e81a01399defd411b8, type: 3}
     - {fileID: -343444412, guid: 86146f1acc3824e81a01399defd411b8, type: 3}
     - {fileID: -761780793, guid: 86146f1acc3824e81a01399defd411b8, type: 3}
-    FramesPerSecond: 10
+    - {fileID: 779938804, guid: 86146f1acc3824e81a01399defd411b8, type: 3}
+    FramesPerSecond: 8
     Loop: 0
     ImpactFrame: -1
+    _launchPoints: []
+    _weapons:
+    - Sprite: {fileID: 21300000, guid: 3fb722e45dc2b43298cdfae6054bc049, type: 3}
+      X: 29
+      Y: 39
+      FlipX: 0
+      FlipY: 0
+    - Sprite: {fileID: 21300000, guid: 3fb722e45dc2b43298cdfae6054bc049, type: 3}
+      X: 34
+      Y: 41
+      FlipX: 0
+      FlipY: 0
+    - Sprite: {fileID: 21300000, guid: 3fb722e45dc2b43298cdfae6054bc049, type: 3}
+      X: 39
+      Y: 41
+      FlipX: 0
+      FlipY: 0
+    - Sprite: {fileID: 21300000, guid: 3fb722e45dc2b43298cdfae6054bc049, type: 3}
+      X: 44
+      Y: 41
+      FlipX: 0
+      FlipY: 0

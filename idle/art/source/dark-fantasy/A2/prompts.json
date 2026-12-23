@@ -1,0 +1,187 @@
+{
+  "generation": "Codex 내장 ImageGen",
+  "generationTerms": "https://openai.com/policies/terms-of-use/",
+  "snapper": {
+    "name": "Sprite Fusion Pixel Snapper",
+    "version": "1.0.0",
+    "license": "MIT",
+    "colors": {
+      "base": 28,
+      "keyPoses": 30
+    }
+  },
+  "actors": {
+    "goblin_scout": {
+      "outputs": {
+        "round1": {
+          "prompt": "Redraw a single right-facing game sprite: rust-brown pointed hood tapering backwards, green skin and visible pointed ear, compact leather tunic and boots, short curved steel dagger carried low forward. Image 1 shows the old version of THIS actor, preserve its recognizable silhouette and equipment. Image 2 is a STYLE reference only (white-haired Stormblade); do not include him. Same dark fantasy pixel RPG: strong near-black cool outline, richer grouped tones, lit upper left rim, cool shadows and warm muted highlights, a few crisp glints, chibi field sprite. Three-quarter side view, the nose and body point RIGHT, two boots at bottom. Full figure visible, one centered sprite against a clean fully transparent background, no floor, particles, labels, or cast shadow. Draw pixel art with truly square hard-edged ~13px display blocks on 1024 square canvas, containing approximately 45–50 blocks high. Maintain intentional pixel clusters and non-antialiased pixel silhouettes.",
+          "output": "exec-ebb93ef5-7285-4ca1-90cb-9ea30815cb97.png"
+        },
+        "round2": {
+          "prompt": "Rebuild a single production game sprite from Reference 1, a right-facing green goblin scout with lowered curved steel dagger, russet pointed hood, and leather boots. Reference 2 is the exact 32 by 32 placement and texel guide. Redraw using EXACTLY the block spacing, occupied figure scale, and positioning of reference 2: each virtual texel is ONE single flat square cluster, no half-size steps, no angle cuts, no smooth edges, no gradients inside a pixel. The character should be 20 block rows high including boots, grounded at the guide's baseline, with the same right-facing head and dagger. Keep recognizable design and colors from reference 1, strong one-texel aubergine outline, complementary cool shadows, clear warm upper-left rim clusters, muted olive face, a few high contrast highlights. Draw full figure only on clean transparent background with empty margins, no other marks.",
+          "output": "exec-47b72bb4-25c7-4987-a587-b396ad61ce67.png",
+          "selectedForBase": true
+        },
+        "movement": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided sprites are placements and identity references. The output must contain exactly four poses of the SAME right-facing goblin scout, rust hood and curved silver dagger held in near hand, in the SAME four quadrants and on the original grid. It is essential to keep his face, eye, palette, costume/skin patches, strongly outlined 1-texel silhouette, held equipment and the original texel size. Standing head-to-boots height is about twenty visible texel rows. Do not zoom in or out. Every drawn block is flat, square and locked to the large grid visible in the reference. Preserve separate clean empty margins and the same baseline per row. Make these pose edits: Top left: a subtle breathing idle with knees bent just one texel and boots still on baseline. Top right: first walk CONTACT with near leg reaching forward and far leg behind, boots spread distinctly, head level. Bottom left: second walk CONTACT, far leg reaching forward and near leg behind, arms counter-swing. Bottom right: hit recoil, head and shoulders visibly lean to the left, braced knees and weapon lowers, keep facing right. Only four sprites on truly transparent background, no floor, shadows, labels, arrows in flight, impact effects, borders or grid lines. Output a square regular 2x2 layout.",
+          "output": "exec-ddd8d50d-9188-4bfa-97ad-d89bca47f031.png"
+        },
+        "action": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided sprites are placements and identity references. The output must contain exactly four poses of the SAME right-facing goblin scout, rust hood and curved silver dagger held in near hand, in the SAME four quadrants and on the original grid. It is essential to keep his face, eye, palette, costume/skin patches, strongly outlined 1-texel silhouette, held equipment and the original texel size. Standing head-to-boots height is about twenty visible texel rows. Do not zoom in or out. Every drawn block is flat, square and locked to the large grid visible in the reference. Preserve separate clean empty margins and the same baseline per row. Make these pose edits: Top left: prepare a dagger stab, rear hand and blade drawn back towards the hip, body coils left. Top right: strike with a low step and one arm fully thrust forward RIGHT, the curved knife almost horizontal, same hand and same dagger length. Bottom left: falling diagonally towards the left after being hit, near boot sliding and dagger still held. Bottom right: the same actor lies collapsed on its side on the baseline, visibly horizontal, complete original costume and gear, nose now near the ground. Only four sprites on truly transparent background, no floor, shadows, labels, arrows in flight, impact effects, borders or grid lines. Output a square regular 2x2 layout.",
+          "output": "exec-ad691481-1edc-432a-a2d7-ced9c122b9b8.png"
+        }
+      },
+      "snapDisplayPixels": {
+        "base": {
+          "mode": "override",
+          "size": 39
+        },
+        "movement": {
+          "breath": 21,
+          "contact-a": 19,
+          "contact-b": 19,
+          "recoil": 20
+        },
+        "action": {
+          "windup": 20,
+          "strike": 20,
+          "fall": 20,
+          "down": 20
+        }
+      }
+    },
+    "goblin_archer": {
+      "outputs": {
+        "round1": {
+          "prompt": "Redraw a single right-facing game sprite: deep forest-green pointed hood and ranger tunic, chartreuse-olive skin and visible long pointed ear, quiver on back with pale fletching, tawny wooden recurve bow held in front angled up, small leather boots. Image 1 shows the old version of THIS actor, preserve its recognizable silhouette and equipment. Image 2 is a STYLE reference only (white-haired Stormblade); do not include him. Same dark fantasy pixel RPG: strong near-black cool outline, richer grouped tones, lit upper left rim, cool shadows and warm muted highlights, a few crisp glints, chibi field sprite. Three-quarter side view, the nose and body point RIGHT, two boots at bottom. Full figure visible, one centered sprite against a clean fully transparent background, no floor, particles, labels, or cast shadow. Draw pixel art with truly square hard-edged ~13px display blocks on 1024 square canvas, containing approximately 45–50 blocks high. Maintain intentional pixel clusters and non-antialiased pixel silhouettes.",
+          "output": "exec-e403f274-a669-408d-a7b0-69801077072c.png"
+        },
+        "round2": {
+          "prompt": "Redraw Reference 1, a right-facing goblin archer with forest-green pointed hood and tunic, olive skin and large visible pointed ear, leather quiver behind with pale fletching, and tawny wooden recurve bow held in front. Reference 2 shows the exact 32 by 32 placement and individual texel grid. Follow Reference 2 for block spacing and occupied size: the figure is 20 block rows high including boots. Ground its boots at the guide's baseline. Render each virtual texel as a flat solid square block, with no subdivisions, slanted edges, or antialiasing. Preserve the full right-facing figure and silhouette from Reference 1, with dark cool outline, grouped tonal contrast and gently bright upper-left rim lighting. Keep the block spacing of Reference 2. Full sprite on transparent background, no ground, particles, or labels.",
+          "output": "exec-a92108d1-65ff-4d8c-b887-09e30220cbd7.png"
+        },
+        "round2Retry": {
+          "prompt": "Edit IMAGE 1 in place. The FIRST image is the exact pixel layout to preserve; each step on its silhouette marks one single texel of a 32×32 virtual canvas, represented by 32 display pixels each. Keep the same square framing, empty transparent area and position, and keep its coarse chunky texel grid with no sub-texels. The finished right-facing figure must be 20 pixels high (from canvas y=352 to y=991 if the image is 1024 square). Ground the boots and fit the whole bow within the sprite's height. IMAGE 2 is for design and painting only: read it for the goblin archer, deep pine hood, olive skin, quiver with cream fletching and tawny wood recurve bow, outlines and selective highlights. Do not follow its zoomed-in framing or draw its fine grid. Redraw the coarse sprite from Image 1 with that design, near-black outline and strong grouped shadow, midtone, and lit edge. Use flat squares and deliberate jagged single-block outlines. Maintain the big transparent margins seen in the first image. Output one sprite only on genuine transparency with no shadows or text.",
+          "output": "exec-c0a1a6c3-de4f-4c25-895d-df8cee63575a.png"
+        },
+        "round2SecondRetry": {
+          "prompt": "Edit the FIRST input directly into a new green goblin archer. This FIRST image also fixes the grid, the bounds, the pose, the size and exact framing. It is a small 20-pixel-tall sprite on a 32-square virtual grid, each texel 20 displayed pixels. Retain these bounds, empty margins and scale exactly, including the top point of the hood, the bottom of boots and the location of the face; do not zoom. Change only the identity and gear: dark pine-green hood and ranger tunic with pale sage trims, olive face and ear, a cream-fletched small quiver on the back, a short tawny wooden recurve bow held vertically in front. The SECOND image shows only this archer's design, disregard its different scale and pixel grid. Replace the small curved dagger of image 1 with the bow. All gear should fit within the 20 rows. Full body facing RIGHT, solid clean squared one-texel blocks, deep outline, dark fantasy highlights, absolutely no fine details or subpixel blocks; only the single sprite with true transparent surroundings, no marks or text.",
+          "output": "exec-6fbb7c42-6849-4488-8687-fe3c5a603c2d.png",
+          "selectedForBase": true
+        },
+        "movement": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided sprites are placements and identity references. The output must contain exactly four poses of the SAME right-facing goblin archer with dark pine pointed hood and tunic, olive skin and visible ear, cream-fletched quiver, and tawny wooden recurve bow, in the SAME four quadrants and on the original grid. It is essential to keep his face, eye, palette, costume/skin patches, strongly outlined 1-texel silhouette, held equipment and the original texel size. Standing height is twenty-two visible texel rows, the short bow fits within them. Do not zoom in or out. Every drawn block is flat, square and locked to the large grid visible in the reference. Preserve separate clean empty margins and the same baseline per row. Make these pose edits: Top left: a subtle breathing idle with knees bent just one texel and boots still on baseline. Top right: first walk CONTACT with near leg reaching forward and far leg behind, boots spread distinctly, head level. Bottom left: second walk CONTACT, far leg reaching forward and near leg behind, arms counter-swing. Bottom right: hit recoil, head and shoulders visibly lean to the left, braced knees and weapon lowers, keep facing right. Only four sprites on truly transparent background, no floor, shadows, labels, arrows in flight, impact effects, borders or grid lines. Output a square regular 2x2 layout.",
+          "output": "exec-ff911cc9-9029-450c-82c4-c7d7b78a071d.png"
+        },
+        "action": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided sprites are placements and identity references. The output must contain exactly four poses of the SAME right-facing goblin archer with dark pine pointed hood and tunic, olive skin and visible ear, cream-fletched quiver, and tawny wooden recurve bow, in the SAME four quadrants and on the original grid. It is essential to keep his face, eye, palette, costume/skin patches, strongly outlined 1-texel silhouette, held equipment and the original texel size. Standing height is twenty-two visible texel rows, the short bow fits within them. Do not zoom in or out. Every drawn block is flat, square and locked to the large grid visible in the reference. Preserve separate clean empty margins and the same baseline per row. Make these pose edits: Top left: fully draw the bowstring back near cheek, bow arm stretches right, and one small horizontal arrow is still nocked on the bow pointing right. Top right: shoot with bow arm still outstretched, straight released string and draw hand sprung back. Keep both boots planted and same bow length. Arrow has left the picture. Bottom left: falling down left on bent knees, holding the bow with one hand as it tilts forward. Bottom right: the same actor lies collapsed on its side on the baseline, visibly horizontal, complete original costume and gear, nose now near the ground. Only four sprites on truly transparent background, no floor, shadows, labels, arrows in flight, impact effects, borders or grid lines. Output a square regular 2x2 layout.",
+          "output": "exec-32f690ab-0249-4a82-9b16-4f82fc96f4d1.png"
+        }
+      },
+      "snapDisplayPixels": {
+        "base": {
+          "mode": "override",
+          "size": 39
+        },
+        "movement": {
+          "breath": 22,
+          "contact-a": 20,
+          "contact-b": 20,
+          "recoil": 19
+        },
+        "action": {
+          "windup": 20,
+          "strike": 21,
+          "fall": 19,
+          "down": 20
+        }
+      }
+    },
+    "goblin_shaman": {
+      "outputs": {
+        "round1": {
+          "prompt": "Redraw a single right-facing game sprite: violet pointed floppy hood with its tip curling backwards, purple robe, long green ear and green gripping hand, pale ivory ritual skull mask with two dark eye openings, dark wooden staff with a pale gold small crystal on top. Image 1 shows the old version of THIS actor, preserve its recognizable silhouette and equipment. Image 2 is a STYLE reference only (white-haired Stormblade); do not include him. Same dark fantasy pixel RPG: strong near-black cool outline, richer grouped tones, lit upper left rim, cool shadows and warm muted highlights, a few crisp glints, chibi field sprite. Three-quarter side view, the nose and body point RIGHT, two boots at bottom. Full figure visible, one centered sprite against a clean fully transparent background, no floor, particles, labels, or cast shadow. Draw pixel art with truly square hard-edged ~13px display blocks on 1024 square canvas, containing approximately 45–50 blocks high. Maintain intentional pixel clusters and non-antialiased pixel silhouettes.",
+          "output": "exec-6c419c59-36ca-4334-b536-7f38e659d12f.png"
+        },
+        "round2": {
+          "prompt": "Redraw Reference 1, a right-facing goblin shaman, tall pointed floppy violet hood with curled tip, purple robe, long green ear and green gripping hand, pale ivory ritual bone mask with two dark eye openings, upright wooden staff with a tiny warm gold crystal, as a single small-scale dark-fantasy RPG sprite. Reference 2 shows the exact 32 by 32 placement and individual texel grid. Follow Reference 2 for the block spacing and footprint, 22 block rows tall including boots. Ground its feet at the guide's baseline. Render every virtual texel as one flat solid square block, with no subdivisions, slanted edges, or antialiasing. Preserve the right-facing silhouette and rich clean color clusters from Reference 1, with strong aubergine outline, cool shadows and selectively bright warm upper-left rim light. Keep the exact grid and size of Reference 2. Full figure only on genuinely transparent background, generous clear margins, no ground, fx or labels.",
+          "output": "exec-992e1536-c03e-40c2-a0c5-1c07c5445c39.png"
+        },
+        "round2Retry": {
+          "prompt": "Edit IMAGE 1 in place. The FIRST image is the exact pixel layout to preserve; each step on its silhouette marks one single texel of a 32×32 virtual canvas, represented by 32 display pixels each. Keep the same square framing, empty transparent area and position, and keep its coarse chunky texel grid with no sub-texels. The finished right-facing figure must be 22 pixels high (from canvas y=288 to y=991 if the image is 1024 square). The staff should fit within the top and bottom of the silhouette; ground the boots. IMAGE 2 is for design and painting only: read it for the violet goblin shaman with a backward floppy hood, long green ear, ivory bone mask with black eyeholes, wooden staff with warm gold point, outlines and selective highlights. Do not follow its zoomed-in framing or draw its fine grid. Redraw the coarse sprite from Image 1 with that design, near-black outline and strong grouped shadow, midtone, and lit edge. Use flat squares and deliberate jagged single-block outlines. Maintain the big transparent margins seen in the first image. Output one sprite only on genuine transparency with no shadows or text.",
+          "output": "exec-cceb85b9-9383-4f50-8b43-1b1461eea810.png",
+          "selectedForBase": true
+        },
+        "movement": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided sprites are placements and identity references. The output must contain exactly four poses of the SAME right-facing goblin shaman with lilac pointed hood, ivory skull mask, green pointed ear and gripping hand, dark wooden staff with a tiny golden crystal, in the SAME four quadrants and on the original grid. It is essential to keep his face, eye, palette, costume/skin patches, strongly outlined 1-texel silhouette, held equipment and the original texel size. Standing height is twenty-three visible texel rows. Keep the staff length and crystal silhouette locked, with no magic effects. Do not zoom in or out. Every drawn block is flat, square and locked to the large grid visible in the reference. Preserve separate clean empty margins and the same baseline per row. Make these pose edits: Top left: a subtle breathing idle with knees bent just one texel and boots still on baseline. Top right: first walk CONTACT with near leg reaching forward and far leg behind, boots spread distinctly, head level. Bottom left: second walk CONTACT, far leg reaching forward and near leg behind, arms counter-swing. Bottom right: hit recoil, head and shoulders visibly lean to the left, braced knees and weapon lowers, keep facing right. Only four sprites on truly transparent background, no floor, shadows, labels, arrows in flight, impact effects, borders or grid lines. Output a square regular 2x2 layout.",
+          "output": "exec-02b48706-7437-4470-910c-cbbe375d0bb6.png"
+        },
+        "action": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided sprites are placements and identity references. The output must contain exactly four poses of the SAME right-facing goblin shaman with lilac pointed hood, ivory skull mask, green pointed ear and gripping hand, dark wooden staff with a tiny golden crystal, in the SAME four quadrants and on the original grid. It is essential to keep his face, eye, palette, costume/skin patches, strongly outlined 1-texel silhouette, held equipment and the original texel size. Standing height is twenty-three visible texel rows. Keep the staff length and crystal silhouette locked, with no magic effects. Do not zoom in or out. Every drawn block is flat, square and locked to the large grid visible in the reference. Preserve separate clean empty margins and the same baseline per row. Make these pose edits: Top left: wind-up for a spell, turns shoulders back, bends his knees a little and raises gold-tipped staff beside his face. Top right: spell strikes, thrust his staff head diagonally RIGHT, other palm extends, one boot steps forward. No magic visuals aside from the gold crystal itself. Bottom left: buckling and falling over to the left, bent legs and angled staff still attached to grip. Bottom right: the same actor lies collapsed on its side on the baseline, visibly horizontal, complete original costume and gear, nose now near the ground. Only four sprites on truly transparent background, no floor, shadows, labels, arrows in flight, impact effects, borders or grid lines. Output a square regular 2x2 layout.",
+          "output": "exec-eccce828-c614-4a07-be8b-b28eb90ac634.png"
+        }
+      },
+      "snapDisplayPixels": {
+        "base": {
+          "mode": "override",
+          "size": 44
+        },
+        "movement": {
+          "breath": 22,
+          "contact-a": 20,
+          "contact-b": 22,
+          "recoil": 20
+        },
+        "action": {
+          "windup": 20,
+          "strike": 20,
+          "fall": 21,
+          "down": 20
+        }
+      }
+    },
+    "forest_boar": {
+      "outputs": {
+        "round1": {
+          "prompt": "Redraw a single right-facing game sprite: low sturdy reddish chestnut bristled boar, short thick dark legs and small cloven hooves, compact upwards bristling mane, low tan snout and visible cream tusk, tiny amber eye. Image 1 shows the old version of THIS actor, preserve its recognizable silhouette and equipment. Image 2 is a STYLE reference only (white-haired Stormblade); do not include him. Same dark fantasy pixel RPG: strong near-black cool outline, richer grouped tones, lit upper left rim, cool shadows and warm muted highlights, a few crisp glints, chibi field sprite. Boar faces right in side view with head just three-quarter enough to show one tusk and eye. Full figure visible, one centered sprite against a clean fully transparent background, no floor, particles, labels, or cast shadow. Draw pixel art with truly square hard-edged ~13px display blocks on 1024 square canvas, containing approximately 48 blocks wide by 30 tall. Maintain intentional pixel clusters and non-antialiased pixel silhouettes.",
+          "output": "exec-facace00-b1b2-4884-b6af-f75aef3b0bf5.png"
+        },
+        "round2": {
+          "prompt": "Redraw Reference 1, a right-facing forest boar, low and compact with earthy red bristles, short thick dark legs and small cloven hooves, rugged mane, tan snout and one cream tusk, amber eye, as a single small-scale dark-fantasy RPG sprite. Reference 2 shows the exact 32 by 32 placement and individual texel grid. Follow Reference 2 for the block spacing and footprint, 26 block columns wide from tail to snout and 16 block rows tall from crest to hooves. Ground its feet at the guide's baseline. Render every virtual texel as one flat solid square block, with no subdivisions, slanted edges, or antialiasing. Preserve the right-facing silhouette and rich clean color clusters from Reference 1, with strong aubergine outline, cool shadows and selectively bright warm upper-left rim light. Keep the exact grid and size of Reference 2. Full figure only on genuinely transparent background, generous clear margins, no ground, fx or labels.",
+          "output": "exec-4cc6dac1-d50a-45d9-8846-245ecae7bb5b.png"
+        },
+        "round2Retry": {
+          "prompt": "Edit IMAGE 1 in place. The FIRST image is the exact pixel layout to preserve; each step on its silhouette marks one single texel of a 32×32 virtual canvas, represented by 32 display pixels each. Keep the same square framing, empty transparent area and position, and keep its coarse chunky texel grid with no sub-texels. The finished right-facing figure must be 26 pixels wide from tail to snout and 16 tall from mane to hooves. Its uppermost point is at exactly 15/32 of the canvas height. Ground the hooves at 31/32 of the canvas height. IMAGE 2 is for design and painting only: read it for the stocky dark rust forest boar, dark legs, tan snout, one ivory tusk, thick bristly mane, outlines and selective highlights. Do not follow its zoomed-in framing or draw its fine grid. Redraw the coarse sprite from Image 1 with that design, near-black outline and strong grouped shadow, midtone, and lit edge. Use flat squares and deliberate jagged single-block outlines. Maintain the big transparent margins seen in the first image. Output one sprite only on genuine transparency with no shadows or text.",
+          "output": "exec-fab1a3bf-3850-4d56-a3f2-54da5c791c1d.png",
+          "selectedForBase": true
+        },
+        "movement": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided right-facing boars are placements and identity references. Draw exactly four poses of the SAME wild boar and maintain the SAME four quadrants with 32 by 32 virtual texels each. Keep the 26-texel tail-to-snout size, 17-texel standing height, short legs, distinctive chestnut bristles, tan nose, cream tusk, amber eye, same lit pixel clusters and dark outline. Do not zoom. Draw in large flat square aligned blocks even when pose leans. Preserve clear separation and the same baseline. Upper left: breathing idle, subtly expand upper ribcage by one pixel while all hooves stay planted. Upper right: trot contact A, near front leg forward and far rear hoof back, two short far legs visibly separated from the near legs. Lower left: trot contact B, swap the near and far legs, keep the head level. Lower right: bracing hit recoil, pull head and upper torso back left, keep facing right, plant all hooves. Only four sprites on full transparency, no floor or shadow or text or visual effects. Square canvas, regular 2 by 2 layout.",
+          "output": "exec-3b855ba9-4da6-4335-a766-ab4e546f9881.png"
+        },
+        "action": {
+          "prompt": "Edit this exact 2x2 pixel-art game sprite sheet. The four identical provided right-facing boars are placements and identity references. Draw exactly four poses of the SAME wild boar and maintain the SAME four quadrants with 32 by 32 virtual texels each. Keep the 26-texel tail-to-snout size, 17-texel standing height, short legs, distinctive chestnut bristles, tan nose, cream tusk, amber eye, same lit pixel clusters and dark outline. Do not zoom. Draw in large flat square aligned blocks even when pose leans. Preserve clear separation and the same baseline. Upper left: wind-up, head lowered with tusk aimed right while forelegs coil and back legs plant. Upper right: tusk charge strike, one front hoof reaches right and head stretches forward close above the baseline. Lower left: fall, front knees buckle and hindquarters still partly airborne. Lower right: collapsed flat on its side, belly rests on the baseline, legs folded, visible right-facing muzzle, shut eye, no detached parts. Only four sprites on full transparency, no floor or shadow or text or visual effects. Square canvas, regular 2 by 2 layout.",
+          "output": "exec-dcf11701-2264-4fbd-87c1-1a2801d39b60.png"
+        }
+      },
+      "snapDisplayPixels": {
+        "base": {
+          "mode": "auto",
+          "size": 39
+        },
+        "movement": {
+          "breath": 20,
+          "contact-a": 20,
+          "contact-b": 20,
+          "recoil": 19
+        },
+        "action": {
+          "windup": 20,
+          "strike": 20,
+          "fall": 20,
+          "down": 20
+        }
+      }
+    }
+  }
+}

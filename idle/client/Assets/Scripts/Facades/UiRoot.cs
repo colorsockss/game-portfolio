@@ -10,16 +10,26 @@ namespace PortfolioIdleRpg.Facades
     /// <summary>
     /// UiFacade의 뷰가 올라가는 캔버스. 뷰 종류마다 레이어 하나(UiFacade.Screen, Popup, Overlay로 찾는다)와
     /// 그 위의 차단막 하나로 이뤄지며, 처음 쓸 때 만든다. 레이어는 세이프 에어리어(노치, 홈 인디케이터를 뺀 곳)를 채우고,
-    /// 캔버스 배율은 세이프 에어리어에 기준 해상도가 가로세로 모두 들어가게 정하므로, 뷰는 어느 기기에서나 기준 해상도
-    /// 이상의 영역에 놓인다. 화면 밖까지 깔리는 바탕은 빌더가 세이프 에어리어 밖으로 늘인다(에디터의 UiPrefabs.Bleed).
+    /// 캔버스 배율은 전투 카메라와 같은 아트 픽셀 크기를 사용한다. 화면 밖까지
+    /// 깔리는 바탕은 빌더가 세이프 에어리어 밖으로 늘인다(에디터의 UiPrefabs.Bleed).
     /// </summary>
     internal static class UiRoot
     {
-        /// <summary>
-        /// UI를 설계한 세로 해상도. 세이프 에어리어가 이것보다 길쭉하면 위아래가, 넓으면 양옆이 남는다. 월드 카메라도 이
-        /// 비율로 보이는 영역을 정한다.
-        /// </summary>
-        internal static readonly Vector2 s_referenceResolution = new Vector2(1080f, 1920f);
+        /// <summary>UI 원본 한 픽셀의 캔버스 단위. 100 PPU 캔버스에는 10 PPU 스프라이트를 쓴다.</summary>
+        internal const float ArtPixel = 10f;
+
+        /// <summary>세이프 에어리어 검증에 사용하는 설계 크기.</summary>
+        internal static readonly Vector2 s_referenceResolution = new Vector2(1000f, 1440f);
+
+        /// <summary>화면의 아트 픽셀 배율이 바뀌면 글자 크기를 다시 맞춘다.</summary>
+        internal static event Action<float> ScaleChanged;
+
+        /// <summary>월드 카메라와 같은 정수 배율을 캔버스 단위로 바꾼다.</summary>
+        internal static float ScaleForScreen(int screenWidth, int screenHeight, out RectInt viewport, out int artScale)
+        {
+            viewport = CameraFraming.Windowbox(screenWidth, screenHeight, out artScale, out _);
+            return artScale / ArtPixel;
+        }
 
         /// <summary>레이어 오브젝트의 이름. 인덱스가 UiFacade의 레이어 번호다.</summary>
         private static readonly string[] s_layerNames = { "Screens", "Popups", "Guides", "Overlays", "Debug" };
@@ -61,6 +71,7 @@ namespace PortfolioIdleRpg.Facades
             s_root.SetActive(false);
             Discard(s_root);
             s_root = null;
+            Shader.SetGlobalVector("_UiArtGrid", Vector4.zero);
         }
 
         /// <summary>오브젝트를 없앤다. 플레이 모드가 아니면 Destroy를 쓸 수 없으므로 바로 없앤다.</summary>
@@ -78,12 +89,13 @@ namespace PortfolioIdleRpg.Facades
         {
             if (s_root != null)
                 return;
-            s_root = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            s_root = new GameObject("UI", typeof(Canvas), typeof(GraphicRaycaster));
             if (Application.isPlaying)
                 Object.DontDestroyOnLoad(s_root);
-            s_root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            // 배율은 FitSafeArea가 세이프 에어리어로 정한다.
-            s_root.GetComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            Canvas canvas = s_root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = false;
+            canvas.referencePixelsPerUnit = 100f;
 
             s_layers = new Transform[s_layerNames.Length];
             for (var i = 0; i < s_layerNames.Length; i++)
@@ -110,9 +122,8 @@ namespace PortfolioIdleRpg.Facades
         }
 
         /// <summary>
-        /// 레이어가 세이프 에어리어를 채우게 하고, 캔버스 배율을 세이프 에어리어가 기준 해상도를 가로세로 모두 담는 가장 큰
-        /// 값으로 둔다. 화면이 바뀔 때마다 ScreenWatcher가 부른다. 화면 값이 쓸 수 없는 프레임(크기 0, NaN)에는 지난 배치를
-        /// 두고, 값이 돌아오면 그때 다시 맞춘다.
+        /// 레이어가 세이프 에어리어를 채우게 하고, 전투 카메라의 배율과 Windowbox 격자를 적용한다. 화면이 바뀔 때마다 ScreenWatcher가
+        /// 부른다. 화면 값이 쓸 수 없는 프레임(크기 0, NaN)에는 지난 배치를 두고, 값이 돌아오면 그때 다시 맞춘다.
         /// </summary>
         private static void FitSafeArea()
         {
@@ -128,18 +139,25 @@ namespace PortfolioIdleRpg.Facades
             }
             var screen = new Vector2(Screen.width, Screen.height);
             if (!SafeAreaFit.TryFit(
-                    Screen.safeArea, screen, s_referenceResolution, out float scale, out Vector2 anchorMin,
+                    Screen.safeArea, screen, s_referenceResolution, out _, out Vector2 anchorMin,
                     out Vector2 anchorMax))
             {
                 return;
             }
-            s_root.GetComponent<CanvasScaler>().scaleFactor = scale;
+            float scale = ScaleForScreen((int)screen.x, (int)screen.y, out RectInt viewport, out int artScale);
+            Shader.SetGlobalVector("_UiArtGrid", new Vector4(viewport.x, viewport.y, artScale, 0f));
+
+            Canvas canvas = s_root.GetComponent<Canvas>();
+            bool scaleChanged = canvas.scaleFactor != scale;
+            canvas.scaleFactor = scale;
             foreach (Transform layer in s_layers)
             {
                 var rectTransform = (RectTransform)layer;
                 rectTransform.anchorMin = anchorMin;
                 rectTransform.anchorMax = anchorMax;
             }
+            if (scaleChanged)
+                ScaleChanged?.Invoke(scale);
         }
 
         /// <summary>캔버스를 가득 채우는 자식 오브젝트를 만든다.</summary>

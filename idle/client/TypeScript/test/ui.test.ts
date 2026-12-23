@@ -168,7 +168,26 @@ describe("UI stack", () => {
     const failing = t.stack.show(bad, "vm", createScope());
     t.finish("Drifted");
     await expect(failing).rejects.toThrow("title is missing");
-    expect(t.log.slice(-2)).toEqual(["destroy Drifted", "release Drifted"]);
+    expect(t.log.slice(-3)).toEqual(["destroy Drifted", "release Drifted", "unblock"]);
+  });
+
+  test("a confirm popup can accept its first answer as soon as it is reported shown", async () => {
+    const t = setUp();
+    let clickOk: (() => void) | undefined;
+    const view: View<() => void> = {
+      prefab: "Confirm",
+      layer: "popup",
+      bind: (_, __, ok) => { clickOk = ok; },
+    };
+    const unsubscribe = t.stack.shown.subscribe(shown => {
+      if (shown.some(entry => entry.prefab === view.prefab)) clickOk?.();
+    });
+    const answer = popup<() => void, boolean>(t.stack.show, view, createScope(), done => () => done(true));
+    t.finish(view.prefab);
+
+    await expect(answer).resolves.toBe(true);
+    await vi.waitFor(() => expect(t.stack.shown.value).toEqual([]));
+    unsubscribe();
   });
 
   test("back goes to the top popup, which closes by default, then to the top screen", async () => {

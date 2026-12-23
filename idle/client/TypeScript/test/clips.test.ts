@@ -14,3 +14,33 @@ test("every actor's clips and every projectile's clip exist in the battle clip a
   const projectiles = readFileSync(clips("projectiles"), "utf8");
   for (const row of data.projectiles.values()) expect(projectiles, `${row.id} ${row.clip}`).toContain(`- Name: ${row.clip}\n`);
 });
+
+test("the packed effects have every authored clip inside the atlas and loop the projectiles", () => {
+  const folder = new URL("../../Assets/Battle/Fx/", import.meta.url);
+  const atlas = JSON.parse(readFileSync(new URL("Atlas.json", folder), "utf8")) as {
+    width: number;
+    height: number;
+    clips: {
+      id: string;
+      fps: number;
+      loop: boolean;
+      frames: { x: number; y: number; w: number; h: number; pivotX: number; pivotY: number }[];
+    }[];
+  };
+  const png = readFileSync(new URL("Atlas.png", folder));
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([atlas.width, atlas.height]);
+  const definitions = JSON.parse(readFileSync(new URL("../../../art/source/fx/effects.json", import.meta.url), "utf8")) as { id: string }[];
+  expect(atlas.clips.map(clip => clip.id)).toEqual(definitions.map(({ id }) => id));
+  const packed = new Map(atlas.clips.map(clip => [clip.id, clip]));
+  for (const row of data.projectiles.values()) {
+    expect(packed.get(row.clip), row.clip).toMatchObject({ loop: true });
+  }
+  for (const clip of atlas.clips) {
+    expect(clip.frames.length, clip.id).toBeGreaterThan(1);
+    for (const { x, y, w, h, pivotX, pivotY } of clip.frames) {
+      if (x < 0 || y < 0 || x + w > atlas.width || y + h > atlas.height || pivotX < 0 || pivotX >= w || pivotY < 0 || pivotY >= h) {
+        throw new Error(`Frame or pivot out of bounds in ${clip.id}`);
+      }
+    }
+  }
+});

@@ -1,0 +1,133 @@
+{
+  "generationTool": "Codex image_gen",
+  "generationTerms": "https://openai.com/policies/terms-of-use/",
+  "reference": "../meadow.png",
+  "referencePreview": "승인 초원 원본을 최근접 이웃으로 8배 확대한 그림",
+  "generationSize": [
+    1536,
+    1024
+  ],
+  "commonPrompt": "Use case: stylized-concept. New game asset: one full-bleed opaque, horizontally seamless side-view dark-fantasy RPG battle background. The input shows the approved pixel-art meadow: use it for the muted value range, clustered hand-pixeled marks, atmospheric planes, and above all its exact composition template and proportions. Draw a completely new locale. Output a landscape 1536 by 1024 image. The artwork is intentionally very low resolution, with every original art pixel an approximately 10 by 10 output-pixel hard-edged square on one consistent grid, around 150x102 art pixels. Aligned stair-step edges, crisp flat color clusters with deliberate shapes, tightly related desaturated colors, no antialiasing, no smooth gradients, no texture within pixels, no outlines around large scenery. A 2D side-on camera with shallow visible ground depth, like a side-scrolling battle stage; horizontal horizon or atmospheric opening around 42% down (row 45/106). The back of the continuous walkable ground crosses the full image horizontally at 70% down (74/106). The entire lower 30% is an understated and darkish, very low contrast traversable surface extending all the way to the bottom, consistent horizontally, like the meadow; it never bends into a road leading away from camera. Row 86/106 (81%) is where characters will stand: the entire strip there is free of scenery, hazards, and bright marks, with just sparse patches of near-identical colors, to make a small silver-haired hero and dark armor readable. Scenery and accent objects belong above that strip. Match left and right boundaries in color, contour, and elevation so two consecutive copies join without a seam. Mood is quiet, atmospheric, austere, and desaturated like the reference, with hazy distant planes and subtle texture. Environment only, no actors, monsters, silhouettes of people, glyphs, interface, borders, text, or watermark.",
+  "snapTool": "Sprite Fusion Pixel Snapper",
+  "snapLicense": "https://github.com/Hugo-Dz/spritefusion-pixel-snapper/blob/02f9315d73d3219274d17767b36d9a231a6b1f4b/LICENSE",
+  "paletteColors": 32,
+  "finalSize": [
+    144,
+    106
+  ],
+  "footLine": 86,
+  "processing": "스냅된 격자에서 지정한 144열을 잘랐습니다. 위아래에 모자란 행은 기존 경계에서 반사해 채웠습니다. 좌우 경계의 대응 픽셀을 기존 팔레트에서 맞추고, 이음매 양쪽으로 최대 8열을 같은 팔레트로 조정했습니다.",
+  "nearLayer": {
+    "processing": "기존 원경에서 근경을 분리했습니다. 위에서 0부터 세어 지정한 행에서는 땅에 해당하는 원래 RGB만 남기고, 바로 다음 행부터 맨 아래까지 모든 픽셀을 남겼습니다. 나머지는 투명합니다. 원경은 그대로 보존했고, 근경의 픽셀 크기·좌표·색도 그대로 사용했습니다.",
+    "edges": {
+      "meadow": { "row": 75, "groundRgb": ["2d3a35", "37443a"] },
+      "forest": { "row": 72, "groundRgb": ["38443a", "39453b", "35413b"] },
+      "camp": { "row": 74, "groundRgb": ["3c3634", "363332"] },
+      "fortress": { "row": 73, "groundRgb": ["2e3537"] },
+      "snow": { "row": 73, "groundRgb": ["3f4e65", "445164", "465366"] },
+      "lava": { "row": 73, "groundRgb": ["362f37", "373038"] }
+    }
+  },
+  "backgrounds": {
+    "forest": {
+      "stageName": "숲의 입구",
+      "source": "forest-imagegen.png",
+      "scenePrompt": "Forest entrance. Giant centuries-old mossy trunks and gnarled roots, partially cropped canopy, farther massive trunks lost in mist and a clear upper-middle atmospheric opening. Mix of ferns, moss and a few small, subdued rusty mushrooms along the back of a dark mossy earthen walking band. Misty gray-green at distance, deep spruce and desaturated olive, charcoal bark. Use asymmetric tree groupings and depth, a little open distance visible around the horizon.",
+      "detectedPixelSize": 11,
+      "autoSnappedSize": [
+        143,
+        95
+      ],
+      "pixelSizeOverride": 9.5,
+      "snappedSize": [
+        150,
+        104
+      ],
+      "cropLeft": 1,
+      "padTop": 2,
+      "padBottom": 0
+    },
+    "camp": {
+      "stageName": "고블린 야영지",
+      "source": "camp-imagegen.png",
+      "scenePrompt": "Goblin encampment after sunset. Several low crude hide tents, rough palisade stakes with staggered points, and small frayed burgundy banners without symbols. One modest cookfire behind the walkable band with confined ember-orange glow on nearby objects. Blue-brown evening haze and layered far trees, subdued ochre hides, charcoal stakes. Ground is level, dull umber trampled dirt with very low-contrast packed foot-worn patches.",
+      "detectedPixelSize": 8.5,
+      "autoSnappedSize": [
+        197,
+        120
+      ],
+      "pixelSizeOverride": 10.5,
+      "snappedSize": [
+        147,
+        101
+      ],
+      "cropLeft": 1,
+      "padTop": 5,
+      "padBottom": 0
+    },
+    "fortress": {
+      "stageName": "오우거의 요새",
+      "source": "fortress-imagegen.png",
+      "scenePrompt": "Ogre stronghold. Monumental broad weather-beaten stone wall with chunky masonry and a large recessed dark gate, distant ramparts in haze, a few staggered broken columns, two sparse dim bronze torch sconces along that wall. Strong massive architectural silhouettes with dark warm-gray and slate stone. Quiet level flagstone walking floor across the bottom, barely visible dark joints and weathering; flames and torchlight restricted to wall above.",
+      "retryPrompt": "Revision priorities: make the ogre fortress tower into the upper half rather than looking like a single low garden wall. Place a massive square keep and asymmetrical tall rampart silhouettes in the middle distance, with a broadly laid rugged curtain wall and off-center recessed gate, a broken column cluster, and two restrained dim bronze torch sconces. Build a fresh smoky dusk sky composition with low cloud shelves and very little warm light. The wall bases, columns and debris all stop by precisely 68% of image height (y=696 on the 1024 canvas). At that point the broad, flat, open flagstone floor begins, with very faint joints and no rubble. Ensure the entire bottom 32% is level walkable floor and useful negative space, with no bright grout.",
+      "discarded": {
+        "attempt": 1,
+        "detectedPixelSize": 10,
+        "autoSnappedSize": [
+          145,
+          107
+        ],
+        "reason": "성벽과 무너진 기둥이 화면 아래쪽으로 내려와 보행 띠가 좁았습니다."
+      },
+      "detectedPixelSize": 11.5,
+      "autoSnappedSize": [
+        135,
+        88
+      ],
+      "pixelSizeOverride": 9.75,
+      "snappedSize": [
+        152,
+        99
+      ],
+      "cropLeft": 7,
+      "padTop": 4,
+      "padBottom": 3
+    },
+    "snow": {
+      "stageName": "얼어붙은 고개",
+      "source": "snow-imagegen.png",
+      "scenePrompt": "Frozen mountain pass at dusk. Tall layered blue-slate icy cliffs with shelf formations, distant snowbound ridge in mist, dark wind-gnarled pines with patches of snow, a sparse scattering of falling snow pixels mainly above the walking band. Emphasize desaturated icy blue-gray shadow and cold lavender atmosphere with restrained snow highlights; the packed snow walking band is shadowed mid-slate gray with flat, very low-contrast snow crust, no white blanket or drifts down there.",
+      "detectedPixelSize": 8.5,
+      "autoSnappedSize": [
+        202,
+        136
+      ],
+      "pixelSizeOverride": 9.75,
+      "snappedSize": [
+        148,
+        102
+      ],
+      "cropLeft": 1,
+      "padTop": 2,
+      "padBottom": 2
+    },
+    "lava": {
+      "stageName": "화염 드래곤의 둥지",
+      "source": "lava-imagegen.png",
+      "scenePrompt": "Fire dragon's empty nest in a volcanic basin. Jagged charcoal basalt escarpments, ash sky and distant ridges behind a few thin glowing lava rivers set horizontally far behind the walking band. A few weathered old rib bones among rocks at its back, dim and smoke-stained. Use charcoal violet-brown, desaturated slate, ash ochre and limited dull deep ember-orange accents only at lava. Broad level unbroken dark basalt walking surface with tiny low-contrast slabs at the bottom, free of magma fissures.",
+      "detectedPixelSize": 10.5,
+      "autoSnappedSize": [
+        154,
+        104
+      ],
+      "pixelSizeOverride": null,
+      "snappedSize": [
+        154,
+        104
+      ],
+      "cropLeft": 1,
+      "padTop": 2,
+      "padBottom": 0
+    }
+  }
+}

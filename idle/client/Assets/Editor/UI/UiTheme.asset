@@ -12,36 +12,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2fada102a107a4e16a380cbe2ba95245, type: 3}
   m_Name: UiTheme
   m_EditorClassIdentifier: PortfolioIdleRpg.Editor::PortfolioIdleRpg.Editor.UiTheme
-  Backdrop: {r: 0.106, g: 0.114, b: 0.2, a: 1}
-  Bar: {r: 0.204, g: 0.227, b: 0.408, a: 1}
-  Wood: {r: 0.69, g: 0.455, b: 0.275, a: 1}
+  Backdrop: {r: 0.09019608, g: 0.10196078, b: 0.16862745, a: 1}
+  Bar: {r: 0.19607843, g: 0.21960784, b: 0.3372549, a: 1}
+  Wood: {r: 0.23529412, g: 0.2627451, b: 0.39607843, a: 1}
   Panel: {r: 1, g: 1, b: 1, a: 1}
-  Sheet: {r: 0.9647059, g: 0.91764706, b: 0.8235294, a: 1}
+  Sheet: {r: 0.14901961, g: 0.16862745, b: 0.25882353, a: 1}
   Cell: {r: 1, g: 1, b: 1, a: 1}
   Pill: {r: 1, g: 1, b: 1, a: 1}
-  Dim: {r: 0.05, g: 0.04, b: 0.1, a: 0.65}
-  Accent: {r: 1, g: 0.54, b: 0.24, a: 1}
-  Primary: {r: 0.36, g: 0.71, b: 1, a: 1}
-  Secondary: {r: 0.72, g: 0.76, b: 0.84, a: 1}
-  Positive: {r: 0.5, g: 0.9, b: 0.31, a: 1}
-  Danger: {r: 1, g: 0.39, b: 0.47, a: 1}
-  Special: {r: 1, g: 0.82, b: 0.25, a: 1}
-  Badge: {r: 1, g: 0.3, b: 0.37, a: 1}
-  Text: {r: 1, g: 1, b: 1, a: 1}
-  Muted: {r: 0.69, g: 0.72, b: 0.84, a: 1}
-  Ink: {r: 0.35, g: 0.24, b: 0.17, a: 1}
-  InkMuted: {r: 0.6, g: 0.52, b: 0.41, a: 1}
-  Rule: {r: 0.6, g: 0.52, b: 0.41, a: 0.4}
-  Gold: {r: 1, g: 0.88, b: 0.29, a: 1}
-  Good: {r: 0.62, g: 1, b: 0.42, a: 1}
-  GoodInk: {r: 0.23, g: 0.65, b: 0.16, a: 1}
-  Highlight: {r: 1, g: 0.82, b: 0.25, a: 1}
-  Hp: {r: 1, g: 0.36, b: 0.43, a: 1}
-  Cooldown: {r: 0.1, g: 0.08, b: 0.18, a: 0.7}
+  Dim: {r: 0.03921569, g: 0.03921569, b: 0.10196078, a: 0.65882353}
+  Accent: {r: 0.94117647, g: 0.62745098, b: 0.25098039, a: 1}
+  Primary: {r: 0.94117647, g: 0.53333333, b: 0.22745098, a: 1}
+  Secondary: {r: 0.38431373, g: 0.58823529, b: 0.83921569, a: 1}
+  Positive: {r: 0.37647059, g: 0.70588235, b: 0.37647059, a: 1}
+  Danger: {r: 0.88627451, g: 0.3372549, b: 0.30588235, a: 1}
+  Special: {r: 0.89411765, g: 0.6745098, b: 0.25098039, a: 1}
+  Badge: {r: 0.9254902, g: 0.32156863, b: 0.29019608, a: 1}
+  Text: {r: 1, g: 0.96470588, b: 0.88627451, a: 1}
+  Muted: {r: 0.76862745, g: 0.79607843, b: 0.87843137, a: 1}
+  Ink: {r: 0.96862745, g: 0.94117647, b: 0.87058824, a: 1}
+  InkMuted: {r: 0.74509804, g: 0.77647059, b: 0.87058824, a: 1}
+  Rule: {r: 0.37647059, g: 0.40784314, b: 0.58039216, a: 1}
+  Gold: {r: 0.98039216, g: 0.83921569, b: 0.47058824, a: 1}
+  GoldInk: {r: 0.97254902, g: 0.80784314, b: 0.40784314, a: 1}
+  Good: {r: 0.58823529, g: 0.90980392, b: 0.66666667, a: 1}
+  GoodInk: {r: 0.61960784, g: 0.87058824, b: 0.64313725, a: 1}
+  Highlight: {r: 0.98039216, g: 0.80784314, b: 0.37647059, a: 1}
+  Hp: {r: 0.88627451, g: 0.31764706, b: 0.29019608, a: 1}
+  Cooldown: {r: 0.05882353, g: 0.05490196, b: 0.14117647, a: 0.47058824}
   TabPressed: {r: 1, g: 1, b: 1, a: 0.25}
-  Outline: {r: 0.16862746, g: 0.13333334, b: 0.21176471, a: 1}
+  Outline: {r: 0.05882353, g: 0.05490196, b: 0.14117647, a: 1}
   InputBackground: {r: 1, g: 1, b: 1, a: 1}
-  InputText: {r: 0.23, g: 0.18, b: 0.16, a: 1}
+  InputText: {r: 1, g: 0.96470588, b: 0.88627451, a: 1}
   Grades:
   - {r: 0.62, g: 0.66, b: 0.76, a: 1}
   - {r: 0.76, g: 0.79, b: 0.84, a: 1}
@@ -69,19 +70,16 @@ MonoBehaviour:
   DotSprite: {fileID: 21300000, guid: 2b4add0f148ef43eb9d99229da8fb6e3, type: 3}
   CheckSprite: {fileID: 21300000, guid: 9dd2ad08bfcce497d85ed8edf03c7651, type: 3}
   InputSprite: {fileID: 21300000, guid: 8c80cc81f01ed4628952ab130c9191c9, type: 3}
-  InkMaterial: {fileID: 2100000, guid: 74fbe0b939ccf4fb4bd1ab9c54af35cb, type: 2}
-  TitleSize: 56
-  BodySize: 44
-  LabelSize: 38
+  TitleSize: 48
+  BodySize: 48
+  LabelSize: 32
   SmallSize: 32
-  LargeSize: 76
   DisplaySize: 96
-  CaptionSize: 28
-  TinySize: 22
-  Spacing: 16
+  CaptionSize: 32
+  Spacing: 10
   Padding: 30
-  HeaderHeight: 110
-  TabHeight: 90
+  HeaderHeight: 70
+  TabHeight: 70
   ButtonColors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.96, g: 0.96, b: 0.96, a: 1}

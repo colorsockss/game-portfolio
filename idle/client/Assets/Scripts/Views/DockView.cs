@@ -5,8 +5,8 @@ using UnityEngine.Scripting;
 namespace PortfolioIdleRpg.Views
 {
     /// <summary>
-    /// 이름으로 고른 높이로 UI를 옮긴다(앵커에서의 y). 이름과 높이(메인 화면 아래 탭마다 그 판의 위 가장자리)는 UI 빌더가
-    /// 넣고, TypeScript는 이름만 보낸다. 그래서 런타임은 판의 높이를 모른다.
+    /// 이름으로 고른 앵커 기준 y 오프셋에 UI를 놓는다. 빌더가 오프셋을 넣고 TypeScript는 이름을 보낸다.
+    /// 메인 화면의 영웅 띠는 모든 탭에서 같은 세이프 에어리어 가운데 앵커에 붙는다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
@@ -16,7 +16,7 @@ namespace PortfolioIdleRpg.Views
         [SerializeField]
         private string[] _keys;
 
-        /// <summary>이름 순서의 높이.</summary>
+        /// <summary>이름 순서의 앵커 기준 y 오프셋.</summary>
         [SerializeField]
         private float[] _positions;
 

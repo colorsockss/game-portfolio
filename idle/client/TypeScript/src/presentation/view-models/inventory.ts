@@ -3,7 +3,7 @@ import { ItemKind, type GameData } from "@idle/data-schema";
 import type { ItemAmounts } from "@idle/game-core";
 import { computed, type ReadonlySignal } from "@preact/signals-core";
 import { formatBig } from "../format/big.js";
-import type { TextKey, Translate } from "../text.js";
+import { iconOf, type TextKey, type Translate } from "../text.js";
 import { localTabs, type Tabs } from "./tabs.js";
 
 /** 가방의 종류 탭(Items.kind)과 그 이름. `null`은 전체다. 장비는 수량이 아니라 장비 화면에 보인다. */
@@ -15,7 +15,7 @@ const KIND_TABS: readonly (readonly [ItemKind | null, TextKey])[] = [
 
 /** 가방 칸 하나. */
 export interface ItemSlot {
-  /** 아이콘 이름(Items.icon). 테이블에 없는 아이템은 비어 있다. */
+  /** 아이콘 이름(Strings.icon). 테이블에 없는 아이템은 비어 있다. */
   readonly icon: string;
   /** Items 테이블의 이름(지금 언어). */
   readonly name: string;
@@ -52,7 +52,7 @@ export function createInventoryViewModel({ data, t, items, close }: InventoryVie
       return Object.entries(items.value).flatMap(([id, amount]) => {
         const row = data.items.get(Number(id));
         if (Big.sign(amount) <= 0 || (kind !== null && row?.kind !== kind)) return [];
-        return [{ icon: row?.icon ?? "", name: row ? t(row.nameKey) : id, amount: formatBig(amount), tint: row?.grade ?? 0 }];
+        return [{ icon: iconOf(data.strings, row), name: row ? t(row.nameKey) : id, amount: formatBig(amount), tint: row?.grade ?? 0 }];
       });
     }),
     close,
