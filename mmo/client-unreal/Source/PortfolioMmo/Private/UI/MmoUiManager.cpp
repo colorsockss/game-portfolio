@@ -185,15 +185,20 @@ void UMmoUiManager::Deinitialize()
 
 void UMmoUiManager::Tick(float DeltaTime)
 {
-	UMmoSession& Net = Session();
-	for (const TPair<TObjectPtr<UClass>, TObjectPtr<UMmoViewModel>>& Pair : ViewModels)
-	{
-		Pair.Value->Refresh(Net);
-	}
+	RefreshViewModels();
 	if (Stack.IsOpen(EScreen::Hud))
 	{
 		UpdateInvite();
 		ShowEvents();
+	}
+}
+
+void UMmoUiManager::RefreshViewModels()
+{
+	UMmoSession& Net = Session();
+	for (const TPair<TObjectPtr<UClass>, TObjectPtr<UMmoViewModel>>& Pair : ViewModels)
+	{
+		Pair.Value->Refresh(Net);
 	}
 }
 
@@ -395,6 +400,8 @@ void UMmoUiManager::Open(EScreen Screen, FOnShown OnShown)
 			}
 		}
 		Show(Screen, *Widget, OnShown);
+		// 불러오기는 그 프레임의 Tick이 지난 뒤에 끝난다. 여기서 채우지 않으면 화면을 열기 전의 값으로 자리를 잡는다(Show).
+		RefreshViewModels();
 	}));
 }
 
@@ -613,7 +620,19 @@ void UMmoUiManager::ReturnToCharacterSelect()
 
 void UMmoUiManager::Show(EScreen Screen, UUserWidget& Widget, const FOnShown& OnShown)
 {
+	const bool bNew = !Widget.GetParent();
 	Root->AddToLayer(MmoScreen::RuleOf(Screen).Layer, Widget);
+	if (bNew)
+	{
+		// 엔진은 글의 자동 줄바꿈과 화면에 맞춘 축소(ScaleBox)를 한 번 그린 뒤에야 맞춘다. 첫 프레임은 투명하게 그려 자리를 잡고 다음 프레임부터 보인다.
+		// 코어 티커는 그 프레임을 그린 뒤에 돈다.
+		Widget.SetRenderOpacity(0.f);
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(&Widget, [&Widget](float)
+		{
+			Widget.SetRenderOpacity(1.f);
+			return false;
+		}));
+	}
 	UMmoCueSubsystem* Cues = Widget.GetWorld() ? Widget.GetWorld()->GetSubsystem<UMmoCueSubsystem>() : nullptr;
 	if (Cues && MmoScreen::RuleOf(Screen).Layer != MmoScreen::ELayer::Hud)
 	{

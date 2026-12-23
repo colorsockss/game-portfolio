@@ -184,6 +184,7 @@ private:
 	void PreloadWorldAssets();
 
 	void Show(MmoScreen::EScreen Screen, UUserWidget& Widget, const FOnShown& OnShown);
+	void RefreshViewModels();
 	void ApplyInputMode();
 	void OpenFromCommandLine();
 
