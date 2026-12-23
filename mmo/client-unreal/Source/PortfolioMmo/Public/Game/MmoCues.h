@@ -25,8 +25,6 @@ enum class EMmoCue : uint8
 	SkillHit,
 	/** 부활. */
 	Revive,
-	/** 발소리. 키는 개체(직업, 몬스터 템플릿). */
-	Footstep,
 	/** 버튼을 누름(UI). */
 	UiClick,
 	/** 창이나 팝업이 열림(UI). */

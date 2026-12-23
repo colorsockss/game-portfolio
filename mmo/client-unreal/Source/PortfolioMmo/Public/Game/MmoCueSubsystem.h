@@ -47,9 +47,6 @@ public:
 	/** 줄의 Shake가 내 카메라를 흔드는 거리(언리얼 단위. 105). */
 	static constexpr double ShakeRange = 2000.0;
 
-	/** 발소리 하나마다 걷는 거리(언리얼 단위). */
-	static constexpr double StepLength = 120.0;
-
 	/**
 	 * 한 번 트는 연출(이펙트와 3D 소리)을 Location에 튼다. Facing은 모양 겹의 방향(시전자가 대상을 보는 쪽), Hold는 시전 동안 남는 겹의
 	 * 시간(초)이다. 모양 액터를 띄웠으면 그것을(시전의 연출을 끊을 때 Finish), 아니면 nullptr.
@@ -61,9 +58,6 @@ public:
 
 	/** UI의 소리(2D)를 튼다. */
 	void PlayUi(EMmoCue Cue);
-
-	/** 개체가 Distance만큼 걸었다. StepLength마다 발소리를 낸다. */
-	void Walk(uint32 Id, int32 Kind, int32 Key, const FVector& Location, double Distance);
 
 	/** 묶음의 크기(0–1). */
 	void SetVolume(EMmoSoundGroup Group, float Volume);
@@ -115,9 +109,6 @@ private:
 	/** 켠 이펙트 수를 로그에 남기는 주기(초)와 다음 때. 풀이 늘지 않고 상한을 넘지 않는지 보는 데 쓴다. */
 	static constexpr double LogSeconds = 10.0;
 	double NextLog = 0.0;
-
-	/** 개체마다 지난 발소리 뒤로 걸은 거리. */
-	TMap<uint32, double> Walked;
 
 	FStreamableManager Streamable;
 

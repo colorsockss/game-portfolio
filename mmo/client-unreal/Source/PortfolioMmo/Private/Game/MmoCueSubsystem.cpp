@@ -262,22 +262,6 @@ void UMmoCueSubsystem::PlayUi(EMmoCue Cue)
 	}
 }
 
-void UMmoCueSubsystem::Walk(uint32 Id, int32 Kind, int32 Key, const FVector& Location, double Distance)
-{
-	double& Since = Walked.FindOrAdd(Id);
-	Since += Distance;
-	if (Since < StepLength)
-	{
-		return;
-	}
-	Since = 0.0;
-	const FMmoCueRow* Found = Row(EMmoCue::Footstep, Kind, Key);
-	if (USoundBase* Sound = Found ? Found->Sound.Get() : nullptr)
-	{
-		UGameplayStatics::PlaySoundAtLocation(GetWorld(), Sound, Location, FRotator::ZeroRotator, 1.0f, 1.0f, 0.0f, nullptr, ConcurrencyFor(Sound));
-	}
-}
-
 void UMmoCueSubsystem::SetVolume(EMmoSoundGroup Group, float Volume)
 {
 	if (!Cues && !Row(EMmoCue::UiClick, 0, 0))

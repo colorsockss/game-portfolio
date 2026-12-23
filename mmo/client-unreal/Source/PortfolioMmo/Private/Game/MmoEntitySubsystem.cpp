@@ -299,7 +299,6 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			AMmoCharacter* Self = CastChecked<AMmoCharacter>(Pair.Value.Actor);
 			MmoCharacterLook::SetSpeed(*Self->GetMesh(), Self->GetVelocity().Size2D());
 			const FVector SelfLocation = Self->GetActorLocation();
-			Cues().Walk(Pair.Key, CueKey(Pair.Key).Key, CueKey(Pair.Key).Value, SelfLocation, Self->GetVelocity().Size2D() * DeltaTime);
 			World.SetSelfPosition(MmoCoordinates::ToX(SelfLocation), MmoCoordinates::ToZ(SelfLocation), MmoCoordinates::ToYaw(Self->GetActorRotation()));
 			continue;
 		}
@@ -375,12 +374,6 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			// 몽타주 동안만 본을 매번 갱신하고 이동과 대기에서는 다시 최적화한다.
 			const UAnimInstance* Animation = Other->Mesh().GetAnimInstance();
 			Other->Mesh().bEnableUpdateRateOptimizations = Info.dead() || !Animation || !Animation->IsAnyMontagePlaying();
-		}
-		// 그리지 않는 개체(그릴 캐릭터 수를 넘음. 59)는 발소리도 내지 않는다.
-		if (!Info.dead() && Pair.Value.Shown.Get(0.0f) > 0.0f
-			&& (Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER || Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER))
-		{
-			Cues().Walk(Pair.Key, Info.kind(), KeyOf(Info), Location, Speed * DeltaTime);
 		}
 	}
 

@@ -1592,7 +1592,6 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 
 	FRandomStream Noise(27);
 	const auto White = [&Noise] { return Noise.FRandRange(-1.0f, 1.0f); };
-	double Low = 0.0;
 	USoundWave* Hit = CreateSound(TEXT("S_Hit"), Synth(0.15, [&](double T)
 	{
 		return (White() * 0.6 * FMath::Exp(-T * 40.0) + FMath::Sin(UE_DOUBLE_TWO_PI * 90.0 * T) * 0.5 * FMath::Exp(-T * 25.0)) * 0.8;
@@ -1605,11 +1604,6 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	{
 		const double Note = T < 0.2 ? 523.25 : (T < 0.4 ? 659.25 : 783.99);
 		return FMath::Sin(UE_DOUBLE_TWO_PI * Note * T) * Envelope(FMath::Fmod(T, 0.2) + (T >= 0.4 ? T - 0.4 : 0.0), 0.01, 4.0) * 0.4;
-	}), Effects, Attenuation, false);
-	USoundWave* Step = CreateSound(TEXT("S_Footstep"), Synth(0.07, [&](double T)
-	{
-		Low += (White() - Low) * 0.15;
-		return Low * 2.5 * FMath::Exp(-T * 60.0);
 	}), Effects, Attenuation, false);
 	USoundWave* Click = CreateSound(TEXT("S_UiClick"), Synth(0.04, [](double T) { return FMath::Sin(UE_DOUBLE_TWO_PI * 1500.0 * T) * Envelope(T, 0.002, 80.0) * 0.4; }), Effects, nullptr, false);
 	USoundWave* Window = CreateSound(TEXT("S_UiWindow"), Synth(0.12, [](double T)
@@ -1652,7 +1646,7 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	USoundWave* Hunting = CreateSound(TEXT("M_Hunting"), Pad({ 220.0, 261.63, 329.63 }, false), Music, nullptr, true);
 	USoundWave* Gathering = CreateSound(TEXT("M_Gathering"), Pad({ 174.61, 220.0, 261.63 }, false), Music, nullptr, true);
 	USoundWave* Boss = CreateSound(TEXT("M_Boss"), Pad({ 146.83, 174.61, 220.0 }, true), Music, nullptr, true);
-	if (!Hit || !Skill || !Revive || !LevelUp || !PickUp || !EnchantSuccess || !EnchantFailure || !Step || !Click || !Window || !Town || !Hunting || !Gathering || !Boss)
+	if (!Hit || !Skill || !Revive || !LevelUp || !PickUp || !EnchantSuccess || !EnchantFailure || !Click || !Window || !Town || !Hunting || !Gathering || !Boss)
 	{
 		return 1;
 	}
@@ -1718,7 +1712,6 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	// SimpleExplosion은 연기가 캐릭터를 가려 쓰지 않는다.
 	Add(EMmoCue::SkillHit, 0, 0, Burst, Hit);
 	Add(EMmoCue::Revive, 0, 0, Directional, Revive);
-	Add(EMmoCue::Footstep, 0, 0, nullptr, Step);
 	Add(EMmoCue::UiClick, 0, 0, nullptr, Click);
 	Add(EMmoCue::UiWindow, 0, 0, nullptr, Window);
 	Add(EMmoCue::Music, 0, 1, nullptr, Town);
