@@ -25,6 +25,8 @@ void UMmoSettingsWidget::NativeOnInitialized()
 	}
 	QualityBackButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::StepQuality, -1);
 	QualityNextButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::StepQuality, 1);
+	ResolutionBackButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::StepResolution, -1);
+	ResolutionNextButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::StepResolution, 1);
 	FrameBackButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::StepFrameCap, -1);
 	FrameNextButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::StepFrameCap, 1);
 	LanguageBackButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::ToggleLanguage);
@@ -61,6 +63,7 @@ void UMmoSettingsWidget::Bind(UMmoSettingsViewModel& Model)
 	UI_BIND(Model, MusicVolume, MusicVolumeSlider, SetValue);
 	UI_BIND(Model, MusicVolumeText, UiBind::Find<UTextBlock>(*this, TEXT("MusicVolumeText")), SetText);
 	UI_BIND(Model, QualityText, UiBind::Find<UTextBlock>(*this, TEXT("QualityText")), SetText);
+	UI_BIND(Model, ResolutionText, UiBind::Find<UTextBlock>(*this, TEXT("ResolutionText")), SetText);
 	UI_BIND(Model, FrameText, UiBind::Find<UTextBlock>(*this, TEXT("FrameText")), SetText);
 	UI_BIND(Model, LanguageText, UiBind::Find<UTextBlock>(*this, TEXT("LanguageText")), SetText);
 	UI_BIND(Model, bShake, ShakeButton, SetSelected);

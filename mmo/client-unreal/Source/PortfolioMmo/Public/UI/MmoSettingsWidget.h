@@ -49,6 +49,12 @@ private:
 	TObjectPtr<UMmoButtonWidget> QualityNextButton;
 
 	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> ResolutionBackButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> ResolutionNextButton;
+
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UMmoButtonWidget> FrameBackButton;
 
 	UPROPERTY(meta = (BindWidget))

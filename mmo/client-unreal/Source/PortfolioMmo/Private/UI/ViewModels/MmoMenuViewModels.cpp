@@ -239,6 +239,13 @@ void UMmoSettingsViewModel::StepQuality(int32 Direction)
 	Changed();
 }
 
+void UMmoSettingsViewModel::StepResolution(int32 Direction)
+{
+	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
+	Settings.SetResolutionScaleValueEx(MmoScreen::StepResolution(FMath::RoundToInt(Settings.ScalabilityQuality.ResolutionQuality), Direction));
+	Changed();
+}
+
 void UMmoSettingsViewModel::StepFrameCap(int32 Direction)
 {
 	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
@@ -281,7 +288,7 @@ void UMmoSettingsViewModel::Show(const UMmoSession& InSession)
 	ShownLanguage = InSession.Strings().Version();
 	bShownStats = Flow().IsStatsShown();
 	const UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
-	const auto Percent = [](float Volume) { return FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Volume * 100.0f))); };
+	const auto Percent = [](float Ratio) { return FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Ratio * 100.0f))); };
 	const auto OnOff = [&InSession](bool bOn) { return MmoText::Get(&InSession, bOn ? TEXT("settings.on") : TEXT("settings.off")); };
 	UI_SET(EffectVolume, Settings.EffectVolume);
 	UI_SET_TEXT(EffectVolumeText, Percent(Settings.EffectVolume));
@@ -289,6 +296,7 @@ void UMmoSettingsViewModel::Show(const UMmoSession& InSession)
 	UI_SET_TEXT(MusicVolumeText, Percent(Settings.MusicVolume));
 	const TCHAR* const Qualities[] = { TEXT("settings.qualityLow"), TEXT("settings.qualityMedium"), TEXT("settings.qualityHigh") };
 	UI_SET_TEXT(QualityText, MmoText::Get(&InSession, Qualities[Settings.QualityLevel()]));
+	UI_SET_TEXT(ResolutionText, Percent(Settings.ScalabilityQuality.ResolutionQuality / 100.0f));
 	UI_SET_TEXT(FrameText, Settings.FrameCap == 0 ? MmoText::Get(&InSession, TEXT("settings.frameUnlimited")) : FText::FromString(FString::FromInt(Settings.FrameCap)));
 	UI_SET_TEXT(LanguageText, MmoText::Get(&InSession, Settings.LanguageCode() == TEXT("ko") ? TEXT("settings.languageKo") : TEXT("settings.languageEn")));
 	UI_SET(bShake, Settings.bCameraShake);

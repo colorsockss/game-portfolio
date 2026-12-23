@@ -1856,6 +1856,7 @@ namespace
 		Volume(TEXT("EffectVolume"), TEXT("settings.effectVolume"));
 		Volume(TEXT("MusicVolume"), TEXT("settings.musicVolume"));
 		Steps(TEXT("Quality"), TEXT("settings.quality"));
+		Steps(TEXT("Resolution"), TEXT("settings.resolution"));
 		Steps(TEXT("Frame"), TEXT("settings.frameLimit"));
 		Steps(TEXT("Language"), TEXT("settings.language"));
 		Line(TEXT("Shake"), TEXT("settings.shake"), Builder.Button(TEXT("ShakeButton"), FText::GetEmpty()));

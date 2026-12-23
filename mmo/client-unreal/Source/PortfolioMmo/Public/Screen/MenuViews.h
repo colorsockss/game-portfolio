@@ -26,6 +26,9 @@ namespace MmoScreen
 	/** 설정의 값을 좌우 화살표로 넘긴다: Count개 가운데 Direction(±1) 쪽 다음 것이고 끝에서 이어진다. */
 	int StepOption(int Index, int Count, int Direction);
 
+	/** 3D 장면의 해상도 배율(%)을 넘긴다: 50–100을 5씩. 그 사이에 없는 값은 바로 아래 값에서 넘긴다. */
+	int StepResolution(int Percent, int Direction);
+
 	/** 프레임 상한을 넘긴다: 30, 60, 제한 없음(0. PC만). */
 	int StepFrameCap(int FrameCap, bool bPc, int Direction);
 }

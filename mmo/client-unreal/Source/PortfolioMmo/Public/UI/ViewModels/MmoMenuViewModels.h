@@ -178,6 +178,7 @@ public:
 
 	/** 좌우 화살표: Direction(±1) 쪽 다음 값. */
 	void StepQuality(int32 Direction);
+	void StepResolution(int32 Direction);
 	void StepFrameCap(int32 Direction);
 	void ToggleLanguage();
 	void ToggleShake();
@@ -203,6 +204,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText QualityText;
+
+	/** 3D 장면의 해상도 배율. 품질을 고르면 그 단계의 값이 된다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText ResolutionText;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText FrameText;

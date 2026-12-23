@@ -41,8 +41,12 @@ FString UMmoGameUserSettings::LanguageCode() const
 
 void UMmoGameUserSettings::ApplyMmo(UWorld* World)
 {
-	// 세 단계 가운데 하나만 쓴다. 기기 프로파일이 그룹마다 다른 단계를 주었거나 해상도 배율을 정하지 않은 처음에는 그 기기의 단계로 맞춘다.
-	if (ScalabilityQuality.GetSingleQualityLevel() != QualityLevel() + 1)
+	// 세 단계 가운데 하나만 쓴다. 기기 프로파일이 그룹마다 다른 단계를 주었거나 해상도 배율을 정하지 않은(0) 처음에는 그 기기의 단계로 맞춘다.
+	// 설정 창에서 따로 고른 해상도 배율은 단계의 값과 달라도 그대로 둔다.
+	Scalability::FQualityLevels Whole;
+	Whole.SetFromSingleQualityLevel(QualityLevel() + 1);
+	Whole.ResolutionQuality = ScalabilityQuality.ResolutionQuality;
+	if (ScalabilityQuality.ResolutionQuality <= 0.0f || ScalabilityQuality != Whole)
 	{
 		SetQualityLevel(QualityLevel());
 	}

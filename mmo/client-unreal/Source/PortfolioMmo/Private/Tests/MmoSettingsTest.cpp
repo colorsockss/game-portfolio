@@ -49,6 +49,19 @@ bool FMmoSettingsQualityTest::RunTest(const FString& Parameters)
 	Settings.ScalabilityQuality.SetFromSingleQualityLevel(0);
 	TestEqual(TEXT("Engine level 0 reads as low"), Settings.QualityLevel(), 0);
 
+	// 따로 고른 해상도 배율은 적용해도 남고, 품질을 고르면 그 단계의 값으로 돌아간다. 고른 적이 없으면(0) 단계의 값이다.
+	Settings.SetQualityLevel(2);
+	Settings.SetResolutionScaleValueEx(75.0f);
+	Settings.ApplyMmo(nullptr);
+	TestEqual(TEXT("A chosen resolution is applied"), Value(TEXT("r.ScreenPercentage")), 75.0f);
+	TestEqual(TEXT("A chosen resolution keeps the quality level"), Settings.QualityLevel(), 2);
+	Settings.SetQualityLevel(1);
+	Settings.ApplyMmo(nullptr);
+	TestEqual(TEXT("Choosing a quality level resets the resolution"), Value(TEXT("r.ScreenPercentage")), 85.0f);
+	Settings.ScalabilityQuality.ResolutionQuality = 0.0f;
+	Settings.ApplyMmo(nullptr);
+	TestEqual(TEXT("An unset resolution follows the quality level"), Value(TEXT("r.ScreenPercentage")), 85.0f);
+
 	Settings.ScalabilityQuality = Before;
 	Scalability::SetQualityLevels(Before, true);
 	return true;

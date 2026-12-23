@@ -88,6 +88,14 @@ namespace MmoScreen
 		return (Index + Direction + Count) % Count;
 	}
 
+	int StepResolution(int Percent, int Direction)
+	{
+		constexpr int Least = 50;
+		constexpr int Gap = 5;
+		constexpr int Count = (100 - Least) / Gap + 1;
+		return Least + StepOption(std::clamp((Percent - Least) / Gap, 0, Count - 1), Count, Direction) * Gap;
+	}
+
 	int StepFrameCap(int FrameCap, bool bPc, int Direction)
 	{
 		constexpr int Caps[] = { 30, 60, 0 };

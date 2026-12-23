@@ -73,6 +73,8 @@ int main()
 
 	// 설정의 값 돌리기.
 	Expect(StepOption(0, 3, 1) == 1 && StepOption(2, 3, 1) == 0 && StepOption(0, 3, -1) == 2, "an option steps both ways and wraps");
+	Expect(StepResolution(100, -1) == 95 && StepResolution(85, 1) == 90 && StepResolution(100, 1) == 50 && StepResolution(50, -1) == 100, "the resolution steps by 5 between 50 and 100");
+	Expect(StepResolution(87, -1) == 80 && StepResolution(0, 1) == 55, "a resolution outside the steps starts from the one below");
 	Expect(StepFrameCap(30, true, 1) == 60 && StepFrameCap(60, true, 1) == 0 && StepFrameCap(0, true, 1) == 30, "the frame cap steps 30, 60, unlimited on PC");
 	Expect(StepFrameCap(30, true, -1) == 0 && StepFrameCap(60, true, -1) == 30, "the frame cap steps back");
 	Expect(StepFrameCap(60, false, 1) == 30 && StepFrameCap(30, false, -1) == 60, "phones have no unlimited frame rate");

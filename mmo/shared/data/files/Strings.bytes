@@ -886,6 +886,9 @@ map.noPath+그곳으로는 이동할 수 없습니다.You cannot go there.
 settings.qualityMedium중간Medium
 $
 settings.qualityHigh높음High
+,
+settings.resolution	해상도
+Resolution
 4
 settings.frameLimit프레임 상한Frame limit
 3
