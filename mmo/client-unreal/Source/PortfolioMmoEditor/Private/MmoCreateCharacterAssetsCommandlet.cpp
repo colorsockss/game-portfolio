@@ -225,6 +225,7 @@ namespace
 		}
 
 		const UEdGraphSchema* Schema = Graph->GetSchema();
+		const bool bSplit = Skeleton->GetReferenceSkeleton().FindBoneIndex(UMmoAnimInstance::UpperBodyBone) != INDEX_NONE;
 		// 이동 블렌드 스페이스(속도로 섞음). 포즈 핀은 하나에만 이을 수 있어 하체와 상체에 하나씩 둔다.
 		auto Locomotion2 = [&](int32 PosY) -> UEdGraphPin*
 		{
@@ -234,15 +235,29 @@ namespace
 			Player->NodePosX = -900;
 			Player->NodePosY = PosY;
 			PlayerCreator.Finalize();
-			FGraphNodeCreator<UK2Node_VariableGet> SpeedCreator(*Graph);
-			UK2Node_VariableGet* Speed = SpeedCreator.CreateNode();
-			Speed->VariableReference.SetSelfMember(GET_MEMBER_NAME_CHECKED(UMmoAnimInstance, Speed));
-			Speed->NodePosX = -1200;
-			Speed->NodePosY = PosY;
-			SpeedCreator.Finalize();
-			UEdGraphPin* X = PinOf(*Player, TEXT("X"), EGPD_Input);
-			UEdGraphPin* Out = PinOf(*Player, TEXT("Pose"), EGPD_Output);
-			return X && Out && Schema->TryCreateConnection(Speed->GetValuePin(), X) ? Out : nullptr;
+			if (bSplit)
+			{
+				// 재생 빠르기는 기본으로 숨은 핀이다. 핀을 다시 만들므로 잇기 전에 연다.
+				for (FOptionalPinFromProperty& Pin : Player->ShowPinForProperties)
+				{
+					Pin.bShowPin |= Pin.PropertyName == TEXT("PlayRate");
+				}
+				Player->ReconstructNode();
+			}
+			const auto Bind = [&](FName Variable, const TCHAR* Name, int32 Y)
+			{
+				FGraphNodeCreator<UK2Node_VariableGet> Creator(*Graph);
+				UK2Node_VariableGet* Value = Creator.CreateNode();
+				Value->VariableReference.SetSelfMember(Variable);
+				Value->NodePosX = -1200;
+				Value->NodePosY = Y;
+				Creator.Finalize();
+				UEdGraphPin* In = PinOf(*Player, Name, EGPD_Input);
+				return In && Schema->TryCreateConnection(Value->GetValuePin(), In);
+			};
+			const bool bBound = Bind(GET_MEMBER_NAME_CHECKED(UMmoAnimInstance, Speed), TEXT("X"), PosY)
+				&& (!bSplit || Bind(GET_MEMBER_NAME_CHECKED(UMmoAnimInstance, StrideRate), TEXT("PlayRate"), PosY + 100));
+			return bBound ? PinOf(*Player, TEXT("Pose"), EGPD_Output) : nullptr;
 		};
 		auto MakeSlot = [&](FName SlotName, int32 PosX, int32 PosY)
 		{
@@ -259,7 +274,7 @@ namespace
 		UEdGraphPin* Result = PinOf(*Root, TEXT("Result"), EGPD_Input);
 		UEdGraphPin* FullIn = PinOf(*Full, TEXT("Source"), EGPD_Input);
 		UEdGraphPin* FullOut = PinOf(*Full, TEXT("Pose"), EGPD_Output);
-		if (Skeleton->GetReferenceSkeleton().FindBoneIndex(UMmoAnimInstance::UpperBodyBone) == INDEX_NONE)
+		if (!bSplit)
 		{
 			// 상체가 따로 없는 뼈대: 이동 → 상체 슬롯 → 온몸 슬롯 → 출력.
 			UEdGraphPin* Moving = Locomotion2(0);
@@ -278,6 +293,8 @@ namespace
 			UEdGraphPin* Lower = Locomotion2(0);
 			UEdGraphPin* UpperSource = Locomotion2(300);
 			UAnimGraphNode_Slot* Upper = MakeSlot(UMmoAnimInstance::UpperSlotName, -600, 300);
+			// 상체로 동작을 트는 동안에도 상체의 이동을 흘린다. 멈춰 두면 동작이 끝난 뒤 팔과 다리의 걸음이 어긋난 채로 남는다.
+			Upper->Node.bAlwaysUpdateSourcePose = true;
 
 			FGraphNodeCreator<UAnimGraphNode_LayeredBoneBlend> BlendCreator(*Graph);
 			UAnimGraphNode_LayeredBoneBlend* Blend = BlendCreator.CreateNode();

@@ -115,6 +115,13 @@ void UMmoAnimInstance::StandUp()
 void UMmoAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
+	if (const USkeletalMeshComponent* Body = GetSkelMeshComponent())
+	{
+		// 들여온 메시는 컴포넌트의 오른쪽(Y)이 얼굴 쪽이다.
+		const FVector Location = Body->GetComponentLocation();
+		StrideRate = Speed > StandingSpeed && ((Location - LastLocation) | Body->GetRightVector()) < 0. ? -1.f : 1.f;
+		LastLocation = Location;
+	}
 	if (bAreaAction && !DeathMontage && ActionMontage && Montage_IsPlaying(ActionMontage))
 	{
 		// 양팔이 올라간 뒤 밝아졌다가 지면의 균열에 빛을 넘긴다. 평타로 전환되면 바로 끈다.

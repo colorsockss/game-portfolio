@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "StaticMeshResources.h"
 #include "Algo/Count.h"
+#include "Animation/AnimNode_AssetPlayerBase.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/BlendSpace1D.h"
 #include "Engine/SkeletalMesh.h"
@@ -19,6 +20,8 @@
 #include "Game/MmoGroundContacts.h"
 #include "Game/MmoFootsteps.h"
 #include "Components/BoxComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Game/MmoAnimInstance.h"
 #include "Game/MmoCombatFacing.h"
 #include "Game/MmoNpcFacing.h"
 #include "Game/MmoPlayerCover.h"
@@ -38,6 +41,7 @@
 #include "UI/MmoStage.h"
 #include "UI/MmoIcons.h"
 #include "Misc/App.h"
+#include "Misc/ScopeExit.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoItemArtTest, "Mmo.Art.ItemMips", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
@@ -185,6 +189,76 @@ bool FMmoRunBlendTest::RunTest(const FString& Parameters)
 		}
 		TestTrue(FString::Printf(TEXT("%s eases the transition to and from a run"), Class), Move->bTargetWeightInterpolationEaseInOut);
 		TestEqual(FString::Printf(TEXT("%s sample weight speed"), Class), Move->TargetWeightInterpolationSpeedPerSec, 7.f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoStrideAfterSkillTest, "Mmo.Art.StrideAfterSkill", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMmoStrideAfterSkillTest::RunTest(const FString& Parameters)
+{
+	const UMmoEntityVisuals* Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+	if (!TestNotNull(TEXT("entity visuals"), Visuals))
+	{
+		return false;
+	}
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	ON_SCOPE_EXIT
+	{
+		World->DestroyWorld(false);
+	};
+	for (const FMmoEntityVisual& Row : Visuals->Rows)
+	{
+		if (Row.Kind != UMmoEntityVisuals::PlayerKind())
+		{
+			continue;
+		}
+		USkeletalMeshComponent* Body = NewObject<USkeletalMeshComponent>(World->SpawnActor<AActor>());
+		Body->SetSkeletalMesh(Row.Mesh.LoadSynchronous());
+		Body->SetAnimInstanceClass(Row.Animation.LoadSynchronous());
+		Body->RegisterComponentWithWorld(World);
+		UMmoAnimInstance* Motion = Cast<UMmoAnimInstance>(Body->GetAnimInstance());
+		if (!TestNotNull(TEXT("player animation"), Motion))
+		{
+			return false;
+		}
+		const auto Advance = [&](float Seconds)
+		{
+			for (float Left = Seconds; Left > 0.f; Left -= 1.f / 60.f)
+			{
+				Body->TickPose(1.f / 60.f, false);
+				Body->RefreshBoneTransforms();
+			}
+		};
+		// 걷다가 스킬을 쓰고 계속 걷는다. 다리와 상체의 이동 동작은 스킬이 끝난 뒤에도 같은 걸음이어야 한다.
+		Motion->Speed = 200.f;
+		Advance(1.f);
+		UAnimSequence* Skill = Row.Skill.LoadSynchronous();
+		Motion->PlayAction(Skill);
+		Advance(Skill->GetPlayLength() + .5f);
+		const auto Strides = [&]
+		{
+			TArray<float> Times;
+			for (TFieldIterator<FStructProperty> Node(Motion->GetClass()); Node; ++Node)
+			{
+				if (Node->Struct->IsChildOf(FAnimNode_AssetPlayerBase::StaticStruct()))
+				{
+					Times.Add(Node->ContainerPtrToValuePtr<FAnimNode_AssetPlayerBase>(Motion)->GetAccumulatedTime());
+				}
+			}
+			return Times;
+		};
+		const TArray<float> After = Strides();
+		if (!TestEqual(TEXT("legs and upper body"), After.Num(), 2))
+		{
+			return false;
+		}
+		TestEqual(FString::Printf(TEXT("%s walks in step after a skill"), *Row.Mesh.GetAssetName()), After[0], After[1], .001f);
+		// 조준한 채 물러나면 두 이동 동작이 함께 거꾸로 간다.
+		Body->AddWorldOffset(-3. * Body->GetRightVector());
+		Advance(1.f / 60.f);
+		const TArray<float> Back = Strides();
+		TestTrue(TEXT("steps backwards while retreating"), FMath::Frac(After[0] - Back[0] + 1.f) < .5f && FMath::IsNearlyEqual(Back[0], Back[1], .001f));
 	}
 	return true;
 }

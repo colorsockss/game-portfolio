@@ -37,6 +37,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Mmo")
 	float Speed = 0.0f;
 
+	/** 이동 동작의 재생 방향. 대상을 조준한 채 물러나는 동안은 -1이라 걸음을 거꾸로 디딘다. */
+	UPROPERTY(BlueprintReadOnly, Category = "Mmo")
+	float StrideRate = 1.f;
+
 	/** 현재 동작을 끊고 재생한다. 진입 보폭을 직접 담은 동작은 지정한 초까지 이동 중에도 온몸으로 재생한다. */
 	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f);
 
@@ -73,6 +77,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UAnimSequenceBase> ActionSequence;
 
+	FVector LastLocation = FVector::ZeroVector;
 	bool bActionFullBody = false;
 	float FullBodyEntrySeconds = 0.f;
 	bool bActionLoop = false;
