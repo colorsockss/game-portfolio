@@ -9,7 +9,7 @@ MMORPG(`mmo/`)에 들어간 그림과 그 출처입니다. 받은 팩의 원본�
 용량이 커서 다음 파일은 커밋하지 않습니다(`.gitignore`, 2026-12-23). 제작한 컴퓨터의 같은 자리에 두므로 스크립트와 이 문서의 경로는 그대로 맞습니다.
 
 - 3D 원본: `mmo/art/`의 `.blend`, `.glb`
-- Unreal로 가져오기 전의 변환본: `mmo/art/field_props/`와 `mmo/art/characters/`의 FBX와 텍스처. 가져온 결과는 `client-unreal/Content/`에 있습니다.
+- Unreal로 가져오기 전의 변환본: `mmo/art/field_props/`(전투 소품은 `high/`의 상세 모델 포함)와 `mmo/art/characters/`의 FBX와 텍스처. 가져온 결과는 `client-unreal/Content/`에 있습니다.
 - 키우기의 생성 그림 원본: `idle/art/source/dark-fantasy/`의 PNG와 이전 세트의 `idle/art/source/pixel/generated-final/`
 
 새로 클론한 저장소에서도 게임은 빌드되지만, 에셋을 다시 만들거나 가져오는 명령은 위 파일을 같은 자리에 복사해야 돕니다.
@@ -650,7 +650,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 - [철로와 자갈](../art/models/field/battle/railway.py)은 `Map.tsv`에서 선로, 광차, 채석장 입구를 읽습니다. `surfaces.py <출력> --zone 3`으로 지면을 굽고 블렌더의 `details.py`에 `-- <메시 출력> --zone 3`을 넘겨 장식을 만듭니다. `import_props.py`는 `MMO_BATTLE_DETAIL=3`을 지정하고 `MMO_TRIPO_PROPS_ONLY=soil`과 `MMO_BATTLE_GROUND=<출력>`으로 지면을 갱신한 뒤 `MMO_TRIPO_PROPS_ONLY=details`와 `MMO_BATTLE_DETAILS=<메시 출력>`으로 장식을 불러옵니다. `MmoBuildMap -ChartOnly`로 지도 색을 갱신합니다. `--zone`으로 4·6·9의 흐름 텍스처를 누락하지 않도록 물과 용광로는 기존 전용 옵션을 씁니다.
 - `SM_Detail03`은 정점 색으로 목재와 광석을 구분하고, 가열한 철(태그 4)과 다른 일반 철(태그 5)에는 자발광을 더하지 않습니다. 곡선의 단면과 쐐기는 태그 주변의 좁은 UV 구간에 주축을 기준으로 펼칩니다. 장식 전체 85,684삼각형에는 선로와 같은 간격으로 놓은 자갈, 기둥을 비켜가는 곡선부, 광차 10대의 받침도 포함합니다.
 - 원본을 임시 디렉터리에 복사하고 `decode.mjs`도 복사합니다. 그곳에서 `@gltf-transform/core`와 `@gltf-transform/extensions` 4.5.1, `meshoptimizer` 1.3.0을 설치하고 `node decode.mjs Windmill`처럼 확장자 없는 이름들을 넘겨 압축을 풉니다. 프로젝트의 `textures.py`에 원본 GLB 경로들을 넘기면 Pillow로 기본색, 노멀, ORM을 분리합니다.
-- Blender 5.3에서 `--disable-autoexec -b --factory-startup --python-exit-code 1 --python <prepare.py 경로> -- <임시 디렉터리> Windmill`처럼 실행합니다. 게임용 FBX는 `art/field_props/SM_Battle*`에, 정면과 측면 검토용 렌더는 임시 디렉터리에 저장합니다. 언리얼 임포트 시 화면 점유율에 따라 원본과 62%, 26%, 6% 목표의 네 단계로 나눕니다. 화면 크기 경계는 0.32, 0.125, 0.045입니다.
+- Blender 5.3에서 `--disable-autoexec -b --factory-startup --python-exit-code 1 --python <prepare.py 경로> -- <임시 디렉터리> Windmill`처럼 실행합니다. 상세 FBX와 `textures.py`의 맵은 `art/field_props/SM_Battle*/high/`에, 정면과 측면 검토용 렌더는 임시 디렉터리에 저장합니다. 게임은 이 상세 모델에서 [줄이고 다시 구운 것](#전투-소품의-경량화)을 씁니다. 언리얼 임포트 시 화면 점유율에 따라 그것과 60%, 28%, 10%(잎이 많은 벚나무, 버드나무, 전나무는 42%, 20%, 10%) 목표의 네 단계로 나눕니다. 휴대폰의 그림자는 두 번째 단계로 그립니다. 화면 크기 경계는 0.2, 0.1, 0.045입니다.
 - [표면 보정](../art/models/field/relief.py)은 마을과 전투 지역의 Tripo 소품에서 UV 경계 양쪽이 함께 움직이게 하고 기초와 문턱을 고정합니다. 지역 구조물 10종은 원본을 압축 해제한 `standard`에서 만듭니다. 벚나무는 Tripo의 가지와 꽃을 그대로 경량화합니다. `lod0Triangles`가 있는 배경은 UV를 보존하며 면 수를 줄입니다. 게임용 텍스처는 4K 원본을 2K로 줄여 분리합니다.
 - [장비 11종](../art/models/field/reserve/README.md#무기와-잔상)은 몬스터 리깅 단계에서 함께 만듭니다. 무기와 본체의 색·노멀·ORM은 서로 다른 재질 슬롯에서 읽습니다.
 - [물가용 밑면을 추출](../MANUAL.md#전투-맵)하고 Python 3, NumPy, Pillow로 `python3 mmo/art/models/field/battle/surfaces.py <지표면 출력 디렉터리>`를 실행합니다. 기존 지면의 결에 지역별 높이·문양·재질 마스크를 합쳐 한 변 60 m당 2,048픽셀로 굽습니다. 열 지역 모두 ORM은 선형 BC7로 압축합니다. 물가 거리와 표면 정보가 섞이지 않도록 지면과 발자국 물결에서 선형 색상 샘플러로 읽습니다. 일반 지역에서 ORM의 알파는 발광량입니다. 여울과 늪지에서는 B에 해안선까지의 거리, A에 구조물까지의 거리를 넣고 금속성은 0으로 고정합니다. 바깥쪽 물가도 같은 채널에 기록합니다. 모서리에 만이 생기도록 안으로 파고들게 하고 가장 바깥 3 m는 마른 상태로 유지합니다. 물이 빠진 모래와 진흙은 좀 더 어둡고 매끄럽게 굽습니다. `MmoBuildMap -Waterline`은 각 메시의 첫 LOD에서 월드 높이 13 cm 아래에 걸친 면을 잘라 `04/water.bin`, `06/water.bin`에 미터 단위 2차원 삼각형을 씁니다. 전투 지면의 중심이 원점이고 오른쪽·아래쪽이 양수입니다. `surfaces.py`가 1,024칸에서 28칸 거리까지 계산하여 지면의 2,048픽셀 마스크에 합칩니다. 시각에 따라 해안 포말, 굴절광, 수면 노멀, 쇳물, 별빛과 나뭇잎 사이 빛이 움직입니다. 얕은 물과 용암은 통행할 수 있는 지표면입니다.
@@ -660,9 +660,9 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 - [용광로의 바퀴](../client-unreal/Scripts/SmelterDrive.ush)는 플라이휠과 보조 기어를 서로 다른 축으로 돌립니다. 마모와 산화 자국에는 회전 전 좌표를 쓰고, 노멀과 하단 반사에는 회전한 위치와 방향을 씁니다. 고정 받침대에는 회전부 무늬가 생기지 않습니다.
 - [왕릉의 왕상](../client-unreal/Scripts/Pharaoh.ush)은 이마 띠에 맞춰 청금석과 황금을 분리합니다. 두건의 결은 물체 좌표에 고정되고 작은 금속 입자는 원거리에서 사라집니다. 실루엣을 바꾸지 않고 원본의 노멀 위에 이음매와 상감 깊이를 더합니다.
 - [왕릉의 원기둥](../client-unreal/Scripts/SunPillar.ush)은 원본의 기본색·노멀·ORM 위에 금속 테와 안료를 얹습니다. 머리의 갈라진 곳은 원래 노멀과 음영을 살리고 각 기둥의 배치 좌표로 꽃잎 수와 풍화를 바꿉니다. 독립 기둥의 가림 분류 13번은 그대로 사용합니다.
-- [성문의 연결벽](../art/models/field/battle/rampart.py)은 동쪽으로 옮겨 갈수록 남쪽으로 기울어져 방벽 안에서 끝납니다. 사각형 두 개가 만나는 지점에서 정점의 범위를 검사합니다. 성문 53,908삼각형 중 3,450개가 연결벽·눈·고드름입니다. [석벽 재질](../client-unreal/Scripts/RimeWall.ush)은 UV0 첫 값으로 기존 원본과 돌(2), 눈(4), 고드름(6)을 나누고 월드 좌표로 화강암 결을 입힙니다. `M_RimeWall`의 `Gatehouse`는 성문에서만 1입니다. 모델의 FBX와 재질을 함께 갱신합니다.
-- [설원 전나무](../art/models/field/battle/fir.py)는 가로 세 칸에 원본 UV를 넣고 오른쪽 열에 [눈이 쌓인 정도가 다른 네 갈래 침엽](../art/models/field/battle/fir_atlas.py)을 굽습니다. 잎과 눈이 있는 면에서 잔가지의 시작점을 골라 위로 갈수록 짧게 만듭니다. 배포용 FBX는 잔가지 1,184개를 포함해 50,990삼각형입니다. `check_environment.py`는 51,000삼각형 상한과 양면 식생, 투명도, 바람, 줄기의 UV 밀도를 검사합니다.
-- [늪지 버드나무](../art/models/field/battle/willow.py)는 기존 텍스처를 가로로 75%까지 줄이고 남는 두 열에 [네 가지 잎자루](../art/models/field/battle/willow_atlas.py)를 넣습니다. 기본색의 알파가 실루엣이며 법선·거칠기는 잎맥을 따릅니다. 꼭대기와 줄기의 위치, 등불 두 개를 유지합니다. 배포용 FBX는 53,992삼각형이며 1,038개의 잎자루를 포함합니다. 반사 지도는 잎의 빈 곳을 지나 뒤쪽 면까지 탐색합니다.
+- [성문의 연결벽](../art/models/field/battle/rampart.py)은 동쪽으로 옮겨 갈수록 남쪽으로 기울어져 방벽 안에서 끝납니다. 사각형 두 개가 만나는 지점에서 정점의 범위를 검사합니다. 성문의 상세 모델 53,908삼각형 중 3,450개가 연결벽·눈·고드름입니다. [석벽 재질](../client-unreal/Scripts/RimeWall.ush)은 UV0 첫 값으로 기존 원본과 돌(2), 눈(4), 고드름(6)을 나누고 월드 좌표로 화강암 결을 입힙니다. `M_RimeWall`의 `Gatehouse`는 성문에서만 1입니다. 모델의 FBX와 재질을 함께 갱신합니다.
+- [설원 전나무](../art/models/field/battle/fir.py)는 가로 세 칸에 원본 UV를 넣고 오른쪽 열에 [눈이 쌓인 정도가 다른 네 갈래 침엽](../art/models/field/battle/fir_atlas.py)을 굽습니다. 잎과 눈이 있는 면에서 잔가지의 시작점을 골라 위로 갈수록 짧게 만듭니다. 상세 모델은 잔가지 1,184개를 포함해 50,990삼각형이고 게임은 31,949삼각형입니다. `check_environment.py`는 삼각형 상한과 양면 식생, 투명도, 바람, 줄기의 UV 밀도를 검사합니다.
+- [늪지 버드나무](../art/models/field/battle/willow.py)는 기존 텍스처를 가로로 75%까지 줄이고 남는 두 열에 [네 가지 잎자루](../art/models/field/battle/willow_atlas.py)를 넣습니다. 기본색의 알파가 실루엣이며 법선·거칠기는 잎맥을 따릅니다. 꼭대기와 줄기의 위치, 등불 두 개를 유지합니다. 상세 모델은 1,038개의 잎자루를 포함해 53,992삼각형이고 게임은 33,689삼각형입니다. 반사 지도는 잎의 빈 곳을 지나 뒤쪽 면까지 탐색합니다.
 - [늪지의 수면 반사](../art/models/field/battle/marsh_mirror.py)는 지면 전체를 가져오기 전에 [제작 명령](../MANUAL.md#전투-맵)으로 굽습니다. 게임용 FBX와 기본색, `Map.tsv`의 위치·회전을 따라 기본 시점(내려다보는 각도 41.5도, 방위 45도)에서 수면 위로 광선을 쏩니다. 높이 1m, 2.3m, 4.48m를 경계로 네 장을 나눠 1,024×1,024 선형 BC7 한 장(전체 밉 약 1.33 MiB)에 저장합니다. `MarshMirror.ush`에서 물결 기울기와 픽셀마다 다른 시선에 맞춰 네 높이의 반사를 움직입니다. 동적 물체는 반사하지 않습니다. `Mmo.Art.MarshReflection`은 각 높이에 빈 곳과 불투명한 부분, 부드러운 경계가 있는지 검사합니다.
 - `marsh.py`는 6번 늪의 물가와 구조물 밑면을 기준으로 수련과 갈대를 배치합니다. `surfaces.py`가 만든 `06/marsh.json`에 수련 잎의 중심·반지름·개화 여부와 갈대 뿌리의 위치·높이를 기록합니다. 이 좌표로 기본색과 가림을 굽고 블렌더가 같은 배치를 읽습니다. 장식 UV의 U 1.51~1.81은 수련 잎맥용 원판 좌표이고 1.87은 꽃잎과 수술입니다. 꽃과 잎은 함께 물 위에서 약 4.5 mm씩 움직입니다.
 - `UMmoWaterSteps`는 새로 디딘 발의 위치에 물살을 남깁니다. 발목 본이 없을 때는 몸통이 움직인 거리로 간격을 정합니다. 보행 물결 최대 48개와 발목에 걸린 물막 최대 48개를 같은 평면 메시로 그리고, 지면과 같은 마스크로 모래와 돌길에서 잘라냅니다. 물막은 현재 포즈에서 발을 들면 사라집니다. 깊이 차이로 발목 경계를 잡고 물속에 잠긴 부분에만 물색을 입힙니다. 이 효과는 지형의 높이와 서버의 이동 판정에 영향을 주지 않습니다. `Zones.xlsx`와 `Map.tsv`에 의존하므로 배치가 바뀌면 지표면과 장식을 함께 갱신합니다.
@@ -670,3 +670,19 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 - 가마 8기의 [쇳물과 화구](../client-unreal/Scripts/Crucible.ush)는 `M_Crucible`에서 처리합니다. 로컬 좌표의 높이, 입구의 반경, 기존 텍스처의 발광색으로 영역을 나눕니다. 쇳물은 수로의 무늬를 서로 다르게 회전시켜 겹치고, 옆 가마와 동시에 밝아지지 않도록 배치 좌표로 시차를 둡니다. 불티를 포함한 9번 전체 장식은 64,132삼각형입니다.
 - 새로 생성한 전투 배경 16종은 건초 수레·헛간, 사슴뿔 제단, 폐광 입구, 난파선·산호·등대, 벚나무·장미창, 오두막·버드나무, 설원 성문·전나무, 왕의 석상·태양신 문, 용광로입니다. 일부만 다시 임포트하면 이미 있는 공용 재질 그래프를 유지합니다. 하나의 면 섹션을 쓰는 메시의 옛 재질 슬롯은 제거합니다. 일부만 다시 임포트할 때는 `MMO_TRIPO_PROPS_ONLY=battle`에 더해 `MMO_BATTLE_MODELS`에 `models.json` 키를 공백으로 구분해 설정합니다.
 - [전투 맵](../MANUAL.md#전투-맵)의 명령으로 임포트하고 레벨을 저장합니다.
+
+### 전투 소품의 경량화
+
+선로를 뺀 소품 35종은 [`bake.py`](../art/models/field/battle/bake.py)가 `high/`의 상세 모델(28,000–57,000삼각형)을 줄이고, 줄어든 굴곡을 재질의 세 맵(기본색, 노멀, ORM)에 모두 다시 구워 `SM_Battle*/`에 냅니다.
+
+- 모델마다 상세 모델과의 거리를 재서 99.5%가 2 cm(기본 카메라에서 한 픽셀 남짓) 안에 드는 가장 단순한 비율을 25·30·35%에서 고르고, 들지 않으면 35%를 씁니다. 가는 가지와 짚이 튀어나온 고목, 헛간, 건초 수레는 끝이 짧아지지 않게 50%를 남깁니다.
+- UV 배치는 그대로입니다. UV와 정점 색으로 구역을 나누는 지역별 재질(성문의 돌과 눈, 혼천의의 띠, 동력 바퀴의 회전부)이 고치지 않아도 맞습니다. UV 0–1 밖의 덧붙인 부재와 잎·꽃 낱장은 줄이지 않습니다.
+- 노멀에는 상세 모델의 면과 노멀 맵을 합친 방향을 굽습니다. 기본색과 ORM은 광선이 맞은 상세 모델의 자리에서 읽습니다. 사라진 틈의 그늘은 두 모델의 차폐를 따로 재 그 비율만큼 ORM의 R에 더합니다. 네 배(4,096²)로 구워 2,048²로 줄이고, 맞은 자리가 멀거나 면의 방향이 다르면 원본 텍스처의 값을 씁니다.
+- 매끈한 노멀을 쓰므로 면마다 정점이 갈라지지 않습니다.
+- 버드나무와 전나무의 잎 덩어리는 구멍이 수천 개라 블렌더로 줄이면 뿌리와 가지가 뭉개집니다. 줄기만 [`reduce_core.py`](../art/models/field/battle/reduce_core.py)로 언리얼에서 반으로 줄여 굽습니다.
+
+`textures.py`나 `prepare.py`로 `high/`를 바꿨으면 다시 굽고 임포트합니다. 버드나무와 전나무는 먼저 `bake.py -- --core Willow Fir`과 `reduce_core.py`를 실행합니다.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --disable-autoexec -b --factory-startup --python-exit-code 1 --python mmo/art/models/field/battle/bake.py -- WolfGate RoseWall
+```

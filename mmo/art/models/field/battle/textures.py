@@ -58,8 +58,8 @@ def extract(path):
     if path.stem in regional:
         out = root / 'characters/cast' / path.stem
     else:
-        out = root / 'field_props' / ('SM_Battle' + path.stem)
-    out.mkdir(exist_ok=True)
+        out = root / 'field_props' / ('SM_Battle' + path.stem) / ('' if path.stem == 'Rails' else 'high')
+    out.mkdir(parents=True, exist_ok=True)
     for name, image in [('BaseColor', base), ('Normal', normal), ('ORM', orm)]:
         tmp = out / (name + '.tmp')
         image.save(tmp, format='PNG', compress_level=2)

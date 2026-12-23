@@ -18,6 +18,7 @@ __pycache__/
 /mmo/art/**/*.glb
 /mmo/art/field_props/**/*.png
 /mmo/art/field_props/**/*.fbx
+/mmo/art/field_props/**/*.obj
 /mmo/art/characters/**/*.png
 /mmo/art/characters/**/*.jpg
 /mmo/art/characters/**/*.fbx

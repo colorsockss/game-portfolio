@@ -204,7 +204,7 @@ def align(scene, key):
             from willow import drape as add_leaves
         else:
             from fir import crown as add_leaves
-        add_leaves(mesh, root.parents[2]/f'field_props/SM_Battle{key}/BaseColor.png', sizes[key]['lod0Triangles'])
+        add_leaves(mesh, root.parents[2]/f'field_props/SM_Battle{key}/high/BaseColor.png', sizes[key]['lod0Triangles'])
         points = np.asarray([v.co[:] for v in mesh.vertices])
         hi, lo, scale = points.max(axis=0), points.min(axis=0), 1.
     if key == "Cherry":
@@ -242,8 +242,9 @@ def convert(key):
         mesh = obj.data
     name = 'SM_Battle' + key
     obj.name = mesh.name = name
-    out = root.parents[2] / 'field_props' / name
-    out.mkdir(exist_ok=True)
+    # 게임에는 bake.py가 이 상세 모델에서 줄이고 구운 것을 쓴다. 선로는 이미 가벼워 그대로 쓴다.
+    out = root.parents[2] / 'field_props' / name / ('' if key == 'Rails' else 'high')
+    out.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     tmp = out / (name + '.tmp.fbx')

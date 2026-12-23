@@ -471,7 +471,7 @@ Protobuf를 고른 이유는 언어 중립 표준 정의 하나에서 protoc가 
 
 서리늑대 관문의 성문과 동쪽 방벽은 `M_RimeWall`의 돌결을 공유합니다. 성문의 쇠띠와 늑대 장식에 금속 반사를 주고 쌓인 눈과 고드름은 서로 다른 거칠기를 씁니다. 두 구조물 사이 통행이 막힌 곳에는 석벽이 이어집니다. 배치나 점유 사각형을 바꾸면 `battle/rampart.py`의 연결 각도와 높이, 성문 모델을 바꾸면 `RimeWall.ush`의 문짝 위치를 확인합니다. `MMO_TRIPO_PROPS_ONLY=rime`으로 재질을 만든 후 `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=WolfGate`로 성문을 가져옵니다.
 
-서리늑대 관문의 전나무는 원본 큰 가지에 침엽과 눈이 얹힌 잔가지를 답니다. `textures.py`에 `Fir.glb`를 넘겨 기본색·노멀·ORM을 구운 후 `prepare.py`에서 `Fir`를 내보냅니다. `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=Fir`로 메시와 재질을 함께 가져옵니다. `MMO_TRIPO_PROPS_ONLY=fir`는 이미 가져온 메시의 재질만 다시 연결합니다. `M_Fir`는 줄기를 고정하고 잔가지 끝을 굽히며 눈이 얇은 침엽에만 역광을 통과시킵니다.
+서리늑대 관문의 전나무는 원본 큰 가지에 침엽과 눈이 얹힌 잔가지를 답니다. `textures.py`에 `Fir.glb`를 넘겨 기본색·노멀·ORM을 구운 후 `prepare.py`에서 `Fir`를 내보낸 다음 [게임용으로 줄여 다시 굽습니다](docs/art.md#전투-소품의-경량화). `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=Fir`로 메시와 재질을 함께 가져옵니다. `MMO_TRIPO_PROPS_ONLY=fir`는 이미 가져온 메시의 재질만 다시 연결합니다. `M_Fir`는 줄기를 고정하고 잔가지 끝을 굽히며 눈이 얇은 침엽에만 역광을 통과시킵니다.
 
 서리늑대 관문에는 남서쪽에서 성문으로 이어지는 얼음길이 있습니다. 얼음판의 균열과 바람에 깎인 눈, 전나무와 화로 주변의 명암은 지면에 굽습니다. 눈이 드러난 정도에 따라 짧게 휘어진 눈턱과 단단한 표면을 나누고, 기본색·법선·거칠기를 같은 무늬에 맞춥니다. 벽과 나무 밑의 눈더미는 지면과 같은 `MI_Battle07`을 사용해 무늬와 반사광이 이어집니다. 장식과 바닥은 액터의 위치를 같은 구역 중심에 둡니다. 지면은 `surfaces.py 출력경로 --zone 7`, 장식은 블렌더로 `details.py`에 `출력경로 --zone 7`을 넘겨 다시 만들 수 있습니다. `import_props.py`의 `MMO_BATTLE_DETAIL=7`과 함께 지면은 `MMO_TRIPO_PROPS_ONLY=soil` 및 `MMO_BATTLE_GROUND`, 장식은 `MMO_TRIPO_PROPS_ONLY=details` 및 `MMO_BATTLE_DETAILS`로 각 출력경로를 지정합니다. 지면 재질의 그래프 자체를 바꾸면 `MMO_TRIPO_PROPS_ONLY=shader`도 실행합니다.
 
@@ -479,9 +479,9 @@ Protobuf를 고른 이유는 언어 중립 표준 정의 하나에서 protoc가 
 
 꽃비의 수도원은 `abbey.py`에서 회랑 축을 따라 장미 상감과 두 갈래로 교차하는 통로를 굽습니다. 바닥과 `wildflowers.py`에서 만드는 꽃은 석판 간격과 원점을 공유합니다. 꽃은 통로와 건물 밖의 줄눈에만 놓습니다. 석판 규격을 바꾼 경우 지면과 장식 메시를 함께 내보냅니다.
 
-늪지의 버드나무는 원본 가지와 등불을 남기고 길이가 다른 잎자루를 붙입니다. `textures.py`로 `Willow.glb`의 기본색·노멀·ORM 오른쪽에 잎을 굽고 `prepare.py`에서 `Willow`를 내보냅니다. `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=Willow`로 메시와 재질을 가져옵니다. `M_Willow` 그래프를 수정한 경우에는 `MMO_TRIPO_PROPS_ONLY=willow`로 재질을 다시 연결합니다. 잎이 바뀌면 반사 지도도 갱신합니다. 버드나무도 꽃나무와 같은 줄기 밀도 설정을 쓰고 가지와 잎끝이 함께 움직입니다.
+늪지의 버드나무는 원본 가지와 등불을 남기고 길이가 다른 잎자루를 붙입니다. `textures.py`로 `Willow.glb`의 기본색·노멀·ORM 오른쪽에 잎을 굽고 `prepare.py`에서 `Willow`를 내보낸 다음 [게임용으로 줄여 다시 굽습니다](docs/art.md#전투-소품의-경량화). `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=Willow`로 메시와 재질을 가져옵니다. `M_Willow` 그래프를 수정한 경우에는 `MMO_TRIPO_PROPS_ONLY=willow`로 재질을 다시 연결합니다. 잎이 바뀌면 반사 지도도 갱신합니다. 버드나무도 꽃나무와 같은 줄기 밀도 설정을 쓰고 가지와 잎끝이 함께 움직입니다.
 
-수도원 벚나무는 원본의 지상 2.13m까지를 남겨 `cherry.py`에서 가지와 꽃차례를 잇습니다. `textures.py`가 `cherry_atlas.py`로 나무껍질과 꽃차례 세 묶음을 원본에 합친 뒤 `prepare.py`에서 메시를 내보냅니다. 언리얼은 `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=Cherry`로 임포트합니다. 꽃자루에 반복 사용한 UV가 줄기의 스트리밍 해상도를 낮추지 않게 슬롯의 밀도를 1,600cm/UV로 유지합니다. `M_Cherry`만 바꿀 때는 `MMO_TRIPO_PROPS_ONLY=cherry`를 씁니다. `cloister.py`는 벚나무 13그루의 밑동에 돌로 두른 식재대와 흙, 풀과 낙화를 만듭니다. `details.py`로 다시 내보낸 뒤 `MMO_BATTLE_DETAIL=5`에서 `MMO_TRIPO_PROPS_ONLY`를 `detail_mesh`와 `contacts`로 차례로 설정해 `SM_Detail05`와 지면 접지를 함께 갱신합니다.
+수도원 벚나무는 원본의 지상 2.13m까지를 남겨 `cherry.py`에서 가지와 꽃차례를 잇습니다. `textures.py`가 `cherry_atlas.py`로 나무껍질과 꽃차례 세 묶음을 원본에 합친 뒤 `prepare.py`에서 메시를 내보내고 [`bake.py`](docs/art.md#전투-소품의-경량화)로 굽습니다. 언리얼은 `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=Cherry`로 임포트합니다. 꽃자루에 반복 사용한 UV가 줄기의 스트리밍 해상도를 낮추지 않게 슬롯의 밀도를 1,600cm/UV로 유지합니다. `M_Cherry`만 바꿀 때는 `MMO_TRIPO_PROPS_ONLY=cherry`를 씁니다. `cloister.py`는 벚나무 13그루의 밑동에 돌로 두른 식재대와 흙, 풀과 낙화를 만듭니다. `details.py`로 다시 내보낸 뒤 `MMO_BATTLE_DETAIL=5`에서 `MMO_TRIPO_PROPS_ONLY`를 `detail_mesh`와 `contacts`로 차례로 설정해 `SM_Detail05`와 지면 접지를 함께 갱신합니다.
 
 내 캐릭터와 선택 대상 주변의 풀은 발밑에서 옆으로 눕습니다. `MPC_FieldTouch`에 캐릭터 위치와 대상 위치를 전달하며 서버 이동과 충돌은 그대로입니다. 바람결 구릉의 풀과 꽃, 고목림과 왕릉의 넓은 잎, 난파선의 여울에 자라는 풀과 이삭, 수도원의 꽃은 두 번째 UV에 뿌리 기준 거리, 정점 색의 알파에 뿌리 높이를 저장합니다. FBX를 다시 만들 때 해당 구역의 장식 메시와 `M_FieldDetails`를 함께 갱신합니다. 메시만 교체할 때는 `MMO_TRIPO_PROPS_ONLY=detail_mesh`와 `MMO_BATTLE_DETAILS`, 해당 구역 번호 `MMO_BATTLE_DETAIL`을 지정합니다. 재질만 다시 만들 때는 `MMO_TRIPO_PROPS_ONLY=effects`로 `Scripts/import_props.py`를 실행합니다.
 
@@ -507,7 +507,7 @@ Protobuf를 고른 이유는 언어 중립 표준 정의 하나에서 protoc가 
 
 왕릉의 원기둥 29개는 `M_SunPillar`를 씁니다. `SunPillar.ush`는 상형문자와 석재의 균열을 유지하고 윗면에 태양과 청금석 잎을 그립니다. 배치 좌표에 따라 잎의 수와 안료가 벗겨진 곳이 달라집니다. 기둥 머리 높이 4.06 m와 둘레가 달라지면 테의 위치도 확인합니다. 재질과 연결만 갱신할 때는 `MMO_TRIPO_PROPS_ONLY=papyrus`로 `Scripts/import_props.py`를 실행합니다.
 
-용광로의 동력 바퀴는 `prepare.py`에서 `SmelterWheel`을 변환하면 고정대와 회전축 두 개로 나뉩니다. `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=SmelterWheel`로 가져온 뒤 재질만 갱신할 때는 `MMO_TRIPO_PROPS_ONLY=smelter`를 사용합니다. `M_SmelterDrive`가 정점 색 R과 G로 회전부를 구별하고 B로 금속을 고릅니다. 24초 동안 큰 바퀴는 3회, 작은 톱니는 반대로 5회 돌며 표면의 반사 방향도 같이 변합니다. `SmelterDrive.ush`는 회전 전 좌표로 테의 마모, 축의 홈과 리벳을 잡고 회전 뒤 높이와 시선으로 하단 쇳물의 반사를 근사합니다. 이동 판정은 기존 격자를 유지합니다.
+용광로의 동력 바퀴는 `prepare.py`에서 `SmelterWheel`을 변환하면 고정대와 회전축 두 개로 나뉘고, [`bake.py`](docs/art.md#전투-소품의-경량화)로 줄여도 정점 색이 남습니다. `MMO_TRIPO_PROPS_ONLY=battle MMO_BATTLE_MODELS=SmelterWheel`로 가져온 뒤 재질만 갱신할 때는 `MMO_TRIPO_PROPS_ONLY=smelter`를 사용합니다. `M_SmelterDrive`가 정점 색 R과 G로 회전부를 구별하고 B로 금속을 고릅니다. 24초 동안 큰 바퀴는 3회, 작은 톱니는 반대로 5회 돌며 표면의 반사 방향도 같이 변합니다. `SmelterDrive.ush`는 회전 전 좌표로 테의 마모, 축의 홈과 리벳을 잡고 회전 뒤 높이와 시선으로 하단 쇳물의 반사를 근사합니다. 이동 판정은 기존 격자를 유지합니다.
    여울과 늪지만 다시 구울 때는 `surfaces.py <지표면 출력 디렉터리> --water-only`를 실행하고 `MMO_TRIPO_PROPS_ONLY=water`와 `MMO_BATTLE_GROUND`로 색상·노멀·마스크와 지면·물결 재질을 갱신합니다. 물가 모양을 바꾼 뒤에는 `MmoBuildMap -ChartOnly -AllowCommandletRendering`으로 지도도 갱신합니다. 물결 데이터만 구울 때는 `python3 mmo/art/models/field/battle/waves.py <지표면 출력 디렉터리>`를 실행하고 `MMO_TRIPO_PROPS_ONLY=waves`와 `MMO_BATTLE_GROUND`로 가져옵니다. `WaterSurface.ush` 또는 `WaterLight.ush`의 표현만 바꿀 때는 `MMO_TRIPO_PROPS_ONLY=shader`로 지면을 갱신합니다. 보행 시 물결 재질만 바꿀 때는 `MMO_TRIPO_PROPS_ONLY=steps`를 씁니다.
    성좌궁의 열두 방위와 황동 눈금은 `battle/astrolabe.py`에서 석판과 함께 만듭니다. `surfaces.py <출력 폴더> --zone 10`을 실행하고 `MMO_TRIPO_PROPS_ONLY=soil MMO_BATTLE_DETAIL=10 MMO_BATTLE_GROUND=<출력 폴더>`로 지면을 가져옵니다. 지도 반영은 `MmoBuildMap -ChartOnly`로 합니다.
 

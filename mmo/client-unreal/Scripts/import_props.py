@@ -1331,8 +1331,10 @@ def field_props(master, keys, *, fade=False, shader_only=False, rebind=False, re
         mesh = import_mesh(source / f"{key}.fbx", root, tangents=True)
         bind_single_material(mesh, instance)
         if key.startswith("SM_Battle"):
-            # 작은 소품이 기본 카메라 거리에서 14% 메시로 떨어지는 것을 피한다.
-            set_distances(mesh, ((1., 1.), (.62, .32), (.26, .125), (.06, .045)))
+            # 0번은 bake.py가 이미 줄인 모델이라 멀리 작게 보일 때까지 쓴다. 1번은 휴대폰의 그림자도 그린다(r.ForceLODShadow).
+            # 나무는 잎이 많아 그림자가 가장 무거우므로 1번을 더 줄인다.
+            tree = key in ("SM_BattleCherry", "SM_BattleWillow", "SM_BattleFir")
+            set_distances(mesh, ((1., 1.), (.42 if tree else .6, .2), (.2 if tree else .28, .1), (.1, .045)))
         if key in ("SM_BattleCherry", "SM_BattleWillow", "SM_BattleFir"):
             # 반복해서 쓴 잎과 꽃의 UV 때문에 줄기까지 128픽셀로 내려가지 않도록 줄기 표면을 기준으로 계산한다.
             slots = list(mesh.get_editor_property("static_materials"))
