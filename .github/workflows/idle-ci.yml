@@ -47,11 +47,11 @@ jobs:
     steps:
       # lfs가 꺼져 있으면 LFS 파일은 포인터로만 받는다.
       - uses: actions/checkout@v7
-      # 테스트가 읽는 LFS 파일은 generate --check의 xlsx뿐이다. Unity 에셋 등 나머지는 받지 않는다.
+      # 테스트가 읽는 LFS 파일은 generate --check의 xlsx와 전투 효과 테스트의 Atlas.png뿐이다. Unity 에셋 등 나머지는 받지 않는다.
       # LFS 필터가 설정되지 않은 저장소에서는 pull이 받기만 하고 파일을 바꾸지 않으므로 먼저 설치한다.
       - run: |
           git lfs install --local
-          git lfs pull --include="idle/data/*.xlsx"
+          git lfs pull --include="idle/data/*.xlsx,idle/client/Assets/Battle/Fx/Atlas.png"
       # node:sqlite를 쓰므로 로컬과 같은 버전으로 고정한다.
       - uses: actions/setup-node@v7
         with:
