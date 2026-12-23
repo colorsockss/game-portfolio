@@ -210,10 +210,11 @@ describe("loading", () => {
 
 describe("big number", () => {
   test("the currency bar shows the currency kind but experience, in ID order, and each follows only its own amount", () => {
-    const row = (id: number, nameKey: string, kind: ItemKind) => [id, { id, nameKey, kind, cap: null, note: null, icon: `icon_${nameKey}` }] as const;
+    const row = (id: number, nameKey: string, kind: ItemKind) => [id, { id, nameKey, kind, cap: null, note: null }] as const;
     const items = new Map([row(9, "gem", ItemKind.Currency), row(2, "exp", ItemKind.Currency), row(3, "iron", ItemKind.Material), row(1, "gold", ItemKind.Currency)]);
+    const strings = new Map([...items.values()].map(({ nameKey }) => [nameKey, { icon: `icon_${nameKey}` }]));
     const amounts = signal<{ readonly [id: number]: Big }>({ 1: Big.from(10) });
-    const vm = createCurrencyBarViewModel({ data: { items, constants: { expItemId: 2 } } as unknown as GameData, items: amounts });
+    const vm = createCurrencyBarViewModel({ data: { items, strings, constants: { expItemId: 2 } } as unknown as GameData, items: amounts });
     // 이름 대신 아이콘이다.
     expect(vm.currencies.map(currency => [currency.icon, currency.name])).toEqual([["icon_gold", ""], ["icon_gem", ""]]);
 

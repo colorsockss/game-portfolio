@@ -3,7 +3,7 @@ using UnityEngine;
 namespace PortfolioIdleRpg.Views
 {
     /// <summary>
-    /// UI 아이콘 묶음(Assets/UI/Icons.asset). 스프라이트 이름이 데이터(Items.icon)가 고르는 키다. Tools/UI/Build All
+    /// UI 아이콘 묶음(Assets/UI/Icons.asset). 스프라이트 이름이 데이터(Strings.icon)가 고르는 키다. Tools/UI/Build All
     /// Prefabs가 Assets/UI/Sprites/Icons의 그림으로 다시 채운다.
     /// </summary>
     public sealed class IconSet : ScriptableObject

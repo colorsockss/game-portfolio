@@ -147,7 +147,7 @@ Unity로 이번 커밋의 에셋 번들과 카탈로그를 빌드해 냅니다(`
 
 | 바꾼 것 | 할 일 |
 | --- | --- |
-| 문장·소리 | `idle data` |
+| 문장·소리·아이콘 이름(`Strings`) | `idle data`(새 그림이 있으면 `idle assets`를 먼저) |
 | 규칙 테이블 | 아래 "규칙 테이블을 바꿨을 때" |
 | TS만 | `idle game (TS)` |
 | TS와 `idle/shared/` | `idle game (TS)`에 `server` 켬 |

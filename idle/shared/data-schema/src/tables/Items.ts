@@ -30,8 +30,6 @@ export interface ItemsRow {
   "mergeItemId": number | null;
   // 인덱스 11: 합성에 쓰는 같은 장비 수(고른 것 포함). 합성 결과는 보상이 아니라서 상한(cap)을 보지 않는다
   "mergeCount": number | null;
-  // 인덱스 12: 가방 칸, 장비 줄, 재화 칸의 아이콘 그림 이름(클라이언트 Assets/UI/Sprites/Icons의 파일 이름). 장비는 item_ 뒤에 이름 키를 붙인다
-  "icon": string;
   // 인덱스 13: 장비 등급 (Enums의 Grade). 아이템 칸의 테두리 색. 장비만 적고, 장비는 꼭 적는다
   "grade": Grade | null;
 }
@@ -52,7 +50,6 @@ export async function deserializeItemsMessagePack(bytes: Uint8Array | ArrayBuffe
       "enhanceMax": row[9] as number | null,
       "mergeItemId": row[10] as number | null,
       "mergeCount": row[11] as number | null,
-      "icon": row[12] as string,
       "grade": row[13] as Grade | null,
     };
     result.set(record.id, record);

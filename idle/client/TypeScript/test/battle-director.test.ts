@@ -211,7 +211,7 @@ test("each fighter's effects become icons when they change, are refreshed or wea
   const t = setUp();
   const withBurn = (effects: readonly { effectId: number; stacks: number; ticksLeft: number }[]) =>
     snapshot({ enemies: [{ ...monster, effects: [...effects] }, second] });
-  // 아이콘은 Effects.icon이고, 막대 색은 화상(지속 피해)이 보라, 공격력 버프(4005)가 초록, 둔화(4004: 공격 간격이 늘어남)가 빨강이다.
+  // 아이콘은 Strings.icon이고, 막대 색은 화상(지속 피해)이 보라, 공격력 버프(4005)가 초록, 둔화(4004: 공격 간격이 늘어남)가 빨강이다.
   // 막대는 처음 지속 시간에 비례한다.
   expect(t.frame({ snapshot: withBurn([burn]) })).toEqual([
     { type: "effects", target: 1, auras: [["aura-burn", false]], effects: [{ icon: "effect_burn", color: [0.7, 0.35, 0.9], seconds: 3, total: 3 }] },

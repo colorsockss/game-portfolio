@@ -20,7 +20,7 @@ namespace PortfolioIdleRpg.Views
         /// <summary>칸 사이, 칸과 막대 사이의 틈, 막대의 높이는 각각 원본 1픽셀이다.</summary>
         private const float Pixel = 1f / BattleArt.WorldPixelsPerUnit;
 
-        /// <summary>Show가 이름(스프라이트 이름, Effects.icon)으로 고르는 아이콘.</summary>
+        /// <summary>Show가 이름(스프라이트 이름, Strings.icon)으로 고르는 아이콘.</summary>
         [SerializeField]
         private Sprite[] _sprites;
 
@@ -107,7 +107,7 @@ namespace PortfolioIdleRpg.Views
         /// <paramref name="index"/>번 칸의 아이콘, 색과 남은 시간을 정한다. 이름이 맞는 아이콘이 없으면 칸이 그 색의 사각형이다.
         /// </summary>
         /// <param name="index">칸 번호(0부터).</param>
-        /// <param name="icon">아이콘 이름(Effects.icon). 빈 문자열이면 사각형이다.</param>
+        /// <param name="icon">아이콘 이름(Strings.icon). 빈 문자열이면 사각형이다.</param>
         /// <param name="r">막대(아이콘이 없으면 칸) 색의 빨강(0~1).</param>
         /// <param name="g">막대(아이콘이 없으면 칸) 색의 초록(0~1).</param>
         /// <param name="b">막대(아이콘이 없으면 칸) 색의 파랑(0~1).</param>

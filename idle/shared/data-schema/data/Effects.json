@@ -9,7 +9,7 @@
     "power": 0.15000000596046448,
     "effectIds": null,
     "note": "독: 겹마다 1초에 공격력의 15%",
-    "icon": "effect_poison"
+    "nameKey": "effect.poison"
   },
   {
     "id": 4002,
@@ -21,7 +21,7 @@
     "power": 0.11999999731779099,
     "effectIds": null,
     "note": "화상: 0.5초마다 공격력의 12%",
-    "icon": "effect_burn"
+    "nameKey": "effect.burn"
   },
   {
     "id": 4003,
@@ -33,7 +33,7 @@
     "power": null,
     "effectIds": null,
     "note": "기절",
-    "icon": "effect_stun"
+    "nameKey": "effect.stun"
   },
   {
     "id": 4004,
@@ -45,7 +45,7 @@
     "power": 0.5,
     "effectIds": null,
     "note": "둔화: 공격 간격 +50%",
-    "icon": "effect_slow"
+    "nameKey": "effect.slow"
   },
   {
     "id": 4005,
@@ -57,7 +57,7 @@
     "power": 0.30000001192092896,
     "effectIds": null,
     "note": "공격력 +30%",
-    "icon": "effect_attackUp"
+    "nameKey": "effect.attackUp"
   },
   {
     "id": 4006,
@@ -69,7 +69,7 @@
     "power": 1.5,
     "effectIds": null,
     "note": "즉시 회복: 공격력의 150%",
-    "icon": null
+    "nameKey": "effect.heal"
   },
   {
     "id": 4007,
@@ -81,7 +81,7 @@
     "power": 0.20000000298023224,
     "effectIds": null,
     "note": "지속 회복: 1초마다 공격력의 20%",
-    "icon": "effect_regen"
+    "nameKey": "effect.regen"
   },
   {
     "id": 4008,
@@ -93,7 +93,7 @@
     "power": 2,
     "effectIds": null,
     "note": "보호막: 공격력의 200% 흡수",
-    "icon": "effect_shield"
+    "nameKey": "effect.shield"
   },
   {
     "id": 4009,
@@ -111,7 +111,7 @@
       4010
     ],
     "note": "정화: 해로운 효과를 풀고 3초 동안 막음",
-    "icon": "effect_cleanse"
+    "nameKey": "effect.cleanse"
   },
   {
     "id": 4010,
@@ -123,6 +123,6 @@
     "power": -0.5,
     "effectIds": null,
     "note": "둔화(이동): 이동 속도 −50%",
-    "icon": "effect_moveSlow"
+    "nameKey": "effect.moveSlow"
   }
 ]

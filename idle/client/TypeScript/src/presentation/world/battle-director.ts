@@ -4,7 +4,7 @@ import { HERO_ID, TICK_MS, type BattleSnapshot, type EffectSnapshot, type Projec
 import type { BattleService, ShownEvent, UpcomingAttack } from "../../application/battle/battle.js";
 import type { Audio } from "../audio/audio.js";
 import { formatBig } from "../format/big.js";
-import type { Translate } from "../text.js";
+import { iconOf, type Translate } from "../text.js";
 import { AURAS, CASTS, CRIT_FREEZE, HERO_STRIKE, IMPACTS, RELEASES, type ActorEffect, type Aura, type BannerEffect } from "./battle-effects.js";
 
 /** 배우의 클립 묶음과 색, HP 바·그림자 배치 크기. */
@@ -23,7 +23,7 @@ export interface ProjectileLook {
   readonly fromAbove: boolean;
 }
 
-/** 배우 머리 위의 효과 칸 하나: 아이콘(Effects.icon, 없으면 빈 문자열이라 색 사각형), 막대의 색과 남은 시간, 처음 지속 시간(막대가 그 비율로 줄어듦). */
+/** 배우 머리 위의 효과 칸 하나: 아이콘(Strings.icon, 없으면 빈 문자열이라 색 사각형), 막대의 색과 남은 시간, 처음 지속 시간(막대가 그 비율로 줄어듦). */
 export interface EffectIcon {
   readonly icon: string;
   readonly color: Color;
@@ -442,7 +442,7 @@ export function createBattleDirector({ battle, data, t, audio }: BattleDirectorO
         }),
         effects: effects.map(effect => {
           const row = data.effects.get(effect.effectId);
-          return { icon: row?.icon ?? "", color: effectColor(row), seconds: secondsOf(effect.ticksLeft), total: row?.durationSeconds ?? 0 };
+          return { icon: iconOf(data.strings, row), color: effectColor(row), seconds: secondsOf(effect.ticksLeft), total: row?.durationSeconds ?? 0 };
         }),
       });
     }

@@ -829,8 +829,8 @@ describe("inventory screen", () => {
   // 재료 탭을 보려고 재료 하나와 그 이름을 더한 데이터. 지금 Items에는 재화(골드, 경험치)뿐이다.
   const withStone: GameData = {
     ...data,
-    items: new Map([...data.items, [STONE, { id: STONE, nameKey: STONE_KEY, cap: null, note: null, kind: ItemKind.Material, slot: null, attack: null, defense: null, maxHp: null, enhanceMax: null, mergeItemId: null, mergeCount: null, icon: "stone", grade: null }]]),
-    strings: new Map([...data.strings, [STONE_KEY, { id: STONE_KEY, ko: "강화석", en: "Upgrade Stone" }]]),
+    items: new Map([...data.items, [STONE, { id: STONE, nameKey: STONE_KEY, cap: null, note: null, kind: ItemKind.Material, slot: null, attack: null, defense: null, maxHp: null, enhanceMax: null, mergeItemId: null, mergeCount: null, grade: null }]]),
+    strings: new Map([...data.strings, [STONE_KEY, { id: STONE_KEY, ko: "강화석", en: "Upgrade Stone", icon: "stone" }]]),
   };
 
   function setUp(first: ItemAmounts, fields = ["icon", "nameText", "amountText", "tint"]) {

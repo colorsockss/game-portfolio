@@ -7,7 +7,7 @@ import type { Logger } from "../../application/ports.js";
 import { unsent, type Progress } from "../../application/progress/progress.js";
 import type { AppState } from "../../application/state/app-state.js";
 import { formatBig } from "../format/big.js";
-import type { Translate } from "../text.js";
+import { iconOf, type Translate } from "../text.js";
 
 const ELEMENTS = Object.values(SkillElement);
 
@@ -28,7 +28,7 @@ export interface SkillSlot {
   readonly name: string;
   /** "Lv.3/10". 비었으면 비어 있다. */
   readonly level: string;
-  /** 장착한 스킬의 아이콘 이름(Skills.icon). 비었으면 비어 있다. */
+  /** 장착한 스킬의 아이콘 이름(Strings.icon). 비었으면 비어 있다. */
   readonly icon: string;
   /** 장착한 스킬의 속성 색 번호(elementTint). 비었으면 0이다. */
   readonly tint: number;
@@ -45,7 +45,7 @@ export interface SkillEntry {
   /** Skills 테이블의 이름(지금 언어). */
   readonly name: string;
   readonly learned: boolean;
-  /** 아이콘 이름(Skills.icon). 없으면 비어 있다. */
+  /** 아이콘 이름(Strings.icon). 없으면 비어 있다. */
   readonly icon: string;
   /** 속성 색 번호(elementTint). 배우지 않았으면 0(잠긴 칸)이다. */
   readonly tint: number;
@@ -111,7 +111,7 @@ export function createSkillsViewModel({ state, data, t, battle, progress, logger
         label: t("skills.slot", { slot: slot + 1 }),
         name: row ? t(row.nameKey) : t("skills.empty"),
         level: row ? levelText(skillLevel(held, row.id), row) : "",
-        icon: row?.icon ?? "",
+        icon: iconOf(data.strings, row),
         tint: row ? elementTint(row.element) : 0,
         empty: row === undefined,
         selected: selected.value === slot,
@@ -136,7 +136,7 @@ export function createSkillsViewModel({ state, data, t, battle, progress, logger
         skillId: row.id,
         name: t(row.nameKey),
         learned,
-        icon: row.icon ?? "",
+        icon: iconOf(data.strings, row),
         tint: learned ? elementTint(row.element) : 0,
         level: learned ? levelText(level, row) : "",
         cost: cost === undefined

@@ -14,7 +14,7 @@ namespace PortfolioIdleRpg.Editor
     /// </summary>
     internal static class UiIcons
     {
-        /// <summary>아이콘 그림의 폴더. 파일 이름이 아이콘 이름(Items.icon)이다.</summary>
+        /// <summary>아이콘 그림의 폴더. 파일 이름이 아이콘 이름(Strings.icon)이다.</summary>
         internal const string Folder = "Assets/UI/Sprites/Icons";
 
         /// <summary>아이콘 묶음 에셋의 경로.</summary>

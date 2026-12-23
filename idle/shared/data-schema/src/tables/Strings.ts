@@ -187,15 +187,27 @@ export type StringsId =
   | "skill.meteor"
   | "skill.battleRoar"
   | "skill.summonWolf"
-  | "skill.shoot";
+  | "skill.shoot"
+  | "effect.poison"
+  | "effect.burn"
+  | "effect.stun"
+  | "effect.slow"
+  | "effect.attackUp"
+  | "effect.heal"
+  | "effect.regen"
+  | "effect.shield"
+  | "effect.cleanse"
+  | "effect.moveSlow";
 
 export interface StringsRow {
-  // 인덱스 0: 문장 키. 앞부분이 쓰는 곳이다(화면·위젯 이름, 테이블은 item·stage·monster·skill·hero·tutorial). 코드와 테이블의 키 열(ref Strings)이 이 키를 쓴다
+  // 인덱스 0: 문장 키. 앞부분이 쓰는 곳이다(화면·위젯 이름, 테이블은 item·stage·monster·skill·effect·hero·tutorial). 코드와 테이블의 키 열(ref Strings)이 이 키를 쓴다
   "id": StringsId;
   // 인덱스 1: 한국어. 기본 언어라서 기기 언어가 없는 언어이면 이것을 보인다. 언어 열은 ISO 639-1 이름이고 모든 줄을 채운다. {이름}은 코드가 넘기는 인자다
   "ko": string;
   // 인덱스 2: 영어. 한국어와 같은 {이름} 인자를 쓴다
   "en": string;
+  // 인덱스 3: 이 이름을 가진 아이템·스킬·효과의 아이콘 그림 이름. 언어가 아니다. 아이템과 스킬은 클라이언트 Assets/UI/Sprites/Icons, 효과는 Assets/Battle/EffectIcons의 파일 이름. 장비는 item_ 뒤에 이름 키를 붙인다. 아이콘이 없으면 비운다
+  "icon": string | null;
 }
 
 export async function deserializeStringsMessagePack(bytes: Uint8Array | ArrayBuffer): Promise<Map<StringsId, StringsRow>> {
@@ -205,6 +217,7 @@ export async function deserializeStringsMessagePack(bytes: Uint8Array | ArrayBuf
       "id": row[0] as StringsId,
       "ko": row[1] as string,
       "en": row[2] as string,
+      "icon": row[3] as string | null,
     };
     result.set(record.id, record);
   }

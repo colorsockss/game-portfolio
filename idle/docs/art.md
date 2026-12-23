@@ -158,9 +158,9 @@ UI 아이콘은 24×24를 캔버스 120×120에, 소형 16×16을 80×80에 표�
 | 빈 장비 슬롯(남색 윤곽) | `slot_weapon`, `slot_armor`, `slot_accessory` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
 | 아래 탭·설정 | `main_upgrade`, `main_skills`, `main_equipment`, `main_inventory`, `main_rebirth`, `main_settings`, `main_logout` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
 | 강화 줄·영웅 띠 | `stat_attack`, `stat_maxHp`, `stat_critChance` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
-| 스킬(`Skills.icon`) | `skill_slash`, `skill_volley`, `skill_fireball`, `skill_heal`, `skill_roar`, `skill_wolf` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
+| 스킬(`Strings.icon`) | `skill_slash`, `skill_volley`, `skill_fireball`, `skill_heal`, `skill_roar`, `skill_wolf` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
 | HUD·스테이지 막대·팝업·로딩 | `ui_level`, `ui_boss`, `ui_prev`, `ui_next`, `ui_lock`, `ui_close`, `ui_spinner` | 완료 | colorsocks | Codex image_gen + fine24/build.py |
-| 효과 칸(`Effects.icon`) | `effect_poison`, `effect_burn`, `effect_stun`, `effect_slow`, `effect_attackUp`, `effect_regen`, `effect_shield`, `effect_cleanse`, `effect_moveSlow` | 완료 | colorsocks | Codex image_gen + simple32/build.py |
+| 효과 칸(`Strings.icon`) | `effect_poison`, `effect_burn`, `effect_stun`, `effect_slow`, `effect_attackUp`, `effect_regen`, `effect_shield`, `effect_cleanse`, `effect_moveSlow` | 완료 | colorsocks | Codex image_gen + simple32/build.py |
 
 효과의 이롭고 해로움은 칸 아래 막대의 색이 보이므로 그림은 효과의 종류를 나타냅니다.
 

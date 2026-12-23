@@ -25,6 +25,11 @@ export function createTranslate(strings: GameData["strings"], language: Readonly
   };
 }
 
+/** 이름을 가진 행(아이템, 스킬, 효과)의 아이콘 그림 이름(Strings.icon). 행이나 아이콘이 없으면 비어 있다. */
+export function iconOf(strings: GameData["strings"], row: { readonly nameKey: TextKey } | undefined): string {
+  return (row && strings.get(row.nameKey)?.icon) ?? "";
+}
+
 /** 문장의 `{이름}` 자리를 나온 순서로. 같은 키의 언어들은 같은 자리를 가져야 한다(테스트가 모든 줄을 본다). */
 export function placeholders(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER)].map(match => match[1]);
@@ -32,9 +37,9 @@ export function placeholders(text: string): string[] {
 
 /**
  * 언어마다 그 언어로 쓴 이름(Strings의 `language.name` 줄): 언어를 고르는 탭은 지금 언어와 상관없이 이 이름을 보인다.
- * 키의 순서가 Strings의 열 순서라서 고를 수 있는 언어의 목록이기도 하다.
+ * `id`와 `icon`은 언어가 아니라 뺀다. 키의 순서가 Strings의 열 순서라서 고를 수 있는 언어의 목록이기도 하다.
  */
 export function languageNames(strings: GameData["strings"]): Readonly<Record<Language, string>> {
-  const { id: _, ...names } = strings.get("language.name")!;
+  const { id: _, icon: __, ...names } = strings.get("language.name")!;
   return names;
 }

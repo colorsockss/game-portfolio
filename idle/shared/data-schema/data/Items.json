@@ -12,7 +12,6 @@
     "enhanceMax": null,
     "mergeItemId": null,
     "mergeCount": null,
-    "icon": "currency_gold",
     "grade": null
   },
   {
@@ -28,7 +27,6 @@
     "enhanceMax": null,
     "mergeItemId": null,
     "mergeCount": null,
-    "icon": "currency_exp",
     "grade": null
   },
   {
@@ -44,7 +42,6 @@
     "enhanceMax": 10,
     "mergeItemId": 107,
     "mergeCount": 3,
-    "icon": "item_oldSword",
     "grade": 1
   },
   {
@@ -60,7 +57,6 @@
     "enhanceMax": 10,
     "mergeItemId": 108,
     "mergeCount": 3,
-    "icon": "item_leatherArmor",
     "grade": 1
   },
   {
@@ -76,7 +72,6 @@
     "enhanceMax": 10,
     "mergeItemId": 109,
     "mergeCount": 3,
-    "icon": "item_copperRing",
     "grade": 1
   },
   {
@@ -92,7 +87,6 @@
     "enhanceMax": 10,
     "mergeItemId": 110,
     "mergeCount": 3,
-    "icon": "item_ogreGreatsword",
     "grade": 3
   },
   {
@@ -108,7 +102,6 @@
     "enhanceMax": 10,
     "mergeItemId": 111,
     "mergeCount": 3,
-    "icon": "item_frostArmor",
     "grade": 3
   },
   {
@@ -124,7 +117,6 @@
     "enhanceMax": 10,
     "mergeItemId": 112,
     "mergeCount": 3,
-    "icon": "item_flameRing",
     "grade": 3
   },
   {
@@ -140,7 +132,6 @@
     "enhanceMax": 20,
     "mergeItemId": null,
     "mergeCount": 3,
-    "icon": "item_sharpSword",
     "grade": 2
   },
   {
@@ -156,7 +147,6 @@
     "enhanceMax": 20,
     "mergeItemId": null,
     "mergeCount": 3,
-    "icon": "item_studdedArmor",
     "grade": 2
   },
   {
@@ -172,7 +162,6 @@
     "enhanceMax": 20,
     "mergeItemId": null,
     "mergeCount": 3,
-    "icon": "item_silverRing",
     "grade": 2
   },
   {
@@ -188,7 +177,6 @@
     "enhanceMax": 20,
     "mergeItemId": null,
     "mergeCount": 3,
-    "icon": "item_ogreWarblade",
     "grade": 4
   },
   {
@@ -204,7 +192,6 @@
     "enhanceMax": 20,
     "mergeItemId": null,
     "mergeCount": 3,
-    "icon": "item_glacierArmor",
     "grade": 4
   },
   {
@@ -220,7 +207,6 @@
     "enhanceMax": 20,
     "mergeItemId": null,
     "mergeCount": 3,
-    "icon": "item_blazeRing",
     "grade": 4
   }
 ]
