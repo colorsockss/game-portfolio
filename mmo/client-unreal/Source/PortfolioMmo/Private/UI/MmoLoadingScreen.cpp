@@ -54,17 +54,20 @@ int32 UMmoLoadingScreen::NativePaint(const FPaintArgs& Args, const FGeometry& Ge
 	{
 		return Geometry.ToPaintGeometry(Extent, FSlateLayoutTransform(P));
 	};
-	// 그림 비율은 유지하고 화면 바깥으로 넘치는 가장자리만 자른다.
 	const V ArtSize(Backdrop.GetImageSize());
-	if (Backdrop.GetResourceObject() && ArtSize.X > 0 && ArtSize.Y > 0)
-	{
-		const V Fit = ArtSize * FMath::Max(Size.X / ArtSize.X, Size.Y / ArtSize.Y);
-		FSlateDrawElement::MakeBox(Out, Layer, Rect(Center - Fit * .5f, Fit), &Backdrop, ESlateDrawEffect::None, FLinearColor(1, 1, 1, Opacity));
-	}
-	else
+	const bool bArt = Backdrop.GetResourceObject() && ArtSize.X > 0 && ArtSize.Y > 0;
+	// 켠 직후 한 프레임은 그림이 아직 올라오지 않으므로 뒤의 월드가 비치지 않게 바탕을 깐다. 걷히는 동안은 두 겹이 되지 않게 그림만 그린다.
+	if (!bArt || Opacity >= 1.f)
 	{
 		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(), FCoreStyle::Get().GetBrush("WhiteBrush"),
 			ESlateDrawEffect::None, FLinearColor(.009f, .016f, .026f, Opacity));
+	}
+	++Layer;
+	if (bArt)
+	{
+		// 그림 비율은 유지하고 화면 바깥으로 넘치는 가장자리만 자른다.
+		const V Fit = ArtSize * FMath::Max(Size.X / ArtSize.X, Size.Y / ArtSize.Y);
+		FSlateDrawElement::MakeBox(Out, Layer, Rect(Center - Fit * .5f, Fit), &Backdrop, ESlateDrawEffect::None, FLinearColor(1, 1, 1, Opacity));
 	}
 
 	const V Footer(0.f, Size.Y * .36f);

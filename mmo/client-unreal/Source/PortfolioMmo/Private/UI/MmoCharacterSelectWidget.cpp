@@ -30,6 +30,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "TextureCompiler.h"
 
 
 void UMmoCharacterSelectWidget::NativeOnInitialized()
@@ -259,6 +260,9 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Mesh->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 		Mesh->SetAnimInstanceClass(Row->Animation.LoadSynchronous());
 	}
+	// 자세는 한 번 그려진 뒤에야 갱신되므로, 첫 프레임에 기본 자세가 보이지 않게 지금 맞춘다.
+	Mesh->TickAnimation(0.f, false);
+	Mesh->RefreshBoneTransforms();
 	Mesh->SetWorldScale3D(FVector(Row->Scale));
 	Accent->SetWorldLocation(Stage + FVector(58., bArcher ? -72. : 72., 162.));
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -279,14 +283,17 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	const bool bLoading = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->IsLoading(MmoScreen::EScreen::CharacterSelect);
 	const auto Prepare = [this, bLoading](UMaterialInterface* Surface)
 	{
-		if (!Surface || Surface->IsComplete() || PendingMaterials.Contains(Surface))
+		if (Surface && !bLoading)
 		{
+			// 전환이 끝난 뒤 직접 슬롯이나 직업을 바꾸는 경우에는 가릴 화면이 없으므로 셰이더와 텍스처를 기다린다.
+			TArray<UTexture*> Textures;
+			Surface->GetUsedTextures(Textures);
+			FTextureCompilingManager::Get().FinishCompilation(Textures);
+			Surface->EnsureIsComplete();
 			return;
 		}
-		if (!bLoading)
+		if (!Surface || Surface->IsComplete() || PendingMaterials.Contains(Surface))
 		{
-			// 전환이 끝난 뒤 직접 슬롯을 바꾸는 경우에는 가릴 화면이 없다.
-			Surface->EnsureIsComplete();
 			return;
 		}
 		if (!Surface->IsCompiling())
@@ -306,6 +313,11 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 			}
 		}
 	};
+	if (GalleryMaterial.IsValid())
+	{
+		Prepare(GalleryMaterial->GetMaterial());
+		Prepare(GalleryMaterial.Get());
+	}
 	PrepareMesh(*Mesh);
 	if (PreviewWeapon && PreviewWeapon->IsVisible())
 	{
