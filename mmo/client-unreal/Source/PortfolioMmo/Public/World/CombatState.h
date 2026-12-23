@@ -5,6 +5,7 @@
 // 함수가 돌려주고 부르는 쪽이 보낸다.
 #include <cstdint>
 #include <optional>
+#include <unordered_map>
 #include <vector>
 
 #include "Data/GameData.h"
@@ -47,7 +48,7 @@ namespace MmoWorld
 		bool bCritical = false;
 		/** 내가 주거나 받은 것(피해 숫자는 이것만 띄운다). */
 		bool bMine = false;
-		/** Skill, ProgressStart의 번호. */
+		/** Skill, ProgressStart의 번호. Damage에서는 직선 발사체가 준 피해일 때만 그 스킬의 번호다. */
 		uint32_t Skill = 0;
 		/** 내 시전 예측이 보낸 대상. Progress에는 이 번호가 없어 다른 시전의 대상은 추측하지 않는다. */
 		uint32_t CastTarget = 0;
@@ -100,6 +101,8 @@ namespace MmoWorld
 		uint32_t Yaw = 0;
 		/** 속도(좌표 단위/초). */
 		uint32_t Speed = 0;
+		/** 쏜 스킬(쏜 쪽이 나가기 전에 마지막으로 쓴 것. SkillUsed를 받지 못했으면 0). */
+		uint32_t Skill = 0;
 
 		/** 서버 틱 ServerTick(어림한 소수 틱)에 그릴 자리: 나간 자리 + 방향 × 속도 × (ServerTick − 나간 틱). 나간 틱 전이면 나간 자리다. */
 		FPose At(double ServerTick) const;
@@ -259,5 +262,7 @@ namespace MmoWorld
 		std::vector<portfolio::mmo::FailReason> Notices;
 		std::vector<FProjectile> Flying;
 		std::vector<FLineProjectile> Lines;
+		/** 쏜 쪽마다 마지막 SkillUsed의 스킬. ProjectileLaunched에는 스킬 번호가 없다. */
+		std::unordered_map<uint32_t, uint32_t> LastSkills;
 	};
 }

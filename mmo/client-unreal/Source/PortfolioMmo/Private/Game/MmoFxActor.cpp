@@ -239,7 +239,7 @@ void AMmoFxActor::Tick(float DeltaSeconds)
 		const float Opacity = FMath::Clamp(FMath::Min(Layer.FadeIn > 0.0f ? Local / Layer.FadeIn : 1.0f,
 			Layer.FadeOut > 0.0f ? (Item.Duration - Local) / Layer.FadeOut : 1.0f), 0.0f, 1.0f) * FMath::Max(Ending, 0.0f);
 		Item.Mesh->SetVisibility(true);
-		Item.Mesh->SetRelativeLocation(FMath::Lerp(Layer.From, Layer.To, T * T) + FVector(0.0, 0.0, Layer.bGround ? GroundLift : 0.0));
+		Item.Mesh->SetRelativeLocation(FMath::Lerp(Layer.From, Layer.To, T * T) + FVector(0.0, 0.0, Layer.bGround ? GroundLift : 0.0) + (Layer.bImpact ? ImpactShift : FVector::ZeroVector));
 		const FQuat Turn(FRotator(Layer.Rotation.Pitch, Layer.Rotation.Yaw + Layer.Spin * Local, Layer.Rotation.Roll));
 		Item.Mesh->SetRelativeRotation(Layer.bGround ? GroundTilt * Turn : Turn);
 		// 땅의 판은 위로 솟는 불과 연기보다 먼저 그린다.

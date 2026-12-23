@@ -166,18 +166,35 @@ namespace MmoWorld
 				}
 				// 나간 쪽의 직선 발사체는 끝을 받지 못하므로 여기서 지운다.
 				std::erase_if(Lines, [Id](const FLineProjectile& Line) { return Line.Caster == Id; });
+				LastSkills.erase(Id);
 			}
 			break;
 		case portfolio::mmo::Packet::kProjectileLaunched:
 		{
 			const portfolio::mmo::ProjectileLaunched& Launched = Packet.projectile_launched();
-			Lines.push_back({ Launched.id(), Launched.caster_id(), Launched.x(), Launched.z(), Launched.tick(), Launched.yaw(), Launched.speed() });
+			const auto Skill = LastSkills.find(Launched.caster_id());
+			Lines.push_back({ Launched.id(), Launched.caster_id(), Launched.x(), Launched.z(), Launched.tick(), Launched.yaw(), Launched.speed(),
+				Skill != LastSkills.end() ? Skill->second : 0 });
 			break;
 		}
 		case portfolio::mmo::Packet::kProjectileEnded:
+		{
 			// 모르는 번호(나간 뒤에 받은 끝 등)는 지울 것이 없다.
-			std::erase_if(Lines, [Id = Packet.projectile_ended().id()](const FLineProjectile& Line) { return Line.Id == Id; });
+			const auto Line = std::find_if(Lines.begin(), Lines.end(), [&Packet](const FLineProjectile& Each) { return Each.Id == Packet.projectile_ended().id(); });
+			if (Line == Lines.end())
+			{
+				break;
+			}
+			// 서버는 한 틱의 사건을 난 순서대로 한 프레임에 보내므로, 맞았으면 쏜 쪽의 마지막 피해가 바로 앞에 있다.
+			// shortcut: 빗나간 틱에 쏜 쪽의 기본 공격이 맞으면 그 피해로 본다. 눈에 띄면 ProjectileEnded에 맞은 개체를 싣는다.
+			const auto Hit = std::find_if(Events.rbegin(), Events.rend(), [&Line](const FCombatEvent& Event) { return Event.Kind == ECombatEventKind::Damage && Event.Attacker == Line->Caster; });
+			if (Hit != Events.rend())
+			{
+				Hit->Skill = Line->Skill;
+			}
+			Lines.erase(Line);
 			break;
+		}
 		case portfolio::mmo::Packet::kActionFailed:
 			Notices.push_back(Packet.action_failed().reason());
 			// 다른 요청의 실패는 공격도 스킬도 건드리지 않는다.
@@ -196,6 +213,7 @@ namespace MmoWorld
 		case portfolio::mmo::Packet::kSkillUsed:
 		{
 			const portfolio::mmo::SkillUsed& Used = Packet.skill_used();
+			LastSkills[Used.caster_id()] = Used.skill_id();
 			// 미리 시작한 내 스킬의 답이면 동작을 다시 시작하지 않는다.
 			if (Awaiting != 0 && Used.caster_id() == Me && Used.skill_id() == Awaiting)
 			{
@@ -320,6 +338,7 @@ namespace MmoWorld
 		Notices.clear();
 		Flying.clear();
 		Lines.clear();
+		LastSkills.clear();
 	}
 
 	FPose FLineProjectile::At(double ServerTick) const

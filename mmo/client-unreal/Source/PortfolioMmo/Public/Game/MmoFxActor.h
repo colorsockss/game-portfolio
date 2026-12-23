@@ -27,6 +27,9 @@ public:
 	/** 땅에 눕는 겹은 가슴(땅에서 1 m)에 둔 액터를 기준으로 놓였다. 다른 높이에 둔 연출은 그 차이(cm)만큼 옮겨 땅에 붙인다. */
 	void LiftGround(double Offset) { GroundLift += Offset; }
 
+	/** 맞은 자리에서 터지는 겹(bImpact)만 그 자리(월드)로 옮긴다. */
+	void MoveImpact(const FVector& Place) { ImpactShift = GetActorTransform().InverseTransformPositionNoScale(Place); }
+
 	/** 발사체는 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
 	/** Aura가 있으면(연출 표의 Projectile 줄) 화살촉에서 뒤로 꼬이는 빛을 두른다. */
 	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura);
@@ -63,6 +66,9 @@ private:
 
 	/** 땅에 눕는 겹이 솟은 땅에 묻히지 않게 더 띄우는 높이(cm). */
 	double GroundLift = 0.0;
+
+	/** 맞은 자리에서 터지는 겹을 옮기는 거리(액터에 대한 것, cm). */
+	FVector ImpactShift = FVector::ZeroVector;
 
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> LightComponent;

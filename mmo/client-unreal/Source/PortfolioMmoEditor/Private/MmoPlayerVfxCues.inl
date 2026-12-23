@@ -162,11 +162,11 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 102, {
 		Kit.Strands(TEXT("Thunder"), Gold, 1.1, .46f),
 		Kit.Pillar(Gold, 1.7, 5.5, .55f),
-		Kit.Flare(Gold, 4.2, .3f).At(FVector(0., 0., -30.)),
+		Kit.Flare(Gold, 4.2, .3f),
 		Kit.Ground(TEXT("Cracks"), Gold, 6.4, 6.4, 1.7f).Fade(.01f, .8f),
 		Kit.Ground(TEXT("Shock"), Gold, 8., 8.6, .6f),
 		Kit.Dots(TEXT("Shard"), Gold * .5f, 1.1, .85f),
-		Kit.Dots(TEXT("Burst"), Gold, 1.6, .7f).At(FVector(0., 0., -50.)),
+		Kit.Dots(TEXT("Burst"), Gold, 1.6, .7f),
 		Kit.Dots(TEXT("Ember"), Gold, 1.3, 1.8f).Late(.1f),
 		Kit.Dots(TEXT("Dust"), Dust, 1.6, 1.3f) }, Gold, 22.f, 8.f, .6f, 0.f, 15.f);
 
@@ -202,11 +202,11 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Spray"), Blood, .8, .5f).At(FVector(70., 0., -60.)).Late(.25f),
 		Kit.Dots(TEXT("Dust"), Dust * .8f, 1.1, .7f).At(FVector(80., 0., 0.)).Late(.22f) }, Blood, 9.f, 6.f, .4f, .19f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 105, {
-		Kit.Flare(Blood, 2.8, .26f).At(FVector(0., 0., -45.)),
+		Kit.Flare(Blood, 2.8, .26f).At(FVector(0., 0., -20.)),
 		Kit.Ground(TEXT("Cracks"), Blood, 4.6, 4.6, 1.3f).Fade(.01f, .7f),
 		Kit.Ground(TEXT("Shock"), Blood, 5.4, 5.8, .5f),
-		Kit.Dots(TEXT("Burst"), Blood, 1.2, .6f).At(FVector(0., 0., -45.)),
-		Kit.Strands(TEXT("Lightning"), Blood * .8f, .8, .4f).At(FVector(0., 0., -60.)) }, Blood, 11.f, 5.f, .4f, 0.f, 5.f);
+		Kit.Dots(TEXT("Burst"), Blood, 1.2, .6f).At(FVector(0., 0., -20.)),
+		Kit.Strands(TEXT("Lightning"), Blood * .8f, .8, .4f).At(FVector(0., 0., -20.)) }, Blood, 11.f, 5.f, .4f, 0.f, 5.f);
 
 	// 106 분노: 웅크리는 동안 불씨를 빨아들였다가 두 팔을 벌리는 0.4초에 터뜨린다. 포효하는 동안 세 번 울린다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 106, {
@@ -264,7 +264,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 302, {
 		Kit.Strands(TEXT("Vine"), Leaf, 1.15, 1.7f).Fade(.02f, .45f),
 		Kit.Ground(Seal, Leaf, 4.4, 4.8, 1.7f).Fade(.04f, .5f),
-		Kit.Flare(Leaf, 2.4, .24f).At(FVector(0., 0., -40.)),
+		Kit.Flare(Leaf, 2.4, .24f),
 		Kit.Dots(TEXT("Leaf"), Leaf * .4f, 1.3, 1.3f),
 		Kit.Dots(TEXT("Shard"), Dust * .6f, .7, .7f) }, Leaf, 11.f, 5.f, 1.2f, 0.f, 4.f);
 

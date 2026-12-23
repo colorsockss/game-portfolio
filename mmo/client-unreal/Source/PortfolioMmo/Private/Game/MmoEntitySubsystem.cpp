@@ -445,14 +445,14 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			}
 			if (const AActor* Target = FindActor(Event.Target))
 			{
-				// 큰 몸의 중심에 파묻히지 않도록 공격자가 있는 쪽 표면으로 타격점을 당긴다.
-				// 한가운데보다 25 cm 위에 둔다. 내려다보는 화면이라 낮은 몸은 한가운데가 발밑처럼 보인다. 큰 몸은 검과 화살(땅에서 1 m)이 닿는 높이를 넘지 않는다.
-				const FRotator Direction = FacingOf(Event.Attacker, Event.Target);
-				const double Height = BodyHeight(Event.Target);
-				const FVector Impact = ChestOf(*Target) + FVector(0., 0., FMath::Min(Height * .53 + 25., 150.) - Chest.Z) - Direction.Vector() * FMath::Min(Height * .22, 110.);
-				if (AMmoFxActor* Shape = Cues().Play(Event.bCritical ? EMmoCue::Critical : EMmoCue::Hit, CueKey(Event.Attacker).Key, CueKey(Event.Attacker).Value, Impact, Direction))
+				const FVector Impact = ImpactOf(Event.Attacker, Event.Target, *Target);
+				if (AMmoFxActor* Shape = Cues().Play(Event.bCritical ? EMmoCue::Critical : EMmoCue::Hit, CueKey(Event.Attacker).Key, CueKey(Event.Attacker).Value, Impact, FacingOf(Event.Attacker, Event.Target)))
 				{
 					Shape->LiftGround(AMmoTerrain::GroundZ(Impact.X, Impact.Y) + Chest.Z - Impact.Z);
+				}
+				if (Event.Skill != 0)
+				{
+					PlaySkillHit(Event.Skill, Event.Attacker, Event.Target);
 				}
 			}
 		}
@@ -1168,13 +1168,36 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 	}
 	if (MmoWorld::FCombatState::Launches(*Skill))
 	{
-		// 직선 스킬은 빗나갈 수 있어 맞는 연출을 미리 두지 않는다.
+		// 직선 스킬은 빗나갈 수 있어 맞는 연출을 미리 두지 않는다. 맞으면 피해 사건이 스킬 번호를 싣고 온다.
 		GatherLight(Event.Attacker, Skill->hit_delay_ms() * .001f);
 		return;
 	}
 	// 자기 중심의 범위와 그 자리에서 쓰는 스킬은 시전자에, 나머지는 대상에 둔다. 시전자를 받지 않았으면(0) 대상 쪽만.
 	const uint32 Anchor = !MmoWorld::FCombatState::TargetsOther(*Skill) && Event.Attacker != 0 ? Event.Attacker : Event.Target;
 	PendingHits.Add({ FPlatformTime::Seconds() + Skill->hit_delay_ms() / 1000.0, Event.Skill, Anchor, Event.Attacker });
+}
+
+FVector UMmoEntitySubsystem::ImpactOf(uint32 Attacker, uint32 Target, const AActor& Actor) const
+{
+	// 큰 몸의 중심에 파묻히지 않도록 공격자가 있는 쪽 표면으로 타격점을 당긴다.
+	// 한가운데보다 25 cm 위에 둔다. 내려다보는 화면이라 낮은 몸은 한가운데가 발밑처럼 보인다. 큰 몸은 검과 화살(땅에서 1 m)이 닿는 높이를 넘지 않는다.
+	const double Height = BodyHeight(Target);
+	return ChestOf(Actor) + FVector(0., 0., FMath::Min(Height * .53 + 25., 150.) - Chest.Z) - FacingOf(Attacker, Target).Vector() * FMath::Min(Height * .22, 110.);
+}
+
+void UMmoEntitySubsystem::PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor)
+{
+	const AActor* At = FindActor(Anchor);
+	if (!At)
+	{
+		return;
+	}
+	AMmoFxActor* Shape = Cues().Play(EMmoCue::SkillHit, 0, static_cast<int32>(Skill), ChestOf(*At), FacingOf(Caster, Anchor));
+	const portfolio::mmo::data::SkillsRow* Row = GetWorld()->GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Skill(Skill);
+	if (Shape && Row && MmoWorld::FCombatState::TargetsOther(*Row) && Row->kind() != portfolio::mmo::data::SKILL_KIND_AREA_DAMAGE)
+	{
+		Shape->MoveImpact(ImpactOf(Caster, Anchor, *At));
+	}
 }
 
 void UMmoEntitySubsystem::FaceTarget(uint32 Attacker, uint32 Target, double Now)
@@ -1847,11 +1870,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		{
 			continue;
 		}
-		if (const AActor* At = FindActor(PendingHits[Index].Anchor))
-		{
-			Cues().Play(EMmoCue::SkillHit, 0, static_cast<int32>(PendingHits[Index].Skill), ChestOf(*At),
-				FacingOf(PendingHits[Index].Caster, PendingHits[Index].Anchor));
-		}
+		PlaySkillHit(PendingHits[Index].Skill, PendingHits[Index].Caster, PendingHits[Index].Anchor);
 		PendingHits.RemoveAtSwap(Index);
 	}
 

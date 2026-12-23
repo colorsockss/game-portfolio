@@ -180,6 +180,7 @@ struct FVfx
 	FVfx& Late(float Delay) { Layer.Delay = Delay; return *this; }
 	FVfx& Fade(float In, float Out) { Layer.FadeIn = In; Layer.FadeOut = Out; return *this; }
 	FVfx& Hold() { Layer.bHold = true; return *this; }
+	FVfx& Impact(bool bAt) { Layer.bImpact = bAt; return *this; }
 };
 
 struct FVfxKit
@@ -208,20 +209,25 @@ struct FVfxKit
 		Out.Layer.bGround = true;
 		return Out.At(FVector(0., 0., -94.));
 	}
+	/** 원점에서 터지는 점과 가닥. 나머지는 셰이더가 땅(원점에서 94 cm 아래)을 기준으로 놓는다. */
+	static bool Bursts(const FString& Surface)
+	{
+		return Surface == TEXT("Burst") || Surface == TEXT("Spray") || Surface == TEXT("Lightning") || Surface == TEXT("Gather");
+	}
 	/** 작은 점들. Size 1이면 셰이더에 적은 cm 그대로다. */
 	FVfx Dots(const TCHAR* Surface, const FLinearColor& Color, double Size, float Duration) const
 	{
-		return Layer(TEXT("Dots"), Surface, Color, Duration, FVector(Size), FVector(Size));
+		return Layer(TEXT("Dots"), Surface, Color, Duration, FVector(Size), FVector(Size)).Impact(Bursts(Surface));
 	}
 	/** 길게 휘는 가닥들. */
 	FVfx Strands(const TCHAR* Surface, const FLinearColor& Color, double Size, float Duration) const
 	{
-		return Layer(TEXT("Strands"), Surface, Color, Duration, FVector(Size), FVector(Size));
+		return Layer(TEXT("Strands"), Surface, Color, Duration, FVector(Size), FVector(Size)).Impact(Bursts(Surface));
 	}
 	/** 번쩍이는 별빛. */
 	FVfx Flare(const FLinearColor& Color, double Size, float Duration) const
 	{
-		return Layer(TEXT("Flares"), TEXT("Flare"), Color, Duration, FVector(Size * .55), FVector(Size)).Fade(.02f, Duration * .7f);
+		return Layer(TEXT("Flares"), TEXT("Flare"), Color, Duration, FVector(Size * .55), FVector(Size)).Fade(.02f, Duration * .7f).Impact(true);
 	}
 	/** 평타와 치명타가 맞는 순간의 섬광. 첫 프레임부터 가장 밝다. */
 	FVfx Flash(const FLinearColor& Color, double Size, float Duration) const
@@ -246,7 +252,7 @@ struct FVfxKit
 	/** 시뮬레이션한 불과 연기의 폭발. From과 To는 지름(m)이다. */
 	FVfx Blast(const FLinearColor& Color, double From, double To, float Duration) const
 	{
-		return Layer(TEXT("Dots"), TEXT("Blast"), Color, Duration * 1.7f, FVector(From * .2 + To * .24), FVector(To * .42)).Fade(0.f, Duration * .5f);
+		return Layer(TEXT("Dots"), TEXT("Blast"), Color, Duration * 1.7f, FVector(From * .2 + To * .24), FVector(To * .42)).Fade(0.f, Duration * .5f).Impact(true);
 	}
 };
 

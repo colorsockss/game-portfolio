@@ -1230,6 +1230,17 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+	for (const int32 Skill : { 101, 102, 105, 201, 205, 301, 302, 305, 306 })
+	{
+		const FMmoCueRow* Hit = Cues->Find(EMmoCue::SkillHit, 0, Skill);
+		int32 Impacts = 0;
+		for (const FMmoFxLayer& Layer : Hit ? Hit->Layers : TArray<FMmoFxLayer>())
+		{
+			Impacts += Layer.bImpact;
+			TestFalse(TEXT("A layer bursts on the body or lies on the ground"), Layer.bImpact && Layer.bGround);
+		}
+		TestTrue(*FString::Printf(TEXT("Skill %d bursts where it hits"), Skill), Impacts > 0);
+	}
 	TSet<FColor> Colors;
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	for (const auto& Pair : TArray<TPair<int32, int32>>{

@@ -536,6 +536,40 @@ namespace
 		Expect(Scene.Combat.LineProjectiles().empty(), "the caster leaving removes its projectiles");
 	}
 
+	/** 직선 발사체의 끝 바로 앞에 온 피해는 나갈 때의 스킬 번호를 갖고, 빗나간 끝은 다른 피해를 건드리지 않는다. */
+	void LineHitsCarryTheirSkill()
+	{
+		FScene Scene;
+		const auto Use = [&Scene](uint32_t Skill)
+		{
+			Packet Used;
+			Used.mutable_skill_used()->set_caster_id(Monster);
+			Used.mutable_skill_used()->set_skill_id(Skill);
+			Scene.Apply(Used);
+		};
+		const auto Hurt = [&Scene](uint32_t Attacker)
+		{
+			Packet Hit;
+			Hit.mutable_damaged()->set_attacker_id(Attacker);
+			Hit.mutable_damaged()->set_target_id(Me);
+			Scene.Apply(Hit);
+		};
+		Use(201);
+		Scene.Apply(Launched(7, Monster, 0, 0, Start, 0, 640));
+		Use(205);
+		Scene.Combat.TakeEvents();
+		Hurt(Monster);
+		Hurt(99);
+		Scene.Apply(Ended(7));
+		const std::vector<MmoWorld::FCombatEvent> Hits = Scene.Combat.TakeEvents();
+		Expect(Hits.size() == 2 && Hits[0].Skill == 201 && Hits[1].Skill == 0, "a line hit carries the skill that launched it");
+
+		Scene.Apply(Launched(8, Monster, 0, 0, Start, 0, 640));
+		Hurt(99);
+		Scene.Apply(Ended(8));
+		Expect(Scene.Combat.TakeEvents()[0].Skill == 0, "a missed line leaves other damage alone");
+	}
+
 	/** 사거리(12 m) 밖의 파티원에게 쓰는 회복은 다가간 뒤 보내고, 파티원이 아닌 대상(몬스터)을 잡은 채 쓰면 그 자리에서 보낸다(42). */
 	void HealsApproachPartyMembers()
 	{
@@ -725,6 +759,7 @@ int main(int ArgumentCount, char** Arguments)
 	SummonsChangeTargetingAndStops();
 	CastsStopAndIgnoreTheHeldMove();
 	LineProjectilesFollowTheirLaunch();
+	LineHitsCarryTheirSkill();
 	LineSkillsFireWithOrWithoutATarget();
 	HealsApproachPartyMembers();
 	FailuresBecomeNotices();

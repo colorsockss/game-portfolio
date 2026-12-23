@@ -121,6 +121,10 @@ struct FMmoFxLayer
 	/** 땅에 눕는 겹(고리, 마법진, 타는 땅). 비탈에서는 땅의 기울기를 따라 눕는다(106). */
 	UPROPERTY(EditAnywhere)
 	bool bGround = false;
+
+	/** 맞은 자리에서 터지는 겹(섬광, 불꽃, 번개). 한 대상을 맞힌 스킬은 이 겹만 몸의 표면으로 옮기고 나머지는 발밑을 기준으로 둔다. */
+	UPROPERTY(EditAnywhere)
+	bool bImpact = false;
 };
 
 /**

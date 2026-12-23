@@ -345,6 +345,12 @@ private:
 	/** 시전자가 그 개체를 보는 방향(같거나 없으면 시전자의 방향). */
 	FRotator FacingOf(uint32 Caster, uint32 Target) const;
 
+	/** Attacker가 Target(Actor)을 때린 자리. 공격자 쪽 몸의 표면이다. */
+	FVector ImpactOf(uint32 Attacker, uint32 Target, const AActor& Actor) const;
+
+	/** 스킬이 맞는 연출. 한 대상을 맞히는 스킬은 섬광과 불꽃을 맞은 자리로 옮긴다. */
+	void PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor);
+
 	/** 그릴 다른 플레이어(59). */
 	MmoWorld::FDrawSelection Drawing;
 
