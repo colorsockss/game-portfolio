@@ -2620,6 +2620,8 @@ namespace
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::ItemDetail, UMmoItemDetailWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.Dim);
 		UTextBlock* Name = Builder.Text(TEXT("NameText"), FText::GetEmpty(), Style.TitleSize);
+		// 긴 이름은 닫기 버튼 앞에서 줄을 바꾼다.
+		Name->SetAutoWrapText(true);
 		Header(Builder, *Column, Name, true);
 		UTextBlock* Info = Builder.Text(TEXT("InfoText"), FText::GetEmpty(), Style.SmallSize + 2, false, Style.TextDim);
 		AddWithGap(*Column, Info);

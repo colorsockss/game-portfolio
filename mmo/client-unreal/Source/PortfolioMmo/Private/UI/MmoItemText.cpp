@@ -20,7 +20,8 @@ namespace
 FText MmoItemText::Name(const UMmoSession& Session, const portfolio::mmo::data::ItemsRow& Item, uint32 Enchant)
 {
 	const FText Plain = MmoText::Get(&Session, UTF8_TO_TCHAR(Item.name_key().c_str()));
-	return Enchant > 0 ? MmoText::Format(&Session, TEXT("detail.enchanted"), { Plain.ToString(), FString::FromInt(Enchant) }) : Plain;
+	// 줄이 바뀌어도 강화 수치만 아랫줄에 남지 않게 이름의 끝 낱말에 붙인다.
+	return Enchant > 0 ? FText::FromString(MmoText::Format(&Session, TEXT("detail.enchanted"), { Plain.ToString(), FString::FromInt(Enchant) }).ToString().Replace(TEXT(" +"), TEXT("\u00A0+"))) : Plain;
 }
 
 TArray<FString> MmoItemText::Facts(const UMmoSession& Session, const MmoScreen::FItemDetailView& View)

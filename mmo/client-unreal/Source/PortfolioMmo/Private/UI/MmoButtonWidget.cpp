@@ -136,8 +136,10 @@ void UMmoButtonWidget::SetSideIcon(UTexture2D* Texture)
 	IconImage->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	CastChecked<UOverlaySlot>(IconImage->GetParent()->Slot)->SetHorizontalAlignment(HAlign_Left);
 	UOverlaySlot* Caption = CastChecked<UOverlaySlot>(LabelText->Slot);
-	Caption->SetHorizontalAlignment(Texture ? HAlign_Left : HAlign_Center);
+	// 글이 그림 옆의 남는 폭을 받아야 긴 이름이 버튼을 넘지 않고 줄을 바꾼다.
+	Caption->SetHorizontalAlignment(Texture ? HAlign_Fill : HAlign_Center);
 	Caption->SetPadding(FMargin(Texture ? 54.f : 0.f, 0.f, 0.f, 0.f));
+	LabelText->SetAutoWrapText(Texture != nullptr);
 	if (Texture)
 	{
 		IconImage->SetBrushFromTexture(Texture);
