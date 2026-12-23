@@ -154,6 +154,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Penalty;
 
+	/** 무법자는 마을 밖에서 부활하므로 글이 다르다(44). */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText ReviveLabel;
+
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bReviveWaiting = false;
 };

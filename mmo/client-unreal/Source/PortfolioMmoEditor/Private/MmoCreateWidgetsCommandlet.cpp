@@ -10,6 +10,7 @@
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
+#include "Components/BorderSlot.h"
 #include "Components/Button.h"
 #include "CommonButtonBase.h"
 #include "Components/SizeBoxSlot.h"
@@ -913,10 +914,29 @@ namespace
 		return { Left, Right };
 	}
 
-	/** 창의 아래에 오른쪽 정렬로 버튼 줄을 둔다. */
-	void ButtonsAtEnd(UVerticalBox& Column, UHorizontalBox* Buttons)
+	USizeBox* Sized(FWidgetBlueprintBuilder& Builder, const TCHAR* Name, float Width, float Height, UWidget* Content)
 	{
-		Column.AddChildToVerticalBox(Buttons)->SetHorizontalAlignment(HAlign_Right);
+		USizeBox* Size = Builder.Add<USizeBox>(Name);
+		if (Width > 0.f)
+		{
+			Size->SetWidthOverride(Width);
+		}
+		if (Height > 0.f)
+		{
+			Size->SetHeightOverride(Height);
+		}
+		Size->SetContent(Content);
+		return Size;
+	}
+
+	/** 창의 아래에 창의 폭을 고르게 나눈 버튼 줄을 둔다. 감춘 버튼의 몫은 나머지가 나눈다. */
+	void ButtonsAcross(UVerticalBox& Column, UHorizontalBox* Buttons)
+	{
+		for (UPanelSlot* Slot : Buttons->GetSlots())
+		{
+			CastChecked<UHorizontalBoxSlot>(Slot)->SetSize(ESlateSizeRule::Fill);
+		}
+		Column.AddChildToVerticalBox(Buttons);
 	}
 
 	/** 주 버튼(101): 금빛 판. 창에서 그 창의 일(구매, 제작, 확인 등)을 하는 버튼이다. */
@@ -1762,17 +1782,40 @@ namespace
 		return Builder.Save();
 	}
 
-	/** 사망 화면: 어두운 바탕 위 가운데 창에 제목과 부활 버튼. */
+	/** 사망 화면: 어두운 바탕 아래쪽의 띠에 제목, 잃은 것, 부활 버튼. */
 	bool CreateDeath()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Death, UMmoDeathWidget::StaticClass());
-		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.Dim);
-		Header(Builder, *Column, TEXT("death.title"), false);
-		// 잃은 경험치와 떨어뜨린 것(45). 글은 뷰모델이 채운다.
-		UTextBlock* Penalty = Builder.Text(TEXT("PenaltyText"), FText::GetEmpty(), Style.SmallSize, true);
+		UBorder* Root = Builder.Add<UBorder>(TEXT("Back"));
+		Root->SetBrushColor(Style.Dim);
+		Root->SetPadding(FMargin(0.f));
+		Builder.SetRoot(Root);
+		// 화면 가운데의 쓰러진 캐릭터를 가리지 않게 그 아래, 퀵슬롯 위에 띠를 놓는다.
+		UOverlay* Band = Builder.Add<UOverlay>(TEXT("Band"));
+		UBorderSlot* Place = CastChecked<UBorderSlot>(Root->SetContent(Band));
+		Place->SetHorizontalAlignment(HAlign_Fill);
+		Place->SetVerticalAlignment(VAlign_Bottom);
+		Place->SetPadding(FMargin(0.f, 0.f, 0.f, 150.f));
+		Builder.Trim(*Band, TEXT("BandTrim"), EMmoTrim::Band);
+		UMmoTouchScale* Touch = Builder.Add<UMmoTouchScale>(TEXT("Touch"));
+		Touch->TouchScale = Style.WindowTouchScale;
+		Touch->PointerScale = Style.WindowPointerScale;
+		UOverlaySlot* TouchSlot = Band->AddChildToOverlay(Touch);
+		TouchSlot->SetHorizontalAlignment(HAlign_Center);
+		TouchSlot->SetVerticalAlignment(VAlign_Center);
+		TouchSlot->SetPadding(FMargin(0.f, Style.Section));
+		UVerticalBox* Column = Builder.Add<UVerticalBox>(TEXT("Column"));
+		Touch->SetContent(Sized(Builder, TEXT("ColumnSize"), 760.f, 0.f, Column));
+		UMmoTextBlock* Title = Builder.KeyText(TEXT("TitleText"), TEXT("death.title"), 38, false, Style.Hp.Color);
+		Title->SetJustification(ETextJustify::Center);
+		AddWithGap(*Column, Title);
+		// 잃은 경험치와 떨어뜨린 것(45), 부활하는 곳이 적힌 버튼. 글은 뷰모델이 채운다.
+		UTextBlock* Penalty = Builder.Text(TEXT("PenaltyText"), FText::GetEmpty(), Style.BodySize, true);
+		Penalty->SetJustification(ETextJustify::Center);
 		Penalty->SetAutoWrapText(true);
 		AddWithGap(*Column, Penalty, Style.Section);
-		Column->AddChildToVerticalBox(Primary(Builder.Button(TEXT("ReviveButton"), TEXT("death.revive"))));
+		Column->AddChildToVerticalBox(Sized(Builder, TEXT("ReviveSize"), 340.f, 0.f, Primary(Builder.Button(TEXT("ReviveButton"), FText::GetEmpty()))))
+			->SetHorizontalAlignment(HAlign_Center);
 		return Builder.Save();
 	}
 
@@ -1895,21 +1938,6 @@ namespace
 		Rim->SetBrush(LineBox(FLinearColor(1.f, .72f, .3f, .12f), Style.FrontGold, 2.5f));
 		Rim->SetVisibility(ESlateVisibility::Collapsed);
 		FillFront(Over, Rim);
-	}
-
-	USizeBox* Sized(FWidgetBlueprintBuilder& Builder, const TCHAR* Name, float Width, float Height, UWidget* Content)
-	{
-		USizeBox* Size = Builder.Add<USizeBox>(Name);
-		if (Width > 0.f)
-		{
-			Size->SetWidthOverride(Width);
-		}
-		if (Height > 0.f)
-		{
-			Size->SetHeightOverride(Height);
-		}
-		Size->SetContent(Content);
-		return Size;
 	}
 
 	UClass* CreateItemSlot()
@@ -2303,7 +2331,7 @@ namespace
 		UTextBlock* Reward = Builder.Text(TEXT("RewardText"), FText::GetEmpty(), Style.BodySize, true);
 		Reward->SetAutoWrapText(true);
 		AddWithGap(*Lines, Reward);
-		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
+		ButtonsAcross(*Column, Row(Builder, TEXT("Buttons"), {
 			Primary(Builder.Button(TEXT("GoalButton"), FText::GetEmpty())), Primary(Builder.Button(TEXT("AcceptButton"), TEXT("quest.accept"))),
 			Primary(Builder.Button(TEXT("CompleteButton"), TEXT("quest.complete"))) }));
 		return Builder.Save();
@@ -2784,8 +2812,8 @@ namespace
 		UTextBlock* Message = Builder.Text(TEXT("MessageText"), FText::GetEmpty(), Style.BodySize, true);
 		Message->SetAutoWrapText(true);
 		AddWithGap(*Column, Message, Style.Section);
-		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
-			Primary(Builder.Button(TEXT("YesButton"), FText::GetEmpty())), Builder.Button(TEXT("NoButton"), FText::GetEmpty()) }));
+		ButtonsAcross(*Column, Row(Builder, TEXT("Buttons"), {
+			Builder.Button(TEXT("NoButton"), FText::GetEmpty()), Primary(Builder.Button(TEXT("YesButton"), FText::GetEmpty())) }));
 		// 두 버튼의 글은 물음마다 달라(예·아니요, 수락·거절, 닫기) 키 없이 만들고 뷰모델이 채운다.
 		return Builder.Save();
 	}
@@ -2794,7 +2822,7 @@ namespace
 	bool CreateParty()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Party, UMmoPartyWidget::StaticClass());
-		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.Dim);
+		UVerticalBox* Column = Builder.Window(Style.WindowWide + 130.f, Style.Dim);
 		Header(Builder, *Column, TEXT("party.title"), true);
 		UMmoTextBlock* Empty = Builder.KeyText(TEXT("EmptyText"), TEXT("party.empty"), Style.BodySize, true);
 		Empty->SetAutoWrapText(true);
@@ -2806,9 +2834,12 @@ namespace
 			Line->SetVisibility(ESlateVisibility::Collapsed);
 			UVerticalBox* Info = Builder.Add<UVerticalBox>(*FString::Printf(TEXT("Member%dInfo"), Index));
 			UHorizontalBox* Top = Builder.Add<UHorizontalBox>(*FString::Printf(TEXT("Member%dTop"), Index));
-			Top->AddChildToHorizontalBox(Builder.Text(*FString::Printf(TEXT("Member%dText"), Index), FText::GetEmpty(), Style.BodySize))->SetSize(ESlateSizeRule::Fill);
-			Top->AddChildToHorizontalBox(Builder.Text(*FString::Printf(TEXT("Member%dDetail"), Index), FText::GetEmpty(), Style.SmallSize + 1, false, Style.TextDim))
-				->SetVerticalAlignment(VAlign_Center);
+			UTextBlock* Name = Builder.Text(*FString::Printf(TEXT("Member%dText"), Index), FText::GetEmpty(), Style.BodySize);
+			Name->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+			Top->AddChildToHorizontalBox(Name)->SetSize(ESlateSizeRule::Fill);
+			UHorizontalBoxSlot* DetailSlot = Top->AddChildToHorizontalBox(Builder.Text(*FString::Printf(TEXT("Member%dDetail"), Index), FText::GetEmpty(), Style.SmallSize + 1, false, Style.TextDim));
+			DetailSlot->SetVerticalAlignment(VAlign_Center);
+			DetailSlot->SetPadding(FMargin(Style.Gap, 0.f, 0.f, 0.f));
 			AddWithGap(*Info, Top, 4.f);
 			USizeBox* Hp = Bar(Builder, *FString::Printf(TEXT("Member%dHp"), Index), Style.Hp, 0.f, 20.f);
 			Hp->ClearWidthOverride();
@@ -2822,7 +2853,7 @@ namespace
 			AddWithGap(*Column, Line, Style.Section);
 		}
 		Column->AddChildToVerticalBox(Builder.Add<USizeBox>(TEXT("Spacer")))->SetPadding(FMargin(0.0f, Style.Section * 0.5f, 0.0f, 0.0f));
-		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), { Danger(Builder.Button(TEXT("LeaveButton"), TEXT("party.leave"))) }));
+		Column->AddChildToVerticalBox(Sized(Builder, TEXT("LeaveSize"), 180.f, 0.f, Danger(Builder.Button(TEXT("LeaveButton"), TEXT("party.leave")))))->SetHorizontalAlignment(HAlign_Right);
 		return Builder.Save();
 	}
 
@@ -2856,9 +2887,9 @@ namespace
 			Builder.Button(TEXT("MinusTenButton"), FText::AsCultureInvariant(TEXT("−10"))), Builder.Button(TEXT("MinusOneButton"), FText::AsCultureInvariant(TEXT("−1"))),
 			Builder.Button(TEXT("PlusOneButton"), FText::AsCultureInvariant(TEXT("+1"))), Builder.Button(TEXT("PlusTenButton"), FText::AsCultureInvariant(TEXT("+10"))),
 			Builder.Button(TEXT("MaxButton"), TEXT("common.max")) });
-		AddWithGap(*Column, Steps, Style.Section);
-		Cast<UVerticalBoxSlot>(Steps->Slot)->SetHorizontalAlignment(HAlign_Center);
-		ButtonsAtEnd(*Column, Row(Builder, TEXT("Buttons"), {
+		ButtonsAcross(*Column, Steps);
+		Cast<UVerticalBoxSlot>(Steps->Slot)->SetPadding(FMargin(0.f, 0.f, 0.f, Style.Section));
+		ButtonsAcross(*Column, Row(Builder, TEXT("Buttons"), {
 			Builder.Button(TEXT("CancelButton"), TEXT("common.cancel")), Primary(Builder.Button(TEXT("OkButton"), TEXT("common.ok"))) }));
 		return Builder.Save();
 	}

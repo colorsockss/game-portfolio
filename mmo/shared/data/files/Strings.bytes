@@ -114,6 +114,8 @@ In combat or marked as an aggressor, your character stays in the world until it 
 death.title쓰러졌습니다You Fell
 3
 death.revive마을에서 부활Revive in Town
+B
+death.reviveOutlaw마을 밖에서 부활Revive Outside Town
 
 menu.bag가방Bag
 &

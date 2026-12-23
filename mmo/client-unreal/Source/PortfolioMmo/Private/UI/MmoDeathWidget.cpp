@@ -34,5 +34,6 @@ void UMmoDeathWidget::Bind(UMmoDeathViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, Penalty, PenaltyText, SetText);
+	MMO_BIND(Model, ReviveLabel, ReviveButton, SetLabel);
 	MMO_BIND(Model, bReviveWaiting, ReviveButton, SetWaiting);
 }

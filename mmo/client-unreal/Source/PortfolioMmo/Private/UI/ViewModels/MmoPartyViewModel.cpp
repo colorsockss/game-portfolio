@@ -28,7 +28,7 @@ void UMmoPartyMemberViewModel::Target()
 	}
 }
 
-void UMmoPartyRowViewModel::Set(uint32 Id, const FText& InName, const FText& InDetail, float Hp, const FText& InHpText, bool bKick)
+void UMmoPartyRowViewModel::Set(uint32 Id, const FText& InName, const FText& InDetail, float Hp, const FText& InHpText, ESlateVisibility InKick)
 {
 	EntityId = Id;
 	MMO_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
@@ -38,7 +38,7 @@ void UMmoPartyRowViewModel::Set(uint32 Id, const FText& InName, const FText& InD
 		MMO_SET_TEXT(Detail, InDetail);
 		MMO_SET(HpPercent, Hp);
 		MMO_SET_TEXT(HpText, InHpText);
-		MMO_SET(KickVisibility, bKick ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		MMO_SET(KickVisibility, InKick);
 	}
 }
 
@@ -88,6 +88,7 @@ void UMmoPartyViewModel::Refresh(UMmoSession& InSession)
 	}
 
 	// 파티 창의 줄: 파티장은 이름에 표시하고, 내가 파티장이면 나 말고 내보내기 버튼을 보인다.
+	// 내 줄의 버튼은 자리만 남겨 체력 막대의 길이가 모두 같게 한다.
 	const uint32 Self = InSession.World().SelfId();
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
@@ -101,7 +102,7 @@ void UMmoPartyViewModel::Refresh(UMmoSession& InSession)
 		Rows[Index]->Set(Member ? Member->Id : 0, Member && Member->Id == Party.LeaderId() ? MmoText::Format(&InSession, TEXT("party.leader"), { Name }) : FText::FromString(Name),
 			FText::FromString(Detail), Member ? MmoScreen::HpRatio(*Member) : 1.0f,
 			Member && Member->bVitals ? MmoText::Format(&InSession, TEXT("common.quantity"), { FString::FromInt(Member->Hp), FString::FromInt(Member->MaxHp) }) : FText::GetEmpty(),
-			Member && Party.LeaderId() == Self && Member->Id != Self);
+			!Member || Party.LeaderId() != Self ? ESlateVisibility::Collapsed : Member->Id == Self ? ESlateVisibility::Hidden : ESlateVisibility::Visible);
 	}
 	MMO_SET(EmptyVisibility, Party.Id() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	MMO_SET(LeaveVisibility, Party.Id() != 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);

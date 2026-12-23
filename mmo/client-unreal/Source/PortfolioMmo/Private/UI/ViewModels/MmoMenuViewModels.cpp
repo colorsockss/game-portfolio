@@ -167,13 +167,18 @@ void UMmoDeathViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 void UMmoDeathViewModel::ShowPenalty()
 {
 	UMmoSession& Net = Session();
+	MMO_SET_TEXT(ReviveLabel, MmoText::Get(&Net, Net.World().SelfState().Karma < 0 ? TEXT("death.reviveOutlaw") : TEXT("death.revive")));
 	const std::optional<portfolio::mmo::DeathPenalty>& Lost = Net.World().SelfState().Penalty;
 	if (!Lost)
 	{
 		MMO_SET_TEXT(Penalty, FText::GetEmpty());
 		return;
 	}
-	FString Text = MmoText::Format(&Net, TEXT("death.expLost"), { FString::FromInt(Lost->exp_lost()) }).ToString();
+	TArray<FString> Lines;
+	if (Lost->exp_lost() > 0)
+	{
+		Lines.Add(MmoText::Format(&Net, TEXT("death.expLost"), { FString::FromInt(Lost->exp_lost()) }).ToString());
+	}
 	TArray<FString> Items;
 	for (const portfolio::mmo::ItemSlot& Item : Lost->items())
 	{
@@ -191,9 +196,9 @@ void UMmoDeathViewModel::ShowPenalty()
 	}
 	if (Items.Num() > 0)
 	{
-		Text += TEXT("\n") + MmoText::Format(&Net, TEXT("death.dropped"), { FString::Join(Items, TEXT(", ")) }).ToString();
+		Lines.Add(MmoText::Format(&Net, TEXT("death.dropped"), { FString::Join(Items, TEXT(", ")) }).ToString());
 	}
-	MMO_SET_TEXT(Penalty, FText::FromString(Text));
+	MMO_SET_TEXT(Penalty, FText::FromString(FString::Join(Lines, TEXT("\n"))));
 }
 
 void UMmoSettingsViewModel::Refresh(UMmoSession& InSession)

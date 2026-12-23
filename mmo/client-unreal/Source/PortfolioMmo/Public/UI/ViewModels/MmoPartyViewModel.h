@@ -42,7 +42,7 @@ class PORTFOLIOMMO_API UMmoPartyRowViewModel : public UMmoViewModel
 
 public:
 	/** Id가 0이면 빈 줄이다. */
-	void Set(uint32 Id, const FText& InName, const FText& InDetail, float Hp, const FText& InHpText, bool bKick);
+	void Set(uint32 Id, const FText& InName, const FText& InDetail, float Hp, const FText& InHpText, ESlateVisibility InKick);
 
 	/** 이 파티원을 내보낸다. */
 	void Kick();
