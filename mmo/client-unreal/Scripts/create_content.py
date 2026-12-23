@@ -159,11 +159,13 @@ float Carving = (1.-smoothstep(.018,.051,abs(Seam-.29))) * Ring;
 // 바깥쪽의 옛 금실은 통행이 많은 곳과 줄눈에서 끊긴다.
 float WornRim = lerp(.47,1.,smoothstep(8.,11.,DistanceToCenter)) * (1.-.77*Abraded);
 // 경계는 흐리게 섞지 않는다. 풀 포기 사이의 낮은 자리부터 흙이 드러나고, 돌은 솟은 윗면부터 풀 위로 나온다(가림을 높이로 쓴다).
-float Blade = Texture2DSample(GrassData, GrassDataSampler, UV).b;
+float4 Turf = Texture2DSample(GrassData, GrassDataSampler, UV);
+float Blade = Turf.b;
 #if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
 Blade = lerp(Blade, Texture2DSample(GrassData, GrassDataSampler, Turned).b, .17+.61*Cover);
 #endif
-float Clod = Texture2DSample(DirtData, DirtDataSampler, UV*.9).b;
+float4 Earth = Texture2DSample(DirtData, DirtDataSampler, UV*.9);
+float Clod = Earth.b;
 float Crown = .82;
 [branch] if (Cobble > 0.) Crown = Texture2DSampleGrad(CobbleData, CobbleDataSampler, Meters/12., Mx/12., My/12.).b;
 // 정점 간격보다 가는 결로 가장자리를 끊는다. 길이 자로 그은 듯 곧게 보이지 않는다.
@@ -183,7 +185,9 @@ float NearTown = 1. - smoothstep(36.,39.,max(abs(Mosaic.x),abs(Mosaic.y)));
 return (1. - LocalAO) * NearTown;
 """
 ZONE_SOIL = Path(__file__).with_name("ZoneSoil.ush").read_text(encoding="utf-8")
-GROUND_CODE = GROUND_COMMON + """
+# 표면(GROUND_SURFACE)과 같은 노드에서 이어 계산한다. 공통 계산을 채널마다 되풀이하면 땅이 휴대폰 GPU 시간의 3분의 1을 쓴다.
+GROUND_CODE = """
+{
 float3 Grass = lerp(Texture2DSample(TexGrass, TexGrassSampler, UV).rgb, Texture2DSample(TexGrass, TexGrassSampler, Turned).rgb, .17+.61*Cover);
 Grass *= lerp(.80,1.12,Big.g) * float3(.40,1.12,.90);
 // 넓은 초지의 일부는 마른 풀빛으로 물들인다.
@@ -273,12 +277,13 @@ if (Verge > 0.) {
     float CoverAmount = (Biome==1. ? .58 : .96) * (1.-.42*Cobble);
     Color = lerp(Color, SoilTint*SoilDetail*(.77+.34*Grain.g+.14*GravelEdge),Verge*CoverAmount);
 }
-return Color * lerp(.74,1.,Surface.w) * (1. - .52 * Contact);
+Pigment = Color * lerp(.74,1.,MaterialData.w) * (1. - .52 * Contact);
+}
 """
 # 표면의 XY 기울기, 거칠기, 가림을 색상과 동일한 좌표와 가중치로 합성한다.
-GROUND_SURFACE = GROUND_COMMON + """
-float4 G = Texture2DSample(GrassData, GrassDataSampler, UV).agrb;
-float4 Soil = Texture2DSample(DirtData, DirtDataSampler, UV*.9).agrb;
+GROUND_SURFACE = """
+float4 G = Turf.agrb;
+float4 Soil = Earth.agrb;
 // 휴대폰은 돌려 겹친 두 번째 결을 색에만 쓰고 요철에서는 뺀다. 되풀이를 감추는 것은 색이다.
 #if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
 float4 G2 = Texture2DSample(GrassData, GrassDataSampler, Turned).agrb;
@@ -332,7 +337,6 @@ BorderData.z = lerp(BorderData.z, Biome == 6. ? .44 : .81,.58);
 MaterialData = lerp(MaterialData,BorderData,Verge*(1.-.64*Cobble)*.8);
 MaterialData.w *= 1. - Occluded;
 MaterialData.w *= 1. - Contact;
-return MaterialData;
 """
 # 이전 버전의 풀과 나무의 바람(103): 바닥(높이 0)은 그대로이고 높이의 제곱만큼 흔든다. Wind는 메시마다 꼭대기가 흔들리는 cm / 높이(m)²다.
 # 맵의 것과 풀은 모두 땅(높이 0)에 서 있어 월드 높이를 메시의 높이로 쓴다(인스턴스 메시도 같음).
@@ -500,18 +504,25 @@ surface_data = {name: (name.capitalize() + "Data", texture_object(ground, ground
                 for index, name in enumerate(layers)}
 # 경계의 높낮이를 정하는 세 장은 색·표면·금속도가 함께 읽는다.
 weight_inputs.extend(surface_data[name] for name in ("grass", "dirt", "cobble"))
-surface = custom_inputs(ground, GROUND_SURFACE, weight_inputs + [
+surface = custom_inputs(ground, GROUND_COMMON + GROUND_SURFACE + GROUND_CODE + """
+Metal = .84 * lerp(max(InlayMask, Carving), LeafGold, Medallion);
+return MaterialData;
+""", weight_inputs + [
     ("Contact", contact), surface_data["forest"], surface_data["scorched"],
-], -470, 440)
-surface.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-ground_color = custom_inputs(ground, GROUND_CODE, weight_inputs + [
-    ("Surface", surface), ("Contact", contact),
     ("TexGrass", texture_object(ground, ground_textures["grass"], COLOR, -900, 200)),
     ("TexForest", texture_object(ground, ground_textures["forest"], COLOR, -900, 300)),
     ("TexDirt", texture_object(ground, ground_textures["dirt"], COLOR, -900, 400)),
     ("TexCobble", texture_object(ground, ground_textures["cobble"], COLOR, -900, 500)),
     ("TexScorched", texture_object(ground, ground_textures["scorched"], COLOR, -900, 600)),
-], -400, 0)
+], -470, 440)
+surface.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+extra = []
+for name, kind in (("Pigment", unreal.CustomMaterialOutputType.CMOT_FLOAT3), ("Metal", unreal.CustomMaterialOutputType.CMOT_FLOAT1)):
+    channel = unreal.CustomOutput()
+    channel.set_editor_property("output_name", name)
+    channel.set_editor_property("output_type", kind)
+    extra.append(channel)
+surface.set_editor_property("additional_outputs", extra)
 # 지형의 접선 U가 월드 Y, V가 월드 X다. 월드 XY에서 계산한 경사를 여기서 한 번 바꾼다.
 def ground_channel(code, y, vector=False):
     expr = custom_inputs(ground, code, [("Surface", surface)], -220, y)
@@ -520,16 +531,14 @@ def ground_channel(code, y, vector=False):
     return expr
 
 
-metal = custom_inputs(ground, GROUND_COMMON + "return .84 * lerp(max(InlayMask, Carving), LeafGold, Medallion);", weight_inputs, -220, 750)
-metal.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
-for expr, output in (
-    (ground_color, unreal.MaterialProperty.MP_BASE_COLOR),
-    (ground_channel("return normalize(float3((Surface.yx - .5) * 3.2, 1.));", 240, True), unreal.MaterialProperty.MP_NORMAL),
-    (ground_channel("return Surface.z;", 380), unreal.MaterialProperty.MP_ROUGHNESS),
-    (ground_channel("return Surface.w;", 530), unreal.MaterialProperty.MP_AMBIENT_OCCLUSION),
-    (metal, unreal.MaterialProperty.MP_METALLIC),
+for expr, pin, output in (
+    (surface, "Pigment", unreal.MaterialProperty.MP_BASE_COLOR),
+    (ground_channel("return normalize(float3((Surface.yx - .5) * 3.2, 1.));", 240, True), "", unreal.MaterialProperty.MP_NORMAL),
+    (ground_channel("return Surface.z;", 380), "", unreal.MaterialProperty.MP_ROUGHNESS),
+    (ground_channel("return Surface.w;", 530), "", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION),
+    (surface, "Metal", unreal.MaterialProperty.MP_METALLIC),
 ):
-    if not materials.connect_material_property(expr, "", output):
+    if not materials.connect_material_property(expr, pin, output):
         raise RuntimeError(f"Cannot connect terrain output {output}")
 materials.recompile_material(ground)
 save(ground)

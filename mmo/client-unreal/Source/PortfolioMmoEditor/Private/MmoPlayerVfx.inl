@@ -54,15 +54,14 @@ FString Vivid(const TCHAR* Code, bool bFloat4)
 
 /**
  * 띠 묶음의 머티리얼. Path는 e(가닥을 따르는 자리 0–1)와 t(진행도)로 p(cm)를, Size는 w(반폭)와 h(양 끝을 늘이는 길이)를 정한다.
- * 둘 다 r(가닥마다의 난수 넷)과 id를 쓴다. Pixel은 s(0–1), v(−1–1), r, id로 색을 돌려준다.
+ * Size는 판의 모서리 corner(−1–1)도 바꿀 수 있다. 둘 다 r(가닥마다의 난수 넷)과 id를 쓴다. Pixel은 s(0–1), v(−1–1), r, id로 색을 돌려준다.
  */
 UMaterial* MakeSwarm(const TCHAR* Name, bool bStrand, const TCHAR* Path, const TCHAR* Size, const TCHAR* Pixel,
 	EBlendMode Blend = BLEND_Additive, UTexture2D* Noise = nullptr, float SoftEdge = 0.f)
 {
-	const FString Random = TEXT("float4 r = frac(sin((id+1.)*float4(12.9898,78.233,37.719,93.989))*4375.8545);\n");
-	const FString Motion = TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), t = Phase;\n") + Random +
+	const FString Motion = TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), t = Phase;\n") + SwarmRandom +
 		(bStrand ? TEXT("float ends[3] = { s-.0625, s, s+.0625 };\n") : TEXT("float ends[3] = { 0., s, 1. };\n")) +
-		TEXT("float3 q[3]; float w = 0., h = 0.;\n"
+		TEXT("float3 q[3]; float w = 0., h = 0.; float2 corner = float2(UV.y,s)*2.-1.;\n"
 			"for (int k = 0; k < 3; ++k) {\nfloat e = ends[k]; float3 p = 0;\n") + Path + TEXT("\nq[k] = p; }\n{\n") + Size + TEXT(
 			"\n}\n"
 			"float scale = length(TransformLocalVectorToWorld(Parameters, float3(1.,0.,0.)));\n"
@@ -73,8 +72,8 @@ UMaterial* MakeSwarm(const TCHAR* Name, bool bStrand, const TCHAR* Path, const T
 			"along -= look*dot(along,look);\n"
 			"float span = length(along);\n"
 			"along = span > .01 ? along/span : ResolvedView.ViewUp;\n"
-			"return at + (cross(along,look)*(UV.y*2.-1.)*w + along*(s*2.-1.)*h)*scale;");
-	const FString Shade = TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), v = UV.y*2.-1., t = Phase;\n") + Random + Pixel;
+			"return at + (cross(along,look)*corner.x*w + along*corner.y*h)*scale;");
+	const FString Shade = FString(TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), v = UV.y*2.-1., t = Phase;\nfloat4 r = Seed;\n")) + Pixel;
 	return Blend == BLEND_Additive
 		? MakeStreakMaterial(Name, *Vivid(*Shade, false), 0.f, false, BLEND_AlphaComposite, Noise, *Motion, true)
 		: MakeStreakMaterial(Name, *Shade, 0.f, false, Blend, Noise, *Motion, true, SoftEdge);
@@ -396,11 +395,16 @@ bool FVfxKit::Build()
 		"float hot = pow(d,5.);\n"
 		"return Power*(Tint*d*d*1.25+hot*(Tint*.8+1.1));");
 	// 기체 시뮬레이션의 플립북(art/effects/source/fluid.py)에서 f번째 칸을 앞뒤 칸과 섞어 읽는다. 가닥마다 조금 기울이고 뒤집는다.
-	const FString Frame = TEXT("float2 q = float2(v,1.-2.*s); float c_ = cos((r.y-.5)*1.5), n_ = sin((r.y-.5)*1.5);\n"
-		"q = float2(c_*q.x-n_*q.y,n_*q.x+c_*q.y); q.x *= r.x < .5 ? -1. : 1.; q = clamp(q*.5+.5,.004,.996);\n"
-		"float f0 = floor(f), f1 = min(f0+1.,63.);\n"
+	const FString Cells = TEXT("float f0 = floor(f), f1 = min(f0+1.,63.);\n"
 		"float3 S = lerp(Texture2DSample(Noise,NoiseSampler,(float2(fmod(f0,8.),floor(f0/8.))+q)/8.).rgb,"
 		"Texture2DSample(Noise,NoiseSampler,(float2(fmod(f1,8.),floor(f1/8.))+q)/8.).rgb,frac(f));\n");
+	const FString Frame = TEXT("float2 q = float2(v,1.-2.*s); float c_ = cos((r.y-.5)*1.5), n_ = sin((r.y-.5)*1.5);\n"
+		"q = float2(c_*q.x-n_*q.y,n_*q.x+c_*q.y); q.x *= r.x < .5 ? -1. : 1.; q = clamp(q*.5+.5,.004,.996);\n") + Cells;
+	// 연기는 칸의 3분의 1쯤만 채운다. 판을 그 칸의 연기에 맞춰 줄여(Tight) 투명한 자리를 그리지 않는다. 기울임과 뒤집기도 판의 모서리에서 한다.
+	const FString Bounds = TEXT("float2 lo_ = float2(.235-.0035*f,.345-.0055*f), hi_ = min(1.,float2(.70+.0075*f,.825+.0055*f));\n");
+	const FString Tight = Bounds + TEXT("float2 k_ = lerp(lo_,hi_,float2(corner.x,-corner.y)*.5+.5)*2.-1.; k_.x *= r.x < .5 ? -1. : 1.;\n"
+		"float c_ = cos((r.y-.5)*1.5), n_ = sin((r.y-.5)*1.5); corner = float2(c_*k_.x+n_*k_.y,n_*k_.x-c_*k_.y);");
+	const FString Snug = Bounds + TEXT("float2 q = clamp(lerp(lo_,hi_,float2(v*.5+.5,1.-s)),.004,.996);\n") + Cells;
 	// 불덩이 몇 개가 겹쳐 부풀고, 하얗게 달았다가 색을 거쳐 그을린 연기로 식는다.
 	Keep(TEXT("Blast"), MakeSwarm(TEXT("M_VfxBlast"), false, TEXT(
 		"float a = r.x*6.2832, y = 1.-pow(1.-t,2.5);\n"
@@ -453,8 +457,8 @@ bool FVfxKit::Build()
 	Keep(TEXT("Dust"), MakeSwarm(TEXT("M_VfxDust"), false, TEXT(
 		"float y = 1.-pow(1.-t,2.8), a = (id+r.x*.8)*.3491, d = 24.+(80.+80.*r.y)*y;\n"
 		"p = float3(cos(a)*d,sin(a)*d,-84.+(16.+50.*r.z)*y);"),
-		TEXT("w = (id < 18. ? 1. : 0.)*(36.+34.*r.w)*(.55+.75*t); h = w;"), *(TEXT(
-		"float f = 15.+t*46.;\n") + Frame + TEXT(
+		*(TEXT("w = (id < 18. ? 1. : 0.)*(36.+34.*r.w)*(.55+.75*t); h = w; float f = 15.+t*46.;\n") + Tight), *(TEXT(
+		"float f = 15.+t*46.;\n") + Snug + TEXT(
 		"float a = S.b*S.b*(1.-smoothstep(.2,1.,t))*(.55+.3*r.w)*smoothstep(0.,.05,t);\n"
 		"return Power*float4(Tint*a*(.10+1.05*S.g),a);")), BLEND_AlphaComposite, FluidSmoke, 60.f));
 	// 휘돌며 날리는 잎과 깃털.
@@ -608,13 +612,13 @@ bool FVfxKit::Build()
 	Keep(TEXT("Mist"), MakeSwarm(TEXT("M_VfxMist"), false, *(Mist + TEXT(
 		"float a = r.x*6.2832, d = 40.+190.*sqrt(r.y);\n"
 		"p = float3(cos(a)*d+(y-.5)*170.,sin(a)*d+(y-.5)*80.,16.+18.*r.w);")),
-		*(Mist + TEXT("w = (id < 9. ? 1. : 0.)*(190.+90.*r.w); h = w*.62;")), *(Mist + TEXT("float f = 14.+36.*y;\n") + Frame + TEXT(
+		*(Mist + TEXT("w = (id < 9. ? 1. : 0.)*(190.+90.*r.w); h = w*.62; float f = 14.+36.*y;\n") + Tight), *(Mist + TEXT("float f = 14.+36.*y;\n") + Snug + TEXT(
 		"float a = S.b*sin(3.1416*y)*(.45+.35*r.w);\n"
 		"return Power*float4(Tint*a*(.35+.9*S.g),a);")), BLEND_AlphaComposite, FluidSmoke, 90.f));
 	// 굴뚝에서 오르며 바람에 눕는 연기.
 	Keep(TEXT("Smoke"), MakeSwarm(TEXT("M_VfxSmoke"), false, *(Smoke + TEXT(
 		"p = float3(150.*y*y+14.*sin(y*9.+r.x*6.)*y,60.*y*y+12.*cos(y*7.+r.y*6.)*y,330.*pow(y,.86));")),
-		*(Smoke + TEXT("w = (id < 12. ? 1. : 0.)*(26.+120.*y)*(.8+.4*r.w); h = w;")), *(Smoke + TEXT("float f = 4.+46.*y;\n") + Frame + TEXT(
+		*(Smoke + TEXT("w = (id < 12. ? 1. : 0.)*(26.+120.*y)*(.8+.4*r.w); h = w; float f = 4.+46.*y;\n") + Tight), *(Smoke + TEXT("float f = 4.+46.*y;\n") + Snug + TEXT(
 		"float a = S.b*smoothstep(0.,.10,y)*(1.-y)*(1.-y)*.85;\n"
 		"return Power*float4(Tint*a*(.35+.9*S.g),a);")), BLEND_AlphaComposite, FluidSmoke, 30.f));
 	// 나뭇잎과 창 사이로 비껴드는 빛줄기. 해(create_content.py의 Sun: 피치 -35, 요 69)가 있는 쪽으로 곧게 뻗는다.

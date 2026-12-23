@@ -1603,8 +1603,18 @@ def battle_ground(directory=None, *, shader_only=False):
     uv = code(-1100, 0, types.CMOT_FLOAT2, "return (Pos.yx-OriginWS.yx)*float2(1,-1)/6000.0+.5;",
               Pos=(node(unreal.MaterialExpressionWorldPosition, -1550, 0), ""),
               OriginWS=(node(unreal.MaterialExpressionActorPositionWS, -1550, 240), ""))
-    flow = node(unreal.MaterialExpressionScalarParameter, -660, 1290)
-    flow.set_editor_property("parameter_name", "Flow")
+    # 구역 번호를 인스턴스마다 컴파일할 때 정한다. 값으로 넘기면 휴대폰이 픽셀마다 열 구역의 계산을 모두 들고 다닌다.
+    mode = node(unreal.MaterialExpressionConstant, -1700, 1480)
+    mode.set_editor_property("r", 10.)
+    for k in range(9, 0, -1):
+        here = node(unreal.MaterialExpressionConstant, -1700, 1480 + k * 60)
+        here.set_editor_property("r", float(k))
+        switch = node(unreal.MaterialExpressionStaticSwitchParameter, -1500, 1480 + k * 60)
+        switch.set_editor_property("parameter_name", f"Zone{k:02}")
+        connect(here, "", switch, "True")
+        connect(mode, "", switch, "False")
+        mode = switch
+    flow = code(-660, 1290, types.CMOT_FLOAT1, "return Region == 4. || Region == 6. ? 1. : 0.;", Region=(mode, ""))
     fringe = node(unreal.MaterialExpressionTextureObject, -1560, 610)
     fringe.set_editor_property("texture", unreal.load_asset("/Game/Environment/Ground/noise"))
     fringe.set_editor_property("sampler_type", sampler.SAMPLERTYPE_LINEAR_COLOR)
@@ -1646,8 +1656,6 @@ return Inside;
             maps["Grain" + side], maps["Data" + side] = layers[layer]
         if i == 1:
             nodes = {}
-            mode = node(unreal.MaterialExpressionScalarParameter, -1250, 1480)
-            mode.set_editor_property("parameter_name", "Biome")
             periods = [" : ".join(f"Region == {k}. ? {GROUND_SCALE[ZONE_LAYERS[k][s]][0]}" for k in range(1, 10)) + f" : {GROUND_SCALE[ZONE_LAYERS[10][s]][0]}" for s in (0, 1)]
             means = [" : ".join(f"Region == {k}. ? {GROUND_SCALE[ZONE_LAYERS[k][s]][1]}" for k in range(1, 10)) + f" : {GROUND_SCALE[ZONE_LAYERS[10][s]][1]}" for s in (0, 1)]
             # 좌표의 작은 굴곡으로 반복을 분산한다. 같은 좌표를 색과 표면 값에 함께 쓴다.
@@ -1843,8 +1851,8 @@ return max(radiance,0.) * smoothstep(.08, Biome==4. || Biome==6. ? .73 : 2.64,Ba
             materials.set_material_instance_texture_parameter_value(instance, key, value)
             if materials.get_material_instance_texture_parameter_value(instance, key) != value:
                 raise RuntimeError(f"Missing {key} for {zone}")
-        materials.set_material_instance_scalar_parameter_value(instance, "Biome", float(i))
-        materials.set_material_instance_scalar_parameter_value(instance, "Flow", 1. if i in (4, 6) else 0.)
+        for k in range(1, 10):
+            materials.set_material_instance_static_switch_parameter_value(instance, f"Zone{k:02}", k == i)
         save(instance)
         unreal.log(f"[battle] Imported {zone}")
 

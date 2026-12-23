@@ -23,6 +23,7 @@
 #include "Materials/MaterialExpressionTime.h"
 #include "Materials/MaterialExpressionTransform.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialExpressionVertexInterpolator.h"
 #include "Materials/MaterialExpressionVertexNormalWS.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "MmoMeshBuilder.h"
@@ -547,6 +548,9 @@ namespace
 		Material.GetEditorOnlyData()->WorldPositionOffset.Connect(0, Position);
 	}
 
+	/** 띠 묶음(MakeSwarm)의 가닥마다의 난수 넷. id는 가닥의 번호다. */
+	const FString SwarmRandom = TEXT("float4 r = frac(sin((id+1.)*float4(12.9898,78.233,37.719,93.989))*4375.8545);\n");
+
 	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, bool bSword = false, EBlendMode Blend = BLEND_Additive,
 		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false, float SoftEdge = 0.f)
 	{
@@ -588,6 +592,22 @@ namespace
 		{
 			Pin(TEXT("Phase"), Progress);
 			Material->GetExpressionCollection().AddExpression(Progress);
+		}
+		if (bWorldTravel)
+		{
+			// 가닥의 난수는 정점에서 한 번만 구한다. 화면을 덮는 안개에서는 픽셀마다 구하는 값이 그대로 비용이 된다.
+			auto* Seed = NewObject<UMaterialExpressionCustom>(Material);
+			Seed->OutputType = CMOT_Float4;
+			Seed->Code = TEXT("float id = floor(UV.x*.5+.01);\n") + SwarmRandom + TEXT("return r;");
+			Seed->Inputs.Empty();
+			FCustomInput& Strand = Seed->Inputs.AddDefaulted_GetRef();
+			Strand.InputName = TEXT("UV");
+			Strand.Input.Connect(0, UV);
+			auto* Carried = NewObject<UMaterialExpressionVertexInterpolator>(Material);
+			Carried->Input.Connect(0, Seed);
+			Pin(TEXT("Seed"), Carried);
+			Material->GetExpressionCollection().AddExpression(Seed);
+			Material->GetExpressionCollection().AddExpression(Carried);
 		}
 		Shader->Code = Code;
 		for (UMaterialExpression* Node : TArray<UMaterialExpression*>{Tint, UV, Shader})

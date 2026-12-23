@@ -513,10 +513,10 @@ def check_battles(actors):
             if sphere != float(key == "SM_BattleOrrery"):
                 raise RuntimeError(f"Unexpected armillary inlay: {key}")
         if master == "M_BattleGround":
-            if library.get_material_instance_scalar_parameter_value(material, "Biome") != int(level[-2:]):
-                raise RuntimeError(f"Wrong biome: {level}")
-            if library.get_material_instance_scalar_parameter_value(material, "Flow") != float(level in ("Battle04", "Battle06")):
-                raise RuntimeError(f"Wrong water setting: {level}")
+            zones = [k for k in range(1, 10)
+                     if library.get_material_instance_static_switch_parameter_value(material, f"Zone{k:02}")]
+            if zones != [int(level[-2:])] and not (level == "Battle10" and not zones):
+                raise RuntimeError(f"Wrong zone switch: {level} {zones}")
             packed = library.get_material_instance_texture_parameter_value(material, "ORM")
             if not packed or packed.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7:
                 raise RuntimeError(f"Unexpected packed surface format: {level}")
