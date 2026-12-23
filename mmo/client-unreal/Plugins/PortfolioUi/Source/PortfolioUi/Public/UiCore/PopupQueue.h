@@ -2,7 +2,7 @@
 
 #include <deque>
 
-namespace MmoScreen
+namespace UiCore
 {
 	/**
 	 * 확인 창의 대기열(엔진 없는 코드). 확인 창은 하나라서, 떠 있는 동안 온 물음(파티 초대)은 뒤에 서고 앞의 것에 답한 뒤에 보인다.

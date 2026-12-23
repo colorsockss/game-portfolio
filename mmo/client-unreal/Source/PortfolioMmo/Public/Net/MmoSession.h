@@ -8,7 +8,7 @@
 #include "Data/Strings.h"
 #include "World/ClientState.h"
 #include "World/FieldMap.h"
-#include "World/ReconnectPolicy.h"
+#include "World/SessionFlow.h"
 
 #include "MmoSession.generated.h"
 
@@ -40,8 +40,8 @@ public:
 	/** 로그아웃한다(77): 월드 안이면 Logout을 보내고 서버가 닫기를 기다리며, 아니면 연결을 닫는다. 어느 쪽이든 OnClosed가 LoggedOutReason으로 온다. */
 	void LogOut();
 
-	/** 로그아웃을 보내고 서버가 닫기를 기다리는 중이다. */
-	bool IsLoggingOut() const { return bLoggingOut; }
+	/** 지금의 단계(117. 엔진 없는 MmoWorld::FSessionFlow가 정함). 월드의 요청은 InWorld에서만 나간다. */
+	MmoWorld::ESessionPhase Phase() const { return Flow.Phase(); }
 
 	/** 캐릭터를 만든다(캐릭터 선택 중). 결과는 OnPacket의 CreateCharacterResult와 바뀐 CharacterList로 온다. */
 	void CreateCharacter(const FString& Name, portfolio::mmo::CharacterClass Class, bool bDemo = false);
@@ -99,7 +99,7 @@ public:
 	const MmoWorld::FSkillBook& Skills() const { return State.Skills; }
 	MmoWorld::FSkillBook& Skills() { return State.Skills; }
 
-	/** 월드 안의 요청(AttackStart 등)을 보낸다. 연결이 없으면 버린다. */
+	/** 월드 안의 요청(AttackStart 등)을 보낸다. 월드 안(Phase가 InWorld)이 아니면 버린다: 다시 붙어 들어가기 전의 요청은 서버가 잘못된 패킷으로 끊는다. */
 	void Send(const portfolio::mmo::Packet& Packet);
 
 	/** 시작할 때 읽은 기획 데이터. */
@@ -129,8 +129,6 @@ public:
 	 */
 	FOnReconnecting OnReconnecting;
 
-	/** 다시 붙는 중이다(첫 끊김부터 다시 들어갈 때까지). 화면은 그동안 이동과 요청의 입력을 막는다. */
-	bool IsReconnecting() const { return Reconnect.Reconnecting(); }
 
 	/** 앱이 백그라운드에서 돌아왔다: 마지막으로 받은 때부터 15초가 지났으면 기다리지 않고 닫은 뒤 다시 붙는다(64). */
 	void HandleForeground();
@@ -144,11 +142,13 @@ private:
 	UMmoConnection& Connection() const;
 
 
+	/** EnterWorld를 보낸다(캐릭터 선택에서 누른 것과 다시 붙은 뒤의 것). */
+	void SendEnterWorld(uint64 CharacterId);
 	/** Delay초 뒤에 같은 서버로 다시 연결한다(64). */
 	void ScheduleReconnect(double Delay);
 
-	/** 다시 붙을지와 간격(64). */
-	MmoWorld::FReconnectPolicy Reconnect;
+	/** 세션의 단계와 다시 붙을지(117, 64). */
+	MmoWorld::FSessionFlow Flow;
 	FTSTicker::FDelegateHandle ReconnectTimer;
 
 	/** 마지막으로 패킷을 받은 때(초. 백그라운드에서 돌아올 때 봄). */
@@ -162,7 +162,6 @@ private:
 	FString CurrentLoginId;
 	/** 서버가 알려 준 것으로 채우는 모델 전부. */
 	MmoWorld::FClientState State;
-	bool bLoggingOut = false;
 	portfolio::mmo::CharacterList CharacterList;
 	/** 시작할 때 한 번 읽은 기획 데이터. 읽지 못하면 해시가 0이라 서버가 DATA_MISMATCH로 거절한다. */
 	MmoData::FGameData GameData;

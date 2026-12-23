@@ -111,7 +111,7 @@ namespace
 	void EngagingWalksIntoRangeThenAttacksOnce()
 	{
 		FScene Scene;
-		Scene.Intent.SelectTarget(Monster, Scene.Combat);
+		Scene.Intent.SelectTarget(Monster, Scene.Combat, Scene.World);
 		Scene.Intent.Engage(Scene.World, Scene.Combat, nullptr);
 		Expect(Scene.Intent.Kind() == EIntent::Engage, "engaging a monster becomes the intent");
 		const FIntentStep Far = Scene.Update(0, 0);
@@ -146,7 +146,7 @@ namespace
 	void ANewIntentReplacesTheOldOne()
 	{
 		FScene Scene;
-		Scene.Intent.SelectTarget(Monster, Scene.Combat);
+		Scene.Intent.SelectTarget(Monster, Scene.Combat, Scene.World);
 		Scene.Intent.Interact({ Node, MmoWorld::EInteractKind::Gather }, Scene.Combat);
 		Scene.Update(0, 0);
 		Scene.Intent.Engage(Scene.World, Scene.Combat, nullptr);
@@ -154,11 +154,11 @@ namespace
 		Expect(Scene.Intent.Kind() == EIntent::Engage && Toward.Direction && Toward.Direction->first > 0.9, "engaging replaces the interaction and walks toward the target");
 		Expect(!Scene.Update(0, 4).Act, "the replaced interaction does not act when its node is near");
 
-		Scene.Intent.SelectTarget(0, Scene.Combat);
+		Scene.Intent.SelectTarget(0, Scene.Combat, Scene.World);
 		Expect(Scene.Intent.IsIdle() && !Scene.Update(0, 4).Direction, "releasing the target ends the approach and its path");
 
 		Expect(Scene.Intent.WalkTo(Scene.Map, { 0, 0 }, { -8 * M, 0 }, Scene.Combat) && Scene.Intent.Kind() == EIntent::Walk, "a ground walk becomes the intent");
-		Scene.Intent.SelectTarget(Monster, Scene.Combat);
+		Scene.Intent.SelectTarget(Monster, Scene.Combat, Scene.World);
 		const FIntentStep Walking = Scene.Update(0, 0);
 		Expect(Scene.Intent.Kind() == EIntent::Walk && Walking.Direction && Walking.Direction->first < -0.9, "choosing a target keeps the ground walk");
 		const FIntentStep Arrived = Scene.Update(-8, 0);
@@ -179,7 +179,7 @@ namespace
 		Expect(!Scene.Intent.WalkTo(Scene.Map, { 0, 0 }, { 8 * M, 0 }, Scene.Combat) && Scene.Intent.Kind() == EIntent::Interact, "a press on unreachable ground changes nothing");
 		Expect(!Scene.Intent.TakePathFailed(), "a ground press is not an approach failure");
 
-		Scene.Intent.SelectTarget(Monster, Scene.Combat);
+		Scene.Intent.SelectTarget(Monster, Scene.Combat, Scene.World);
 		Scene.Intent.Engage(Scene.World, Scene.Combat, nullptr);
 		const FIntentStep Blocked = Scene.Update(0, 0);
 		Expect(Scene.Intent.IsIdle() && !Blocked.Direction, "an unreachable target ends the intent");

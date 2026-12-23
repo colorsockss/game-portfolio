@@ -37,6 +37,16 @@ namespace MmoText
 		return FText::FromString(Strings ? FString(UTF8_TO_TCHAR(Strings->Get(TCHAR_TO_UTF8(*Key)).c_str())) : Key);
 	}
 
+	FText Get(const UObject* Context, std::string_view Key)
+	{
+		const MmoData::FStrings* Strings = StringsOf(Context);
+		// FStrings::Get이 값을 돌려주므로 그 글을 쥐고 있는다.
+		const std::string Found = Strings ? Strings->Get(Key) : std::string();
+		const std::string_view Line = Strings ? std::string_view(Found) : Key;
+		const FUTF8ToTCHAR Wide(Line.data(), static_cast<int32>(Line.size()));
+		return FText::FromString(FString::ConstructFromPtrSize(Wide.Get(), Wide.Length()));
+	}
+
 	FText Format(const UObject* Context, const FString& Key, std::initializer_list<FString> Args)
 	{
 		const MmoData::FStrings* Strings = StringsOf(Context);

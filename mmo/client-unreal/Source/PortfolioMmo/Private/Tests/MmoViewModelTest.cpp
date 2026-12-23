@@ -3,6 +3,7 @@
 // 에디터 타깃을 빌드하고 위젯을 생성한 뒤 `UnrealEditor-Cmd … -ExecCmds="Automation RunTests Mmo; Quit"`로 돌린다(mmo/MANUAL.md의 명령 표).
 #include "Misc/AutomationTest.h"
 #include "Misc/App.h"
+#include "Screen/MmoScreens.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -185,7 +186,7 @@ bool FMmoInventoryViewModelTest::RunTest(const FString& Parameters)
 		// 상세 창: 글과 함께 아이템에 맞지 않는 버튼의 감춤(자식 위젯의 Visibility)까지 바인딩이 넣는다.
 		UMmoItemDetailViewModel* Detail = NewObject<UMmoItemDetailViewModel>(Session);
 		TestTrue(TEXT("the detail shows a filled slot"), Detail->Show(*Session, 0, false));
-		if (UUserWidget* Widget = CreateBound<UMmoItemDetailWidget>(*this, *Game, MmoUiPaths::ItemDetail, *Detail, Slate))
+		if (UUserWidget* Widget = CreateBound<UMmoItemDetailWidget>(*this, *Game, *MmoUiPaths::Screen(MmoScreen::EScreen::ItemDetail), *Detail, Slate))
 		{
 			const UTextBlock* NameText = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("NameText")));
 			const UWidget* EquipButton = Widget->GetWidgetFromName(TEXT("EquipButton"));
@@ -295,7 +296,7 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 		PutItem(*Session, 1, Gear->id(), 1);
 		PutItem(*Session, 2, Gear->id(), 1);
 		Enchant->Refresh(*Session);
-		if (UUserWidget* Widget = CreateBound<UMmoEnchantWidget>(*this, *Game, MmoUiPaths::Enchant, *Enchant, Slate))
+		if (UUserWidget* Widget = CreateBound<UMmoEnchantWidget>(*this, *Game, *MmoUiPaths::Screen(MmoScreen::EScreen::Enchant), *Enchant, Slate))
 		{
 			const UTileView* Targets = Cast<UTileView>(Widget->GetWidgetFromName(TEXT("Targets")));
 			if (TestNotNull(TEXT("the enchant widget has a target list"), Targets))

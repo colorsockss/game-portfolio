@@ -4,9 +4,10 @@
 #include "GameFramework/PlayerController.h"
 #include "Protocol/MmoPackets.h"
 #include "World/MoveSender.h"
-#include "Screen/TouchGestures.h"
-#include "Screen/TouchOwners.h"
+#include "UiCore/TouchGestures.h"
+#include "UiCore/TouchOwners.h"
 #include "World/AutoHunt.h"
+#include "World/Control.h"
 #include "World/Interaction.h"
 #include "World/PlayerIntent.h"
 
@@ -46,7 +47,7 @@ public:
 	void InjectMove(const FVector2D& Axis);
 
 	/**
-	 * 손 조작(WASD, 게임패드, 조이스틱, 땅 누르기)을 막거나 푼다. 창이 열린 동안 화면 관리자가 부른다. 이미 따라가던 경로는 이어 걷는다
+	 * 손 조작(WASD, 게임패드, 조이스틱, 땅 누르기)을 막거나 푼다. 창이 열린 동안 화면 흐름(UMmoUiFlow)이 부른다. 이미 따라가던 경로는 이어 걷는다
 	 * (SetIgnoreMoveInput은 경로의 이동 입력까지 막으므로 쓰지 않는다).
 	 */
 	void SetManualMoveBlocked(bool bBlocked) { bManualMoveBlocked = bBlocked; }
@@ -126,6 +127,9 @@ private:
 	/** 내가 기절해 있다(이동과 행동의 입력을 막음). */
 	bool IsStunned() const;
 
+	/** 그 손 조작을 지금 받는가(117. 조작마다 무엇이 막는지는 엔진 없는 MmoWorld::MayControl의 표 하나가 정함). */
+	bool May(MmoWorld::EControl Control) const;
+
 	/** 내 캐릭터가 걷고 있다(속도가 있음). Move의 움직이는 중 표시다(54). */
 	bool IsWalking() const;
 
@@ -140,50 +144,11 @@ private:
 	UPROPERTY()
 	TObjectPtr<UInputAction> MoveAction;
 
-	UPROPERTY()
-	TObjectPtr<UInputAction> LookAction;
-
-	UPROPERTY()
-	TObjectPtr<UInputAction> ZoomAction;
-
-	UPROPERTY()
-	TObjectPtr<UInputAction> BackAction;
-
-	UPROPERTY()
-	TObjectPtr<UInputAction> ClickAction;
-	UPROPERTY()
-	TObjectPtr<UInputAction> AttackAction;
-	UPROPERTY()
-	TObjectPtr<UInputAction> TargetAction;
-	UPROPERTY()
-	TObjectPtr<UInputAction> InteractAction;
-	UPROPERTY()
-	TObjectPtr<UInputAction> HideUiAction;
-
-	/** 캐릭터 창(31). */
-	UPROPERTY()
-	TObjectPtr<UInputAction> CharacterAction;
-
-	/** 인벤토리 창(32). */
-	UPROPERTY()
-	TObjectPtr<UInputAction> BagAction;
-
-	/** 스킬 창(36). */
-	UPROPERTY()
-	TObjectPtr<UInputAction> SkillsAction;
-	UPROPERTY()
-	TObjectPtr<UInputAction> FreeCameraAction;
-	UPROPERTY()
-	TObjectPtr<UInputAction> DevOverlayAction;
 	bool bDevOverlay = false;
 
 	/** 자유 카메라를 켠 동안의 카메라 액터. 꺼져 있으면 nullptr. */
 	UPROPERTY()
 	TObjectPtr<ACameraActor> FreeCamera;
-	/** 퀵슬롯 칸마다의 키(1–8). */
-	UPROPERTY()
-	TArray<TObjectPtr<UInputAction>> SlotActions;
-
 	MmoWorld::FMoveSender MoveSender;
 	/** 하려는 일 하나와 그 길(엔진 없는 코드. 112). 땅으로 걷기, 공격하러 가기, 상호작용하러 가기를 여기서만 바꾼다. */
 	MmoWorld::FPlayerIntent Intent;
@@ -199,33 +164,15 @@ private:
 	/** 마지막으로 다가가거나 주우러 간 개체. 길이 없으면 이것을 후보에서 뺀다. */
 	uint32 AutoGoal = 0;
 
-	UPROPERTY()
-	TObjectPtr<UInputAction> AutoHuntAction;
-
-	/** 전체 지도(76). */
-	UPROPERTY()
-	TObjectPtr<UInputAction> MapAction;
-
-	/** 퀘스트 창(L. 50). */
-	UPROPERTY()
-	TObjectPtr<UInputAction> QuestAction;
-
-	/** 채팅 입력(41). */
-	UPROPERTY()
-	TObjectPtr<UInputAction> ChatAction;
-
-	/** 강제 공격(44. PC의 Ctrl을 누르는 동안). */
-	UPROPERTY()
-	TObjectPtr<UInputAction> ForceAttackAction;
-	MmoScreen::FTouchGestures Gestures;
+	UiCore::FTouchGestures Gestures;
 	/** 손가락마다 카메라의 것이었는지(뗄 때 탭인지 보려고. 주인은 뗄 때 이미 놓임). */
-	bool bCameraFinger[MmoScreen::FTouchOwners::MaxFingers] = {};
+	bool bCameraFinger[UiCore::FTouchOwners::MaxFingers] = {};
 	bool bManualMoveBlocked = false;
 	/** 이번 프레임에 손 이동 입력이 있었다(시전 때 쥐고 있던 입력을 놓았는지 보는 데 씀). */
 	bool bMoveInput = false;
 	/** 지난 프레임의 손가락마다의 자리와 눌림. */
-	FVector2D TouchWas[MmoScreen::FTouchOwners::MaxFingers];
-	bool bTouchWasDown[MmoScreen::FTouchOwners::MaxFingers] = {};
+	FVector2D TouchWas[UiCore::FTouchOwners::MaxFingers];
+	bool bTouchWasDown[UiCore::FTouchOwners::MaxFingers] = {};
 	FDelegateHandle PacketHandle;
 
 	/** 다시 붙기 시작하면 자동 사냥을 끈다(64. 다시 붙은 뒤에도 꺼져 있음). */

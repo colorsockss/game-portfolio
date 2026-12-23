@@ -53,7 +53,7 @@ public:
 
 	/**
 	 * (종류, 번호)의 그림. 줄이 없으면 nullptr.
-	 * 월드에서는 화면 관리자가 입장할 때 그림을 모두 미리 불러 두므로(UMmoUiManager::PreloadWorldAssets. 112) 여기서 읽지 않고 찾기만 한다.
+	 * 월드에서는 화면 흐름이 입장할 때 그림을 모두 미리 불러 두므로(UMmoUiFlow::PreloadWorldAssets. 112) 여기서 읽지 않고 찾기만 한다.
 	 * 미리 불러오기가 끝나기 전에 창을 열었거나 월드 밖이면 게임 스레드에서 바로 불러온다.
 	 */
 	UTexture2D* Load(EMmoIconKind Kind, int32 Id) const;

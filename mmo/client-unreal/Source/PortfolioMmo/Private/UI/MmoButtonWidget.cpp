@@ -11,7 +11,7 @@
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/MmoCueSubsystem.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 
 UMmoButtonWidget::UMmoButtonWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -205,9 +205,9 @@ FReply UMmoButtonWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometr
 	// 버튼이 누른 순간 그 손가락의 주인이 된다(카메라로 가지 않음). 누르기 자체는 기반 클래스 안의 버튼이 받는다.
 	if (Event.IsTouchEvent())
 	{
-		if (UMmoUiManager* Manager = GetOwningLocalPlayer() ? GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>() : nullptr)
+		if (UUiScreenManager* Manager = GetOwningLocalPlayer() ? GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>() : nullptr)
 		{
-			Manager->TouchOwners().Claim(Event.GetPointerIndex(), MmoScreen::ETouchOwner::Button);
+			Manager->TouchOwners().Claim(Event.GetPointerIndex(), UiCore::ETouchOwner::Button);
 		}
 	}
 	return Super::NativeOnPreviewMouseButtonDown(Geometry, Event);

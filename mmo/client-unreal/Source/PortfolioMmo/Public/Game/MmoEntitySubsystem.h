@@ -103,6 +103,13 @@ struct FMmoEntityView
 
 	/** 지금 그림자를 드리우는지(바뀔 때만 컴포넌트를 고침). */
 	TOptional<bool> bCastsShadow;
+
+	/** 시전 동작을 트는 동안 그 시전이 끝나는 서버 틱(틀지 않으면 비어 있음). */
+	TOptional<uint32> CastEnd;
+
+	/** 그 시전의 연출(104. 시전이 끝나거나 끊기거나 개체가 나가면 흐리고 끝냄): 발밑의 문양과 손에 모이는 빛. */
+	TWeakObjectPtr<AMmoFxActor> ChargeSeal;
+	TWeakObjectPtr<AMmoFxActor> ChargeFocus;
 };
 
 /** 펫 하나를 그리는 것(96): 액터(AMmoEntityActor. 표에 그 펫의 줄이 없으면 자리 표시 구)와 그린 자리. */
@@ -316,23 +323,12 @@ private:
 	TMap<uint32, FMmoPetView> Pets;
 
 
-	/** 시전 동작을 트는 개체 → 시전이 끝나는 서버 틱. */
-	TMap<uint32, uint32> CastEnds;
-
 	/** PreviewEffects의 남은 스킬과 다음 차례의 때(초), 지금 스킬의 쓰기·맞기 때. */
 	TArray<int32> PreviewSkills;
 	double PreviewNext = 0.0;
 	double PreviewCastAt = -1.0;
 	double PreviewHitAt = -1.0;
 	int32 PreviewSkill = 0;
-
-	/** 시전하는 개체 → 그 시전의 연출(104. 시전이 끝나거나 끊기면 흐리고 끝냄). */
-	struct FCharge
-	{
-		TWeakObjectPtr<AMmoFxActor> Seal;
-		TWeakObjectPtr<AMmoFxActor> Focus;
-	};
-	TMap<uint32, FCharge> ChargeEffects;
 
 	/** 내 시전에서만 미리 아는 대상에 붙이는 효과. 시전자나 대상이 사라져도 바로 끈다. */
 	TWeakObjectPtr<AMmoFxActor> ApproachEffect;

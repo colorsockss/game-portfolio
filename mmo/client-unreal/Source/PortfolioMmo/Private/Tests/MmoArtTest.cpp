@@ -29,6 +29,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/Crc.h"
 #include "UI/MmoMapStamp.h"
+#include "Screen/MmoScreens.h"
 #include "UI/MmoUiPaths.h"
 #include "UI/MmoHudTrim.h"
 #include "Blueprint/UserWidget.h"
@@ -494,8 +495,8 @@ bool FMmoFieldChartTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Marker passes clicks through"), Arrow->GetVisibility() == ESlateVisibility::HitTestInvisible);
 		}
 	};
-	CheckArrow(MmoUiPaths::Hud, TEXT("MinimapArrow"));
-	CheckArrow(MmoUiPaths::Map, TEXT("SelfArrow"));
+	CheckArrow(*MmoUiPaths::Screen(MmoScreen::EScreen::Hud), TEXT("MinimapArrow"));
+	CheckArrow(*MmoUiPaths::Screen(MmoScreen::EScreen::Map), TEXT("SelfArrow"));
 	const TOptional<FMmoFieldLayout> Layout = FMmoFieldLayout::Load();
 	UTexture2D* Chart = LoadObject<UTexture2D>(nullptr, UMmoMapStamp::Path);
 	if (!TestTrue(TEXT("Game layout is available"), Layout.IsSet()) || !TestNotNull(TEXT("Map is available"), Chart))

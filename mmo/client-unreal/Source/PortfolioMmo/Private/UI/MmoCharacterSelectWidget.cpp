@@ -1,4 +1,5 @@
 #include "UI/MmoCharacterSelectWidget.h"
+#include "Screen/MmoScreens.h"
 #include "UI/MmoStage.h"
 #include "UI/MmoFrontTrim.h"
 
@@ -8,7 +9,8 @@
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Net/MmoSession.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoFrontViewModels.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
@@ -46,7 +48,7 @@ namespace
 void UMmoCharacterSelectWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	UUiScreenManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
 	ViewModel = Ui->ViewModel<UMmoCharacterSelectViewModel>();
 	Bind(*ViewModel);
 	UMmoButtonWidget* const Buttons[] = { Slot0Button, Slot1Button, Slot2Button, Slot3Button };
@@ -289,7 +291,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 #if WITH_EDITOR
 	// 일반 인스턴스는 부모가 컴파일 중이어도 준비됐다고 답한다. 실제로 올린 본체와 장비의
 	// 부모, 정적 변형만 확인한다. 전환 중이면 게임 스레드를 멈추지 않고 로딩 화면을 유지한다.
-	const bool bLoading = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->IsLoading(MmoScreen::EScreen::CharacterSelect);
+	const bool bLoading = GetOwningLocalPlayer()->GetSubsystem<UMmoUiFlow>()->IsLoading(MmoScreen::EScreen::CharacterSelect);
 	const auto Prepare = [this, bLoading](UMaterialInterface* Surface)
 	{
 		if (Surface && !bLoading)
@@ -396,20 +398,20 @@ void UMmoCharacterSelectWidget::NativeTick(const FGeometry& Geometry, float Delt
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSelectViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, ListVisibility, MmoBind::Find<UWidget>(*this, TEXT("Column")), SetVisibility);
-	MMO_BIND(Model, Status, StatusText, SetText);
-	MMO_BIND(Model, bEnterAllowed, StartButton, SetAllowed);
-	MMO_BIND(Model, bCreateAllowed, CreateButton, SetAllowed);
+	UI_BIND(Model, ListVisibility, UiBind::Find<UWidget>(*this, TEXT("Column")), SetVisibility);
+	UI_BIND(Model, Status, StatusText, SetText);
+	UI_BIND(Model, bEnterAllowed, StartButton, SetAllowed);
+	UI_BIND(Model, bCreateAllowed, CreateButton, SetAllowed);
 }
 
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSlotViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	UMmoFrontTrim* Badge = MmoBind::Find<UMmoFrontTrim>(*this, *FString::Printf(TEXT("Badge%d"), Index));
-	MMO_BIND(Model, CharacterClass, Badge, SetCharacterClass);
-	MMO_BIND(Model, bSelected, Badge, SetPicked);
-	MMO_BIND(Model, Title, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowTitle);
-	MMO_BIND(Model, Detail, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowDetail);
-	MMO_BIND(Model, bAllowed, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetAllowed);
-	MMO_BIND(Model, bSelected, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetSelected);
+	UMmoFrontTrim* Badge = UiBind::Find<UMmoFrontTrim>(*this, *FString::Printf(TEXT("Badge%d"), Index));
+	UI_BIND(Model, CharacterClass, Badge, SetCharacterClass);
+	UI_BIND(Model, bSelected, Badge, SetPicked);
+	UI_BIND(Model, Title, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowTitle);
+	UI_BIND(Model, Detail, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetRowDetail);
+	UI_BIND(Model, bAllowed, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetAllowed);
+	UI_BIND(Model, bSelected, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%dButton"), Index)), SetSelected);
 }

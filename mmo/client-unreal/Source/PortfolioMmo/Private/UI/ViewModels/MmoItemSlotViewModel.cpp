@@ -58,42 +58,42 @@ void UMmoItemSlotViewModel::Refresh(UMmoSession& Session)
 	ShownLanguage = Session.Strings().Version();
 
 	// 일반 등급과 빈 칸은 색 없이 어두운 칸이라, 고급 이상만 색으로 눈에 띈다.
-	MMO_SET(Grade, !View.Item ? FLinearColor(0.055f, 0.057f, 0.065f)
+	UI_SET(Grade, !View.Item ? FLinearColor(0.055f, 0.057f, 0.065f)
 		: View.Item->grade() == portfolio::mmo::data::ITEM_GRADE_COMMON ? FLinearColor(0.25f, 0.25f, 0.265f) : GradeColor(View.Item->grade()));
 	const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
 	UTexture2D* Texture = View.Item && Icons ? Icons->Load(EMmoIconKind::Item, static_cast<int32>(Shown)) : nullptr;
 	FSlateBrush Brush;
 	Brush.SetResourceObject(Texture);
-	MMO_SET(Icon, Brush);
-	MMO_SET(IconVisibility, Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	MMO_SET_TEXT(Letter, View.Item && !Texture
-		? FText::FromString(MmoText::Get(&Session, UTF8_TO_TCHAR(View.Item->name_key().c_str())).ToString().Left(1)) : FText::GetEmpty());
-	MMO_SET_TEXT(CountText, View.Count > 0 ? FText::AsNumber(View.Count) : FText::GetEmpty());
-	MMO_SET_TEXT(EnchantText, View.Enchant > 0 ? FText::FromString(FString::Printf(TEXT("+%u"), View.Enchant)) : FText::GetEmpty());
+	UI_SET(Icon, Brush);
+	UI_SET(IconVisibility, Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET_TEXT(Letter, View.Item && !Texture
+		? FText::FromString(MmoText::Get(&Session, View.Item->name_key()).ToString().Left(1)) : FText::GetEmpty());
+	UI_SET_TEXT(CountText, View.Count > 0 ? FText::AsNumber(View.Count) : FText::GetEmpty());
+	UI_SET_TEXT(EnchantText, View.Enchant > 0 ? FText::FromString(FString::Printf(TEXT("+%u"), View.Enchant)) : FText::GetEmpty());
 	UTexture2D* Taught = View.SkillId != 0 && Icons ? Icons->Load(EMmoIconKind::Skill, static_cast<int32>(View.SkillId)) : nullptr;
 	Brush.SetResourceObject(Taught);
-	MMO_SET(Badge, Brush);
-	MMO_SET(BadgeVisibility, Taught ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET(Badge, Brush);
+	UI_SET(BadgeVisibility, Taught ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UMmoItemSlotViewModel::SetPicked(bool bPicked)
 {
-	MMO_SET(PickedVisibility, bPicked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET(PickedVisibility, bPicked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UMmoItemSlotViewModel::SetDimmed(bool bDimmed)
 {
-	MMO_SET(Opacity, bDimmed ? 0.4f : 1.0f);
+	UI_SET(Opacity, bDimmed ? 0.4f : 1.0f);
 }
 
 void UMmoItemSlotViewModel::SetRow(const FText& InName, const FText& InNote, const FLinearColor& InNoteColor)
 {
-	MMO_SET_TEXT(Name, InName);
-	MMO_SET_TEXT(Note, InNote);
-	MMO_SET(NoteColor, FSlateColor(InNoteColor));
+	UI_SET_TEXT(Name, InName);
+	UI_SET_TEXT(Note, InNote);
+	UI_SET(NoteColor, FSlateColor(InNoteColor));
 }
 
 void UMmoItemSlotViewModel::SetTag(const FText& InTag)
 {
-	MMO_SET_TEXT(Tag, InTag);
+	UI_SET_TEXT(Tag, InTag);
 }

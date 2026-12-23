@@ -3,12 +3,12 @@
 #include <cstdlib>
 
 #include "Screen/CombatLabels.h"
+#include "Screen/MmoScreens.h"
 #include "Screen/LootLayout.h"
 #include "Screen/OverheadVitals.h"
-#include "Screen/ScreenStack.h"
 #include "Screen/ScreenTransition.h"
-#include "Screen/TouchGestures.h"
-#include "Screen/TouchOwners.h"
+#include "UiCore/TouchGestures.h"
+#include "UiCore/TouchOwners.h"
 
 namespace
 {
@@ -23,7 +23,7 @@ namespace
 		}
 	}
 
-	using MmoScreen::EInputMode;
+	using UiCore::EInputMode;
 	using MmoScreen::EScreen;
 
 	void ImpactClearsOnlyTheProjectedDisc()
@@ -200,6 +200,85 @@ namespace
 		Expect(!Combat.CoversPlayer(Loot, false), "loot plates clear the hero");
 	}
 
+	/** 격자 없이 놓은 표 전부와 견주는 자리 잡기(화면 크기와 피할 자리가 없을 때의 규칙). 격자가 같은 답을 내는지 견주는 기준이다(115). */
+	class FBruteLabels
+	{
+	public:
+		MmoScreen::FLabelRect Place(MmoScreen::FLabelRect Anchor, bool bDamage, bool bLoot)
+		{
+			MmoScreen::FLabelRect Best = Anchor;
+			size_t Fewest = (Used.size() + 1) * 2;
+			double Shift = 0.;
+			for (int Row = 0; Row < (bDamage || bLoot ? 5 : 3); ++Row)
+			{
+				for (const int Side : { 0, -1, 1, -2, 2 })
+				{
+					MmoScreen::FLabelRect Box = Anchor;
+					if (std::abs(Side) == 2 && Row == 0)
+					{
+						continue;
+					}
+					Box.X += Side * (bLoot ? Anchor.Width + 6. : bDamage ? 72. : 58.);
+					Box.Y -= Row * (Anchor.Height + 5.);
+					if (Box.Y < Box.Height)
+					{
+						continue;
+					}
+					size_t Count = 0;
+					for (const MmoScreen::FLabelRect& Taken : Used)
+					{
+						Count += Taken.Overlaps(Box);
+					}
+					// 전리품은 같은 물건 바로 위의 줄을 옆 칸보다 먼저 쓴다.
+					const double Distance = std::abs(Box.X - Anchor.X) + std::abs(Box.Y - Anchor.Y);
+					if (Count < Fewest || (bLoot && Count == Fewest && Distance < Shift))
+					{
+						Best = Box;
+						Fewest = Count;
+						Shift = Distance;
+					}
+					if (Count == 0 && (!bLoot || Distance < 1.))
+					{
+						Used.push_back(Box);
+						return Box;
+					}
+				}
+			}
+			Used.push_back(Best);
+			return Best;
+		}
+
+	private:
+		std::vector<MmoScreen::FLabelRect> Used;
+	};
+
+	void CombatLabelsMatchTheBruteForceLayout()
+	{
+		// 붐비는 화면(표 300개)을 두 프레임 놓아 본다. 화면 밖과 격자 밖(가장자리 칸에 듦)의 표, 넓은 표도 섞는다.
+		MmoScreen::FCombatLabels Grid;
+		uint32_t Seed = 12345;
+		const auto Next = [&Seed](uint32_t Range) { Seed = Seed * 1664525u + 1013904223u; return static_cast<double>((Seed >> 8) % Range); };
+		bool bSame = true;
+		for (int Frame = 0; Frame < 2; ++Frame)
+		{
+			Grid.Clear();
+			FBruteLabels Brute;
+			for (int Index = 0; Index < 300; ++Index)
+			{
+				const bool bWide = Index % 37 == 0;
+				const bool bFar = Index % 53 == 0;
+				const MmoScreen::FLabelRect Anchor{ bFar ? 5000. + Next(400) : Next(700) - 150. + Frame * 300., bFar ? 2500. + Next(200) : Next(500) - 100.,
+					bWide ? 420. : 88. + Next(60), 30. + Next(20) };
+				const bool bDamage = Index % 5 == 0;
+				const bool bLoot = Index % 7 == 0 && !bDamage;
+				const MmoScreen::FLabelRect A = Grid.Place(Anchor, bDamage, bLoot);
+				const MmoScreen::FLabelRect B = Brute.Place(Anchor, bDamage, bLoot);
+				bSame = bSame && A.X == B.X && A.Y == B.Y && A.Width == B.Width && A.Height == B.Height;
+			}
+		}
+		Expect(bSame, "the grid places every label where the brute-force layout does, also after a clear");
+	}
+
 	void CombatLabelsKeepTheTargetReadable()
 	{
 		MmoScreen::FCombatLabels AtTop;
@@ -302,7 +381,7 @@ namespace
 
 	void LoginThenGame()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Expect(Stack.InputMode() == EInputMode::Game && !Stack.BackTarget(), "an empty stack is the game with nothing to close");
 
 		Stack.Open(EScreen::Login);
@@ -316,7 +395,7 @@ namespace
 
 	void BackClosesTheTopFirst()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Settings);
 		Expect(Stack.InputMode() == EInputMode::Window, "an open window stops the character");
@@ -328,20 +407,20 @@ namespace
 
 		Stack.Close(*Stack.BackTarget());
 		Expect(!Stack.BackTarget() && Stack.InputMode() == EInputMode::Game, "then nothing, and the game has input again");
-		Expect(Stack.Back(true) == MmoScreen::FScreenStack::EBack::ReleaseTarget, "with no window open back releases the target");
-		Expect(Stack.Back(false) == MmoScreen::FScreenStack::EBack::OpenSettings, "with no target either back opens the settings");
+		Expect(MmoScreen::BackOf(Stack, true) == MmoScreen::EBack::ReleaseTarget, "with no window open back releases the target");
+		Expect(MmoScreen::BackOf(Stack, false) == MmoScreen::EBack::OpenSettings, "with no target either back opens the settings");
 		Stack.Open(EScreen::Settings);
-		Expect(Stack.Back(true) == MmoScreen::FScreenStack::EBack::Close, "an open window is closed before the target is released");
+		Expect(MmoScreen::BackOf(Stack, true) == MmoScreen::EBack::Close, "an open window is closed before the target is released");
 		Stack.Close(EScreen::Settings);
 		Stack.Open(EScreen::Death);
-		Expect(Stack.InputMode() == EInputMode::Window && Stack.Back(true) == MmoScreen::FScreenStack::EBack::ReleaseTarget,
+		Expect(Stack.InputMode() == EInputMode::Window && MmoScreen::BackOf(Stack, true) == MmoScreen::EBack::ReleaseTarget,
 			"the death screen stops the character and back does not close it");
 		Stack.Close(EScreen::Death);
 	}
 
 	void PopupWinsOverALaterWindow()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Confirm);
 		Stack.Open(EScreen::Settings);
 		Expect(Stack.BackTarget() == EScreen::Confirm, "a popup is above a window opened after it");
@@ -349,7 +428,7 @@ namespace
 
 	void OpeningAgainMovesToTheTop()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Settings);
 		Stack.Open(EScreen::Hud);
@@ -362,7 +441,7 @@ namespace
 
 	void CharacterSelectionTakesInputAndCreateClosesWithBack()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::CharacterSelect);
 		Expect(Stack.InputMode() == EInputMode::Ui && !Stack.BackTarget(), "character selection takes input and back does not close it");
 		Stack.Open(EScreen::CharacterCreate);
@@ -373,7 +452,7 @@ namespace
 
 	void QuantityIsAPopupClosedByBack()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Quantity);
 		Expect(Stack.InputMode() == EInputMode::Window && Stack.BackTarget() == EScreen::Quantity, "the quantity popup stops the hands and closes with back");
@@ -382,8 +461,8 @@ namespace
 	// 누른 순간 정해진 주인은 뗄 때까지 바뀌지 않고, 세 손가락이 저마다 다른 주인을 가진다.
 	void FingersKeepTheirOwnerUntilReleased()
 	{
-		using MmoScreen::ETouchOwner;
-		MmoScreen::FTouchOwners Owners;
+		using UiCore::ETouchOwner;
+		UiCore::FTouchOwners Owners;
 		Expect(Owners.Claim(0, ETouchOwner::Joystick), "the joystick takes the first finger");
 		Expect(Owners.Claim(1, ETouchOwner::Button), "a button takes the second finger");
 		Expect(Owners.Claim(2, ETouchOwner::Camera), "the camera takes the third finger");
@@ -401,7 +480,7 @@ namespace
 
 	void LoginWinsOverWindows()
 	{
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Settings);
 		Stack.Open(EScreen::Login);
 		Expect(Stack.InputMode() == EInputMode::Ui, "the login screen takes input even over a window");
@@ -413,7 +492,7 @@ namespace
 	/** 짧게 누르고 거의 움직이지 않으면 탭(누른 자리), 많이 움직였거나 오래 눌렀거나 두 손가락 벌리기에 쓴 손가락은 탭이 아니다. */
 	void TapsAndDragsAreTold()
 	{
-		using MmoScreen::FTouchGestures;
+		using UiCore::FTouchGestures;
 		FTouchGestures Gestures;
 		double X = 0;
 		double Y = 0;
@@ -440,32 +519,32 @@ namespace
 	void LeavingClosesByScope()
 	{
 		using MmoScreen::ELeave;
-		MmoScreen::FScreenStack Stack;
+		UiCore::FScreenStack Stack(&MmoScreen::RuleOf);
 		Stack.Open(EScreen::Hud);
 		Stack.Open(EScreen::Inventory);
 		Stack.Open(EScreen::Quantity);
-		Expect(Stack.ClosedBy(ELeave::Died) == std::vector<EScreen>({ EScreen::Quantity, EScreen::Inventory }), "dying closes windows and popups, last opened first, and keeps the HUD");
+		Expect(MmoScreen::ClosedBy(Stack, ELeave::Died) == std::vector<EScreen>({ EScreen::Quantity, EScreen::Inventory }), "dying closes windows and popups, last opened first, and keeps the HUD");
 		Stack.Close(EScreen::Quantity);
 		Stack.Close(EScreen::Inventory);
 		Stack.Open(EScreen::Death);
 		Stack.Open(EScreen::Settings);
 		Stack.Open(EScreen::Confirm);
-		Expect(Stack.ClosedBy(ELeave::LeftWorld) == std::vector<EScreen>({ EScreen::Confirm, EScreen::Settings, EScreen::Death, EScreen::Hud }),
+		Expect(MmoScreen::ClosedBy(Stack, ELeave::LeftWorld) == std::vector<EScreen>({ EScreen::Confirm, EScreen::Settings, EScreen::Death, EScreen::Hud }),
 			"leaving the world closes every world screen, the death screen included");
-		MmoScreen::FScreenStack Front;
+		UiCore::FScreenStack Front(&MmoScreen::RuleOf);
 		Front.Open(EScreen::Login);
 		Front.Open(EScreen::CharacterSelect);
 		Front.Open(EScreen::CharacterCreate);
-		Expect(Front.ClosedBy(ELeave::LeftWorld).empty(), "leaving the world closes no front screen");
-		Expect(Front.ClosedBy(ELeave::Disconnected) == std::vector<EScreen>({ EScreen::CharacterCreate, EScreen::CharacterSelect }), "a disconnect closes everything but the login screen");
-		Expect(Stack.ClosedBy(ELeave::Disconnected).size() == 4, "a disconnect closes every world screen too");
+		Expect(MmoScreen::ClosedBy(Front, ELeave::LeftWorld).empty(), "leaving the world closes no front screen");
+		Expect(MmoScreen::ClosedBy(Front, ELeave::Disconnected) == std::vector<EScreen>({ EScreen::CharacterCreate, EScreen::CharacterSelect }), "a disconnect closes everything but the login screen");
+		Expect(MmoScreen::ClosedBy(Stack, ELeave::Disconnected).size() == 4, "a disconnect closes every world screen too");
 		// 화면이 늘어도 규칙이 빠지지 않는다: 창과 팝업은 모두 죽을 때 닫힌다(HUD 층과 앞 화면, 사망 화면만 남음).
 		for (int Index = 0; Index <= static_cast<int>(EScreen::Guide); ++Index)
 		{
 			const EScreen Screen = static_cast<EScreen>(Index);
-			const MmoScreen::FScreenRule& Rule = MmoScreen::RuleOf(Screen);
-			const bool bStays = Rule.Scope != MmoScreen::EScope::Window;
-			Expect(bStays == (Rule.Mode == EInputMode::Ui || Screen == EScreen::Hud || Screen == EScreen::Death), "only front screens, the HUD and the death screen survive dying");
+			const MmoScreen::FScreen& Row = MmoScreen::ScreenOf(Screen);
+			const bool bStays = Row.Scope != MmoScreen::EScope::Window;
+			Expect(bStays == (Row.Rule.Mode == EInputMode::Ui || Screen == EScreen::Hud || Screen == EScreen::Death), "only front screens, the HUD and the death screen survive dying");
 		}
 	}
 
@@ -479,6 +558,7 @@ int main()
 	CombatLabelsRespectFixedControls();
 	CombatLabelsKeepTheTargetReadable();
 	CombatLabelsAvoidThePlayer();
+	CombatLabelsMatchTheBruteForceLayout();
 	LoadingWaitsForTheDestination();
 	LoginThenGame();
 	BackClosesTheTopFirst();

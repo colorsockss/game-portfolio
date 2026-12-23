@@ -1,4 +1,5 @@
 #include "MmoCreateWidgetsCommandlet.h"
+#include "Screen/MmoScreens.h"
 
 #include "Materials/MaterialExpressionCameraVectorWS.h"
 #include "MmoStageShadows.h"
@@ -91,6 +92,7 @@
 #include "UI/MmoTextBlock.h"
 #include "UI/MmoTouchScale.h"
 #include "UI/MmoUiPaths.h"
+#include "UiWidgetBlueprintBuilder.h"
 #include "UI/ViewModels/MmoFrontViewModels.h"
 #include "UI/ViewModels/MmoHudViewModels.h"
 #include "UI/ViewModels/MmoMenuViewModels.h"
@@ -573,38 +575,31 @@ namespace
 		const FButtonStyle Active = PlateLook(TEXT("T_PlateGold"));
 		return ButtonLook(TEXT("Button"), PlateLook(TEXT("T_PlateIron")), Style.Selected, &Active);
 	}
-	/** 위젯 블루프린트 하나를 만드는 동안의 상태. 디스크의 옛 파일을 지우고 새로 만든다. */
-	class FWidgetBlueprintBuilder
+
+	/** 다른 위젯 블루프린트가 담는 부품(공용 버튼, 아이템 칸 등)의 클래스. 이번 실행에서 다시 만들었으면 그것을, 아니면 디스크의 것을 낸다. 있는지는 만드는 차례의 표(Steps의 Needs)가 먼저 본다. */
+	template <typename T>
+	UClass* Part(const TCHAR* Package)
+	{
+		return MmoUiPaths::ClassOf(Package).TryLoadClass<T>();
+	}
+
+	/** 이 게임의 모양(스타일 표)으로 위젯 블루프린트를 만든다. 만들고 컴파일해 저장하는 일은 프레임워크의 빌더가 한다. */
+	class FWidgetBlueprintBuilder : public FUiWidgetBlueprintBuilder
 	{
 	public:
-		FWidgetBlueprintBuilder(const TCHAR* InPackageName, UClass* ParentClass)
-			: PackageName(InPackageName)
-			, Filename(FPackageName::LongPackageNameToFilename(PackageName, FPackageName::GetAssetPackageExtension()))
-		{
-			IFileManager::Get().Delete(*Filename, false, true, true);
-			UPackage* Package = CreatePackage(*PackageName);
-			const FName Name(*FPackageName::GetShortName(PackageName));
-			// 이 프로세스에서 이미 불러온 옛 위젯 블루프린트가 있으면 이름을 비켜 준다.
-			if (UObject* Old = StaticFindObject(nullptr, Package, *Name.ToString()))
-			{
-				Old->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
-			}
-			Blueprint = CastChecked<UWidgetBlueprint>(FKismetEditorUtilities::CreateBlueprint(
-				ParentClass, Package, Name, BPTYPE_Normal, UWidgetBlueprint::StaticClass(), UWidgetBlueprintGeneratedClass::StaticClass()));
-		}
+		using FUiWidgetBlueprintBuilder::FUiWidgetBlueprintBuilder;
 
-		/** 위젯을 만든다. bBound면 기반 클래스의 BindWidget에 묶일 변수다. */
 		template <typename T>
 		T* Add(const TCHAR* Name, bool bBound = false)
 		{
 			return Add<T>(T::StaticClass(), Name, bBound);
 		}
 
+		/** 글 입력 칸은 만들 때 이 게임의 모양을 입힌다. */
 		template <typename T>
 		T* Add(UClass* Class, const TCHAR* Name, bool bBound = false)
 		{
-			T* Widget = Blueprint->WidgetTree->ConstructWidget<T>(Class, Name);
-			Widget->bIsVariable = bBound;
+			T* Widget = FUiWidgetBlueprintBuilder::Add<T>(Class, Name, bBound);
 			if constexpr (std::is_same_v<T, UEditableTextBox>)
 			{
 				StyleInput(*Widget);
@@ -664,7 +659,7 @@ namespace
 		/** 공용 버튼(WBP_Button)을 놓는다. 이름이 기반 클래스의 BindWidget과 같아야 한다. 라벨은 코드가 채우거나(빈 글) 언어와 상관없는 기호다. */
 		UMmoButtonWidget* Button(const TCHAR* Name, const FText& Label, bool bTouchOnly = false)
 		{
-			UMmoButtonWidget* Result = Add<UMmoButtonWidget>(ButtonClass, Name, true);
+			UMmoButtonWidget* Result = Add<UMmoButtonWidget>(Part<UMmoButtonWidget>(MmoUiPaths::Button), Name, true);
 			Result->Label = Label;
 			Result->SetLook(CommonButtonLook());
 			Result->bTouchOnly = bTouchOnly;
@@ -696,7 +691,7 @@ namespace
 			UBorder* Root = Add<UBorder>(TEXT("Back"));
 			Root->SetBrushColor(Back);
 			Root->SetPadding(FMargin(0.0f));
-			Blueprint->WidgetTree->RootWidget = Root;
+			SetRoot(Root);
 			USafeZone* Safe = Add<USafeZone>(TEXT("Safe"));
 			Root->SetContent(Safe);
 
@@ -748,53 +743,12 @@ namespace
 		{
 			USafeZone* Safe = Add<USafeZone>(TEXT("Safe"));
 			Safe->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-			Blueprint->WidgetTree->RootWidget = Safe;
+			SetRoot(Safe);
 			UCanvasPanel* Canvas = Add<UCanvasPanel>(TEXT("Root"));
 			Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 			Safe->AddChild(Canvas);
 			return Canvas;
 		}
-
-		void SetRoot(UWidget* Root)
-		{
-			Blueprint->WidgetTree->RootWidget = Root;
-		}
-
-		/** 컴파일해 저장한다. BindWidget 이름이 어긋나면 컴파일 오류로 실패한다. */
-		bool Save()
-		{
-			FKismetEditorUtilities::CompileBlueprint(Blueprint);
-			if (Blueprint->Status == BS_Error)
-			{
-				UE_LOG(LogMmoCreateWidgets, Error, TEXT("%s did not compile."), *PackageName);
-				return false;
-			}
-			FAssetRegistryModule::AssetCreated(Blueprint);
-			FSavePackageArgs Args;
-			Args.TopLevelFlags = RF_Public | RF_Standalone;
-			if (!UPackage::SavePackage(Blueprint->GetPackage(), Blueprint, *Filename, Args))
-			{
-				UE_LOG(LogMmoCreateWidgets, Error, TEXT("Could not save %s."), *Filename);
-				return false;
-			}
-			UE_LOG(LogMmoCreateWidgets, Display, TEXT("Created %s"), *PackageName);
-			return true;
-		}
-
-		UClass* GeneratedClass() const
-		{
-			return Blueprint->GeneratedClass;
-		}
-
-		/** 공용 버튼의 클래스. CreateButton이 맨 먼저 정한다. */
-		static inline UClass* ButtonClass = nullptr;
-
-	private:
-		FString PackageName;
-		FString Filename;
-		UWidgetBlueprint* Blueprint = nullptr;
-
-		/** ViewModel이 만든 뷰와 마지막으로 만든 뷰모델 자리(Bind가 묶는 쪽). 바인딩이 없는 화면은 비어 있다. */
 	};
 
 	enum class ECorner
@@ -954,7 +908,7 @@ namespace
 	}
 
 	/** 공용 버튼(WBP_Button). 다른 화면이 모두 이것을 놓으므로 맨 먼저 만든다. */
-	UClass* CreateButton()
+	bool CreateButton()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Button, UMmoButtonWidget::StaticClass());
 		USizeBox* Size = Builder.Add<USizeBox>(TEXT("Size"), true);
@@ -985,7 +939,7 @@ namespace
 		UOverlaySlot* KeySlot = Stack->AddChildToOverlay(Key);
 		KeySlot->SetHorizontalAlignment(HAlign_Right);
 		KeySlot->SetVerticalAlignment(VAlign_Top);
-		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
+		return Builder.Save();
 	}
 
 	void FillFront(UOverlay& Root, UWidget* Child)
@@ -1080,7 +1034,7 @@ namespace
 
 	bool CreateLogin()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Login, UMmoLoginWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Login), UMmoLoginWidget::StaticClass());
 		UVerticalBox* Column = FrontPage(Builder, true);
 		UImage* Title = Builder.Add<UImage>(TEXT("Title"));
 		FrontImage(*Title, Art.Title, FVector2D(564., 188.));
@@ -1108,7 +1062,7 @@ namespace
 	}
 
 	/** 조이스틱을 만들고 그 클래스를 낸다(HUD가 담는다). 실패하면 nullptr. */
-	UClass* CreateJoystick()
+	bool CreateJoystick()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Joystick, UMmoJoystickWidget::StaticClass());
 		USizeBox* Root = Builder.Add<USizeBox>(TEXT("Root"));
@@ -1134,7 +1088,7 @@ namespace
 		UOverlaySlot* ThumbSlot = Stack->AddChildToOverlay(ThumbSize);
 		ThumbSlot->SetHorizontalAlignment(HAlign_Center);
 		ThumbSlot->SetVerticalAlignment(VAlign_Center);
-		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
+		return Builder.Save();
 	}
 
 	/** 풀밭이나 밝은 채움 위에서도 읽히게 글자에 먹색 테두리를 두른다. */
@@ -1241,7 +1195,7 @@ namespace
 	 * 채팅창(41): 반투명한 바탕 위에 줄 목록(스크롤)과 그 아래 채널 버튼, 받는 사람 칸(귓속말만), 입력 칸, 보내기 버튼. HUD가 담는다.
 	 * 줄의 색과 크기는 HUD가 놓을 때 정한다(UMmoChatWidget의 KindColors, LineSize).
 	 */
-	UClass* CreateChat()
+	bool CreateChat()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::Chat, UMmoChatWidget::StaticClass());
 		USizeBox* Size = Builder.Add<USizeBox>(TEXT("Size"));
@@ -1273,7 +1227,7 @@ namespace
 		UMmoButtonWidget* Send = Builder.Button(TEXT("SendButton"), TEXT("chat.send"));
 		Input->AddChildToHorizontalBox(HudChip(Send));
 		Column->AddChildToVerticalBox(Input);
-		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
+		return Builder.Save();
 	}
 
 	/** 원형 버튼(101): 이름표 Name, 그림 Icon(없으면 라벨), 지름 Size, 선 색 Outline. Cluster의 Center에 둔다. */
@@ -1323,9 +1277,9 @@ namespace
 	 *   오른쪽 아래: 큰 원형 공격 버튼과 그 둘레(왼쪽 위로 원호)의 자동 사냥·대상·상호작용·강제 공격. 왼쪽 아래: 조이스틱(터치)과 그 위 채팅.
 	 * PC에서는 터치 버튼과 조이스틱이 감춰지고 채팅이 조이스틱 자리로 내려간다(UMmoHudWidget).
 	 */
-	bool CreateHud(UClass* JoystickClass, UClass* ChatClass)
+	bool CreateHud()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Hud, UMmoHudWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Hud), UMmoHudWidget::StaticClass());
 		UCanvasPanel* Root = Builder.SafeCanvas();
 		const float Bottom = Style.ExpBarHeight;
 		// 터치 기기에서 손가락과 휴대폰 화면에 맞게 키울 묶음을 감싼다.
@@ -1357,13 +1311,13 @@ namespace
 		Corner(*Root, ExpText, ECorner::BottomLeft, FVector2D(Style.HudMargin, Bottom + 2.0f));
 
 		// 채팅창(41)은 왼쪽 아래, 터치 기기에서는 조이스틱 위다(PC에서는 UMmoHudWidget이 퀵슬롯 바로 위로 내림).
-		UMmoChatWidget* Chat = Builder.Add<UMmoChatWidget>(ChatClass, TEXT("ChatBox"), true);
+		UMmoChatWidget* Chat = Builder.Add<UMmoChatWidget>(Part<UMmoChatWidget>(MmoUiPaths::Chat), TEXT("ChatBox"), true);
 		Chat->ChatPointerInset = Bottom + Style.SlotWidth + Style.Gap * 4.f;
 		Chat->KindColors = { Style.ChatNearby, Style.ChatParty, Style.ChatWorld, Style.ChatWhisper, Style.ChatSystem };
 		Chat->LineSize = Style.SmallSize;
 		Corner(*Root, Touch(TEXT("ChatScale"), Chat, Style.HudTouchScale), ECorner::BottomLeft, FVector2D(Style.HudMargin, Style.HudMargin * 2.5 + Style.JoystickSize + Style.Gap + Bottom));
 		// 조이스틱은 왼쪽 아래(터치 기기에서만 보임. UMmoHudWidget).
-		Corner(*Root, Builder.Add<UUserWidget>(JoystickClass, TEXT("Joystick"), true), ECorner::BottomLeft,
+		Corner(*Root, Builder.Add<UUserWidget>(Part<UUserWidget>(MmoUiPaths::Joystick), TEXT("Joystick"), true), ECorner::BottomLeft,
 			FVector2D(Style.HudMargin * 2.5, Style.HudMargin * 2.5 + Bottom));
 
 		// 왼쪽 위: 체력·마나 바, 걸린 효과의 아이콘과 남은 초(100), 그림이 없는 효과·전투 상태·소환수·선공 표시의 글 줄, 미니맵(76), 구역.
@@ -1785,7 +1739,7 @@ namespace
 	/** 사망 화면: 어두운 바탕 아래쪽의 띠에 제목, 잃은 것, 부활 버튼. */
 	bool CreateDeath()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Death, UMmoDeathWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Death), UMmoDeathWidget::StaticClass());
 		UBorder* Root = Builder.Add<UBorder>(TEXT("Back"));
 		Root->SetBrushColor(Style.Dim);
 		Root->SetPadding(FMargin(0.f));
@@ -1822,7 +1776,7 @@ namespace
 	/** 설정 창: 왼쪽에 기기에 남기는 설정(77)과 시연 표시(30)의 줄(이름과 값을 바꾸는 것), 오른쪽에 일을 하는 버튼. */
 	bool CreateSettings()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Settings, UMmoSettingsWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Settings), UMmoSettingsWidget::StaticClass());
 		constexpr float LabelWidth = 166.f;
 		constexpr float ControlWidth = 300.f;
 		constexpr float ActionWidth = 240.f;
@@ -1940,22 +1894,22 @@ namespace
 		FillFront(Over, Rim);
 	}
 
-	UClass* CreateItemSlot()
+	bool CreateItemSlot()
 	{
 		if (!BakeItemTile())
 		{
-			return nullptr;
+			return false;
 		}
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::ItemSlot, UMmoItemSlotWidget::StaticClass());
 		UOverlay* Over = Builder.Add<UOverlay>(TEXT("Over"));
 		Builder.SetRoot(Sized(Builder, TEXT("Size"), Style.ItemSlot, Style.ItemSlot, Over));
 		FillFront(*Over, ItemTile(Builder));
 		PickedRim(Builder, *Over);
-		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
+		return Builder.Save();
 	}
 
 	/** 칸 옆에 이름과 그 아래의 글이 붙은 줄(제작법, 재료). 칸과 같은 뷰모델과 기반 클래스를 쓴다. */
-	UClass* CreateItemRow()
+	bool CreateItemRow()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::ItemRow, UMmoItemSlotWidget::StaticClass());
 		UBorder* Gap = Builder.Add<UBorder>(TEXT("RowGap"));
@@ -1983,7 +1937,7 @@ namespace
 		WordsSlot->SetVerticalAlignment(VAlign_Center);
 		WordsSlot->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
 		PickedRim(Builder, *Over);
-		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
+		return Builder.Save();
 	}
 
 	/** 버튼들을 Columns 열의 고른 칸에 차례로 둔다(이름은 Prefix와 번호, 라벨은 코드가 채움). */
@@ -2001,17 +1955,17 @@ namespace
 	}
 
 	/** 퀵슬롯의 자리를 고르는 줄(36): 자리 8개를 4칸씩 두 줄로(좁은 창에도 들어가게). 스킬 창과 아이템 상세 창이 넣어 쓴다. */
-	UClass* CreateQuickslotBar()
+	bool CreateQuickslotBar()
 	{
 		FWidgetBlueprintBuilder Builder(MmoUiPaths::QuickslotBar, UMmoQuickslotBarWidget::StaticClass());
 		Builder.SetRoot(ButtonGrid(Builder, TEXT("Grid"), TEXT("Slot"), UMmoHudWidget::QuickslotCount(), 4));
-		return Builder.Save() ? Builder.GeneratedClass() : nullptr;
+		return Builder.Save();
 	}
 
 	/** 스킬 창(36): 제목, 직업의 스킬 버튼(2열. 3열은 긴 이름이 칸을 넘침), 고른 스킬의 설명, 안내 글, 퀵슬롯의 줄, 비우기·닫기. */
-	bool CreateSkills(UClass* QuickslotBarClass)
+	bool CreateSkills()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Skills, UMmoSkillsWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Skills), UMmoSkillsWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.SideDim, true);
 		Header(Builder, *Column, TEXT("skills.title"), true);
 		UUniformGridPanel* Skills = ButtonGrid(Builder, TEXT("SkillGrid"), TEXT("Skill"), UMmoSkillsViewModel::CellCount, 2);
@@ -2030,12 +1984,12 @@ namespace
 		CastChecked<UHorizontalBoxSlot>(Hint->Slot)->SetSize(ESlateSizeRule::Fill);
 		CastChecked<UHorizontalBoxSlot>(Hint->Slot)->SetVerticalAlignment(VAlign_Center);
 		AddWithGap(*Column, Pick);
-		Column->AddChildToVerticalBox(Builder.Add<UMmoQuickslotBarWidget>(QuickslotBarClass, TEXT("SlotBar"), true));
+		Column->AddChildToVerticalBox(Builder.Add<UMmoQuickslotBarWidget>(Part<UMmoQuickslotBarWidget>(MmoUiPaths::QuickslotBar), TEXT("SlotBar"), true));
 		return Builder.Save();
 	}
 
 	/** 아이템 칸을 까는 목록 위젯. 어느 창이든 같은 스크롤 손잡이를 쓴다. */
-	UTileView* ItemTiles(FWidgetBlueprintBuilder& Builder, const TCHAR* Name, UClass* ItemSlotClass)
+	UTileView* ItemTiles(FWidgetBlueprintBuilder& Builder, const TCHAR* Name, UClass* EntryClass)
 	{
 		UTileView* Tiles = Builder.Add<UTileView>(Name, true);
 		FScrollBarStyle& Bar = *FindFProperty<FStructProperty>(UListView::StaticClass(), TEXT("ScrollBarStyle"))->ContainerPtrToValuePtr<FScrollBarStyle>(Tiles);
@@ -2045,7 +1999,7 @@ namespace
 			.SetDraggedThumbImage(FSlateRoundedBoxBrush(Style.Label, 3.f));
 		Tiles->SetEntryWidth(Style.ItemSlot);
 		Tiles->SetEntryHeight(Style.ItemSlot);
-		FindFProperty<FClassProperty>(UListViewBase::StaticClass(), TEXT("EntryWidgetClass"))->SetObjectPropertyValue_InContainer(Tiles, ItemSlotClass);
+		FindFProperty<FClassProperty>(UListViewBase::StaticClass(), TEXT("EntryWidgetClass"))->SetObjectPropertyValue_InContainer(Tiles, EntryClass);
 		return Tiles;
 	}
 
@@ -2187,9 +2141,9 @@ namespace
 	 * 강화 화면(35): 왼쪽 끝의 판에 원진과 고른 장비, "+5 › +6", 단계의 막대, 능력치의 전후, 확률과 위험, 목표 단계, 강화하기.
 	 * 오른쪽 끝의 판에 장비 목록. 가운데는 월드가 보인다.
 	 */
-	bool CreateEnchant(UClass* ItemSlotClass)
+	bool CreateEnchant()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Enchant, UMmoEnchantWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Enchant), UMmoEnchantWidget::StaticClass());
 		UOverlay* Root = Builder.Add<UOverlay>(TEXT("Root"));
 		Builder.SetRoot(Root);
 		UOverlay* Page = PageStack(Builder, *Root);
@@ -2272,7 +2226,7 @@ namespace
 
 		UTextBlock* GearTitle = Builder.KeyText(TEXT("GearTitle"), TEXT("enchant.gear"), Style.BodySize + 1, false, Style.Label);
 		Header(Builder, *Right, GearTitle, true);
-		UTileView* Targets = ItemTiles(Builder, TEXT("Targets"), ItemSlotClass);
+		UTileView* Targets = ItemTiles(Builder, TEXT("Targets"), Part<UMmoItemSlotWidget>(MmoUiPaths::ItemSlot));
 		Right->AddChildToVerticalBox(Targets)->SetSize(ESlateSizeRule::Fill);
 		ResultBand(Builder, *Page);
 		return Builder.Save();
@@ -2285,19 +2239,19 @@ namespace
 	}
 
 	/** 상점 창(37): 제목, 왼쪽에 사기 목록(한 줄 6칸)과 팔 내 인벤토리(보이는 줄만), 오른쪽에 고른 것의 이름·설명·값, 골드, 사기·팔기. */
-	bool CreateShop(UClass* ItemSlotClass)
+	bool CreateShop()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Shop, UMmoShopWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Shop), UMmoShopWidget::StaticClass());
 		constexpr float Beside = 320.f;
 		UVerticalBox* Column = TradeWindow(Builder, false, Beside + Style.Section);
 		Header(Builder, *Column, TEXT("shop.title"), true);
 		const auto Columns = TwoColumns(Builder, *Column, Beside);
 		UVerticalBox* const Left = Columns.Key;
 		UVerticalBox* const Right = Columns.Value;
-		const auto Grid = [&Builder, ItemSlotClass, Left](const TCHAR* Name, const TCHAR* TitleName, const TCHAR* TitleKey, int32 Rows, float Bottom)
+		const auto Grid = [&Builder, Left](const TCHAR* Name, const TCHAR* TitleName, const TCHAR* TitleKey, int32 Rows, float Bottom)
 		{
 			AddWithGap(*Left, Builder.KeyText(TitleName, TitleKey, Style.SmallSize + 2, false, Style.Label));
-			UTileView* Tiles = ItemTiles(Builder, Name, ItemSlotClass);
+			UTileView* Tiles = ItemTiles(Builder, Name, Part<UMmoItemSlotWidget>(MmoUiPaths::ItemSlot));
 			USizeBox* Size = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sSize"), Name));
 			Size->SetHeightOverride(Style.ItemSlot * Rows);
 			Size->SetContent(Tiles);
@@ -2319,7 +2273,7 @@ namespace
 	/** 퀘스트 창(50): 제목, 이름, 설명, 조건과 진행, 보상, 지금 할 수 있는 일의 버튼 하나(목표나 NPC에게 가기, 받기, 끝내기). */
 	bool CreateQuest()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Quest, UMmoQuestWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Quest), UMmoQuestWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.ItemSlot * 7, Style.Dim);
 		Header(Builder, *Column, TEXT("quest.title"), true);
 		AddWithGap(*Column, Builder.Text(TEXT("NameText"), FText::GetEmpty(), Style.BodySize + 2, true));
@@ -2361,9 +2315,9 @@ namespace
 	 * 제작 화면(48): 대장간 그림 위에 갈래와 조건, 왼쪽에 제작법 목록, 가운데에 원진과 만들 것(이름, 능력치, 등급의 확률, 진행),
 	 * 오른쪽에 재료와 얻는 곳, 드는 골드와 시간, 수량, 만들기.
 	 */
-	bool CreateCraft(UClass* ItemRowClass)
+	bool CreateCraft()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Craft, UMmoCraftWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Craft), UMmoCraftWidget::StaticClass());
 		UOverlay* Root = Builder.Add<UOverlay>(TEXT("Root"));
 		Builder.SetRoot(Root);
 		UScaleBox* Cover = Builder.Add<UScaleBox>(TEXT("Cover"));
@@ -2423,7 +2377,7 @@ namespace
 		UOverlay* ListStack = Builder.Add<UOverlay>(TEXT("ListStack"));
 		Left->AddChildToVerticalBox(ListStack)->SetSize(ESlateSizeRule::Fill);
 		ListStack->AddChildToOverlay(Empty);
-		UTileView* Recipes = ItemTiles(Builder, TEXT("RecipeList"), ItemRowClass);
+		UTileView* Recipes = ItemTiles(Builder, TEXT("RecipeList"), Part<UMmoItemSlotWidget>(MmoUiPaths::ItemRow));
 		Recipes->SetEntryWidth(320.f);
 		Recipes->SetEntryHeight(Style.ItemRow);
 		FillFront(*ListStack, Recipes);
@@ -2465,7 +2419,7 @@ namespace
 
 		UVerticalBox* Right = Side(TEXT("CostSheet"), 370.f);
 		AddWithGap(*Right, Builder.KeyText(TEXT("MaterialsLabel"), TEXT("craft.materials"), Style.BodySize, false, Style.Label), 6.f);
-		UTileView* Materials = ItemTiles(Builder, TEXT("MaterialList"), ItemRowClass);
+		UTileView* Materials = ItemTiles(Builder, TEXT("MaterialList"), Part<UMmoItemSlotWidget>(MmoUiPaths::ItemRow));
 		Materials->SetEntryWidth(344.f);
 		Materials->SetEntryHeight(Style.ItemRow);
 		Materials->SetSelectionMode(ESelectionMode::None);
@@ -2494,7 +2448,7 @@ namespace
 	/** 전체 지도(76): 제목, 왼쪽에 지도 그림(점과 구역 이름의 캔버스, 내 화살표를 겹침), 오른쪽에 범례와 안내, 닫기. */
 	bool CreateMap()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Map, UMmoMapWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Map), UMmoMapWidget::StaticClass());
 		constexpr float LegendWidth = 190.f;
 		UVerticalBox* Column = Builder.Window(UMmoMapWidget::MapSize + Style.Section + LegendWidth + Style.PanelPadding * 2, Style.Dim);
 		// 지도는 높이가 화면에 차서 터치 배율이 듣지 않으므로 닫기 버튼만 따로 키운다.
@@ -2565,9 +2519,9 @@ namespace
 	}
 
 	/** 창고 창(75): 제목, 안내 글, 창고 칸(왼쪽)과 내 가방 칸(오른쪽)을 나란히(보이는 줄만 만드는 목록 위젯, 한 줄 5칸), 닫기. */
-	bool CreateStorage(UClass* ItemSlotClass)
+	bool CreateStorage()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Storage, UMmoStorageWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Storage), UMmoStorageWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.ItemSlot * 10 + Style.Gap * 6 + Style.PanelPadding * 2, Style.Dim);
 		Header(Builder, *Column, TEXT("storage.title"), true);
 		UTextBlock* Hint = Builder.KeyText(TEXT("HintText"), TEXT("storage.hint"), Style.SmallSize + 2, false, Style.TextDim);
@@ -2577,7 +2531,7 @@ namespace
 		{
 			UVerticalBox* Box = Builder.Add<UVerticalBox>(*FString::Printf(TEXT("%sBox"), Name));
 			AddWithGap(*Box, Builder.KeyText(*FString::Printf(TEXT("%sTitle"), Name), TitleKey, Style.SmallSize + 2, false, Style.Label));
-			UTileView* Tiles = ItemTiles(Builder, Name, ItemSlotClass);
+			UTileView* Tiles = ItemTiles(Builder, Name, Part<UMmoItemSlotWidget>(MmoUiPaths::ItemSlot));
 			USizeBox* Size = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sSize"), Name));
 			Size->SetWidthOverride(Style.ItemSlot * 5 + Style.Gap * 2);
 			Size->SetHeightOverride(Style.ItemSlot * 5);
@@ -2590,19 +2544,19 @@ namespace
 	}
 
 	/** 인벤토리 창(32): 제목, 칸의 목록 위젯(한 줄에 6칸, 보이는 줄만 만듦), 골드, 닫기. 골드의 글은 뷰모델(UMmoInventoryViewModel)에 묶는다. */
-	bool CreateInventory(UClass* ItemSlotClass)
+	bool CreateInventory()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Inventory, UMmoInventoryWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Inventory), UMmoInventoryWidget::StaticClass());
 		UVerticalBox* Column = TradeWindow(Builder, true);
 		Header(Builder, *Column, TEXT("inventory.title"), true);
 		// 입은 장비 여섯 칸(34): 무기, 투구, 갑옷, 장갑, 신발, 장신구.
 		AddWithGap(*Column, Builder.KeyText(TEXT("EquipmentTitle"), TEXT("inventory.equipment"), Style.SmallSize + 2, false, Style.Label));
-		UTileView* EquipGrid = ItemTiles(Builder, TEXT("EquipGrid"), ItemSlotClass);
+		UTileView* EquipGrid = ItemTiles(Builder, TEXT("EquipGrid"), Part<UMmoItemSlotWidget>(MmoUiPaths::ItemSlot));
 		USizeBox* EquipSize = Builder.Add<USizeBox>(TEXT("EquipSize"));
 		EquipSize->SetHeightOverride(Style.ItemSlot);
 		EquipSize->SetContent(EquipGrid);
 		AddWithGap(*Column, EquipSize, Style.Section);
-		UTileView* Grid = ItemTiles(Builder, TEXT("Grid"), ItemSlotClass);
+		UTileView* Grid = ItemTiles(Builder, TEXT("Grid"), Part<UMmoItemSlotWidget>(MmoUiPaths::ItemSlot));
 		USizeBox* GridSize = Builder.Add<USizeBox>(TEXT("GridSize"));
 		GridSize->SetHeightOverride(Style.ItemSlot * 5);
 		GridSize->SetContent(Grid);
@@ -2615,9 +2569,9 @@ namespace
 	 * 아이템 상세 창(32): 이름(등급의 색), 등급·필요 레벨·직업·파는 값, 설명, 쓰기·퀵슬롯의 줄(36)·떨어뜨리기(33)·닫기.
 	 * 글, 아이템에 맞지 않는 버튼의 감춤, 답을 기다리는 버튼은 뷰모델(UMmoItemDetailViewModel)의 필드에 묶는다.
 	 */
-	bool CreateItemDetail(UClass* QuickslotBarClass)
+	bool CreateItemDetail()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::ItemDetail, UMmoItemDetailWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::ItemDetail), UMmoItemDetailWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.Dim);
 		UTextBlock* Name = Builder.Text(TEXT("NameText"), FText::GetEmpty(), Style.TitleSize);
 		// 긴 이름은 닫기 버튼 앞에서 줄을 바꾼다.
@@ -2641,7 +2595,7 @@ namespace
 		AddWithGap(*Column, Use);
 		UMmoTextBlock* QuickslotTitle = Builder.KeyText(TEXT("QuickslotTitle"), TEXT("detail.quickslot"), Style.SmallSize + 2, false, Style.Label);
 		AddWithGap(*Column, QuickslotTitle);
-		UMmoQuickslotBarWidget* SlotBar = Builder.Add<UMmoQuickslotBarWidget>(QuickslotBarClass, TEXT("SlotBar"), true);
+		UMmoQuickslotBarWidget* SlotBar = Builder.Add<UMmoQuickslotBarWidget>(Part<UMmoQuickslotBarWidget>(MmoUiPaths::QuickslotBar), TEXT("SlotBar"), true);
 		AddWithGap(*Column, SlotBar);
 		UMmoButtonWidget* Drop = Danger(Builder.Button(TEXT("DropButton"), TEXT("detail.drop")));
 		AddWithGap(*Column, Drop);
@@ -2651,7 +2605,7 @@ namespace
 	/** 캐릭터 창(31): 제목, 레벨, 경험치, 능력치 넷(여러 줄 글 하나), 닫기. 글은 기반 클래스가 채운다. */
 	bool CreateCharacter()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Character, UMmoCharacterWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Character), UMmoCharacterWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.SideDim, true);
 		Header(Builder, *Column, TEXT("character.title"), true);
 		AddWithGap(*Column, Builder.Text(TEXT("LevelText"), FText::GetEmpty(), Style.TitleSize, true, Style.Label), 2.f);
@@ -2679,7 +2633,7 @@ namespace
 
 	bool CreateCharacterSelect()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::CharacterSelect, UMmoCharacterSelectWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::CharacterSelect), UMmoCharacterSelectWidget::StaticClass());
 		UVerticalBox* Column = FrontPage(Builder, false);
 		UTextBlock* Title = Builder.KeyText(TEXT("Title"), TEXT("select.title"), 40, false, Style.FrontGold);
 		Title->SetJustification(ETextJustify::Center);
@@ -2711,7 +2665,7 @@ namespace
 	/** 캐릭터 만들기: 미리 보기 단상(왼쪽)이 보이게 오른쪽에 붙인다. 이름, 직업과 그 설명, 체험 캐릭터, 만들기. */
 	bool CreateCharacterCreate()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::CharacterCreate, UMmoCharacterCreateWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::CharacterCreate), UMmoCharacterCreateWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowWide + 60.f, Style.SideDim, true);
 		Header(Builder, *Column, TEXT("create.title"), false);
 		const auto Even = [&Builder](const TCHAR* Name, std::initializer_list<UWidget*> Buttons)
@@ -2747,7 +2701,7 @@ namespace
 	/** 조작 안내(94): 두 단으로 나눈 칸(누르는 것, 하는 일). PC의 칸과 터치의 칸을 모두 만들고 UMmoGuideWidget이 그 기기의 것만 보인다. */
 	bool CreateGuide()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Guide, UMmoGuideWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Guide), UMmoGuideWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(860.f, Style.Dim);
 		Header(Builder, *Column, TEXT("guide.title"), true);
 		const auto Sheet = [&](const TCHAR* Kind, const TArray<FMmoGuideCell>& Cells, float CapWidth, float CapHeight)
@@ -2809,7 +2763,7 @@ namespace
 
 	bool CreateConfirm()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Confirm, UMmoConfirmWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Confirm), UMmoConfirmWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowNarrow, Style.Dim);
 		UTextBlock* Message = Builder.Text(TEXT("MessageText"), FText::GetEmpty(), Style.BodySize, true);
 		// 자동 줄바꿈은 한 번 그린 뒤에야 높이를 알아 뜨는 첫 프레임에 글이 버튼과 겹친다. 창의 폭이 정해져 있으므로 줄바꿈할 폭을 준다.
@@ -2824,7 +2778,7 @@ namespace
 	/** 파티 창(42): 제목, 파티가 없을 때 초대하는 방법, 최대 인원만큼의 줄(이름, 레벨과 직업, 체력, 내보내기 버튼), 떠나기·닫기. */
 	bool CreateParty()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Party, UMmoPartyWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Party), UMmoPartyWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowWide + 130.f, Style.Dim);
 		Header(Builder, *Column, TEXT("party.title"), true);
 		UMmoTextBlock* Empty = Builder.KeyText(TEXT("EmptyText"), TEXT("party.empty"), Style.BodySize, true);
@@ -2863,7 +2817,7 @@ namespace
 	/** 수량 입력: 제목, 직접 쓰는 수와 최대, 합계 값(사고팔 때), −10·−1·+1·+10·최대, 취소·확인. */
 	bool CreateQuantity()
 	{
-		FWidgetBlueprintBuilder Builder(MmoUiPaths::Quantity, UMmoQuantityWidget::StaticClass());
+		FWidgetBlueprintBuilder Builder(*MmoUiPaths::Screen(MmoScreen::EScreen::Quantity), UMmoQuantityWidget::StaticClass());
 		UVerticalBox* Column = Builder.Window(Style.WindowWide, Style.Dim);
 		AddWithGap(*Column, Builder.Text(TEXT("TitleText"), FText::GetEmpty(), Style.TitleSize, true), Style.Section);
 		UEditableTextBox* Value = Builder.Add<UEditableTextBox>(TEXT("ValueBox"), true);
@@ -2990,142 +2944,130 @@ namespace
 	}
 }
 
-int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
+namespace
 {
-	if (FParse::Param(*Params, TEXT("ClassesOnly")))
+	/** 만드는 차례의 한 줄: 위젯 블루프린트 하나를 만들거나 그림을 들여온다. */
+	struct FStep
 	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && CreateCharacterCreate() && CreateIcons() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("SlotOnly")))
+		const TCHAR* Name;
+		bool (*Make)();
+		/** 이 줄만 골라 다시 만드는 옵션들(빈칸으로 나눔). "Front"면 -FrontOnly다. */
+		const TCHAR* Groups;
+		/** 먼저 있어야 하는 부품(WBP_<이름>). 이번 실행의 앞 줄이 만들었거나 디스크에 있어야 한다. */
+		const TCHAR* Needs;
+		/** 묶음 옵션으로만 돈다(옵션 없이 돌릴 때는 Art가 같은 그림을 들여온다). */
+		bool bGroupOnly = false;
+	};
+
+	/**
+	 * 만드는 차례. 옵션 없이 돌리면 위에서 아래로 모두 만들고, -<묶음>Only를 주면 그 묶음의 줄만 만든다. 화면을 더하면 여기 한 줄을 더한다.
+	 * 부품은 그것을 담는 화면보다 위에 적는다.
+	 */
+	const FStep Steps[] = {
+		{ TEXT("Art"), [] { return Art.Import(); }, TEXT("Hud Windows"), TEXT("") },
+		{ TEXT("FrontArt"), [] { return Art.ImportFront(); }, TEXT("Front"), TEXT(""), true },
+		{ TEXT("LoadingArt"), &FMmoArt::ImportLoading, TEXT("Loading"), TEXT(""), true },
+		{ TEXT("GalleryArt"), [] { return FMmoArt::BuildGallery(LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/select_gallery.select_gallery"))); },
+			TEXT("Gallery"), TEXT(""), true },
+		{ TEXT("Plates"), &BakePlates, TEXT("Plates"), TEXT("") },
+		{ TEXT("Gauges"), &BakeGauges, TEXT("Gauges"), TEXT("") },
+		// 캐릭터 선택의 배치만 다시 만들 때: 그림을 다시 들여오지 않고 저장된 것을 쓴다.
+		{ TEXT("SelectionArt"), []
+			{
+				Art.Gallery = LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/select_gallery.select_gallery"));
+				return Art.Gallery != nullptr;
+			}, TEXT("Selection"), TEXT(""), true },
+		{ TEXT("Button"), &CreateButton, TEXT(""), TEXT("") },
+		// 구운 금속 판을 쓰는 버튼 양식 셋만 다시 저장한다. 화면은 양식을 경로로 참조하므로 다시 만들지 않는다.
+		{ TEXT("ButtonStyles"), []
+			{
+				UMmoButtonWidget* Sample = NewObject<UMmoButtonWidget>(GetTransientPackage(), Part<UMmoButtonWidget>(MmoUiPaths::Button));
+				return CommonButtonLook() && Primary(Sample) && Danger(Sample);
+			}, TEXT("Plates"), TEXT("Button"), true },
+		{ TEXT("Joystick"), &CreateJoystick, TEXT(""), TEXT("") },
+		{ TEXT("ItemSlot"), &CreateItemSlot, TEXT("Item Slot"), TEXT("") },
+		{ TEXT("ItemRow"), &CreateItemRow, TEXT("Craft"), TEXT("") },
+		{ TEXT("QuickslotBar"), &CreateQuickslotBar, TEXT("Windows"), TEXT("Button") },
+		{ TEXT("Chat"), &CreateChat, TEXT("Windows"), TEXT("Button") },
+		{ TEXT("Login"), &CreateLogin, TEXT("Front"), TEXT("Button") },
+		{ TEXT("CharacterSelect"), &CreateCharacterSelect, TEXT("Front Selection"), TEXT("Button") },
+		{ TEXT("CharacterCreate"), &CreateCharacterCreate, TEXT("Classes Menu"), TEXT("Button") },
+		{ TEXT("Hud"), &CreateHud, TEXT("Hud Windows"), TEXT("Button Joystick Chat") },
+		{ TEXT("Notice"), &CreateNotice, TEXT("Notice"), TEXT("") },
+		{ TEXT("NameTag"), &CreateNameTag, TEXT("NameTag"), TEXT("") },
+		{ TEXT("Settings"), &CreateSettings, TEXT("Menu Settings"), TEXT("Button") },
+		{ TEXT("Character"), &CreateCharacter, TEXT("Windows Character"), TEXT("Button") },
+		{ TEXT("Inventory"), &CreateInventory, TEXT("Item Trade"), TEXT("Button ItemSlot") },
+		{ TEXT("Enchant"), &CreateEnchant, TEXT("Windows Craft"), TEXT("Button ItemSlot") },
+		{ TEXT("Skills"), &CreateSkills, TEXT("Windows Skills"), TEXT("Button QuickslotBar") },
+		{ TEXT("Shop"), &CreateShop, TEXT("Windows Trade"), TEXT("Button ItemSlot") },
+		{ TEXT("Craft"), &CreateCraft, TEXT("Windows Craft"), TEXT("Button ItemRow") },
+		{ TEXT("Quest"), &CreateQuest, TEXT("Windows"), TEXT("Button") },
+		{ TEXT("Storage"), &CreateStorage, TEXT("Windows"), TEXT("Button ItemSlot") },
+		{ TEXT("Map"), &CreateMap, TEXT("Map"), TEXT("Button") },
+		{ TEXT("Party"), &CreateParty, TEXT("Windows"), TEXT("Button") },
+		{ TEXT("ItemDetail"), &CreateItemDetail, TEXT("Item Windows"), TEXT("Button QuickslotBar") },
+		{ TEXT("Confirm"), &CreateConfirm, TEXT("Menu"), TEXT("Button") },
+		{ TEXT("Quantity"), &CreateQuantity, TEXT("Menu"), TEXT("Button") },
+		{ TEXT("Guide"), &CreateGuide, TEXT("Menu"), TEXT("Button") },
+		{ TEXT("Death"), &CreateDeath, TEXT("Menu"), TEXT("Button") },
+		{ TEXT("Icons"), &CreateIcons, TEXT("Classes"), TEXT("") },
+	};
+
+	bool Run(const FStep& Step)
 	{
-		return CreateItemSlot() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("GalleryOnly")))
-	{
-		return FMmoArt::BuildGallery(LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/select_gallery.select_gallery"))) ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("SelectionOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		Art.Gallery = LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Art/select_gallery.select_gallery"));
-		return FWidgetBlueprintBuilder::ButtonClass && Art.Gallery && CreateCharacterSelect() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("FrontOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && Art.ImportFront() && CreateLogin() && CreateCharacterSelect() ? 0 : 1;
-	}
-	// 설정·사망 화면과 팝업(확인, 수량, 캐릭터 만들기, 조작 안내)만 다시 만든다. UI 그림을 쓰지 않아 다시 들여오지 않는다.
-	if (FParse::Param(*Params, TEXT("MenuOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && CreateSettings() && CreateDeath() && CreateConfirm() && CreateQuantity() && CreateCharacterCreate() && CreateGuide() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("LoadingOnly")))
-	{
-		return FMmoArt::ImportLoading() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("NoticeOnly")))
-	{
-		return CreateNotice() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("NameTagOnly")))
-	{
-		return CreateNameTag() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("ItemOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		UClass* QuickslotBar = MmoUiPaths::ClassOf(MmoUiPaths::QuickslotBar).TryLoadClass<UMmoQuickslotBarWidget>();
-		UClass* Slot = FWidgetBlueprintBuilder::ButtonClass && QuickslotBar ? CreateItemSlot() : nullptr;
-		return Slot && CreateInventory(Slot) && CreateItemDetail(QuickslotBar) ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("SettingsOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && CreateSettings() ? 0 : 1;
-	}
-	// 버튼의 금속 판을 다시 굽고 그 판을 쓰는 버튼 양식 셋만 다시 저장한다. 화면은 양식을 경로로 참조하므로 다시 만들지 않는다.
-	if (FParse::Param(*Params, TEXT("PlatesOnly")))
-	{
-		UMmoButtonWidget* Sample = NewObject<UMmoButtonWidget>(GetTransientPackage(), LoadClass<UMmoButtonWidget>(nullptr, *MmoUiPaths::ClassOf(MmoUiPaths::Button).ToString()));
-		return BakePlates() && CommonButtonLook() && Primary(Sample) && Danger(Sample) ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("GaugesOnly")))
-	{
-		return BakeGauges() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("CharacterOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && CreateCharacter() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("SkillsOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		UClass* QuickslotBar = MmoUiPaths::ClassOf(MmoUiPaths::QuickslotBar).TryLoadClass<UMmoQuickslotBarWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && QuickslotBar && CreateSkills(QuickslotBar) ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("MapOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && CreateMap() ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("HudOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		UClass* Joystick = MmoUiPaths::ClassOf(MmoUiPaths::Joystick).TryLoadClass<UUserWidget>();
-		UClass* Chat = FWidgetBlueprintBuilder::ButtonClass && FParse::Param(*Params, TEXT("RebuildChat"))
-			? CreateChat() : MmoUiPaths::ClassOf(MmoUiPaths::Chat).TryLoadClass<UMmoChatWidget>();
-		// HUD 배치만 조정할 때 로그인·선택·로딩 화면의 텍스처를 다시 저장하지 않는다.
-		if (!FParse::Param(*Params, TEXT("ReuseArt")) && !Art.Import())
+		TArray<FString> Needs;
+		FString(Step.Needs).ParseIntoArray(Needs, TEXT(" "));
+		for (const FString& Need : Needs)
 		{
-			return 1;
+			if (!Part<UUserWidget>(*(TEXT("/Game/UI/WBP_") + Need)))
+			{
+				UE_LOG(LogMmoCreateWidgets, Error, TEXT("%s needs WBP_%s. Run the commandlet without options first."), Step.Name, *Need);
+				return false;
+			}
 		}
-		return FWidgetBlueprintBuilder::ButtonClass && Joystick && Chat && CreateHud(Joystick, Chat) ? 0 : 1;
-	}
-	// 창들(MVVM 3단계의 범위)과 그 창을 넣어 쓰는 HUD·아이템 상세만 다시 만든다. UI 그림도 다시 들여온다(HUD가 씀).
-	if (FParse::Param(*Params, TEXT("WindowsOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		UClass* Joystick = MmoUiPaths::ClassOf(MmoUiPaths::Joystick).TryLoadClass<UUserWidget>();
-		UClass* Slot = MmoUiPaths::ClassOf(MmoUiPaths::ItemSlot).TryLoadClass<UMmoItemSlotWidget>();
-		if (!FWidgetBlueprintBuilder::ButtonClass || !Joystick || !Slot || !Art.Import())
+		if (!Step.Make())
 		{
-			return 1;
+			UE_LOG(LogMmoCreateWidgets, Error, TEXT("Could not create %s (art comes from mmo/art/ui/)."), Step.Name);
+			return false;
 		}
-		UClass* QuickslotBar = CreateQuickslotBar();
-		UClass* Chat = CreateChat();
-		return QuickslotBar && Chat && CreateHud(Joystick, Chat) && CreateSkills(QuickslotBar) && CreateItemDetail(QuickslotBar) && CreateEnchant(Slot) && CreateShop(Slot)
-			&& CreateQuest() && CreateCraft(MmoUiPaths::ClassOf(MmoUiPaths::ItemRow).TryLoadClass<UMmoItemSlotWidget>()) && CreateStorage(Slot) && CreateCharacter() && CreateParty() ? 0 : 1;
+		return true;
 	}
-	if (FParse::Param(*Params, TEXT("CraftOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		UClass* Slot = MmoUiPaths::ClassOf(MmoUiPaths::ItemSlot).TryLoadClass<UMmoItemSlotWidget>();
-		UClass* Row = CreateItemRow();
-		return FWidgetBlueprintBuilder::ButtonClass && Slot && Row && CreateEnchant(Slot) && CreateCraft(Row) ? 0 : 1;
-	}
-	if (FParse::Param(*Params, TEXT("TradeOnly")))
-	{
-		FWidgetBlueprintBuilder::ButtonClass = MmoUiPaths::ClassOf(MmoUiPaths::Button).TryLoadClass<UMmoButtonWidget>();
-		UClass* Slot = MmoUiPaths::ClassOf(MmoUiPaths::ItemSlot).TryLoadClass<UMmoItemSlotWidget>();
-		return FWidgetBlueprintBuilder::ButtonClass && Slot && CreateInventory(Slot) && CreateShop(Slot) ? 0 : 1;
-	}
-	if (!Art.Import() || !BakePlates() || !BakeGauges())
-	{
-		UE_LOG(LogMmoCreateWidgets, Error, TEXT("The UI art (mmo/art/ui/) is missing."));
-		return 1;
-	}
-	FWidgetBlueprintBuilder::ButtonClass = CreateButton();
-	UClass* Joystick = CreateJoystick();
-	UClass* ItemSlot = CreateItemSlot();
-	UClass* ItemRow = CreateItemRow();
-	UClass* QuickslotBar = CreateQuickslotBar();
-	UClass* Chat = CreateChat();
-	const bool bOk = FWidgetBlueprintBuilder::ButtonClass && Joystick && ItemSlot && ItemRow && QuickslotBar && Chat && CreateLogin() && CreateCharacterSelect() && CreateCharacterCreate()
-		&& CreateHud(Joystick, Chat) && CreateNotice() && CreateNameTag() && CreateSettings() && CreateCharacter() && CreateInventory(ItemSlot) && CreateEnchant(ItemSlot) && CreateSkills(QuickslotBar) && CreateShop(ItemSlot) && CreateCraft(ItemRow) && CreateQuest() && CreateStorage(ItemSlot) && CreateMap() && CreateParty() && CreateItemDetail(QuickslotBar) && CreateConfirm() && CreateQuantity() && CreateGuide() && CreateDeath() && CreateIcons();
-	return bOk ? 0 : 1;
 }
 
+int32 UMmoCreateWidgetsCommandlet::Main(const FString& Params)
+{
+	// 옵션 -<묶음>Only 가운데 준 것. 없으면 모두 만든다.
+	FString Group;
+	for (const FStep& Step : Steps)
+	{
+		TArray<FString> Groups;
+		FString(Step.Groups).ParseIntoArray(Groups, TEXT(" "));
+		for (const FString& Name : Groups)
+		{
+			if (FParse::Param(*Params, *(Name + TEXT("Only"))))
+			{
+				Group = Name;
+			}
+		}
+	}
+	// -HudOnly에 붙이는 옵션 둘: -ReuseArt는 그림을 다시 들여오지 않고(로그인·선택·로딩 그림을 다시 저장하지 않음),
+	// -RebuildChat은 HUD가 담는 채팅창도 다시 만든다.
+	const bool bReuseArt = Group == TEXT("Hud") && FParse::Param(*Params, TEXT("ReuseArt"));
+	const bool bRebuildChat = Group == TEXT("Hud") && FParse::Param(*Params, TEXT("RebuildChat"));
+	for (const FStep& Step : Steps)
+	{
+		TArray<FString> Groups;
+		FString(Step.Groups).ParseIntoArray(Groups, TEXT(" "));
+		const FStringView Name(Step.Name);
+		if (bReuseArt && Name == TEXT("Art"))
+		{
+			continue;
+		}
+		if (((Group.IsEmpty() ? !Step.bGroupOnly : Groups.Contains(Group)) || (bRebuildChat && Name == TEXT("Chat"))) && !Run(Step))
+		{
+			return 1;
+		}
+	}
+	return 0;
+}

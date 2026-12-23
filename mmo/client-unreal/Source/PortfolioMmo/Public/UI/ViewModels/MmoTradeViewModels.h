@@ -55,13 +55,14 @@ private:
  * 칸을 누르면 찾거나 맡긴다. 겹친 것은 수량 입력을 거치고, 답을 기다리는 동안에는 보내지 않는다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoStorageViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoStorageViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
-public:
-	virtual void Refresh(UMmoSession& InSession) override;
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
 
+public:
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetSlots() const { return Slots; }
 
 	/** 창을 열 때: 기다리던 요청을 잊는다. */
@@ -74,8 +75,8 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoItemSlotViewModel>> Slots;
 
-	uint32 PendingRequest = 0;
 	uint32 ShownVersion = MAX_uint32;
+	uint32 ShownLanguage = MAX_uint32;
 };
 
 /**
@@ -83,13 +84,14 @@ private:
  * 목록의 차례와 고른 것으로 할 수 있는 일은 MmoScreen::ShopGoods·ShopBuy·ShopSell이 정한다. 파는 칸은 고른 표시가 가방 창에 남지 않게 따로 만든다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoShopViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoShopViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
-public:
-	virtual void Refresh(UMmoSession& InSession) override;
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
 
+public:
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetBuyEntries() const { return BuyEntries; }
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetSellEntries() const { return SellEntries; }
 
@@ -101,9 +103,6 @@ public:
 
 	/** 고른 것을 사거나 판다. 여럿을 고를 수 있으면 수량 입력을, 되살 수 없는 것을 팔면 확인 팝업을 거친다. */
 	void Act();
-
-private:
-	void Send(uint32 Count);
 
 public:
 	/** 고른 것의 이름(등급의 색). 고르지 않았으면 고르라는 글이다. */
@@ -130,6 +129,7 @@ public:
 	bool bActWaiting = false;
 
 private:
+	void Send(uint32 Count);
 
 	UPROPERTY()
 	TArray<TObjectPtr<UMmoItemSlotViewModel>> BuyEntries;
@@ -140,7 +140,6 @@ private:
 	/** 고른 것: 사기 목록의 아이템 번호(bBuying), 또는 팔 인벤토리 칸. 고르지 않았으면 Selected가 음수다. */
 	bool bBuying = true;
 	int64 Selected = -1;
-	uint32 PendingRequest = 0;
 	uint32 ShownVersion = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 };
@@ -150,13 +149,12 @@ private:
  * 여러 개를 만들면 하나가 끝날 때마다 다음 Craft를 보낸다. 서버는 한 번에 하나씩 만들고, 창을 닫아도 이어진다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoCraftViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoCraftViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
 public:
 	virtual void Start() override;
-	virtual void Refresh(UMmoSession& InSession) override;
 
 	/** 창을 열 때: 만드는 중이면 그것을, 아니면 지금 만들 수 있는 첫 제작법을 고른다. */
 	void Open();
@@ -177,6 +175,9 @@ public:
 	UMmoBandViewModel& GetBand() const { return *Band; }
 
 	UMmoCraftViewModel();
+
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
 
 private:
 	void HandlePacket(const portfolio::mmo::Packet& Packet);
@@ -278,7 +279,6 @@ private:
 	int32 Selected = -1;
 	/** 창을 연 뒤 아직 고르지 않았다. 목록의 첫 것을 고르게 한다. */
 	bool bPickFirst = false;
-	uint32 PendingRequest = 0;
 
 	/** 아직 만들 횟수(지금 만드는 것 포함)와 그 제작법. 지금 것이 끝나면 bNextDue가 다음을 보내게 한다. */
 	int32 Remaining = 0;
@@ -295,14 +295,18 @@ private:
  * 고른 대상으로 무엇을 할 수 있는지는 MmoScreen::EnchantChoice가 정한다. 결과(EnchantResult)는 창이 닫혀 있어도 받는 대로 꺼내 소리를 튼다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoEnchantViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoEnchantViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
 public:
 	UMmoEnchantViewModel();
-	virtual void Refresh(UMmoSession& InSession) override;
 
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
+	virtual void OnSettled() override;
+
+public:
 	/** 주문서의 아이템 번호로 창을 연다: 고른 대상과 옛 결과를 잊는다. */
 	void Open(uint32 InScrollItemId);
 	void Pick(const UMmoItemSlotViewModel& Entry);
@@ -405,8 +409,6 @@ private:
 	uint32 RunningEnchant = 0;
 	/** 다음 강화를 보낼 때. 0이면 답을 기다리는 중이다. */
 	double NextAt = 0.0;
-
-	uint32 PendingRequest = 0;
 	uint32 ShownVersion = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 };

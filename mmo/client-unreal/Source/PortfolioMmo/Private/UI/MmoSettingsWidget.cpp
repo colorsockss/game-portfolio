@@ -1,16 +1,19 @@
 #include "UI/MmoSettingsWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoMenuViewModels.h"
 
 void UMmoSettingsWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	UUiScreenManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
+	UMmoUiFlow* Flow = GetOwningLocalPlayer()->GetSubsystem<UMmoUiFlow>();
 	ViewModel = Ui->ViewModel<UMmoSettingsViewModel>();
 	Bind(*ViewModel);
 	EffectVolumeSlider->OnValueChanged.AddDynamic(this, &UMmoSettingsWidget::HandleEffectVolume);
@@ -28,11 +31,11 @@ void UMmoSettingsWidget::NativeOnInitialized()
 	LanguageNextButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::ToggleLanguage);
 	ShakeButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::ToggleShake);
 	StatsButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoSettingsViewModel::ToggleStats);
-	CharacterSelectButton->OnClicked().AddUObject(Ui, &UMmoUiManager::ConfirmCharacterSelect);
-	LogOutButton->OnClicked().AddUObject(Ui, &UMmoUiManager::LogOut);
-	GuideButton->OnClicked().AddUObject(Ui, &UMmoUiManager::ShowGuide);
-	QuitButton->OnClicked().AddUObject(Ui, &UMmoUiManager::QuitGame);
-	CloseButton->OnClicked().AddUObject(Ui, &UMmoUiManager::Close, MmoScreen::EScreen::Settings);
+	CharacterSelectButton->OnClicked().AddUObject(Flow, &UMmoUiFlow::ConfirmCharacterSelect);
+	LogOutButton->OnClicked().AddUObject(Flow, &UMmoUiFlow::LogOut);
+	GuideButton->OnClicked().AddUObject(Flow, &UMmoUiFlow::ShowGuide);
+	QuitButton->OnClicked().AddUObject(Flow, &UMmoUiFlow::QuitGame);
+	CloseButton->OnClicked().AddUObject(Ui, &UUiScreenManager::Close, UiCore::FScreenId(MmoScreen::EScreen::Settings));
 }
 
 void UMmoSettingsWidget::HandleEffectVolume(float Volume)
@@ -53,15 +56,15 @@ void UMmoSettingsWidget::HandleVolumeSettled()
 void UMmoSettingsWidget::Bind(UMmoSettingsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, EffectVolume, EffectVolumeSlider, SetValue);
-	MMO_BIND(Model, EffectVolumeText, MmoBind::Find<UTextBlock>(*this, TEXT("EffectVolumeText")), SetText);
-	MMO_BIND(Model, MusicVolume, MusicVolumeSlider, SetValue);
-	MMO_BIND(Model, MusicVolumeText, MmoBind::Find<UTextBlock>(*this, TEXT("MusicVolumeText")), SetText);
-	MMO_BIND(Model, QualityText, MmoBind::Find<UTextBlock>(*this, TEXT("QualityText")), SetText);
-	MMO_BIND(Model, FrameText, MmoBind::Find<UTextBlock>(*this, TEXT("FrameText")), SetText);
-	MMO_BIND(Model, LanguageText, MmoBind::Find<UTextBlock>(*this, TEXT("LanguageText")), SetText);
-	MMO_BIND(Model, bShake, ShakeButton, SetSelected);
-	MMO_BIND(Model, ShakeText, ShakeButton, SetLabel);
-	MMO_BIND(Model, bStats, StatsButton, SetSelected);
-	MMO_BIND(Model, StatsText, StatsButton, SetLabel);
+	UI_BIND(Model, EffectVolume, EffectVolumeSlider, SetValue);
+	UI_BIND(Model, EffectVolumeText, UiBind::Find<UTextBlock>(*this, TEXT("EffectVolumeText")), SetText);
+	UI_BIND(Model, MusicVolume, MusicVolumeSlider, SetValue);
+	UI_BIND(Model, MusicVolumeText, UiBind::Find<UTextBlock>(*this, TEXT("MusicVolumeText")), SetText);
+	UI_BIND(Model, QualityText, UiBind::Find<UTextBlock>(*this, TEXT("QualityText")), SetText);
+	UI_BIND(Model, FrameText, UiBind::Find<UTextBlock>(*this, TEXT("FrameText")), SetText);
+	UI_BIND(Model, LanguageText, UiBind::Find<UTextBlock>(*this, TEXT("LanguageText")), SetText);
+	UI_BIND(Model, bShake, ShakeButton, SetSelected);
+	UI_BIND(Model, ShakeText, ShakeButton, SetLabel);
+	UI_BIND(Model, bStats, StatsButton, SetSelected);
+	UI_BIND(Model, StatsText, StatsButton, SetLabel);
 }

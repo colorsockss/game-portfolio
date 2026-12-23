@@ -7,7 +7,7 @@
 
 #include "MmoItemDetailViewModel.generated.h"
 
-class UMmoUiManager;
+class UUiScreenManager;
 
 /**
  * 아이템 상세 창(32)의 뷰모델. 인벤토리 칸(또는 입은 장비의 칸. 34) 하나를 가리키고, 무엇을 보일지는 MmoScreen::ItemDetail이 정한다:
@@ -16,15 +16,13 @@ class UMmoUiManager;
  * 수량 입력을 거친다. 칸이 비거나 다른 아이템이 되면 창을 닫는다.
  */
 UCLASS()
-class PORTFOLIOMMO_API UMmoItemDetailViewModel : public UMmoViewModel
+class PORTFOLIOMMO_API UMmoItemDetailViewModel : public UMmoRequestViewModel
 {
 	GENERATED_BODY()
 
 public:
 	/** 그 칸을 가리킨다. 칸에 아이템이 없으면 false이고 창을 열지 않는다. */
 	bool Show(UMmoSession& Session, uint32 InSlotIndex, bool bInEquipment);
-
-	virtual void Refresh(UMmoSession& Session) override;
 
 	/** 쓰기. 펫이 있는 채로 다른 펫의 아이템이면 먼저 묻는다(96). */
 	void Use();
@@ -43,6 +41,10 @@ public:
 
 	void Close();
 
+protected:
+	virtual void RefreshView(UMmoSession& InSession) override;
+	virtual void OnSettled() override;
+
 private:
 	/** 답을 기다리는 요청의 종류. */
 	enum class EPending : uint8
@@ -53,8 +55,8 @@ private:
 		Equip,
 	};
 
-	void SendDrop(uint32 Count);
-	void Wait(EPending Kind);
+	/** 버튼의 대기 표시를 그 종류로 맞춘다. */
+	void ShowWaiting(EPending Kind);
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -124,9 +126,6 @@ private:
 	uint32 SlotIndex = 0;
 	bool bEquipment = false;
 	uint32 ItemId = 0;
-
-	/** 답을 기다리는 요청의 번호. 0이면 없음. */
-	uint32 PendingRequest = 0;
 
 	/** 펫을 바꾸는 확인 팝업에서 예를 눌러 쓰는 중이다(96). */
 	bool bConfirmedPet = false;

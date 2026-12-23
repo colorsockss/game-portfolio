@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/MmoScreenWidget.h"
+#include "UiScreenWidget.h"
 #include "Screen/OverheadVitals.h"
 
 #include "MmoHudWidget.generated.h"
@@ -45,12 +45,12 @@ namespace MmoWorld
  * 자리에 넣고 버튼을 명령에 잇는다. 미니맵(76)과 피격 후 체력 잔상을 갱신한다. 터치 기기의 가상 조이스틱과 채팅창(41)도 여기 있다.
  */
 UCLASS(Abstract)
-class UMmoHudWidget : public UMmoScreenWidget
+class UMmoHudWidget : public UUiScreenWidget
 {
 	GENERATED_BODY()
 
 public:
-	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoVitalsViewModel& Model);
 	void Bind(UMmoTargetViewModel& Model);
 	uint32 DisplayedTarget() const;
@@ -76,7 +76,7 @@ public:
 	/** 터치 기기에서 위 가운데 칸(대상, 보스)의 양옆 여백. 1.5배로 키운 메뉴 줄의 폭을 비운다. */
 	static constexpr float TouchGuard = 570.0f;
 
-	/** 채팅창(41). PC의 Enter가 화면 관리자를 거쳐 초점을 준다. */
+	/** 채팅창(41). PC의 Enter가 화면 흐름(UMmoUiFlow)을 거쳐 초점을 준다. */
 	UMmoChatWidget* Chat() const { return ChatBox; }
 
 protected:

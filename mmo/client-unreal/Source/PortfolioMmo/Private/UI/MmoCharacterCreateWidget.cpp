@@ -1,4 +1,5 @@
 #include "UI/MmoCharacterCreateWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/TextBlock.h"
 #include "Components/EditableTextBox.h"
@@ -6,13 +7,13 @@
 #include "Game/MmoEntityVisuals.h"
 #include "Protocol/MmoPackets.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoFrontViewModels.h"
 
 void UMmoCharacterCreateWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	UUiScreenManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
 	ViewModel = Ui->ViewModel<UMmoCharacterCreateViewModel>();
 	Bind(*ViewModel);
 	KnightButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_KNIGHT);
@@ -20,7 +21,7 @@ void UMmoCharacterCreateWidget::NativeOnInitialized()
 	ArcherButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::PickClass, portfolio::mmo::CHARACTER_CLASS_ARCHER);
 	DemoButton->OnClicked().AddUObject(ViewModel.Get(), &UMmoCharacterCreateViewModel::ToggleDemo);
 	CreateButton->OnClicked().AddWeakLambda(this, [this] { ViewModel->Create(NameBox->GetText().ToString().TrimStartAndEnd()); });
-	CancelButton->OnClicked().AddUObject(Ui, &UMmoUiManager::Close, MmoScreen::EScreen::CharacterCreate);
+	CancelButton->OnClicked().AddUObject(Ui, &UUiScreenManager::Close, UiCore::FScreenId(MmoScreen::EScreen::CharacterCreate));
 }
 
 void UMmoCharacterCreateWidget::NativeConstruct()
@@ -47,13 +48,13 @@ void UMmoCharacterCreateWidget::NativeDestruct()
 void UMmoCharacterCreateWidget::Bind(UMmoCharacterCreateViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Description, MmoBind::Find<UTextBlock>(*this, TEXT("DescriptionText")), SetText);
-	MMO_BIND(Model, NameHint, NameBox, SetHintText);
-	MMO_BIND(Model, Status, StatusText, SetText);
-	MMO_BIND(Model, bKnightSelected, KnightButton, SetSelected);
-	MMO_BIND(Model, bMageSelected, MageButton, SetSelected);
-	MMO_BIND(Model, bArcherSelected, ArcherButton, SetSelected);
-	MMO_BIND(Model, bDemoSelected, DemoButton, SetSelected);
-	MMO_BIND(Model, DemoVisibility, DemoButton, SetVisibility);
-	MMO_BIND(Model, bCreateWaiting, CreateButton, SetWaiting);
+	UI_BIND(Model, Description, UiBind::Find<UTextBlock>(*this, TEXT("DescriptionText")), SetText);
+	UI_BIND(Model, NameHint, NameBox, SetHintText);
+	UI_BIND(Model, Status, StatusText, SetText);
+	UI_BIND(Model, bKnightSelected, KnightButton, SetSelected);
+	UI_BIND(Model, bMageSelected, MageButton, SetSelected);
+	UI_BIND(Model, bArcherSelected, ArcherButton, SetSelected);
+	UI_BIND(Model, bDemoSelected, DemoButton, SetSelected);
+	UI_BIND(Model, DemoVisibility, DemoButton, SetVisibility);
+	UI_BIND(Model, bCreateWaiting, CreateButton, SetWaiting);
 }

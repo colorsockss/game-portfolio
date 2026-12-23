@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/MmoScreenWidget.h"
+#include "UiScreenWidget.h"
 
 #include "MmoStorageWidget.generated.h"
 
@@ -13,7 +13,7 @@ class UTileView;
  * (UMmoInventoryViewModel. 가방 창과 같은 칸)을 나란히 32의 아이템 칸으로 보이고, 창고 칸을 누르면 찾고 가방 칸을 누르면 맡긴다.
  */
 UCLASS(Abstract)
-class UMmoStorageWidget : public UMmoScreenWidget
+class UMmoStorageWidget : public UUiScreenWidget
 {
 	GENERATED_BODY()
 

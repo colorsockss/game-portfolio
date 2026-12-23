@@ -137,10 +137,10 @@ namespace MmoWorld
 		 * 대상을 고른다(0이면 푼다). 공격 중에 풀거나 다른 대상으로 바꾸면 공격을 끝내고 AttackStop을 돌려준다. 내 소환수(95)가 있으면 공격 중이 아니어도
 		 * 대상이 풀리거나 바뀔 때 AttackStop을 돌려준다(소환수가 풀린 대상을 계속 치지 않게).
 		 */
-		std::optional<portfolio::mmo::Packet> SetTarget(uint32_t Id);
+		std::optional<portfolio::mmo::Packet> SetTarget(uint32_t Id, const FWorldState& World);
 
 		/** 대상을 공격하기 시작한다(다가간 뒤, 밀린 위치를 보낸 뒤). 이미 공격 중이거나 내가 죽어 있으면 nullopt. 첫 공격이면 내 공격 동작을 미리 쌓는다. */
-		std::optional<portfolio::mmo::Packet> StartAttack(uint32_t SelfId);
+		std::optional<portfolio::mmo::Packet> StartAttack(const FWorldState& World);
 
 		/** 공격을 멈춘다. 공격 중이 아니었으면 nullopt. */
 		std::optional<portfolio::mmo::Packet> StopAttack();
@@ -235,7 +235,7 @@ namespace MmoWorld
 		static std::optional<FAttack> AttackOf(const portfolio::mmo::EntityEnter& Info, const MmoData::FGameData& Data);
 
 	private:
-		void Release(std::optional<portfolio::mmo::Packet>& Stop);
+		void Release(std::optional<portfolio::mmo::Packet>& Stop, const FWorldState& World);
 
 		/** PressSkill의 확인(보내기 전에 걸리는 이유). */
 		portfolio::mmo::FailReason CheckSkill(uint32_t SkillId, const FWorldState& World, const MmoData::FGameData& Data, double NowSeconds) const;
@@ -243,8 +243,6 @@ namespace MmoWorld
 		uint32_t TargetId = 0;
 		bool bAttacking = false;
 		bool bPredicted = false;
-		/** 내가 죽어 있다(Died부터 Revived까지). */
-		bool bSelfDead = false;
 		uint32_t Self = 0;
 		/** 누른 스킬(0이면 없음)과, 보내고 답(SkillUsed, Progress, 실패)을 기다리는 스킬. */
 		uint32_t Pending = 0;
@@ -255,8 +253,6 @@ namespace MmoWorld
 		bool bHoldMove = false;
 		bool bForceAttack = false;
 		bool bForceNotice = false;
-		/** 내 소환수의 번호(95. 0이면 없음). 들어옴과 나감으로 맞춘다. */
-		uint32_t MySummonId = 0;
 		FCooldowns SkillCooldowns;
 		std::vector<FCombatEvent> Events;
 		std::vector<portfolio::mmo::FailReason> Notices;

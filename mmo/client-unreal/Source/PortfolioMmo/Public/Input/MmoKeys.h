@@ -20,7 +20,7 @@ enum class EMmoAction : uint8
 	Click,
 	/** 가장 가까운 적 고르기. */
 	TargetNearest,
-	/** 창 닫기·대상 풀기·설정 창(차례는 화면 관리자의 Back). */
+	/** 창 닫기·대상 풀기·설정 창(차례는 화면 관리자의 Back과 화면 흐름의 HandleBack). */
 	Back,
 	/** 누르고 있는 동안 마우스로 카메라를 돌린다. */
 	CameraDrag,

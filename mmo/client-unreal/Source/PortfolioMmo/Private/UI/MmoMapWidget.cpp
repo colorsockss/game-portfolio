@@ -1,4 +1,5 @@
 #include "UI/MmoMapWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
@@ -14,7 +15,8 @@
 #include "UI/MmoMapDrawing.h"
 #include "UI/MmoHudTrim.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 #include "Game/MmoPlayerController.h"
 
 #include <tuple>
@@ -74,7 +76,7 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		{
 			const auto [U, V] = MmoWorld::FMapView::ToMap(*Field, (Zone.min_x() + Zone.max_x()) * 0.5 * MmoWorld::Units::PerMeter, (Zone.min_z() + Zone.max_z()) * 0.5 * MmoWorld::Units::PerMeter);
 			UTextBlock* Name = NewObject<UTextBlock>(MapDots);
-			const FText Title = MmoText::Get(this, UTF8_TO_TCHAR(Zone.name_key().c_str()));
+			const FText Title = MmoText::Get(this, Zone.name_key());
 			// 권장 레벨이 있는 구역은 이름 아래에 함께 적는다.
 			Name->SetText(Zone.has_min_level() && Zone.has_max_level()
 				? FText::FromString(FString::Printf(TEXT("%s\nLv %d–%d"), *Title.ToString(), Zone.min_level(), Zone.max_level())) : Title);
@@ -134,19 +136,19 @@ FReply UMmoMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const
 			std::tie(X, Z) = *Goal;
 		}
 	}
-	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	UUiScreenManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
 	if (Controller->WalkTo(MmoCoordinates::ToWorld(X, Z)))
 	{
 		Ui->Close(MmoScreen::EScreen::Map);
 	}
 	else
 	{
-		Ui->ShowNotice(MmoText::Get(this, TEXT("map.noPath")), EMmoNoticeTone::Warning);
+		GetOwningLocalPlayer()->GetSubsystem<UMmoUiFlow>()->ShowNotice(MmoText::Get(this, TEXT("map.noPath")), EMmoNoticeTone::Warning);
 	}
 	return FReply::Handled();
 }
 
 void UMmoMapWidget::HandleCloseClicked()
 {
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Map);
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->Close(MmoScreen::EScreen::Map);
 }

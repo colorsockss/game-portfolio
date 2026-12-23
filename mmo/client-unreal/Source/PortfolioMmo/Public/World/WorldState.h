@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -166,6 +167,20 @@ namespace MmoWorld
 	 * 상태이고, 화면(위젯·액터)은 이것을 읽기만 한다.
 	 * 화면이 아직 없을 때 온 패킷(로그인한 틱의 EntitiesEnter 등)도 여기에 남는다.
 	 */
+	/** 진행 중인 일의 데이터: 길이(밀리초)와 보일 이름의 글 키. 모르는 종류거나 그 행이 없으면 0과 빈 키다. */
+	struct FProgressSource
+	{
+		uint32_t Milliseconds = 0;
+		std::string_view NameKey;
+	};
+
+	/**
+	 * 진행 중인 일의 종류로 그 테이블의 행을 고른다(116. 종류를 더할 때 고칠 곳은 여기 하나): 시전은 Skills의 시전 시간과 이름,
+	 * 귀환(32)은 쓴 아이템(Items)의 쓰는 시간과 "progress.recall", 채집(47)은 GatherNodes의 채집 시간과 이름, 제작(48)은 Recipes의 제작 시간과
+	 * 만드는 것의 이름(장비는 그 종의 일반 등급의 이름).
+	 */
+	FProgressSource ProgressSource(const portfolio::mmo::ProgressState& Progress, const MmoData::FGameData& Data);
+
 	class FWorldState
 	{
 	public:
@@ -192,6 +207,9 @@ namespace MmoWorld
 
 		/** 내 소환수(95. 받은 개체 가운데 주인이 나인 소환수, 죽어서 빠지기를 기다리는 것도). 없으면 nullptr. */
 		const FEntity* MySummon() const;
+
+		/** 내 소환수의 번호(없으면 0). 전투 모델도 이 값을 읽는다(두 벌로 두지 않음. 116). */
+		uint32_t MySummonId() const { return Summon; }
 
 		/** 내 체력, 마나, 능력치. 다른 개체의 체력은 Entities()의 Info(hp, max_hp)에 있다. */
 		const FSelfState& SelfState() const { return Mine; }
@@ -252,6 +270,8 @@ namespace MmoWorld
 		void ObserveTick(uint32_t Tick, double NowSeconds);
 
 		uint32_t Self = 0;
+		/** 내 소환수의 번호. 들어옴과 나감으로 맞춘다. */
+		uint32_t Summon = 0;
 		uint32_t LastAck = 0;
 		FServerClock ServerClock;
 		FSelfState Mine;

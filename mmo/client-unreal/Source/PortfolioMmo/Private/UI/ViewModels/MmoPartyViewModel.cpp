@@ -8,11 +8,11 @@
 void UMmoPartyMemberViewModel::Set(uint32 Id, const FText& InName, float Hp)
 {
 	EntityId = Id;
-	MMO_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	if (Id != 0)
 	{
-		MMO_SET_TEXT(Name, InName);
-		MMO_SET(HpPercent, Hp);
+		UI_SET_TEXT(Name, InName);
+		UI_SET(HpPercent, Hp);
 	}
 }
 
@@ -21,7 +21,7 @@ void UMmoPartyMemberViewModel::Target()
 	UMmoSession& Net = Session();
 	if (EntityId != 0 && Net.Party().IsTargetable(Net.World(), EntityId))
 	{
-		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(EntityId))
+		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(EntityId, Net.World()))
 		{
 			Net.Send(*Stop);
 		}
@@ -31,14 +31,14 @@ void UMmoPartyMemberViewModel::Target()
 void UMmoPartyRowViewModel::Set(uint32 Id, const FText& InName, const FText& InDetail, float Hp, const FText& InHpText, ESlateVisibility InKick)
 {
 	EntityId = Id;
-	MMO_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	if (Id != 0)
 	{
-		MMO_SET_TEXT(Name, InName);
-		MMO_SET_TEXT(Detail, InDetail);
-		MMO_SET(HpPercent, Hp);
-		MMO_SET_TEXT(HpText, InHpText);
-		MMO_SET(KickVisibility, InKick);
+		UI_SET_TEXT(Name, InName);
+		UI_SET_TEXT(Detail, InDetail);
+		UI_SET(HpPercent, Hp);
+		UI_SET_TEXT(HpText, InHpText);
+		UI_SET(KickVisibility, InKick);
 	}
 }
 
@@ -104,6 +104,6 @@ void UMmoPartyViewModel::Refresh(UMmoSession& InSession)
 			Member && Member->bVitals ? MmoText::Format(&InSession, TEXT("common.quantity"), { FString::FromInt(Member->Hp), FString::FromInt(Member->MaxHp) }) : FText::GetEmpty(),
 			!Member || Party.LeaderId() != Self ? ESlateVisibility::Collapsed : Member->Id == Self ? ESlateVisibility::Hidden : ESlateVisibility::Visible);
 	}
-	MMO_SET(EmptyVisibility, Party.Id() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	MMO_SET(LeaveVisibility, Party.Id() != 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	UI_SET(EmptyVisibility, Party.Id() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	UI_SET(LeaveVisibility, Party.Id() != 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }

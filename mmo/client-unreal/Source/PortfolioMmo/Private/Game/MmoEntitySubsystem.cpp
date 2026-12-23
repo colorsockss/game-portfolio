@@ -376,7 +376,9 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			const UAnimInstance* Animation = Other->Mesh().GetAnimInstance();
 			Other->Mesh().bEnableUpdateRateOptimizations = Info.dead() || !Animation || !Animation->IsAnyMontagePlaying();
 		}
-		if (!Info.dead() && (Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER || Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER))
+		// 그리지 않는 개체(그릴 캐릭터 수를 넘음. 59)는 발소리도 내지 않는다.
+		if (!Info.dead() && Pair.Value.Shown.Get(0.0f) > 0.0f
+			&& (Info.kind() == portfolio::mmo::ENTITY_KIND_PLAYER || Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER))
 		{
 			Cues().Walk(Pair.Key, Info.kind(), KeyOf(Info), Location, Speed * DeltaTime);
 		}
@@ -489,13 +491,11 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 	}
 	DrawFacingAndFlashes(Now, DeltaTime, Session->Data(), FindActor(World.SelfId()), Combat.Target());
 
-	for (auto It = CastEnds.CreateIterator(); It; ++It)
+	for (const TPair<uint32, FMmoEntityView>& Pair : Views)
 	{
-		if (ServerTick >= It.Value())
+		if (Pair.Value.CastEnd.IsSet() && ServerTick >= Pair.Value.CastEnd.GetValue())
 		{
-			const uint32 Id = It.Key();
-			It.RemoveCurrent();
-			StopAction(Id);
+			StopAction(Pair.Key);
 		}
 	}
 	DrawCombat(World, Combat);
@@ -1012,9 +1012,10 @@ bool UMmoEntitySubsystem::TrySkillMotion(uint32 Id, int32 SkillId, bool bAlready
 void UMmoEntitySubsystem::ChargeSpell(uint32 Id, const AActor& Actor, int32 Spell, float Seconds)
 {
 	EndCharge(Id);
-	if (AMmoFxActor* Seal = Cues().Play(EMmoCue::SkillCharge, 0, Spell, ChestOf(Actor), Actor.GetActorRotation(), Seconds))
+	AMmoFxActor* Seal = Cues().Play(EMmoCue::SkillCharge, 0, Spell, ChestOf(Actor), Actor.GetActorRotation(), Seconds);
+	if (FMmoEntityView* View = Views.Find(Id); View && Seal)
 	{
-		ChargeEffects.FindOrAdd(Id).Seal = Seal;
+		View->ChargeSeal = Seal;
 	}
 	GatherLight(Id, Seconds, Spell);
 }
@@ -1046,7 +1047,10 @@ void UMmoEntitySubsystem::GatherLight(uint32 Id, float DelaySeconds, int32 Spell
 		Light->GetRootComponent()->SetAbsolute(false, true, true);
 		if (Light->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Focus))
 		{
-			ChargeEffects.FindOrAdd(Id).Focus = Light;
+			if (FMmoEntityView* View = Views.Find(Id))
+			{
+				View->ChargeFocus = Light;
+			}
 			UE_LOG(LogTemp, Verbose, TEXT("Gathered focus for %u spell %d lasting %.3fs at %s"), Id, Spell, DelaySeconds, *Focus.ToString());
 		}
 		else
@@ -1150,7 +1154,10 @@ void UMmoEntitySubsystem::PlayCast(uint32 Id, int32 Skill, const FRotator& Direc
 
 void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const MmoData::FGameData& Data)
 {
-	CastEnds.Remove(Event.Attacker);
+	if (FMmoEntityView* View = Views.Find(Event.Attacker))
+	{
+		View->CastEnd.Reset();
+	}
 	FaceTarget(Event.Attacker, Event.Target, FPlatformTime::Seconds());
 	const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Event.Skill);
 	if (!TrySkillMotion(Event.Attacker, Event.Skill, Skill && Skill->cast_ms() > 0))
@@ -1378,12 +1385,16 @@ TPair<int32, int32> UMmoEntitySubsystem::CueKey(uint32 Id) const
 
 void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const MmoWorld::FWorldState& World, const MmoData::FGameData& Data)
 {
+	FMmoEntityView* View = Views.Find(Event.Target);
 	const auto Found = World.Entities().find(Event.Target);
 	if (Found != World.Entities().end() && (Found->second.Info.progress().kind() == portfolio::mmo::PROGRESS_KIND_GATHER
 		|| Found->second.Info.progress().kind() == portfolio::mmo::PROGRESS_KIND_CRAFT))
 	{
 		// 채집(47)과 제작(48. 팩에 제작 동작이 없어 같은 줍는 동작): 끝나는 틱까지 그 동작을 되풀이한다(남의 것도 보임).
-		CastEnds.Add(Event.Target, Found->second.Info.progress().end_tick());
+		if (View)
+		{
+			View->CastEnd = Found->second.Info.progress().end_tick();
+		}
 		const FMmoEntityVisual* Row = LookOf(Event.Target);
 		AActor* Actor = FindActor(Event.Target);
 		if (Row && Actor && !Row->Gather.IsNull() && Row->Gather.Get())
@@ -1400,14 +1411,17 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 	AActor* Actor = FindActor(Event.Target);
 	if (TrySkillMotion(Event.Target, Event.Skill))
 	{
-		CastEnds.Remove(Event.Target);
+		if (View)
+		{
+			View->CastEnd.Reset();
+		}
 	}
-	else
+	else if (View)
 	{
 		// 내 예측은 아직 Progress가 없어 시전 시간으로 어림한다.
 		const portfolio::mmo::EntityEnter& Info = Found->second.Info;
-		CastEnds.Add(Event.Target, Info.has_progress() ? Info.progress().end_tick()
-			: static_cast<uint32>(World.Clock().Now(FPlatformTime::Seconds())) + MmoWorld::Units::TicksFromMilliseconds(Skill->cast_ms()));
+		View->CastEnd = Info.has_progress() ? Info.progress().end_tick()
+			: static_cast<uint32>(World.Clock().Now(FPlatformTime::Seconds())) + MmoWorld::Units::TicksFromMilliseconds(Skill->cast_ms());
 		const FMmoEntityVisual* Row = LookOf(Event.Target);
 		if (Actor && Row && !Row->Cast.IsNull())
 		{
@@ -1526,18 +1540,20 @@ void UMmoEntitySubsystem::EndCharge(uint32 Id, bool bLeaving)
 		ApproachEffect.Reset();
 		ApproachCaster = ApproachTarget = 0;
 	}
-	FCharge Charge;
-	if (ChargeEffects.RemoveAndCopyValue(Id, Charge))
+	// 시전의 연출은 개체의 그리기 상태에 있어, 개체가 나가면 함께 없어진다(114).
+	if (FMmoEntityView* View = Views.Find(Id))
 	{
-		if (Charge.Seal.IsValid())
+		if (View->ChargeSeal.IsValid())
 		{
-			Charge.Seal->Finish();
+			View->ChargeSeal->Finish();
 		}
-		if (Charge.Focus.IsValid())
+		if (View->ChargeFocus.IsValid())
 		{
-			Charge.Focus->Finish();
+			View->ChargeFocus->Finish();
 			UE_LOG(LogTemp, Verbose, TEXT("Ended focus for %u"), Id);
 		}
+		View->ChargeSeal.Reset();
+		View->ChargeFocus.Reset();
 	}
 }
 
@@ -1555,7 +1571,10 @@ FRotator UMmoEntitySubsystem::FacingOf(uint32 Caster, uint32 Target) const
 
 void UMmoEntitySubsystem::StopAction(uint32 Id)
 {
-	CastEnds.Remove(Id);
+	if (FMmoEntityView* View = Views.Find(Id))
+	{
+		View->CastEnd.Reset();
+	}
 	EndCharge(Id);
 	if (AActor* Actor = FindActor(Id); Actor && LookOf(Id))
 	{
@@ -1570,6 +1589,11 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 	if (Row && Actor)
 	{
 		USkeletalMeshComponent& Mesh = *ComponentsOf(*Actor).Key;
+		// 시전 동작(되풀이)은 누구든 피격 동작으로 덮지 않는다. 덮으면 시전이 끝날 때까지 시전 동작이 돌아오지 않는다.
+		if (const FMmoEntityView* View = Views.Find(Id); Action == &FMmoEntityVisual::Hit && View && View->CastEnd.IsSet())
+		{
+			return;
+		}
 		if (Action == &FMmoEntityVisual::Attack)
 		{
 			const auto* Current = Cast<UMmoAnimInstance>(Mesh.GetAnimInstance());
@@ -1774,7 +1798,8 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 					}
 					Shape->SetLaunchOffset(Body->GetSocketLocation(Focus) - Origin);
 					// 손이나 지팡이를 거둬도 마지막 섬광은 발사 자리에 남긴다.
-					if (AMmoFxActor* Light = ChargeEffects.FindRef(Caster).Focus.Get(); !Look->Arrow && Light && Light->GetAttachParentSocketName() == Focus)
+					const FMmoEntityView* CasterView = Views.Find(Caster);
+					if (AMmoFxActor* Light = CasterView ? CasterView->ChargeFocus.Get() : nullptr; !Look->Arrow && Light && Light->GetAttachParentSocketName() == Focus)
 					{
 						Light->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 						EndCharge(Caster);

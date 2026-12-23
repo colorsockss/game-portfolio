@@ -5,11 +5,11 @@
 #include <array>
 #include <cstdint>
 
-#include "Screen/TouchOwners.h"
+#include "UiCore/TouchOwners.h"
 
-namespace MmoScreen
+namespace UiCore
 {
-	class FTouchGestures
+	class PORTFOLIOUI_API FTouchGestures
 	{
 	public:
 		/** 탭으로 치는 가장 긴 누름(초). */

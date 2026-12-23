@@ -17,18 +17,18 @@ void UMmoCharacterViewModel::Refresh(UMmoSession& InSession)
 		return;
 	}
 	Shown = Now;
-	MMO_SET_TEXT(Level, MmoText::Format(&InSession, TEXT("character.level"), { FString::FromInt(MyLevel) }));
+	UI_SET_TEXT(Level, MmoText::Format(&InSession, TEXT("character.level"), { FString::FromInt(MyLevel) }));
 	const portfolio::mmo::data::LevelsRow* Row = Me ? InSession.Data().Level(static_cast<uint32>(Me->Info.character_class()), MyLevel) : nullptr;
 	const bool bMax = !Me || !InSession.Data().Level(static_cast<uint32>(Me->Info.character_class()), MyLevel + 1);
-	MMO_SET_TEXT(Exp, bMax || !Row
+	UI_SET_TEXT(Exp, bMax || !Row
 		? MmoText::Get(&InSession, TEXT("character.expMax"))
 		: MmoText::Format(&InSession, TEXT("character.exp"), { FString::FromInt(Self.Exp), FString::FromInt(Row->exp()) }));
-	MMO_SET(ExpRatio, bMax || !Row || Row->exp() == 0 ? 1.f : FMath::Min(1.f, static_cast<float>(Self.Exp) / Row->exp()));
+	UI_SET(ExpRatio, bMax || !Row || Row->exp() == 0 ? 1.f : FMath::Min(1.f, static_cast<float>(Self.Exp) / Row->exp()));
 	// 펫(96): 가진 펫의 이름과 부르기·넣기 버튼(펫이 없으면 감춤).
 	const portfolio::mmo::data::PetsRow* Owned = InSession.Data().Pet(Self.PetId);
-	MMO_SET_TEXT(Pet, Owned ? MmoText::Format(&InSession, TEXT("character.pet"), { Named(InSession, Owned->name_key()).ToString() }) : MmoText::Get(&InSession, TEXT("character.noPet")));
-	MMO_SET(PetVisibility, Owned ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	MMO_SET_TEXT(PetLabel, MmoText::Get(&InSession, Self.bPetOut ? TEXT("character.petIn") : TEXT("character.petOut")));
+	UI_SET_TEXT(Pet, Owned ? MmoText::Format(&InSession, TEXT("character.pet"), { MmoText::Get(&InSession, Owned->name_key()).ToString() }) : MmoText::Get(&InSession, TEXT("character.noPet")));
+	UI_SET(PetVisibility, Owned ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	UI_SET_TEXT(PetLabel, MmoText::Get(&InSession, Self.bPetOut ? TEXT("character.petIn") : TEXT("character.petOut")));
 	// 능력치 아래에 성향(44)을 둔다.
 	const FString Stats = MmoText::Format(&InSession, TEXT("character.stats"),
 		{ FString::FromInt(Self.MaxHp), FString::FromInt(Self.MaxMp), FString::FromInt(Self.Attack), FString::FromInt(Self.Defense) }).ToString()
@@ -45,8 +45,8 @@ void UMmoCharacterViewModel::Refresh(UMmoSession& InSession)
 			Label = Line;
 		}
 	}
-	MMO_SET_TEXT(StatNames, FText::FromString(FString::Join(Names, TEXT("\n"))));
-	MMO_SET_TEXT(StatValues, FText::FromString(FString::Join(Values, TEXT("\n"))));
+	UI_SET_TEXT(StatNames, FText::FromString(FString::Join(Names, TEXT("\n"))));
+	UI_SET_TEXT(StatValues, FText::FromString(FString::Join(Values, TEXT("\n"))));
 }
 
 void UMmoCharacterViewModel::TogglePet()
@@ -59,16 +59,16 @@ void UMmoCharacterViewModel::TogglePet()
 
 void UMmoSkillCellViewModel::Show(const FText& InLabel, UTexture2D* InIcon, bool bInSelected, bool bLearned)
 {
-	MMO_SET_TEXT(Label, InLabel);
-	MMO_SET(Icon, InIcon);
-	MMO_SET(bSelected, bInSelected);
-	MMO_SET(Opacity, bLearned ? 1.0f : 0.45f);
-	MMO_SET(Visibility, ESlateVisibility::Visible);
+	UI_SET_TEXT(Label, InLabel);
+	UI_SET(Icon, InIcon);
+	UI_SET(bSelected, bInSelected);
+	UI_SET(Opacity, bLearned ? 1.0f : 0.45f);
+	UI_SET(Visibility, ESlateVisibility::Visible);
 }
 
 void UMmoSkillCellViewModel::Hide()
 {
-	MMO_SET(Visibility, ESlateVisibility::Collapsed);
+	UI_SET(Visibility, ESlateVisibility::Collapsed);
 }
 
 void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
@@ -99,7 +99,7 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	{
 		if (const portfolio::mmo::data::SkillsRow* Row = Index < SkillIds.Num() ? InSession.Data().Skill(SkillIds[Index]) : nullptr)
 		{
-			Cells[Index]->Show(Named(InSession, Row->name_key()), Icons ? Icons->Load(EMmoIconKind::Skill, Row->id()) : nullptr, Index == Selected, InSession.Skills().IsLearned(Row->id()));
+			Cells[Index]->Show(MmoText::Get(&InSession, Row->name_key()), Icons ? Icons->Load(EMmoIconKind::Skill, Row->id()) : nullptr, Index == Selected, InSession.Skills().IsLearned(Row->id()));
 		}
 		else
 		{
@@ -109,13 +109,13 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	const portfolio::mmo::data::SkillsRow* Skill = SkillIds.IsValidIndex(Selected) ? InSession.Data().Skill(SkillIds[Selected]) : nullptr;
 	if (!Skill)
 	{
-		MMO_SET_TEXT(Name, FText::GetEmpty());
-		MMO_SET_TEXT(Detail, FText::GetEmpty());
-		MMO_SET_TEXT(Hint, FText::GetEmpty());
+		UI_SET_TEXT(Name, FText::GetEmpty());
+		UI_SET_TEXT(Detail, FText::GetEmpty());
+		UI_SET_TEXT(Hint, FText::GetEmpty());
 		return;
 	}
 	const bool bLearned = InSession.Skills().IsLearned(Skill->id());
-	MMO_SET_TEXT(Name, Named(InSession, Skill->name_key()));
+	UI_SET_TEXT(Name, MmoText::Get(&InSession, Skill->name_key()));
 	// 배우지 않았으면 스킬북을 얻는 곳을 알린다.
 	FText Learning = MmoText::Get(&InSession, bLearned ? TEXT("skills.learned") : TEXT("skills.notLearned"));
 	if (const MmoScreen::FItemSource Source = bLearned ? MmoScreen::FItemSource() : MmoScreen::SkillBookSource(InSession.Data(), Skill->id()); Source.bShop)
@@ -124,7 +124,7 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	}
 	else if (Source.Monster)
 	{
-		Learning = MmoText::Format(&InSession, TEXT("skills.fromMonster"), { Named(InSession, Source.Monster->name_key()).ToString(), FString::FromInt(Source.Monster->level()) });
+		Learning = MmoText::Format(&InSession, TEXT("skills.fromMonster"), { MmoText::Get(&InSession, Source.Monster->name_key()).ToString(), FString::FromInt(Source.Monster->level()) });
 	}
 	const FString Lines[] = {
 		MmoText::Get(&InSession, *FString::Printf(TEXT("skill.desc.%u"), Skill->id())).ToString(),
@@ -132,8 +132,8 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 		MmoText::Format(&InSession, TEXT("skills.cost"), { FString::FromInt(Skill->mp()), FString::SanitizeFloat(Skill->cooldown_ms() / 1000.0, 0) }).ToString(),
 		Learning.ToString(),
 	};
-	MMO_SET_TEXT(Detail, FText::FromString(FString::Join(Lines, TEXT("\n"))));
-	MMO_SET_TEXT(Hint, MmoText::Get(&InSession, bClearing ? TEXT("skills.pickClear") : bLearned ? TEXT("skills.pick") : TEXT("fail.notLearned")));
+	UI_SET_TEXT(Detail, FText::FromString(FString::Join(Lines, TEXT("\n"))));
+	UI_SET_TEXT(Hint, MmoText::Get(&InSession, bClearing ? TEXT("skills.pickClear") : bLearned ? TEXT("skills.pick") : TEXT("fail.notLearned")));
 }
 
 void UMmoSkillsViewModel::Open()

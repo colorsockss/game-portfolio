@@ -1,4 +1,5 @@
 #include "UI/ViewModels/MmoItemDetailViewModel.h"
+#include "Screen/MmoScreens.h"
 
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -6,7 +7,8 @@
 #include "Screen/ItemViews.h"
 #include "UI/MmoItemText.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "World/FailMessages.h"
 
@@ -29,23 +31,22 @@ bool UMmoItemDetailViewModel::Show(UMmoSession& InSession, uint32 InSlotIndex, b
 	SlotIndex = InSlotIndex;
 	bEquipment = bInEquipment;
 	ItemId = View->Item->id();
-	PendingRequest = 0;
-	Wait(EPending::None);
+	ForgetRequest();
 	ShownVersion = MAX_uint32;
 	Refresh(InSession);
 	return true;
 }
 
-void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
+void UMmoItemDetailViewModel::OnSettled()
+{
+	ShowWaiting(EPending::None);
+}
+
+void UMmoItemDetailViewModel::RefreshView(UMmoSession& InSession)
 {
 	if (!bShown)
 	{
 		return;
-	}
-	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
-	{
-		PendingRequest = 0;
-		Wait(EPending::None);
 	}
 	const MmoWorld::FEntity* Me = InSession.World().SelfEntity();
 	const uint32 Level = Me ? Me->Info.level() : 0;
@@ -67,27 +68,27 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 	const portfolio::mmo::data::ItemsRow& Item = *View->Item;
 	const auto Text = [&InSession](const FString& Key) { return MmoText::Get(&InSession, Key); };
 
-	MMO_SET_TEXT(Name, MmoItemText::Name(InSession, Item, View->Enchant));
-	MMO_SET(NameColor, FSlateColor(UMmoItemSlotViewModel::GradeColor(Item.grade())));
+	UI_SET_TEXT(Name, MmoItemText::Name(InSession, Item, View->Enchant));
+	UI_SET(NameColor, FSlateColor(UMmoItemSlotViewModel::GradeColor(Item.grade())));
 	TArray<FString> Lines = MmoItemText::Facts(InSession, *View);
 	Lines.Add(MmoText::Format(&InSession, TEXT("detail.sell"), { FString::FromInt(Item.sell_price()) }).ToString());
-	MMO_SET_TEXT(Info, FText::FromString(FString::Join(Lines, TEXT("\n"))));
-	MMO_SET_TEXT(Description, MmoItemText::Description(InSession, Item));
+	UI_SET_TEXT(Info, FText::FromString(FString::Join(Lines, TEXT("\n"))));
+	UI_SET_TEXT(Description, MmoItemText::Description(InSession, Item));
 
-	MMO_SET(UseVisibility, Shown(View->bUsable));
-	MMO_SET(QuickslotVisibility, Shown(View->bQuickslot));
-	MMO_SET(DropVisibility, Shown(View->bDroppable));
-	MMO_SET(EnchantVisibility, Shown(View->bEnchant));
-	MMO_SET(EquipVisibility, Shown(View->bGear));
+	UI_SET(UseVisibility, Shown(View->bUsable));
+	UI_SET(QuickslotVisibility, Shown(View->bQuickslot));
+	UI_SET(DropVisibility, Shown(View->bDroppable));
+	UI_SET(EnchantVisibility, Shown(View->bEnchant));
+	UI_SET(EquipVisibility, Shown(View->bGear));
 
-	MMO_SET_TEXT(Stats, MmoItemText::Stats(InSession, *View));
-	MMO_SET(StatsVisibility, Shown(View->bGear, ESlateVisibility::HitTestInvisible));
-	MMO_SET_TEXT(EquipLabel, Text(View->bWorn ? TEXT("detail.unequip") : TEXT("detail.equip")));
+	UI_SET_TEXT(Stats, MmoItemText::Stats(InSession, *View));
+	UI_SET(StatsVisibility, Shown(View->bGear, ESlateVisibility::HitTestInvisible));
+	UI_SET_TEXT(EquipLabel, Text(View->bWorn ? TEXT("detail.unequip") : TEXT("detail.equip")));
 	const bool bCannotEquip = View->EquipFail != portfolio::mmo::FAIL_REASON_NONE;
-	MMO_SET(bEquipAllowed, !bCannotEquip);
-	MMO_SET_TEXT(Warning, bCannotEquip
+	UI_SET(bEquipAllowed, !bCannotEquip);
+	UI_SET_TEXT(Warning, bCannotEquip
 		? MmoText::Format(&InSession, TEXT("detail.cannotEquip"), { Text(UTF8_TO_TCHAR(MmoWorld::FailKey(View->EquipFail))).ToString() }) : FText::GetEmpty());
-	MMO_SET(WarningVisibility, Shown(bCannotEquip, ESlateVisibility::HitTestInvisible));
+	UI_SET(WarningVisibility, Shown(bCannotEquip, ESlateVisibility::HitTestInvisible));
 }
 
 void UMmoItemDetailViewModel::Use()
@@ -100,9 +101,9 @@ void UMmoItemDetailViewModel::Use()
 	{
 		const portfolio::mmo::data::PetsRow* Owned = Net.Data().Pet(Self.PetId);
 		const portfolio::mmo::data::PetsRow* Next = Net.Data().Pet(Item->use_value());
-		Ui().Confirm(MmoText::Format(&Net, TEXT("pet.replace"), {
-			Owned ? MmoText::Get(&Net, UTF8_TO_TCHAR(Owned->name_key().c_str())).ToString() : FString(),
-			Next ? MmoText::Get(&Net, UTF8_TO_TCHAR(Next->name_key().c_str())).ToString() : FString() }),
+		Flow().Confirm(MmoText::Format(&Net, TEXT("pet.replace"), {
+			Owned ? MmoText::Get(&Net, Owned->name_key()).ToString() : FString(),
+			Next ? MmoText::Get(&Net, Next->name_key()).ToString() : FString() }),
 			[Self = TWeakObjectPtr<UMmoItemDetailViewModel>(this)]
 			{
 				if (Self.IsValid())
@@ -114,8 +115,10 @@ void UMmoItemDetailViewModel::Use()
 			});
 		return;
 	}
-	Net.Send(Net.Inventory().UseItem(SlotIndex));
-	Wait(EPending::Use);
+	if (Request([this](MmoWorld::FInventory& Bag) { return Bag.UseItem(SlotIndex); }))
+	{
+		ShowWaiting(EPending::Use);
+	}
 }
 
 void UMmoItemDetailViewModel::Drop()
@@ -128,46 +131,36 @@ void UMmoItemDetailViewModel::Drop()
 		return;
 	}
 	const uint32 Count = Found->second.count();
-	const FText Question = MmoText::Format(&Net, TEXT("detail.dropQuestion"), { MmoText::Get(&Net, UTF8_TO_TCHAR(Item->name_key().c_str())).ToString() });
+	const FText Question = MmoText::Format(&Net, TEXT("detail.dropQuestion"), { MmoText::Get(&Net, Item->name_key()).ToString() });
 	TWeakObjectPtr<UMmoItemDetailViewModel> Self(this);
-	Ui().Confirm(Question, [Self, Count]
+	Flow().Confirm(Question, [Self, Count]
 	{
 		if (!Self.IsValid())
 		{
 			return;
 		}
-		if (Count <= 1)
+		// 겹친 아이템이면 수량을 묻는다.
+		Self->AskCount(MmoText::Get(&Self->Session(), TEXT("detail.dropCount")), Count, [Self](uint32 Chosen)
 		{
-			Self->SendDrop(1);
-			return;
-		}
-		Self->Ui().Quantity(MmoText::Get(&Self->Session(), TEXT("detail.dropCount")), static_cast<int32>(Count), [Self](int32 Chosen)
-		{
-			if (Self.IsValid() && Chosen > 0)
+			if (Self->Request([&](MmoWorld::FInventory& Bag) { return Bag.DropItem(Self->SlotIndex, Chosen); }))
 			{
-				Self->SendDrop(static_cast<uint32>(Chosen));
+				Self->ShowWaiting(EPending::Drop);
 			}
 		});
 	});
 }
 
-void UMmoItemDetailViewModel::SendDrop(uint32 Count)
-{
-	UMmoSession& Net = Session();
-	Net.Send(Net.Inventory().DropItem(SlotIndex, Count));
-	Wait(EPending::Drop);
-}
-
 void UMmoItemDetailViewModel::Equip()
 {
-	UMmoSession& Net = Session();
-	Net.Send(bEquipment ? Net.Inventory().Unequip(SlotIndex + 1) : Net.Inventory().Equip(SlotIndex));
-	Wait(EPending::Equip);
+	if (Request([this](MmoWorld::FInventory& Bag) { return bEquipment ? Bag.Unequip(SlotIndex + 1) : Bag.Equip(SlotIndex); }))
+	{
+		ShowWaiting(EPending::Equip);
+	}
 }
 
 void UMmoItemDetailViewModel::OpenEnchant()
 {
-	Ui().ShowEnchant(ItemId);
+	Flow().ShowEnchant(ItemId);
 }
 
 void UMmoItemDetailViewModel::SetQuickslot(int32 Index)
@@ -181,13 +174,9 @@ void UMmoItemDetailViewModel::Close()
 	Ui().Close(MmoScreen::EScreen::ItemDetail);
 }
 
-void UMmoItemDetailViewModel::Wait(EPending Kind)
+void UMmoItemDetailViewModel::ShowWaiting(EPending Kind)
 {
-	if (Kind != EPending::None)
-	{
-		PendingRequest = Session().Inventory().RequestId();
-	}
-	MMO_SET(bUseWaiting, Kind == EPending::Use);
-	MMO_SET(bDropWaiting, Kind == EPending::Drop);
-	MMO_SET(bEquipWaiting, Kind == EPending::Equip);
+	UI_SET(bUseWaiting, Kind == EPending::Use);
+	UI_SET(bDropWaiting, Kind == EPending::Drop);
+	UI_SET(bEquipWaiting, Kind == EPending::Equip);
 }

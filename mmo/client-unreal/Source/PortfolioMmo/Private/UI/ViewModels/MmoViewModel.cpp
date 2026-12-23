@@ -8,45 +8,22 @@
 #include "Net/MmoConnection.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 
-FDelegateHandle UMmoViewModel::AddFieldValueChangedDelegate(UE::FieldNotification::FFieldId FieldId, FFieldValueChangedDelegate Delegate)
+void UMmoViewModel::Update()
 {
-	return FieldId.IsValid() ? Delegates.Add(this, FieldId, MoveTemp(Delegate)) : FDelegateHandle();
+	Refresh(Session());
 }
 
-bool UMmoViewModel::RemoveFieldValueChangedDelegate(UE::FieldNotification::FFieldId FieldId, FDelegateHandle Handle)
+UUiScreenManager& UMmoViewModel::Ui() const
 {
-	return FieldId.IsValid() && Handle.IsValid() && Delegates.RemoveFrom(this, FieldId, Handle).bRemoved;
+	return *GetTypedOuter<UUiScreenManager>();
 }
 
-int32 UMmoViewModel::RemoveAllFieldValueChangedDelegates(FDelegateUserObjectConst UserObject)
+UMmoUiFlow& UMmoViewModel::Flow() const
 {
-	return UserObject ? Delegates.RemoveAll(this, UserObject).RemoveCount : 0;
-}
-
-int32 UMmoViewModel::RemoveAllFieldValueChangedDelegates(UE::FieldNotification::FFieldId FieldId, FDelegateUserObjectConst UserObject)
-{
-	return FieldId.IsValid() && UserObject ? Delegates.RemoveAll(this, FieldId, UserObject).RemoveCount : 0;
-}
-
-const UE::FieldNotification::IClassDescriptor& UMmoViewModel::GetFieldNotificationDescriptor() const
-{
-	static FFieldNotificationClassDescriptor Descriptor;
-	return Descriptor;
-}
-
-void UMmoViewModel::BroadcastFieldValueChanged(UE::FieldNotification::FFieldId FieldId)
-{
-	if (FieldId.IsValid())
-	{
-		Delegates.Broadcast(this, FieldId);
-	}
-}
-
-UMmoUiManager& UMmoViewModel::Ui() const
-{
-	return *GetTypedOuter<UMmoUiManager>();
+	return *Ui().GetLocalPlayer()->GetSubsystem<UMmoUiFlow>();
 }
 
 UMmoSession& UMmoViewModel::Session() const
@@ -68,18 +45,48 @@ void UMmoViewModel::PlayUi(EMmoCue Cue) const
 	}
 }
 
-FText UMmoViewModel::Named(const UMmoSession& InSession, const std::string& Key)
+void UMmoRequestViewModel::Refresh(UMmoSession& InSession)
 {
-	return MmoText::Get(&InSession, UTF8_TO_TCHAR(Key.c_str()));
+	if (PendingRequest != 0 && !InSession.Inventory().IsWaiting(PendingRequest))
+	{
+		ForgetRequest();
+	}
+	RefreshView(InSession);
 }
 
-bool UMmoViewModel::SetText(FText& Value, const FText& NewValue, UE::FieldNotification::FFieldId FieldId)
+bool UMmoRequestViewModel::Request(TFunctionRef<portfolio::mmo::Packet(MmoWorld::FInventory&)> Build)
 {
-	if (Value.EqualTo(NewValue))
+	if (IsWaiting())
 	{
 		return false;
 	}
-	Value = NewValue;
-	BroadcastFieldValueChanged(FieldId);
+	UMmoSession& Net = Session();
+	Net.Send(Build(Net.Inventory()));
+	PendingRequest = Net.Inventory().RequestId();
 	return true;
+}
+
+void UMmoRequestViewModel::ForgetRequest()
+{
+	PendingRequest = 0;
+	OnSettled();
+}
+
+void UMmoRequestViewModel::AskCount(const FText& Title, uint32 Max, TFunction<void(uint32)> Send, uint32 UnitPrice)
+{
+	if (Max <= 1)
+	{
+		if (Max == 1)
+		{
+			Send(1);
+		}
+		return;
+	}
+	Flow().Quantity(Title, static_cast<int32>(FMath::Min<uint32>(Max, MAX_int32)), [Self = TWeakObjectPtr<UMmoRequestViewModel>(this), Send = MoveTemp(Send)](int32 Chosen)
+	{
+		if (Self.IsValid() && Chosen > 0)
+		{
+			Send(static_cast<uint32>(Chosen));
+		}
+	}, UnitPrice);
 }

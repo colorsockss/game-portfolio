@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/MmoScreenWidget.h"
+#include "UiScreenWidget.h"
 
 #include "MmoSkillsWidget.generated.h"
 
@@ -16,12 +16,12 @@ class UMmoQuickslotBarWidget;
  * 묶여 있고, 누른 스킬과 퀵슬롯의 자리는 뷰모델에 넘긴다.
  */
 UCLASS(Abstract)
-class UMmoSkillsWidget : public UMmoScreenWidget
+class UMmoSkillsWidget : public UUiScreenWidget
 {
 	GENERATED_BODY()
 
 public:
-	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoSkillsViewModel& Model);
 	void Bind(UMmoSkillCellViewModel& Model, int32 Index);
 

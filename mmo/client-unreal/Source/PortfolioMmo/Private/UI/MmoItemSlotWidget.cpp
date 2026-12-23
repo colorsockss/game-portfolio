@@ -11,7 +11,7 @@ void UMmoItemSlotWidget::NativeOnInitialized()
 	// 그림 위의 글(수, 강화, 표시)은 외곽선을 둘러 읽히게 한다. 목록이 칸을 다시 쓰므로 처음 한 번만 정한다.
 	for (const TCHAR* Name : { TEXT("CountText"), TEXT("EnchantText"), TEXT("TagText") })
 	{
-		UTextBlock* Text = MmoBind::Find<UTextBlock>(*this, Name);
+		UTextBlock* Text = UiBind::Find<UTextBlock>(*this, Name);
 		FSlateFontInfo Font = Text->GetFont();
 		Font.OutlineSettings.OutlineSize = 1;
 		Font.OutlineSettings.OutlineColor = FLinearColor(.004f, .003f, .002f);
@@ -40,22 +40,22 @@ void UMmoItemSlotWidget::NativeOnEntryReleased()
 void UMmoItemSlotWidget::Bind(UMmoItemSlotViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Grade, MmoBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetBrushColor);
-	MMO_BIND(Model, Icon, MmoBind::Find<UImage>(*this, TEXT("IconImage")), SetBrush);
-	MMO_BIND(Model, IconVisibility, MmoBind::Find<UImage>(*this, TEXT("IconImage")), SetVisibility);
-	MMO_BIND(Model, Letter, MmoBind::Find<UTextBlock>(*this, TEXT("LetterText")), SetText);
-	MMO_BIND(Model, CountText, MmoBind::Find<UTextBlock>(*this, TEXT("CountText")), SetText);
-	MMO_BIND(Model, EnchantText, MmoBind::Find<UTextBlock>(*this, TEXT("EnchantText")), SetText);
-	MMO_BIND(Model, Badge, MmoBind::Find<UImage>(*this, TEXT("BadgeImage")), SetBrush);
-	MMO_BIND(Model, BadgeVisibility, MmoBind::Find<UImage>(*this, TEXT("BadgeImage")), SetVisibility);
-	MMO_BIND(Model, Tag, MmoBind::Find<UTextBlock>(*this, TEXT("TagText")), SetText);
-	MMO_BIND(Model, PickedVisibility, MmoBind::Find<UBorder>(*this, TEXT("PickedRim")), SetVisibility);
-	MMO_BIND(Model, Opacity, MmoBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetRenderOpacity);
+	UI_BIND(Model, Grade, UiBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetBrushColor);
+	UI_BIND(Model, Icon, UiBind::Find<UImage>(*this, TEXT("IconImage")), SetBrush);
+	UI_BIND(Model, IconVisibility, UiBind::Find<UImage>(*this, TEXT("IconImage")), SetVisibility);
+	UI_BIND(Model, Letter, UiBind::Find<UTextBlock>(*this, TEXT("LetterText")), SetText);
+	UI_BIND(Model, CountText, UiBind::Find<UTextBlock>(*this, TEXT("CountText")), SetText);
+	UI_BIND(Model, EnchantText, UiBind::Find<UTextBlock>(*this, TEXT("EnchantText")), SetText);
+	UI_BIND(Model, Badge, UiBind::Find<UImage>(*this, TEXT("BadgeImage")), SetBrush);
+	UI_BIND(Model, BadgeVisibility, UiBind::Find<UImage>(*this, TEXT("BadgeImage")), SetVisibility);
+	UI_BIND(Model, Tag, UiBind::Find<UTextBlock>(*this, TEXT("TagText")), SetText);
+	UI_BIND(Model, PickedVisibility, UiBind::Find<UBorder>(*this, TEXT("PickedRim")), SetVisibility);
+	UI_BIND(Model, Opacity, UiBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetRenderOpacity);
 	// 줄 모양(WBP_ItemRow)에만 있다.
 	if (UTextBlock* NameText = Cast<UTextBlock>(GetWidgetFromName(TEXT("NameText"))))
 	{
-		MMO_BIND(Model, Name, NameText, SetText);
-		MMO_BIND(Model, Note, MmoBind::Find<UTextBlock>(*this, TEXT("NoteText")), SetText);
-		MMO_BIND(Model, NoteColor, MmoBind::Find<UTextBlock>(*this, TEXT("NoteText")), SetColorAndOpacity);
+		UI_BIND(Model, Name, NameText, SetText);
+		UI_BIND(Model, Note, UiBind::Find<UTextBlock>(*this, TEXT("NoteText")), SetText);
+		UI_BIND(Model, NoteColor, UiBind::Find<UTextBlock>(*this, TEXT("NoteText")), SetColorAndOpacity);
 	}
 }

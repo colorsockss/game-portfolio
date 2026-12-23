@@ -1,10 +1,10 @@
-// Screen/MenuViews(앞 화면과 설정의 규칙)와 Screen/PopupQueue(확인 창의 대기열)를 UE 없이 컴파일해 확인한다. run.mjs가 빌드하고 실행한다.
+// Screen/MenuViews(앞 화면과 설정의 규칙)와 UiCore/PopupQueue(확인 창의 대기열)를 UE 없이 컴파일해 확인한다. run.mjs가 빌드하고 실행한다.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 #include "Screen/MenuViews.h"
-#include "Screen/PopupQueue.h"
+#include "UiCore/PopupQueue.h"
 
 namespace
 {
@@ -31,7 +31,7 @@ int main()
 
 	// 확인 창의 대기열: 떠 있는 물음을 뒤에 온 것이 덮지 않는다.
 	{
-		FPopupQueue Queue;
+		UiCore::FPopupQueue Queue;
 		Expect(Queue.Front() == 0, "an empty queue shows nothing");
 		const int Drop = Queue.Push();
 		const int Invite = Queue.Push();
@@ -46,7 +46,7 @@ int main()
 	}
 	{
 		// 뒤에 선 초대가 만료되면 그것만 빠지고, 앞에 선 것이 만료되면 다음이 보인다.
-		FPopupQueue Queue;
+		UiCore::FPopupQueue Queue;
 		const int Guide = Queue.Push();
 		const int Invite = Queue.Push();
 		const int Quit = Queue.Push();

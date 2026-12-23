@@ -4,7 +4,8 @@
 #include "Components/TextBlock.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "Screen/MmoScreens.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoViewModel.h"
 
 const TArray<FMmoGuideCell>& UMmoGuideWidget::PointerCells()
@@ -58,8 +59,8 @@ void UMmoGuideWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	const bool bTouch = UMmoButtonWidget::IsTouchDevice();
-	MmoBind::Find<UHorizontalBox>(*this, TEXT("PointerCells"))->SetVisibility(bTouch ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	MmoBind::Find<UHorizontalBox>(*this, TEXT("TouchCells"))->SetVisibility(bTouch ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	UiBind::Find<UHorizontalBox>(*this, TEXT("PointerCells"))->SetVisibility(bTouch ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	UiBind::Find<UHorizontalBox>(*this, TEXT("TouchCells"))->SetVisibility(bTouch ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	// 키 이름은 키 표(89)에서 채운다. 키가 바뀌어도 안내가 어긋나지 않는다.
 	for (int32 Index = 0; Index < PointerCells().Num(); ++Index)
 	{
@@ -69,7 +70,7 @@ void UMmoGuideWidget::NativeOnInitialized()
 			continue;
 		}
 		const FString Keys = FString::JoinBy(Cell.Actions, Cell.Joint, [](EMmoAction Action) { return MmoKeys::Hint(Action).ToString(); });
-		MmoBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("PointerCap%d"), Index))->SetText(FText::FromString(Keys));
+		UiBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("PointerCap%d"), Index))->SetText(FText::FromString(Keys));
 	}
-	CloseButton->OnClicked().AddUObject(GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>(), &UMmoUiManager::Close, MmoScreen::EScreen::Guide);
+	CloseButton->OnClicked().AddUObject(GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>(), &UUiScreenManager::Close, UiCore::FScreenId(MmoScreen::EScreen::Guide));
 }

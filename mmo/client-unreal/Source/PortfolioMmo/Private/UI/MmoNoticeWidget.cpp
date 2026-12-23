@@ -1,7 +1,7 @@
 #include "UI/MmoNoticeWidget.h"
 
 #include "Components/TextBlock.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
 
 namespace
 {

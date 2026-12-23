@@ -1,9 +1,8 @@
-#include "UI/MmoUiRoot.h"
+#include "UiRoot.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
-#include "UI/MmoNameTagLayer.h"
 
 namespace
 {
@@ -14,24 +13,26 @@ namespace
 	}
 }
 
-void UMmoUiRoot::AddToLayer(MmoScreen::ELayer Layer, UUserWidget& Widget)
+void UUiRoot::AddToLayer(UiCore::ELayer Layer, UUserWidget& Widget)
 {
 	Widget.RemoveFromParent();
 	Fill(*Layers[static_cast<int32>(Layer)]->AddChildToOverlay(&Widget));
-	if (Layer == MmoScreen::ELayer::Hud)
-	{
-		NameTags->SetHud(Widget);
-	}
 }
 
-void UMmoUiRoot::AddNotice(UUserWidget& Widget)
+void UUiRoot::AddAboveScreens(UUserWidget& Widget)
 {
 	Widget.RemoveFromParent();
-	Fill(*Notices->AddChildToOverlay(&Widget));
-	NameTags->SetNotices(Widget);
+	Fill(*Above->AddChildToOverlay(&Widget));
 }
 
-TSharedRef<SWidget> UMmoUiRoot::RebuildWidget()
+UUserWidget* UUiRoot::AddBelowScreens(TSubclassOf<UUserWidget> Class)
+{
+	UUserWidget* Widget = WidgetTree->ConstructWidget<UUserWidget>(Class);
+	Fill(*Below->AddChildToOverlay(Widget));
+	return Widget;
+}
+
+TSharedRef<SWidget> UUiRoot::RebuildWidget()
 {
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
@@ -39,15 +40,14 @@ TSharedRef<SWidget> UMmoUiRoot::RebuildWidget()
 		Root->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		WidgetTree->RootWidget = Root;
 
-		NameTags = WidgetTree->ConstructWidget<UMmoNameTagLayer>(UMmoNameTagLayer::StaticClass(), TEXT("NameTags"));
-		Fill(*Root->AddChildToOverlay(NameTags));
+		Below = AddLayer(*Root, TEXT("Below"));
 		Layers = { AddLayer(*Root, TEXT("Hud")), AddLayer(*Root, TEXT("Window")), AddLayer(*Root, TEXT("Popup")) };
-		Notices = AddLayer(*Root, TEXT("Notice"));
+		Above = AddLayer(*Root, TEXT("Above"));
 	}
 	return Super::RebuildWidget();
 }
 
-UOverlay* UMmoUiRoot::AddLayer(UOverlay& Root, const TCHAR* Name)
+UOverlay* UUiRoot::AddLayer(UOverlay& Root, const TCHAR* Name)
 {
 	UOverlay* Layer = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(), Name);
 	Layer->SetVisibility(ESlateVisibility::SelfHitTestInvisible);

@@ -1,7 +1,6 @@
 #include "UI/MmoNameTagLayer.h"
 
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
-#include "Screen/CombatLabels.h"
 #include "World/Interaction.h"
 
 #include "UI/MmoText.h"
@@ -20,6 +19,9 @@
 #include "UI/MmoNameTagWidget.h"
 #include "UI/MmoHudWidget.h"
 #include "UI/MmoUiPaths.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+
+CSV_DEFINE_CATEGORY(MmoUi, true);
 
 namespace
 {
@@ -208,6 +210,8 @@ void UMmoNameTagLayer::SetHud(UUserWidget& Hud)
 void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 {
 	Super::NativeTick(Geometry, DeltaTime);
+	// CSV 프로파일러의 MmoUi/NameTags: 이 층의 프레임 일(자리 구하기, 글, 겹침 피하기)만의 시간.
+	CSV_SCOPED_TIMING_STAT(MmoUi, NameTags);
 	LootPlates.Reset();
 	APlayerController* Controller = GetOwningPlayer();
 	const UMmoEntitySubsystem* Actors = GetWorld()->GetSubsystem<UMmoEntitySubsystem>();
@@ -244,7 +248,9 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		bool bRepeat;
 		FLinearColor Plate;
 	};
-	MmoScreen::FCombatLabels Layout;
+	// 격자의 버퍼를 남기려고 멤버를 비워 다시 쓴다(115).
+	MmoScreen::FCombatLabels& Layout = Labels;
+	Layout.Clear();
 	TArray<FPendingTag, TInlineAllocator<32>> Pending;
 	TSet<uint32> Shown;
 	const uint32 HeaderTarget = HudScreen.IsValid() ? HudScreen->DisplayedTarget() : 0;
@@ -294,7 +300,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		else if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER)
 		{
 			const portfolio::mmo::data::MonstersRow* Row = Session->Data().Monster(Info.template_id());
-			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString(), FString::FromInt(Row->level()) }).ToString() : FString(),
+			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, Row->name_key()).ToString(), FString::FromInt(Row->level()) }).ToString() : FString(),
 				Row && Row->aggressive() ? AggressiveColor : FLinearColor::White);
 			Hp = Info.max_hp() > 0 ? static_cast<float>(Info.hp()) / Info.max_hp() : -1.0f;
 		}
@@ -302,7 +308,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		{
 			// 소환수(95): 주인의 이름과 소환수의 이름, 체력 바.
 			const portfolio::mmo::data::MonstersRow* Row = Session->Data().Monster(Info.template_id());
-			const FString Name = Row ? MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString() : FString();
+			const FString Name = Row ? MmoText::Get(this, Row->name_key()).ToString() : FString();
 			const auto Owner = World.Entities().find(Info.summon_owner_id());
 			Tag.SetName(Owner == World.Entities().end() ? Name
 				: MmoText::Format(this, TEXT("summon.owner"), { UTF8_TO_TCHAR(Owner->second.Info.name().c_str()), Name }).ToString(), FLinearColor::White);
@@ -312,7 +318,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		{
 			// 이름과 역할(37). 경비병(44)은 말하는 NPC가 아니라 이름만 둔다.
 			const portfolio::mmo::data::NpcsRow* Row = Session->Data().Npc(Info.template_id());
-			const FString Name = Row ? MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString() : FString();
+			const FString Name = Row ? MmoText::Get(this, Row->name_key()).ToString() : FString();
 			FString Label = !Row || Row->role() == portfolio::mmo::data::NPC_ROLE_GUARD ? Name : FString::Printf(TEXT("%s [%s]"), *Name, *MmoText::Get(this, RoleKey(Row->role())).ToString());
 			FLinearColor Color = NpcColor;
 			if (Row && Row->role() == portfolio::mmo::data::NPC_ROLE_QUEST)
@@ -335,14 +341,14 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 			const MmoWorld::FEntity* Me = World.SelfEntity();
 			FLinearColor Color = GatherColor;
 			Color.A = Me && MmoWorld::FInteraction::CanGather(Info, Session->Data(), Me->Info.level()) ? 1.0f : 0.45f;
-			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, UTF8_TO_TCHAR(Row->name_key().c_str())).ToString(), FString::FromInt(Row->level()) }).ToString()
+			Tag.SetName(Row ? MmoText::Format(this, TEXT("hud.level"), { MmoText::Get(this, Row->name_key()).ToString(), FString::FromInt(Row->level()) }).ToString()
 				: FString(), Color);
 		}
 		else if (bDrop)
 		{
 			// 이름(골드는 금액, 겹친 것은 수)과 등급의 색. 내가 아직 주울 수 없는 것은 흐리게(33).
 			FString Name = !Item ? FString() : bGold ? MmoText::Format(this, TEXT("inventory.gold"), { FText::AsNumber(Info.count()).ToString() }).ToString()
-				: MmoText::Get(this, UTF8_TO_TCHAR(Item->name_key().c_str())).ToString();
+				: MmoText::Get(this, Item->name_key()).ToString();
 			if (Item && !bGold && Info.count() > 1)
 			{
 				Name += TEXT(" ") + MmoText::Format(this, TEXT("detail.count"), { FString::FromInt(Info.count()) }).ToString();

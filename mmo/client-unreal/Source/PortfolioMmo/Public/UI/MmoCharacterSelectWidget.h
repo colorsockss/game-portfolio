@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/MmoScreenWidget.h"
+#include "UiScreenWidget.h"
 #include "FieldNotificationId.h"
 
 #include "MmoCharacterSelectWidget.generated.h"
@@ -23,12 +23,12 @@ class UTextBlock;
  * 칸과 버튼, 상태 줄은 UMmoCharacterSelectViewModel의 바인딩이 채우고, 이 위젯은 고른 캐릭터의 미리 보기(월드의 액터와 카메라)만 세운다.
  */
 UCLASS(Abstract)
-class UMmoCharacterSelectWidget : public UMmoScreenWidget
+class UMmoCharacterSelectWidget : public UUiScreenWidget
 {
 	GENERATED_BODY()
 
 public:
-	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(MMO_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
+	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoCharacterSelectViewModel& Model);
 	void Bind(UMmoCharacterSlotViewModel& Model, int32 Index);
 

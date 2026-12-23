@@ -1,17 +1,18 @@
 #include "UI/MmoSkillsWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/TextBlock.h"
 #include "Blueprint/WidgetTree.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoQuickslotBarWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoCharacterViewModels.h"
 
 void UMmoSkillsWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoSkillsViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoSkillsViewModel>();
+	UMmoSkillsViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoSkillsViewModel>();
 	Bind(*ViewModel);
 	for (int32 Index = 0; Index < ViewModel->GetCells().Num(); ++Index)
 	{
@@ -29,28 +30,28 @@ void UMmoSkillsWidget::NativeOnInitialized()
 void UMmoSkillsWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoSkillsViewModel>()->Open();
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoSkillsViewModel>()->Open();
 }
 
 void UMmoSkillsWidget::HandleCloseClicked()
 {
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Skills);
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->Close(MmoScreen::EScreen::Skills);
 }
 
 void UMmoSkillsWidget::Bind(UMmoSkillsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
-	MMO_BIND(Model, Detail, MmoBind::Find<UTextBlock>(*this, TEXT("DetailText")), SetText);
-	MMO_BIND(Model, Hint, MmoBind::Find<UTextBlock>(*this, TEXT("HintText")), SetText);
+	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
+	UI_BIND(Model, Detail, UiBind::Find<UTextBlock>(*this, TEXT("DetailText")), SetText);
+	UI_BIND(Model, Hint, UiBind::Find<UTextBlock>(*this, TEXT("HintText")), SetText);
 }
 
 void UMmoSkillsWidget::Bind(UMmoSkillCellViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Label, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetLabel);
-	MMO_BIND(Model, Icon, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSideIcon);
-	MMO_BIND(Model, Visibility, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetVisibility);
-	MMO_BIND(Model, bSelected, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSelected);
-	MMO_BIND(Model, Opacity, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetRenderOpacity);
+	UI_BIND(Model, Label, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetLabel);
+	UI_BIND(Model, Icon, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSideIcon);
+	UI_BIND(Model, Visibility, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetVisibility);
+	UI_BIND(Model, bSelected, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSelected);
+	UI_BIND(Model, Opacity, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetRenderOpacity);
 }

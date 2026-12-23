@@ -1,7 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace MmoScreen
@@ -34,9 +36,29 @@ namespace MmoScreen
 		}
 	};
 
+	/**
+	 * 겹치지 않게 표의 자리를 잡는다. 놓은 표는 화면을 나눈 격자의 칸에 적어 두고, 새 표는 닿는 칸의 표와만 견준다
+	 * (115. 전에는 놓은 표 전부와 견줘 표가 많으면 표 수의 제곱으로 늘었음). 프레임마다 Clear로 비우고 다시 쓴다.
+	 */
 	class FCombatLabels
 	{
 	public:
+		/** 놓은 표와 피할 자리를 모두 잊는다(버퍼는 남겨 다음 프레임에 할당하지 않음). */
+		void Clear()
+		{
+			for (const uint16_t Cell : Touched)
+			{
+				Cells[Cell].clear();
+			}
+			Touched.clear();
+			Used.clear();
+			Checked.clear();
+			Panels.clear();
+			Drops.clear();
+			Header = {};
+			Player = {};
+		}
+
 		/** 화면 위쪽의 고정 HUD를 기준으로 그 아래 빈 공간에서 탐색을 시작한다. */
 		void ReserveHeader(FLabelRect Rect)
 		{
@@ -170,11 +192,7 @@ namespace MmoScreen
 					{
 						continue;
 					}
-					size_t Count = bCovered ? PanelCost : 0;
-					for (const auto& Taken : Used)
-					{
-						Count += Taken.Overlaps(Box);
-					}
+					size_t Count = (bCovered ? PanelCost : 0) + Overlapping(Box);
 					if (bLoot)
 					{
 						for (const auto& Drop : Drops)
@@ -192,7 +210,7 @@ namespace MmoScreen
 					}
 					if (Count == 0 && (!bLoot || Distance < 1.))
 					{
-						Used.push_back(Box);
+						Add(Box);
 						return Box;
 					}
 				}
@@ -218,7 +236,7 @@ namespace MmoScreen
 							return;
 						}
 						const auto Overlap = [&Box](const FLabelRect& Other) { return Other.Overlaps(Box); };
-						if (!std::any_of(Panels.begin(), Panels.end(), Overlap) && !std::any_of(Used.begin(), Used.end(), Overlap))
+						if (!std::any_of(Panels.begin(), Panels.end(), Overlap) && Overlapping(Box) == 0)
 						{
 							Nearest = Distance;
 							Best = Box;
@@ -233,12 +251,76 @@ namespace MmoScreen
 			}
 			if (Best.Width > 0.)
 			{
-				Used.push_back(Best);
+				Add(Best);
 			}
 			return Best;
 		}
 
 	private:
+		/** 격자: 칸 하나가 128×64이고 32×32칸(4096×2048). 그 밖의 표는 가장자리 칸에 든다(넣을 때와 찾을 때 똑같이 잘라 빠뜨리지 않음). */
+		static constexpr int GridColumns = 32;
+		static constexpr int GridRows = 32;
+
+		struct FSpan
+		{
+			int Left;
+			int Right;
+			int Top;
+			int Bottom;
+		};
+
+		/** 그 표와 겹칠 수 있는 표가 든 칸들. Overlaps의 여유(가로 4, 세로 3)만큼 넓힌다. */
+		static FSpan SpanOf(const FLabelRect& Box)
+		{
+			const auto Column = [](double X) { return std::clamp(static_cast<int>(std::floor(X / 128.)), 0, GridColumns - 1); };
+			const auto Row = [](double Y) { return std::clamp(static_cast<int>(std::floor(Y / 64.)), 0, GridRows - 1); };
+			return { Column(Box.X - Box.Width * .5 - 4.), Column(Box.X + Box.Width * .5 + 4.), Row(Box.Y - Box.Height - 3.), Row(Box.Y + 3.) };
+		}
+
+		/** 놓은 표 가운데 그 표와 겹치는 것의 수. */
+		size_t Overlapping(const FLabelRect& Box)
+		{
+			++Query;
+			size_t Count = 0;
+			const FSpan Span = SpanOf(Box);
+			for (int Row = Span.Top; Row <= Span.Bottom; ++Row)
+			{
+				for (int Column = Span.Left; Column <= Span.Right; ++Column)
+				{
+					for (const uint32_t Index : Cells[Row * GridColumns + Column])
+					{
+						// 여러 칸에 걸친 표는 한 번만 센다.
+						if (Checked[Index] != Query)
+						{
+							Checked[Index] = Query;
+							Count += Used[Index].Overlaps(Box);
+						}
+					}
+				}
+			}
+			return Count;
+		}
+
+		void Add(const FLabelRect& Box)
+		{
+			const uint32_t Index = static_cast<uint32_t>(Used.size());
+			Used.push_back(Box);
+			Checked.push_back(0);
+			const FSpan Span = SpanOf(Box);
+			for (int Row = Span.Top; Row <= Span.Bottom; ++Row)
+			{
+				for (int Column = Span.Left; Column <= Span.Right; ++Column)
+				{
+					std::vector<uint32_t>& Cell = Cells[Row * GridColumns + Column];
+					if (Cell.empty())
+					{
+						Touched.push_back(static_cast<uint16_t>(Row * GridColumns + Column));
+					}
+					Cell.push_back(Index);
+				}
+			}
+		}
+
 		double ViewWidth = 0.;
 		double ViewHeight = 0.;
 		std::vector<FLabelRect> Panels;
@@ -246,5 +328,11 @@ namespace MmoScreen
 		FLabelRect Header{};
 		FLabelRect Player{};
 		std::vector<FLabelRect> Used;
+
+		/** 칸마다 그 칸에 닿는 표(Used의 번호), 표가 든 칸들, 표마다 마지막으로 견준 물음의 번호. */
+		std::array<std::vector<uint32_t>, GridColumns * GridRows> Cells;
+		std::vector<uint16_t> Touched;
+		std::vector<uint64_t> Checked;
+		uint64_t Query = 0;
 	};
 }

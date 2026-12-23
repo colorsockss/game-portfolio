@@ -1,10 +1,11 @@
 #include "UI/MmoShopWidget.h"
+#include "Screen/MmoScreens.h"
 
 #include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "UI/ViewModels/MmoTradeViewModels.h"
 
@@ -12,7 +13,7 @@ namespace
 {
 	UMmoShopViewModel& Shop(const UUserWidget& Widget)
 	{
-		return *Widget.GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoShopViewModel>();
+		return *Widget.GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoShopViewModel>();
 	}
 }
 
@@ -57,17 +58,17 @@ void UMmoShopWidget::HandleActClicked()
 
 void UMmoShopWidget::HandleCloseClicked()
 {
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Shop);
+	GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->Close(MmoScreen::EScreen::Shop);
 }
 
 void UMmoShopWidget::Bind(UMmoShopViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
-	MMO_BIND(Model, NameColor, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
-	MMO_BIND(Model, Info, MmoBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
-	MMO_BIND(Model, Gold, MmoBind::Find<UTextBlock>(*this, TEXT("GoldText")), SetText);
-	MMO_BIND(Model, ActLabel, ActButton, SetLabel);
-	MMO_BIND(Model, bActAllowed, ActButton, SetAllowed);
-	MMO_BIND(Model, bActWaiting, ActButton, SetWaiting);
+	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
+	UI_BIND(Model, NameColor, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
+	UI_BIND(Model, Info, UiBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
+	UI_BIND(Model, Gold, UiBind::Find<UTextBlock>(*this, TEXT("GoldText")), SetText);
+	UI_BIND(Model, ActLabel, ActButton, SetLabel);
+	UI_BIND(Model, bActAllowed, ActButton, SetAllowed);
+	UI_BIND(Model, bActWaiting, ActButton, SetWaiting);
 }

@@ -8,7 +8,8 @@
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 #include "Widgets/Layout/SSpacer.h"
 
 void UMmoLoadingScreen::NativeOnInitialized()
@@ -40,7 +41,7 @@ void UMmoLoadingScreen::NativeTick(const FGeometry& Geometry, float DeltaTime)
 {
 	Super::NativeTick(Geometry, DeltaTime);
 	Elapsed += DeltaTime;
-	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->TickLoading(DeltaTime);
+	GetOwningLocalPlayer()->GetSubsystem<UMmoUiFlow>()->TickLoading(DeltaTime);
 }
 
 int32 UMmoLoadingScreen::NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Clip,

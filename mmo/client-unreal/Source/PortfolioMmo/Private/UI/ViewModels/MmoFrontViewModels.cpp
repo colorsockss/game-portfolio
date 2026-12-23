@@ -1,4 +1,5 @@
 #include "UI/ViewModels/MmoFrontViewModels.h"
+#include "Screen/MmoScreens.h"
 
 #include "Game/MmoDev.h"
 #include "Game/MmoGameUserSettings.h"
@@ -8,7 +9,8 @@
 #include "Net/MmoSettings.h"
 #include "Screen/MenuViews.h"
 #include "UI/MmoText.h"
-#include "UI/MmoUiManager.h"
+#include "UI/MmoUiFlow.h"
+#include "UiScreenManager.h"
 
 void UMmoLoginViewModel::Start()
 {
@@ -30,7 +32,7 @@ void UMmoLoginViewModel::Open()
 {
 	if (LoginId.IsEmpty())
 	{
-		MMO_SET_TEXT(LoginId, FText::FromString(UMmoGameUserSettings::Get().LastLoginId));
+		UI_SET_TEXT(LoginId, FText::FromString(UMmoGameUserSettings::Get().LastLoginId));
 	}
 }
 
@@ -38,16 +40,16 @@ void UMmoLoginViewModel::LogIn(const FString& Id)
 {
 	UMmoSession& Net = Session();
 	bExplained = false;
-	MMO_SET_TEXT(LoginId, FText::FromString(Id));
-	MMO_SET(bLogInWaiting, true);
-	MMO_SET_TEXT(Status, MmoText::Get(&Net, TEXT("login.connecting")));
-	Ui().BeginLoading(MmoScreen::EScreen::CharacterSelect, TEXT("login.connecting"));
+	UI_SET_TEXT(LoginId, FText::FromString(Id));
+	UI_SET(bLogInWaiting, true);
+	UI_SET_TEXT(Status, MmoText::Get(&Net, TEXT("login.connecting")));
+	Flow().BeginLoading(MmoScreen::EScreen::CharacterSelect, TEXT("login.connecting"));
 	Net.LogIn(Id);
 }
 
 void UMmoLoginViewModel::HandleConnected()
 {
-	MMO_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("login.loggingIn")));
+	UI_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("login.loggingIn")));
 }
 
 void UMmoLoginViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
@@ -59,11 +61,11 @@ void UMmoLoginViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 		UE_LOG(LogMmoNet, Display, TEXT("LoginResult %s"), UTF8_TO_TCHAR(portfolio::mmo::LoginResultCode_Name(Result).c_str()));
 		if (Result == portfolio::mmo::LOGIN_RESULT_CODE_OK)
 		{
-			MMO_SET_TEXT(Status, MmoText::Format(&Net, TEXT("login.loggedIn"), { Net.LoginId() }));
+			UI_SET_TEXT(Status, MmoText::Format(&Net, TEXT("login.loggedIn"), { Net.LoginId() }));
 			return;
 		}
 		// 버전(패킷)이나 데이터(테이블, 맵)가 서버와 다르면 다시 붙어도 같으므로 새 빌드를 받는 곳을 보인다(다른 까닭의 글에는 넣을 자리가 없다).
-		MMO_SET_TEXT(Status, MmoText::Format(&Net, UTF8_TO_TCHAR(MmoScreen::LoginResultKey(Result)), { GetDefault<UMmoSettings>()->ReleasesUrl }));
+		UI_SET_TEXT(Status, MmoText::Format(&Net, UTF8_TO_TCHAR(MmoScreen::LoginResultKey(Result)), { GetDefault<UMmoSettings>()->ReleasesUrl }));
 		// 서버가 이어서 연결을 끊으므로 끊김 메시지로 덮지 않는다.
 		bExplained = true;
 	}
@@ -71,7 +73,7 @@ void UMmoLoginViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 	{
 		const portfolio::mmo::KickReason Reason = Packet.kicked().reason();
 		UE_LOG(LogMmoNet, Display, TEXT("Kicked %s"), UTF8_TO_TCHAR(portfolio::mmo::KickReason_Name(Reason).c_str()));
-		MMO_SET_TEXT(Status, MmoText::Get(&Net, UTF8_TO_TCHAR(MmoScreen::KickKey(Reason))));
+		UI_SET_TEXT(Status, MmoText::Get(&Net, UTF8_TO_TCHAR(MmoScreen::KickKey(Reason))));
 		bExplained = true;
 	}
 }
@@ -80,22 +82,22 @@ void UMmoLoginViewModel::HandleClosed(const FString& Reason)
 {
 	if (Reason == UMmoSession::LoggedOutReason)
 	{
-		MMO_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("login.loggedOut")));
+		UI_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("login.loggedOut")));
 	}
 	else if (!bExplained)
 	{
-		MMO_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("common.disconnected")));
+		UI_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("common.disconnected")));
 	}
-	MMO_SET(bLogInWaiting, false);
+	UI_SET(bLogInWaiting, false);
 }
 
 void UMmoCharacterSlotViewModel::Set(const FText& InTitle, const FText& InDetail, bool bInAllowed, bool bInSelected, int32 InCharacterClass)
 {
-	MMO_SET_TEXT(Title, InTitle);
-	MMO_SET_TEXT(Detail, InDetail);
-	MMO_SET(CharacterClass, InCharacterClass);
-	MMO_SET(bAllowed, bInAllowed);
-	MMO_SET(bSelected, bInSelected);
+	UI_SET_TEXT(Title, InTitle);
+	UI_SET_TEXT(Detail, InDetail);
+	UI_SET(CharacterClass, InCharacterClass);
+	UI_SET(bAllowed, bInAllowed);
+	UI_SET(bSelected, bInSelected);
 }
 
 void UMmoCharacterSelectViewModel::Start()
@@ -120,7 +122,7 @@ void UMmoCharacterSelectViewModel::Refresh(UMmoSession& InSession)
 void UMmoCharacterSelectViewModel::Open()
 {
 	bEntering = false;
-	MMO_SET_TEXT(Status, FText::GetEmpty());
+	UI_SET_TEXT(Status, FText::GetEmpty());
 	Selected = Session().Characters().characters_size() > 0 ? 0 : INDEX_NONE;
 	Show();
 	EnterFromCommandLine();
@@ -146,8 +148,8 @@ void UMmoCharacterSelectViewModel::Enter()
 		return;
 	}
 	bEntering = true;
-	Ui().BeginLoading(MmoScreen::EScreen::Hud, TEXT("select.entering"));
-	MMO_SET_TEXT(Status, MmoText::Get(&Net, TEXT("select.entering")));
+	Flow().BeginLoading(MmoScreen::EScreen::Hud, TEXT("select.entering"));
+	UI_SET_TEXT(Status, MmoText::Get(&Net, TEXT("select.entering")));
 	Net.EnterWorld(Net.Characters().characters(Selected).id());
 	Show();
 }
@@ -175,7 +177,7 @@ void UMmoCharacterSelectViewModel::HandlePacket(const portfolio::mmo::Packet& Pa
 		&& Packet.enter_world_result().result() != portfolio::mmo::ENTER_WORLD_RESULT_CODE_OK)
 	{
 		bEntering = false;
-		MMO_SET_TEXT(Status, MmoText::Get(&Session(), UTF8_TO_TCHAR(MmoScreen::EnterWorldResultKey(Packet.enter_world_result().result()))));
+		UI_SET_TEXT(Status, MmoText::Get(&Session(), UTF8_TO_TCHAR(MmoScreen::EnterWorldResultKey(Packet.enter_world_result().result()))));
 		Show();
 	}
 }
@@ -202,13 +204,13 @@ void UMmoCharacterSelectViewModel::Show()
 			Slots[Index]->Set(MmoText::Get(&Net, TEXT("select.emptySlot")), FText::GetEmpty(), false, Index == Selected, 0);
 		}
 	}
-	MMO_SET(bEnterAllowed, Selected != INDEX_NONE && !bEntering);
-	MMO_SET(bCreateAllowed, List.characters_size() < portfolio::mmo::CONSTANT_MAX_CHARACTERS && !bEntering);
+	UI_SET(bEnterAllowed, Selected != INDEX_NONE && !bEntering);
+	UI_SET(bCreateAllowed, List.characters_size() < portfolio::mmo::CONSTANT_MAX_CHARACTERS && !bEntering);
 	const bool bPicked = Selected != INDEX_NONE && Selected < List.characters_size();
 	const portfolio::mmo::data::ClassesRow* Tried = TriedClass ? Net.Data().Class(TriedClass) : nullptr;
-	MMO_SET(ListVisibility, Tried ? ESlateVisibility::Hidden : ESlateVisibility::SelfHitTestInvisible);
-	MMO_SET(PreviewClass, Tried ? static_cast<int32>(TriedClass) : bPicked ? static_cast<int32>(List.characters(Selected).character_class()) : 0);
-	MMO_SET(PreviewWeapon, Tried ? static_cast<int32>(Tried->start_weapon()) : bPicked ? static_cast<int32>(List.characters(Selected).weapon_item_id()) : 0);
+	UI_SET(ListVisibility, Tried ? ESlateVisibility::Hidden : ESlateVisibility::SelfHitTestInvisible);
+	UI_SET(PreviewClass, Tried ? static_cast<int32>(TriedClass) : bPicked ? static_cast<int32>(List.characters(Selected).character_class()) : 0);
+	UI_SET(PreviewWeapon, Tried ? static_cast<int32>(Tried->start_weapon()) : bPicked ? static_cast<int32>(List.characters(Selected).weapon_item_id()) : 0);
 }
 
 void UMmoCharacterCreateViewModel::Start()
@@ -219,20 +221,20 @@ void UMmoCharacterCreateViewModel::Start()
 void UMmoCharacterCreateViewModel::Open()
 {
 	UMmoSession& Net = Session();
-	MMO_SET_TEXT(NameHint, MmoText::Get(&Net, TEXT("create.nameHint")));
-	MMO_SET_TEXT(Status, FText::GetEmpty());
-	MMO_SET(bCreateWaiting, false);
+	UI_SET_TEXT(NameHint, MmoText::Get(&Net, TEXT("create.nameHint")));
+	UI_SET_TEXT(Status, FText::GetEmpty());
+	UI_SET(bCreateWaiting, false);
 	PickClass(portfolio::mmo::CHARACTER_CLASS_KNIGHT);
-	MMO_SET(bDemoSelected, false);
-	MMO_SET(DemoVisibility, Net.IsDemoAvailable() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	UI_SET(bDemoSelected, false);
+	UI_SET(DemoVisibility, Net.IsDemoAvailable() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 
 void UMmoCharacterCreateViewModel::PickClass(portfolio::mmo::CharacterClass Class)
 {
-	MMO_SET(bKnightSelected, Class == portfolio::mmo::CHARACTER_CLASS_KNIGHT);
-	MMO_SET(bMageSelected, Class == portfolio::mmo::CHARACTER_CLASS_MAGE);
-	MMO_SET(bArcherSelected, Class == portfolio::mmo::CHARACTER_CLASS_ARCHER);
-	MMO_SET_TEXT(Description, MmoText::Get(&Session(), Class == portfolio::mmo::CHARACTER_CLASS_ARCHER ? TEXT("class.desc.archer")
+	UI_SET(bKnightSelected, Class == portfolio::mmo::CHARACTER_CLASS_KNIGHT);
+	UI_SET(bMageSelected, Class == portfolio::mmo::CHARACTER_CLASS_MAGE);
+	UI_SET(bArcherSelected, Class == portfolio::mmo::CHARACTER_CLASS_ARCHER);
+	UI_SET_TEXT(Description, MmoText::Get(&Session(), Class == portfolio::mmo::CHARACTER_CLASS_ARCHER ? TEXT("class.desc.archer")
 		: Class == portfolio::mmo::CHARACTER_CLASS_MAGE ? TEXT("class.desc.mage") : TEXT("class.desc.knight")));
 	Ui().ViewModel<UMmoCharacterSelectViewModel>()->TryClass(Class);
 }
@@ -244,14 +246,14 @@ void UMmoCharacterCreateViewModel::Close()
 
 void UMmoCharacterCreateViewModel::ToggleDemo()
 {
-	MMO_SET(bDemoSelected, !bDemoSelected);
+	UI_SET(bDemoSelected, !bDemoSelected);
 }
 
 void UMmoCharacterCreateViewModel::Create(const FString& Name)
 {
 	UMmoSession& Net = Session();
-	MMO_SET(bCreateWaiting, true);
-	MMO_SET_TEXT(Status, MmoText::Get(&Net, TEXT("create.creating")));
+	UI_SET(bCreateWaiting, true);
+	UI_SET_TEXT(Status, MmoText::Get(&Net, TEXT("create.creating")));
 	const auto Class = bArcherSelected ? portfolio::mmo::CHARACTER_CLASS_ARCHER
 		: bMageSelected ? portfolio::mmo::CHARACTER_CLASS_MAGE : portfolio::mmo::CHARACTER_CLASS_KNIGHT;
 	Net.CreateCharacter(Name, Class, bDemoSelected && Net.IsDemoAvailable());
@@ -263,12 +265,12 @@ void UMmoCharacterCreateViewModel::HandlePacket(const portfolio::mmo::Packet& Pa
 	{
 		return;
 	}
-	MMO_SET(bCreateWaiting, false);
+	UI_SET(bCreateWaiting, false);
 	const portfolio::mmo::CreateCharacterResultCode Result = Packet.create_character_result().result();
 	if (Result == portfolio::mmo::CREATE_CHARACTER_RESULT_CODE_OK)
 	{
 		Ui().Close(MmoScreen::EScreen::CharacterCreate);
 		return;
 	}
-	MMO_SET_TEXT(Status, MmoText::Get(&Session(), UTF8_TO_TCHAR(MmoScreen::CreateCharacterResultKey(Result))));
+	UI_SET_TEXT(Status, MmoText::Get(&Session(), UTF8_TO_TCHAR(MmoScreen::CreateCharacterResultKey(Result))));
 }

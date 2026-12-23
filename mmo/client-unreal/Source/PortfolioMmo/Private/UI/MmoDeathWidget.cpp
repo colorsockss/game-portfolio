@@ -6,13 +6,13 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "UI/MmoButtonWidget.h"
-#include "UI/MmoUiManager.h"
+#include "UiScreenManager.h"
 #include "UI/ViewModels/MmoMenuViewModels.h"
 
 void UMmoDeathWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoDeathViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoDeathViewModel>();
+	UMmoDeathViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoDeathViewModel>();
 	Bind(*ViewModel);
 	ReviveButton->OnClicked().AddUObject(ViewModel, &UMmoDeathViewModel::Revive);
 }
@@ -20,7 +20,7 @@ void UMmoDeathWidget::NativeOnInitialized()
 void UMmoDeathWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	UMmoDeathViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoDeathViewModel>();
+	UMmoDeathViewModel* ViewModel = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoDeathViewModel>();
 	ViewModel->Open();
 	// 개발용: -MmoRevive면 3초 뒤에 부활을 누른다(클릭 없이 부활을 확인).
 	if (MmoDev::Has(TEXT("MmoRevive")))
@@ -33,7 +33,7 @@ void UMmoDeathWidget::NativeConstruct()
 void UMmoDeathWidget::Bind(UMmoDeathViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MMO_BIND(Model, Penalty, PenaltyText, SetText);
-	MMO_BIND(Model, ReviveLabel, ReviveButton, SetLabel);
-	MMO_BIND(Model, bReviveWaiting, ReviveButton, SetWaiting);
+	UI_BIND(Model, Penalty, PenaltyText, SetText);
+	UI_BIND(Model, ReviveLabel, ReviveButton, SetLabel);
+	UI_BIND(Model, bReviveWaiting, ReviveButton, SetWaiting);
 }
