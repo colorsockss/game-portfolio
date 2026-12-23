@@ -244,7 +244,7 @@ namespace PortfolioMmo.Server
                 var vitals = new PartyMemberVitals();
                 foreach (Player member in members)
                 {
-                    vitals.Members.Add(new PartyMemberVital { Id = member.Id, Hp = member.Hp, MaxHp = member.MaxHp, X = member.X, Z = member.Z });
+                    vitals.Members.Add(new PartyMemberVital { Id = member.Id, Hp = member.Hp, MaxHp = member.MaxHp, X = member.X, Z = member.Z, Level = member.Level });
                 }
 
                 var packet = new Packet { PartyMemberVitals = vitals };

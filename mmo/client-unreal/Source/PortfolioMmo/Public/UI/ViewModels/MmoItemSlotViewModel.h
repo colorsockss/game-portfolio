@@ -36,16 +36,24 @@ public:
 	/** 목록의 칸을 모두 다시 읽는다. 아직 뷰모델이 없는 창(상점, 제작, 창고)이 모델의 판이 바뀌었을 때 부른다. */
 	static void RefreshAll(const TArray<TObjectPtr<UMmoItemSlotViewModel>>& Slots, UMmoSession& Session);
 
+	/** 창이 칸 위에 얹는 표시(상점에서 고른 것, 만들 수 없는 제작법, 입고 있는 장비). 칸의 내용과 따로 바뀐다. */
+	void SetPicked(bool bPicked);
+	void SetDimmed(bool bDimmed);
+	void SetTag(const FText& InTag);
+
+	/** 줄 모양(WBP_ItemRow)에서 칸의 오른쪽에 쓰는 이름과 그 아래의 글(제작법의 만들 수 있는 횟수, 재료의 가진 수). */
+	void SetRow(const FText& InName, const FText& InNote, const FLinearColor& InNoteColor);
+
 	/** 지금 보이는 아이템. 빈 칸이면 0이다. */
 	uint32 ShownItem() const { return ShownItemId; }
 
-	/** 등급의 이름 색(일반 어두운 청동, 고급 초록, 희귀 파랑, 영웅 보라). */
+	/** 등급의 이름 색(일반 회색, 고급 초록, 희귀 파랑, 영웅 보라). */
 	static FLinearColor GradeColor(int32 Grade);
 
 public:
-	/** 칸의 테두리 색: 등급의 색, 빈 칸은 낮은 채도의 청동색. */
+	/** 칸의 테두리 색: 등급의 색. 일반 등급과 빈 칸은 어두운 회색이다. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FLinearColor Grade = FLinearColor(0.115f, 0.078f, 0.045f);
+	FLinearColor Grade = FLinearColor(0.055f, 0.057f, 0.065f);
 
 	/** 아이콘 표의 그림. 없으면 IconVisibility가 감춘다. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -62,10 +70,43 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText CountText;
 
+	/** 강화 단계("+9"). 강화하지 않았으면 빈 글이다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText EnchantText;
+
+	/** 스킬북이 가르치는 스킬의 그림(책의 그림은 직업마다 하나라 이것으로 가름). */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateBrush Badge;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility BadgeVisibility = ESlateVisibility::Collapsed;
+
+	/** 칸 아래의 짧은 글("입음"). */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Tag;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Name;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Note;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateColor NoteColor = FSlateColor(FLinearColor::White);
+
+	/** 고른 칸의 밝은 테두리. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility PickedVisibility = ESlateVisibility::Collapsed;
+
+	/** 지금 쓸 수 없는 것은 흐리게 보인다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	float Opacity = 1.0f;
+
 private:
 
 	/** 마지막으로 옮긴 입력. 같으면 다시 만들지 않는다(아이콘을 다시 찾지 않음). */
 	uint32 ShownItemId = MAX_uint32;
 	uint32 ShownCount = 0;
+	uint32 ShownEnchant = 0;
 	uint32 ShownLanguage = MAX_uint32;
 };

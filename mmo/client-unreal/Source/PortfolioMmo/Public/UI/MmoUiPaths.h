@@ -22,6 +22,7 @@ namespace MmoUiPaths
 	inline const TCHAR* const Inventory = TEXT("/Game/UI/WBP_Inventory");
 	inline const TCHAR* const ItemDetail = TEXT("/Game/UI/WBP_ItemDetail");
 	inline const TCHAR* const ItemSlot = TEXT("/Game/UI/WBP_ItemSlot");
+	inline const TCHAR* const ItemRow = TEXT("/Game/UI/WBP_ItemRow");
 	inline const TCHAR* const Enchant = TEXT("/Game/UI/WBP_Enchant");
 	inline const TCHAR* const Skills = TEXT("/Game/UI/WBP_Skills");
 	inline const TCHAR* const Shop = TEXT("/Game/UI/WBP_Shop");
@@ -35,6 +36,7 @@ namespace MmoUiPaths
 	inline const TCHAR* const NameTag = TEXT("/Game/UI/WBP_NameTag");
 	inline const TCHAR* const Chat = TEXT("/Game/UI/WBP_Chat");
 	inline const TCHAR* const Party = TEXT("/Game/UI/WBP_Party");
+	inline const TCHAR* const Guide = TEXT("/Game/UI/WBP_Guide");
 
 	/** 패키지 경로 → 그 위젯 블루프린트가 만든 클래스(…/WBP_X.WBP_X_C). */
 	inline FSoftClassPath ClassOf(const TCHAR* Package)

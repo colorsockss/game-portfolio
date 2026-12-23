@@ -79,10 +79,14 @@ class PORTFOLIOMMO_API UMmoQuantityViewModel : public UMmoViewModel
 public:
 	virtual void Refresh(UMmoSession& InSession) override {}
 
-	/** 제목, 최대(1 이상), 확인을 눌렀을 때 할 일로 창을 연다. 수는 1에서 시작한다. */
-	void Ask(const FText& InTitle, int32 InMax, TFunction<void(int32)> InOnChosen);
+	/** 제목, 최대(1 이상), 확인을 눌렀을 때 할 일로 창을 연다. 수는 1에서 시작한다. 하나의 값(골드)이 있으면 합계를 보인다. */
+	void Ask(const FText& InTitle, int32 InMax, TFunction<void(int32)> InOnChosen, uint32 InUnitPrice = 0);
 
 	void Change(int32 Delta);
+
+	/** 칸에 직접 쓴 글. 최대를 넘으면 최대로 고치고, 비었거나 0이면 칸을 떠날 때(Settle) 1로 고친다. */
+	void Type(const FText& Typed);
+	void Settle();
 
 	/** 창을 닫은 뒤에 고른 수를 넘긴다. */
 	void Ok();
@@ -97,9 +101,19 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Title;
 
-	/** "고른 수 / 최대". */
+	/** 고른 수. 직접 고쳐 쓰는 칸의 글이다. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Value;
+
+	/** "/ 최대". */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText MaxText;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Total;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility TotalVisibility = ESlateVisibility::Collapsed;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bCanDecrease = false;
@@ -111,6 +125,7 @@ private:
 
 	int32 Current = 1;
 	int32 Max = 1;
+	uint32 UnitPrice = 0;
 	TFunction<void(int32)> OnChosen;
 };
 
@@ -143,7 +158,7 @@ public:
 	bool bReviveWaiting = false;
 };
 
-/** 설정 창: 기기에 남기는 설정(77)의 줄과 시연 표시(30)의 줄. 버튼을 누를 때마다 다음 값으로 돌리고, 바로 적용해 기기에 남긴다. */
+/** 설정 창: 기기에 남기는 설정(77)의 줄과 시연 표시(30)의 줄. 음량은 밀고, 나머지는 좌우로 넘기거나 켜고 끈다. 바로 적용해 기기에 남긴다. */
 UCLASS()
 class PORTFOLIOMMO_API UMmoSettingsViewModel : public UMmoViewModel
 {
@@ -152,10 +167,14 @@ class PORTFOLIOMMO_API UMmoSettingsViewModel : public UMmoViewModel
 public:
 	virtual void Refresh(UMmoSession& InSession) override;
 
-	void NextEffectVolume();
-	void NextMusicVolume();
-	void NextQuality();
-	void NextFrameCap();
+	/** 음량(0–1)을 바로 적용한다. 미는 동안 기기에 쓰지 않고, 손을 떼면 Save가 쓴다. */
+	void SetEffectVolume(float Volume);
+	void SetMusicVolume(float Volume);
+	void Save();
+
+	/** 좌우 화살표: Direction(±1) 쪽 다음 값. */
+	void StepQuality(int32 Direction);
+	void StepFrameCap(int32 Direction);
 	void ToggleLanguage();
 	void ToggleShake();
 	void ToggleStats();
@@ -167,25 +186,37 @@ private:
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText EffectVolumeLabel;
+	float EffectVolume = 0.0f;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText MusicVolumeLabel;
+	FText EffectVolumeText;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText QualityLabel;
+	float MusicVolume = 0.0f;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText FrameLabel;
+	FText MusicVolumeText;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText LanguageLabel;
+	FText QualityText;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText ShakeLabel;
+	FText FrameText;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FText StatsLabel;
+	FText LanguageText;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	bool bShake = false;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText ShakeText;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	bool bStats = false;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText StatsText;
 
 private:
 

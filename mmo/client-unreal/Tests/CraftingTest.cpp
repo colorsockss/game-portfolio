@@ -72,6 +72,8 @@ namespace
 		Expect(MmoWorld::CheckCraft(Potion, Bag({ { 0, 3001, 2 } }, 10), Recipes, 10).Reason() == portfolio::mmo::FAIL_REASON_NOT_ENOUGH_MATERIALS, "then the materials");
 		Expect(MmoWorld::CheckCraft(Potion, Bag({ { 0, 3001, 3 } }, 10), Recipes, 10).Reason() == portfolio::mmo::FAIL_REASON_NOT_ENOUGH_GOLD, "then the gold");
 		Expect(MmoWorld::CheckCraft(Potion, Bag({ { 0, 3001, 3 } }, 50), Recipes, 10).CanCraft(), "everything is there");
+		Expect(MmoWorld::CheckCraft(Potion, Bag({ { 0, 3001, 10 } }, 1000), Recipes, 10).Times == 3, "the materials limit how many times");
+		Expect(MmoWorld::CheckCraft(Potion, Bag({ { 0, 3001, 10 } }, 120), Recipes, 10).Times == 2, "the gold limits how many times");
 	}
 
 	/** 결과가 들어갈 자리는 재료를 뺀 뒤로 본다: 다 비는 재료 칸은 자리가 되고, 물약은 같은 물약의 칸에 겹친다. */

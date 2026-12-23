@@ -28,13 +28,16 @@ void UMmoPartyMemberViewModel::Target()
 	}
 }
 
-void UMmoPartyRowViewModel::Set(uint32 Id, const FText& InName, bool bKick)
+void UMmoPartyRowViewModel::Set(uint32 Id, const FText& InName, const FText& InDetail, float Hp, const FText& InHpText, bool bKick)
 {
 	EntityId = Id;
 	MMO_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	if (Id != 0)
 	{
 		MMO_SET_TEXT(Name, InName);
+		MMO_SET_TEXT(Detail, InDetail);
+		MMO_SET(HpPercent, Hp);
+		MMO_SET_TEXT(HpText, InHpText);
 		MMO_SET(KickVisibility, bKick ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
 }
@@ -90,9 +93,16 @@ void UMmoPartyViewModel::Refresh(UMmoSession& InSession)
 	{
 		const MmoWorld::FPartyMember* Member = Index < static_cast<int32>(Party.Members().size()) ? &Party.Members()[Index] : nullptr;
 		const FString Name = Member ? FString(UTF8_TO_TCHAR(Member->Name.c_str())) : FString();
+		FString Detail = Member ? MmoText::Get(&InSession, MmoText::ClassKey(Member->Class)).ToString() : FString();
+		if (Member && Member->Level > 0)
+		{
+			Detail = MmoText::Format(&InSession, TEXT("hud.myLevel"), { FString::FromInt(Member->Level) }).ToString() + TEXT(" · ") + Detail;
+		}
 		Rows[Index]->Set(Member ? Member->Id : 0, Member && Member->Id == Party.LeaderId() ? MmoText::Format(&InSession, TEXT("party.leader"), { Name }) : FText::FromString(Name),
+			FText::FromString(Detail), Member ? MmoScreen::HpRatio(*Member) : 1.0f,
+			Member && Member->bVitals ? MmoText::Format(&InSession, TEXT("common.quantity"), { FString::FromInt(Member->Hp), FString::FromInt(Member->MaxHp) }) : FText::GetEmpty(),
 			Member && Party.LeaderId() == Self && Member->Id != Self);
 	}
 	MMO_SET(EmptyVisibility, Party.Id() == 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	MMO_SET(bLeaveAllowed, Party.Id() != 0);
+	MMO_SET(LeaveVisibility, Party.Id() != 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }

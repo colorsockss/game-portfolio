@@ -26,17 +26,10 @@ namespace
 		return Pixel < UE_ARRAY_COUNT(Zones) ? Zones[Pixel] : Zones[0];
 	}
 
-	/** 파티원의 점 색(42). */
-	const FLinearColor MemberColor(0.3f, 0.95f, 0.45f);
-	/** 나와 있는 보스의 점 색(43). */
-	const FLinearColor BossColor(1.0f, 0.2f, 0.6f);
-	/** 퀘스트 목표의 색(50). */
-	const FLinearColor GoalColor(1.0f, 0.9f, 0.2f);
-
 	/** NPC 역할의 점 색. */
 	FLinearColor DotColor(int32 Role)
 	{
-		return Role == portfolio::mmo::data::NPC_ROLE_GUARD ? FLinearColor(0.9f, 0.3f, 0.25f) : FLinearColor(0.35f, 0.6f, 1.0f);
+		return Role == portfolio::mmo::data::NPC_ROLE_GUARD ? MmoMapDrawing::GuardColor : MmoMapDrawing::NpcColor;
 	}
 }
 

@@ -138,7 +138,7 @@ public:
 	void TogglePartyWindow();
 
 	/** 1부터 Max까지의 수를 고르는 팝업(떨어뜨리기, 상점, 창고). 확인을 누르면 고른 수로 OnChosen을 부른다. */
-	void Quantity(const FText& Title, int32 Max, TFunction<void(int32)> OnChosen);
+	void Quantity(const FText& Title, int32 Max, TFunction<void(int32)> OnChosen, uint32 UnitPrice = 0);
 
 	/** 손가락마다의 주인(조이스틱, 버튼, 카메라). 위젯과 컨트롤러가 누를 때 가지고, 뗄 때는 입력 전처리기가 놓는다. */
 	MmoScreen::FTouchOwners& TouchOwners() { return Touches; }

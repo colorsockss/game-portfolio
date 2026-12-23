@@ -17,6 +17,8 @@
 #include "UI/MmoUiManager.h"
 #include "Game/MmoPlayerController.h"
 
+#include <tuple>
+
 namespace
 {
 	/** 퀘스트의 목표(50)를 지도 모델의 (X, Z)로. 없으면 nullopt. */
@@ -30,12 +32,6 @@ namespace
 void UMmoMapWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoHudTrim* Margin = NewObject<UMmoHudTrim>(MapDots);
-	Margin->Kind = EMmoTrim::Atlas;
-	Margin->SetVisibility(ESlateVisibility::HitTestInvisible);
-	UCanvasPanelSlot* Rim = MapDots->AddChildToCanvas(Margin);
-	Rim->SetSize(FVector2D(MapSize, MapSize));
-	Rim->SetZOrder(-1);
 	CastChecked<UCanvasPanelSlot>(SelfArrow->Slot)->SetZOrder(5);
 	CloseButton->OnClicked().AddUObject(this, &UMmoMapWidget::HandleCloseClicked);
 	if (const MmoWorld::FFieldMap* Field = GetGameInstance()->GetSubsystem<UMmoSession>()->Field())
@@ -78,10 +74,12 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		{
 			const auto [U, V] = MmoWorld::FMapView::ToMap(*Field, (Zone.min_x() + Zone.max_x()) * 0.5 * MmoWorld::Units::PerMeter, (Zone.min_z() + Zone.max_z()) * 0.5 * MmoWorld::Units::PerMeter);
 			UTextBlock* Name = NewObject<UTextBlock>(MapDots);
-			Name->SetText(MmoText::Get(this, UTF8_TO_TCHAR(Zone.name_key().c_str())));
+			const FText Title = MmoText::Get(this, UTF8_TO_TCHAR(Zone.name_key().c_str()));
+			// 권장 레벨이 있는 구역은 이름 아래에 함께 적는다.
+			Name->SetText(Zone.has_min_level() && Zone.has_max_level()
+				? FText::FromString(FString::Printf(TEXT("%s\nLv %d–%d"), *Title.ToString(), Zone.min_level(), Zone.max_level())) : Title);
 			const bool bBattle = FString(UTF8_TO_TCHAR(Zone.name_key().c_str())).StartsWith(TEXT("zone.battle"));
-			FSlateFontInfo Font = Name->GetFont();
-			Font.Size = bBattle ? 14 : 15;
+			FSlateFontInfo Font = MmoText::Font(bBattle ? 14.f : 15.f);
 			Font.OutlineSettings.OutlineSize = 2;
 			Font.OutlineSettings.OutlineColor = FLinearColor(0.012f, 0.008f, 0.005f);
 			Name->SetFont(Font);
@@ -119,23 +117,33 @@ FReply UMmoMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const
 	UMmoSession* Session = GetGameInstance()->GetSubsystem<UMmoSession>();
 	const MmoWorld::FFieldMap* Field = Session->Field();
 	const APawn* Self = GetOwningPlayerPawn();
-	const std::optional<std::pair<int32_t, int32_t>> Goal = Self ? GoalOf(*Session, Self->GetActorLocation()) : std::nullopt;
-	if (Field && Goal)
+	AMmoPlayerController* Controller = GetOwningPlayer<AMmoPlayerController>();
+	const FVector2D Local = MapDots->GetCachedGeometry().AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
+	if (!Field || !Self || !Controller || Local.X < 0 || Local.Y < 0 || Local.X >= MapSize || Local.Y >= MapSize)
 	{
-		// 지도 좌표의 목표 점에서 이 거리(지도 픽셀) 안을 누르면 목표를 누른 것이다.
-		constexpr double PickPixels = 18.0;
+		return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+	}
+	// 목표 점에서 이 거리(지도 픽셀) 안을 누르면 목표를 누른 것이다.
+	constexpr double PickPixels = 18.0;
+	auto [X, Z] = MmoWorld::FMapView::ToField(*Field, Local.X / MapSize, Local.Y / MapSize);
+	if (const std::optional<std::pair<int32_t, int32_t>> Goal = GoalOf(*Session, Self->GetActorLocation()))
+	{
 		const auto [U, V] = MmoWorld::FMapView::ToMap(*Field, Goal->first, Goal->second);
-		const FVector2D Local = MapDots->GetCachedGeometry().AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
 		if (FVector2D::Distance(Local, FVector2D(U * MapSize, V * MapSize)) <= PickPixels)
 		{
-			if (AMmoPlayerController* Controller = Cast<AMmoPlayerController>(GetOwningPlayer()); Controller && Controller->WalkToQuestGoal())
-			{
-				GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->Close(MmoScreen::EScreen::Map);
-			}
-			return FReply::Handled();
+			std::tie(X, Z) = *Goal;
 		}
 	}
-	return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
+	if (Controller->WalkTo(MmoCoordinates::ToWorld(X, Z)))
+	{
+		Ui->Close(MmoScreen::EScreen::Map);
+	}
+	else
+	{
+		Ui->ShowNotice(MmoText::Get(this, TEXT("map.noPath")), EMmoNoticeTone::Warning);
+	}
+	return FReply::Handled();
 }
 
 void UMmoMapWidget::HandleCloseClicked()

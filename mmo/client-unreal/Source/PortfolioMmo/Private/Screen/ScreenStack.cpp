@@ -27,6 +27,7 @@ namespace MmoScreen
 			{ ELayer::Window, true, EInputMode::Window, EScope::Window }, // Party
 			{ ELayer::Window, true, EInputMode::Window, EScope::Window }, // Craft
 			{ ELayer::Window, true, EInputMode::Window, EScope::Window }, // Quest
+			{ ELayer::Popup, true, EInputMode::Window, EScope::Window }, // Guide: 설정 창 위에 뜬다.
 		};
 		return Rules[static_cast<size_t>(Screen)];
 	}

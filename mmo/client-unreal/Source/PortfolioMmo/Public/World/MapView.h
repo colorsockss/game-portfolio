@@ -37,6 +37,9 @@ namespace MmoWorld
 		/** 월드 좌표(1/32 m) → 지도 좌표(U 동쪽, V 남쪽, 0–1). */
 		static std::pair<double, double> ToMap(const FFieldMap& Field, double X, double Z);
 
+		/** 지도 좌표(0–1) → 월드 좌표(1/32 m). 지도를 눌러 걸을 곳을 정한다. */
+		static std::pair<int32_t, int32_t> ToField(const FFieldMap& Field, double U, double V);
+
 		/**
 		 * 그릴 점: 내 위치와 방향(yaw 칸), Npcs의 자리와 역할, 파티원의 자리(FParty::Positions. 42), 나와 있는 보스의 자리(FBossWatch::Positions. 43),
 		 * 퀘스트의 목표(50. 있으면 마지막). 첫째가 늘 나다.

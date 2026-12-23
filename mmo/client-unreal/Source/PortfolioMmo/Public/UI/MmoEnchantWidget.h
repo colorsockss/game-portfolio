@@ -5,14 +5,13 @@
 
 #include "MmoEnchantWidget.generated.h"
 
-class UMmoEnchantViewModel;
-
 class UMmoButtonWidget;
+class UMmoEnchantViewModel;
 class UTileView;
 
 /**
- * 강화 창(WBP_Enchant의 기반, 35). 강화 주문서의 상세 창에서 연다(UMmoUiManager::ShowEnchant). 대상 목록, 고른 대상의 글, 결과, 강화하기 버튼의 상태는
- * 뷰모델(UMmoEnchantViewModel)에 묶여 있다. 목록의 항목도 바인딩이 넣는다(대상의 수가 바뀔 때만).
+ * 강화 화면(WBP_Enchant의 기반, 35). 강화 주문서의 상세 창에서 연다(UMmoUiManager::ShowEnchant). 오른쪽에서 장비를 고르고 왼쪽에서 목표를 정해 강화하며,
+ * 가운데에는 월드가 보인다. 보이는 값은 모두 뷰모델(UMmoEnchantViewModel)에 묶여 있다. 화면을 닫으면 이어서 하던 강화를 멈춘다.
  */
 UCLASS(Abstract)
 class UMmoEnchantWidget : public UMmoScreenWidget
@@ -25,22 +24,12 @@ public:
 
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
 
 private:
-	UFUNCTION()
-	void HandleGoClicked();
-
-	UFUNCTION()
-	void HandleCloseClicked();
-
-	void HandleTargetClicked(UObject* Item);
-
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTileView> Targets;
 
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
-	TObjectPtr<UMmoButtonWidget> GoButton;
-
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UMmoButtonWidget> CloseButton;
+	TObjectPtr<UMmoButtonWidget> GoButton;
 };

@@ -437,7 +437,7 @@ bool AMmoPlayerController::WalkToQuestGoal()
 {
 	const APawn* Self = GetPawn();
 	// 퀘스트 창과 지도에서 누르므로 창이 막는 손 조작(bManualMoveBlocked)은 보지 않는다(경로는 창이 열려도 이어 걷는다).
-	if (!Self || Session().World().SelfState().bDead || IsStunned())
+	if (!Self)
 	{
 		return false;
 	}
@@ -455,7 +455,7 @@ bool AMmoPlayerController::WalkTo(const FVector& Ground)
 {
 	const APawn* Self = GetPawn();
 	const MmoWorld::FFieldMap* Field = Session().Field();
-	if (!Self || !Field)
+	if (!Self || !Field || Session().World().SelfState().bDead || IsStunned())
 	{
 		return false;
 	}

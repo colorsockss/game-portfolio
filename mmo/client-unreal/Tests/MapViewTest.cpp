@@ -60,6 +60,8 @@ namespace
 		Expect(Near(NorthWest.first, 0) && Near(NorthWest.second, 0), "the north-west corner is the top left");
 		Expect(Near(SouthEast.first, 1) && Near(SouthEast.second, 1), "the south-east corner is the bottom right");
 		Expect(Near(NorthEast.first, 1) && Near(NorthEast.second, 0) && Near(SouthWest.first, 0) && Near(SouthWest.second, 1), "the other corners");
+		const auto [U, V] = MmoWorld::FMapView::ToMap(Map, 3 * M, -2 * M);
+		Expect(MmoWorld::FMapView::ToField(Map, U, V) == std::make_pair(3 * M, -2 * M), "a point on the map leads back to its place");
 	}
 
 	/** 픽셀은 칸마다 하나이고 0행이 북쪽 끝이다. 막힌 칸은 Blocked, 아니면 구역 번호다. */

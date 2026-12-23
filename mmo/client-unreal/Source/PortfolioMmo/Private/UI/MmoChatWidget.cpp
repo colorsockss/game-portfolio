@@ -8,6 +8,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Framework/Application/SlateApplication.h"
 #include "UI/MmoButtonWidget.h"
+#include "UI/MmoText.h"
 #include "UI/MmoUiManager.h"
 #include "UI/ViewModels/MmoChatViewModel.h"
 
@@ -47,9 +48,7 @@ void UMmoChatWidget::ShowLines(UObject* Source, UE::FieldNotification::FFieldId 
 		if (Index >= LineTexts.Num())
 		{
 			UTextBlock* Text = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
-			FSlateFontInfo Font = Text->GetFont();
-			Font.Size = LineSize;
-			Text->SetFont(Font);
+			Text->SetFont(MmoText::Font(LineSize));
 			Text->SetAutoWrapText(true);
 			Text->SetShadowOffset(FVector2D(1.0, 1.0));
 			Text->SetShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));

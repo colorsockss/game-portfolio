@@ -38,12 +38,17 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText ExpText;
 
+	/** 내 레벨. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Level;
+
 private:
 
 	/** 마지막으로 보인 (지금 값, 최대값)과 경험치의 천분율. 처음에는 어떤 값과도 다르게 둔다. */
 	uint64 ShownHp = MAX_uint64;
 	uint64 ShownMp = MAX_uint64;
 	uint32 ShownExp = MAX_uint32;
+	uint32 ShownLevel = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 };
 
@@ -107,7 +112,7 @@ private:
 	uint32 ShownLanguage = MAX_uint32;
 };
 
-/** 퀵슬롯 한 칸(36): 스킬이나 물약의 그림, 라벨(그림이 없으면 이름의 첫 글자, 물약은 가진 수), 쿨다운 가림(남은 비율). 값은 UMmoQuickslotsViewModel이 넣는다. */
+/** 퀵슬롯 한 칸(36): 스킬이나 물약의 그림, 라벨(그림이 없으면 이름의 첫 글자, 물약은 가진 수), 쿨다운 가림(남은 비율)과 남은 초, 마나 모자람. 값은 UMmoQuickslotsViewModel이 넣는다. */
 UCLASS()
 class PORTFOLIOMMO_API UMmoQuickslotViewModel : public UMmoViewModel
 {
@@ -115,7 +120,8 @@ class PORTFOLIOMMO_API UMmoQuickslotViewModel : public UMmoViewModel
 
 public:
 	void Set(UTexture2D* InIcon, const FText& InLabel);
-	void SetCooldown(float Remaining);
+	void SetCooldown(float Remaining, uint32 CooldownMs);
+	void SetShortOfMana(bool bShort);
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -126,6 +132,17 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float Cooldown = 0.0f;
+
+	/** 쿨다운의 남은 초(올림). 끝났으면 빈 글이다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText CooldownText;
+
+	/** 마나가 모자라 쓸 수 없는 스킬의 푸른 가림. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility ShortVisibility = ESlateVisibility::Collapsed;
+
+private:
+	int32 ShownSeconds = 0;
 };
 
 /** HUD의 퀵슬롯 줄: 서버의 퀵슬롯 배치(36)를 칸의 뷰모델에 넣는다. 칸의 수는 packets.proto의 CONSTANT_QUICKSLOT_COUNT. */
@@ -181,8 +198,8 @@ private:
 };
 
 /**
- * HUD의 걸린 효과: 그림이 있는 효과는 아이콘 칸에 그림과 남은 초로, 그림이 없거나 칸이 모자란 효과와 전투 상태·내 소환수(95)·선공 표시(44)는
- * 글 줄에 남은 시간과 함께 보인다.
+ * HUD의 걸린 효과: 그림이 있는 효과는 아이콘 칸에 그림과 남은 초로, 그림이 없거나 칸이 모자란 효과와 전투 상태·선공 표시(44)는
+ * 글 줄에 남은 시간과 함께 보인다. 내 소환수(95)는 이름과 체력, 남은 초를 체력 바로 따로 보인다.
  */
 UCLASS()
 class PORTFOLIOMMO_API UMmoEffectsViewModel : public UMmoViewModel
@@ -200,6 +217,15 @@ public:
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Text;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility SummonVisibility = ESlateVisibility::Collapsed;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	float SummonHpPercent = 0.0f;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText SummonText;
 
 private:
 

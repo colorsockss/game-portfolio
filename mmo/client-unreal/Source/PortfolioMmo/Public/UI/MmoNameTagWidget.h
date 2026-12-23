@@ -39,6 +39,9 @@ public:
 	/** 머리 위의 말풍선(주변 채팅. 41). 비면 감춘다. 바뀌었을 때만 고친다. */
 	void SetBubble(const FString& Text);
 
+protected:
+	virtual void NativeOnInitialized() override;
+
 private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> NameText;

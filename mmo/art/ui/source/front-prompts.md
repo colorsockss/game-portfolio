@@ -26,3 +26,14 @@ Use case: logo-brand. Make a polished, iconic and bold title logo asset for an o
 ```text
 Use case: game interface artwork, a single very wide and narrow EMPTY clickable fantasy MMORPG action button asset isolated on transparent alpha. Highly polished detailed production art. A long horizontal straight rectangular crimson enamel plaque, subtle burgundy leather texture, beveled gold edges with delicate symmetrical antique gilded filigree tucked into its four corners and small diamond studs at both tips. Short elegant chamfered corners. Subtle ruby light across top bevel and a restrained metal glint. Strong saturated rich deep dark RED center. Extremely simple straight outer silhouette. Center 70% is completely clear with sufficient contrast for a text label added by the game. Strictly front facing, flat orthographic. Aspect 5:1 wide banner. Button fills canvas to edges with minimal transparent padding. ONE object. NO text, NO letters, no symbols in center, no logo, no icon, no background, no glow outside.
 ```
+
+## [craft_hall.png](../craft_hall.png)
+
+제작 화면의 배경입니다. 2026-12-23에 Antigravity의 `generate_image`(Nano Banana)로 16:9 한 장을 뽑았습니다. 어둡게 나와 위젯 생성기가 밝혀 씁니다.
+
+```text
+Use case: stylized-concept
+Asset type: full-screen background behind a crafting window of a dark realistic medieval fantasy MMORPG. The interface is drawn on top, so it must be very dark and quiet.
+An empty old stone smithy at night, painted realistically, almost black charcoal grey with a faint warm brown tint, seen straight on. Left third and right third fade to nearly featureless near-black stone wall with a subtle rough plaster texture. In the middle only, very dim: the soft shape of an anvil and a wide hearth far behind it, out of focus, lit by a weak ember glow, a thin veil of smoke. Overall brightness very low (average about 10 percent), low contrast, low saturation, no bright highlights, strong vignette to black on all four edges.
+No people, no text, no letters, no interface, no frame, no watermark.
+```

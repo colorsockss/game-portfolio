@@ -81,10 +81,16 @@ void UMmoVitalsViewModel::Refresh(UMmoSession& InSession)
 	{
 		ShownLanguage = InSession.Strings().Version();
 		ShownExp = MAX_uint32;
+		ShownLevel = MAX_uint32;
 	}
 	const double Exp = InSession.World().ExpRatio(InSession.Data());
 	const MmoWorld::FEntity* Me = InSession.World().SelfEntity();
 	const bool bMax = Me && !InSession.Data().Level(static_cast<uint32>(Me->Info.character_class()), Me->Info.level() + 1);
+	if (const uint32 Now = Me ? Me->Info.level() : 0; Now != ShownLevel)
+	{
+		ShownLevel = Now;
+		MMO_SET_TEXT(Level, MmoText::Format(&InSession, TEXT("hud.myLevel"), { FString::FromInt(Now) }));
+	}
 	// 천분율로 견줘 바뀔 때만 채운다. 최대 레벨은 따로 둔다(비율이 같은 1이라도 글이 다름).
 	if (const uint32 Permille = bMax ? 1001 : static_cast<uint32>(Exp * 1000); Permille != ShownExp)
 	{
@@ -189,9 +195,19 @@ void UMmoQuickslotViewModel::Set(UTexture2D* InIcon, const FText& InLabel)
 	MMO_SET_TEXT(Label, InLabel);
 }
 
-void UMmoQuickslotViewModel::SetCooldown(float Remaining)
+void UMmoQuickslotViewModel::SetCooldown(float Remaining, uint32 CooldownMs)
 {
 	MMO_SET(Cooldown, Remaining);
+	if (const int32 Seconds = FMath::CeilToInt32(Remaining * CooldownMs / 1000.0f); Seconds != ShownSeconds)
+	{
+		ShownSeconds = Seconds;
+		MMO_SET_TEXT(CooldownText, Seconds > 0 ? FText::AsNumber(Seconds) : FText::GetEmpty());
+	}
+}
+
+void UMmoQuickslotViewModel::SetShortOfMana(bool bShort)
+{
+	MMO_SET(ShortVisibility, Shown(bShort, ESlateVisibility::HitTestInvisible));
 }
 
 void UMmoQuickslotsViewModel::Refresh(UMmoSession& InSession)
@@ -231,7 +247,8 @@ void UMmoQuickslotsViewModel::Refresh(UMmoSession& InSession)
 		}
 		Cells[Index]->SetCooldown(Skill ? static_cast<float>(InSession.Combat().Cooldowns().Remaining(Skill->id(), Skill->cooldown_ms(), ServerTick))
 			: Potion ? static_cast<float>(InSession.Combat().Cooldowns().Remaining(MmoWorld::FCooldowns::PotionKey(Potion->use()), Potion->cooldown_ms(), ServerTick))
-			: 0.0f);
+			: 0.0f, Skill ? Skill->cooldown_ms() : Potion ? Potion->cooldown_ms() : 0);
+		Cells[Index]->SetShortOfMana(Skill && InSession.World().SelfState().Mp < Skill->mp());
 	}
 }
 
@@ -278,12 +295,16 @@ void UMmoEffectsViewModel::Refresh(UMmoSession& InSession)
 		Add(MmoText::Get(&InSession, TEXT("hud.combat")), World.SelfState().CombatEndTick);
 	}
 	// 내 소환수(95)의 체력과 남은 시간.
-	if (const MmoWorld::FEntity* Summon = World.MySummon(); Summon && !Summon->Info.dead())
+	const MmoWorld::FEntity* Summon = World.MySummon();
+	Summon = Summon && !Summon->Info.dead() ? Summon : nullptr;
+	MMO_SET(SummonVisibility, Shown(Summon != nullptr, ESlateVisibility::HitTestInvisible));
+	if (Summon)
 	{
 		const portfolio::mmo::data::MonstersRow* Row = InSession.Data().Monster(Summon->Info.template_id());
-		Line += (Line.IsEmpty() ? TEXT("") : TEXT("   ·   ")) + MmoText::Format(&InSession, TEXT("hud.summon"), { Row ? NameOf(InSession, Row->name_key()).ToString() : FString(),
+		MMO_SET(SummonHpPercent, Ratio(Summon->Info.hp(), Summon->Info.max_hp()));
+		MMO_SET_TEXT(SummonText, MmoText::Format(&InSession, TEXT("hud.summon"), { Row ? NameOf(InSession, Row->name_key()).ToString() : FString(),
 			FString::FromInt(Summon->Info.hp()), FString::FromInt(Summon->Info.max_hp()),
-			FString::Printf(TEXT("%.0f"), SecondsLeft(Summon->Info.summon_end_tick(), ServerTick)) }).ToString();
+			FString::Printf(TEXT("%.0f"), SecondsLeft(Summon->Info.summon_end_tick(), ServerTick)) }));
 	}
 	// 선공 표시(44)도 효과처럼 남은 시간과 함께 보인다.
 	if (ServerTick < World.SelfState().AggressorEndTick)

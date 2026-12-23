@@ -116,6 +116,19 @@ namespace MmoWorld
 		return Progress(Data, Inventory, Level).IsDone() ? EQuestMark::CanComplete : EQuestMark::None;
 	}
 
+	bool FQuestState::IsNearGiver(const MmoData::FGameData& Data, const FFieldMap& Field, FPoint Here)
+	{
+		const std::optional<FPoint> Giver = NpcOf(Data, portfolio::mmo::data::NPC_ROLE_QUEST);
+		if (!Giver)
+		{
+			return false;
+		}
+		const double DX = static_cast<double>(Giver->X) - Here.X;
+		const double DZ = static_cast<double>(Giver->Z) - Here.Z;
+		const double Range = Data.Constants.interact_range() * Units::PerMeter;
+		return DX * DX + DZ * DZ <= Range * Range && Field.HasLine(Here.X, Here.Z, Giver->X, Giver->Z);
+	}
+
 	std::optional<FPoint> FQuestState::Goal(const MmoData::FGameData& Data, const FInventory& Inventory, uint32_t Level, FPoint Here) const
 	{
 		if (Mark(Data, Inventory, Level) != EQuestMark::None)

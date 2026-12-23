@@ -42,6 +42,8 @@ namespace MmoScreen
 		Craft,
 		/** 퀘스트 창(50). */
 		Quest,
+		/** 조작 안내(94). */
+		Guide,
 	};
 
 	/** 화면이 올라가는 층. 아래에서 위로 그린다. */

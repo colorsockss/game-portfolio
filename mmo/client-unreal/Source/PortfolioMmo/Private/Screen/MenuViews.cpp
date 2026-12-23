@@ -1,7 +1,7 @@
 #include "Screen/MenuViews.h"
 
 #include <algorithm>
-#include <cmath>
+#include <iterator>
 
 namespace MmoScreen
 {
@@ -83,13 +83,16 @@ namespace MmoScreen
 		return (Count > ShownCount || Selected >= Count) ? Count - 1 : Selected;
 	}
 
-	float NextVolume(float Volume)
+	int StepOption(int Index, int Count, int Direction)
 	{
-		return Volume >= 0.99f ? 0.0f : std::min(1.0f, std::round(Volume * 4.0f + 1.0f) / 4.0f);
+		return (Index + Direction + Count) % Count;
 	}
 
-	int NextFrameCap(int FrameCap, bool bPc)
+	int StepFrameCap(int FrameCap, bool bPc, int Direction)
 	{
-		return FrameCap == 30 ? 60 : (FrameCap == 60 && bPc ? 0 : 30);
+		constexpr int Caps[] = { 30, 60, 0 };
+		const int Index = static_cast<int>(std::find(std::begin(Caps), std::end(Caps), FrameCap) - std::begin(Caps));
+		// 표에 없는 값은 30에서 시작한다.
+		return Caps[StepOption(Index % 3, bPc ? 3 : 2, Direction)];
 	}
 }

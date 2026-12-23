@@ -8,6 +8,7 @@
 
 #include "Data/GameData.h"
 #include "Protocol/MmoPackets.h"
+#include "World/FieldMap.h"
 #include "World/Inventory.h"
 #include "World/PathFinder.h"
 
@@ -58,6 +59,9 @@ namespace MmoWorld
 
 		/** 퀘스트 NPC의 표시. */
 		EQuestMark Mark(const MmoData::FGameData& Data, const FInventory& Inventory, uint32_t Level) const;
+
+		/** 퀘스트 NPC와 말할 수 있는 거리인가(받기와 끝내기. 서버의 QuestSystem.Near와 같은 거리와 가림). */
+		static bool IsNearGiver(const MmoData::FGameData& Data, const FFieldMap& Field, FPoint Here);
 
 		/**
 		 * 목표의 자리(1/32 m): 받을 수 있거나 끝낼 수 있으면 퀘스트 NPC, 아니면 잡기는 그 몬스터의 무리 가운데, 모으기는 그 재료를 주는 채집물의 무리 가운데

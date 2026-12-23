@@ -7711,6 +7711,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PartyMemberVital final : public ::g
     kMaxHpFieldNumber = 3,
     kXFieldNumber = 4,
     kZFieldNumber = 5,
+    kLevelFieldNumber = 6,
   };
   // uint32 id = 1;
   void clear_id() ;
@@ -7762,11 +7763,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PartyMemberVital final : public ::g
   void _internal_set_z(::int32_t value);
 
   public:
+  // uint32 level = 6;
+  void clear_level() ;
+  [[nodiscard]] ::uint32_t level() const;
+  void set_level(::uint32_t value);
+
+  private:
+  ::uint32_t _internal_level() const;
+  void _internal_set_level(::uint32_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:portfolio.mmo.PartyMemberVital)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<3, 5,
+      ::google::protobuf::internal::TcParseTable<3, 6,
                           0, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -7800,6 +7811,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PartyMemberVital final : public ::g
     ::uint32_t max_hp_;
     ::int32_t x_;
     ::int32_t z_;
+    ::uint32_t level_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -36378,6 +36390,30 @@ inline ::int32_t PartyMemberVital::_internal_z() const {
 inline void PartyMemberVital::_internal_set_z(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.z_ = value;
+}
+
+// uint32 level = 6;
+inline void PartyMemberVital::clear_level() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.level_ = 0u;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline ::uint32_t PartyMemberVital::level() const {
+  // @@protoc_insertion_point(field_get:portfolio.mmo.PartyMemberVital.level)
+  return _internal_level();
+}
+inline void PartyMemberVital::set_level(::uint32_t value) {
+  _internal_set_level(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  // @@protoc_insertion_point(field_set:portfolio.mmo.PartyMemberVital.level)
+}
+inline ::uint32_t PartyMemberVital::_internal_level() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.level_;
+}
+inline void PartyMemberVital::_internal_set_level(::uint32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.level_ = value;
 }
 
 // -------------------------------------------------------------------

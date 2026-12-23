@@ -7,6 +7,7 @@
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
+#include "UI/MmoText.h"
 #include "UI/MmoUiManager.h"
 #include "Widgets/Layout/SSpacer.h"
 
@@ -20,6 +21,7 @@ void UMmoLoadingScreen::NativeOnInitialized()
 		Backdrop.SetImageSize(FVector2D(Art->GetImportedSize()));
 		Backdrop.DrawAs = ESlateBrushDrawType::Image;
 	}
+	Font = MmoText::Font(24.f);
 	SetVisibility(ESlateVisibility::Visible);
 }
 
@@ -72,7 +74,6 @@ int32 UMmoLoadingScreen::NativePaint(const FPaintArgs& Args, const FGeometry& Ge
 	Shade.Emplace(Footer, FLinearColor(.002f, .005f, .011f, Opacity * .96f));
 	FSlateDrawElement::MakeGradient(Out, Layer + 1, Rect(V(0.f, Size.Y - Footer.Y), V(Size.X, Footer.Y)), MoveTemp(Shade), Orient_Horizontal);
 
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 24);
 	const V Measure(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Message, Font));
 	const V Label(Center.X - Measure.X * .5f, Size.Y * .84f - Measure.Y * .5f);
 	FSlateDrawElement::MakeText(Out, Layer + 2, Rect(Label, Measure), Message, Font, ESlateDrawEffect::None, FLinearColor(1.f, .87f, .64f, Opacity));

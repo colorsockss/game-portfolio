@@ -145,12 +145,29 @@ namespace
 		Expect(!State(3, true, 0).Goal(Quests, Empty, 1, Cell(0, 0)), "a level quest has no place");
 		Expect(!State(4, true, 0).Goal(Quests, Empty, 1, Cell(0, 0)), "an equip quest has no place");
 	}
+
+	/** 받기와 끝내기는 퀘스트 NPC의 상호작용 거리 안에서만 된다(서버의 판단과 같음). */
+	void TheGiverMustBeInReach()
+	{
+		MmoData::FGameData Quests = Data();
+		Quests.Constants.set_interact_range(3);
+		portfolio::mmo::data::MapGrid Grid;
+		Grid.set_width(40);
+		Grid.set_depth(40);
+		Grid.set_origin_x(-20);
+		Grid.set_origin_z(-20);
+		Grid.set_cells(std::string(1600, '\0'));
+		const MmoWorld::FFieldMap Field = *MmoWorld::FFieldMap::Make(40, {}, Grid);
+		Expect(MmoWorld::FQuestState::IsNearGiver(Quests, Field, Cell(-8, -14)), "two meters away is in reach");
+		Expect(!MmoWorld::FQuestState::IsNearGiver(Quests, Field, Cell(-8, -12)), "four meters away is not");
+	}
 }
 
 int main()
 {
 	TheMarkAndProgressFollowTheState();
 	TheGoalIsTheNearestPlace();
+	TheGiverMustBeInReach();
 	if (Failures > 0)
 	{
 		return EXIT_FAILURE;

@@ -139,7 +139,7 @@ namespace
 		Expect(MmoWorld::FInventory::CanEquip(New, 1, 10) == portfolio::mmo::FAIL_REASON_NONE, "a matching piece can be worn");
 
 		MmoWorld::FInventory Inventory;
-		Expect(Inventory.Compare(Data, New).Attack == 16, "nothing worn compares against zero");
+		Expect(Inventory.Compare(Data, New, 0).Attack == 16, "nothing worn compares against zero");
 		portfolio::mmo::Packet Whole;
 		portfolio::mmo::ItemSlot* Worn = Whole.mutable_inventory()->add_slots();
 		Worn->set_place(portfolio::mmo::ITEM_PLACE_EQUIPMENT);
@@ -148,7 +148,17 @@ namespace
 		Worn->set_count(1);
 		Inventory.Apply(Whole);
 		Expect(Inventory.Worn().size() == 1 && Inventory.Slots().empty(), "worn pieces go to the equipment side");
-		Expect(Inventory.Compare(Data, New).Attack == 10, "the difference subtracts what is worn in that slot");
+		Expect(Inventory.Compare(Data, New, 0).Attack == 10, "the difference subtracts what is worn in that slot");
+
+		// 강화(35): 견주는 두 쪽 모두 그 단계의 비율을 곱하고 소수를 버린다.
+		portfolio::mmo::data::EnchantsRow* Step = Data.Enchants.add_rows();
+		Step->set_id(9);
+		Step->set_stat_rate(2.75);
+		Expect(MmoWorld::FInventory::GearStats(Data, Old, 9).Attack == 16 && MmoWorld::FInventory::GearStats(Data, Old, 0).Attack == 6, "an enchant multiplies the stats and drops the fraction");
+		Whole.mutable_inventory()->mutable_slots(0)->set_enchant(9);
+		Inventory.Apply(Whole);
+		Expect(Inventory.Compare(Data, New, 0).Attack == 0, "the enchant of the worn piece counts");
+		Expect(Inventory.Compare(Data, New, 9).Attack == 28, "the enchant of the looked-at piece counts");
 		Expect(Inventory.Equip(4).equip().slot() == 4 && Inventory.Unequip(1).unequip().equip_slot() == 1, "equip and unequip carry their slots");
 	}
 }

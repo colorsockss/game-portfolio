@@ -73,6 +73,9 @@ public:
 	static constexpr float MinimapSize = 180.0f;
 	static constexpr double MinimapMeters = 60.0;
 
+	/** 터치 기기에서 위 가운데 칸(대상, 보스)의 양옆 여백. 1.5배로 키운 메뉴 줄의 폭을 비운다. */
+	static constexpr float TouchGuard = 570.0f;
+
 	/** 채팅창(41). PC의 Enter가 화면 관리자를 거쳐 초점을 준다. */
 	UMmoChatWidget* Chat() const { return ChatBox; }
 
@@ -103,6 +106,9 @@ private:
 	UFUNCTION()
 	void HandleMinimapClicked();
 
+	UFUNCTION()
+	void HandleQuestLineClicked();
+
 	/** 얻은 경험치와 내 레벨 업을 알림 층에 띄운다(31). */
 	void HandleGrowthEvent(const MmoWorld::FGrowthEvent& Event);
 
@@ -130,6 +136,10 @@ private:
 	/** 미니맵(76): 내 자리를 가운데에 둔 둘레 60 m. 화면과 같은 방향으로 돌고 내 방향은 화살표가 돈다. 누르면 전체 지도를 연다. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> MinimapButton;
+
+	/** 받은 퀘스트의 진행(50). 누르면 목표나 퀘스트 NPC에게 걸어간다. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> QuestLineButton;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> MinimapImage;

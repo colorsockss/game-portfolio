@@ -24,6 +24,9 @@ private:
 	UPROPERTY()
 	FSlateBrush Backdrop;
 
+	UPROPERTY()
+	FSlateFontInfo Font;
+
 	FText Message;
 	float Elapsed = 0.f;
 };

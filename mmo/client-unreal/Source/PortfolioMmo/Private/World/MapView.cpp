@@ -30,6 +30,13 @@ namespace MmoWorld
 		return { (X / Units::PerMeter - Min) / Size, (Min + Size - Z / Units::PerMeter) / Size };
 	}
 
+	std::pair<int32_t, int32_t> FMapView::ToField(const FFieldMap& Field, double U, double V)
+	{
+		const double Size = Field.GridSize();
+		const double Min = Field.GridMin();
+		return { static_cast<int32_t>((Min + U * Size) * Units::PerMeter), static_cast<int32_t>((Min + Size - V * Size) * Units::PerMeter) };
+	}
+
 	std::vector<FMapPoint> FMapView::Points(const FFieldMap& Field, const MmoData::FGameData& Data, int32_t SelfX, int32_t SelfZ, uint32_t SelfYaw,
 		const std::vector<std::pair<int32_t, int32_t>>& Members, const std::vector<std::pair<int32_t, int32_t>>& Bosses, std::optional<std::pair<int32_t, int32_t>> Goal)
 	{

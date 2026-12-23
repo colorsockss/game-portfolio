@@ -47,6 +47,7 @@ namespace MmoWorld
 						Member.bVitals = true;
 						Member.Hp = Vital.hp();
 						Member.MaxHp = Vital.max_hp();
+						Member.Level = Vital.level();
 						Member.X = Vital.x();
 						Member.Z = Vital.z();
 					}

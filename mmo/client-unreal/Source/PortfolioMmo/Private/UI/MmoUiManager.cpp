@@ -96,6 +96,8 @@ namespace
 			return MmoUiPaths::ClassOf(MmoUiPaths::Craft);
 		case EScreen::Quest:
 			return MmoUiPaths::ClassOf(MmoUiPaths::Quest);
+		case EScreen::Guide:
+			return MmoUiPaths::ClassOf(MmoUiPaths::Guide);
 		case EScreen::Storage:
 			return MmoUiPaths::ClassOf(MmoUiPaths::Storage);
 		case EScreen::Map:
@@ -237,6 +239,11 @@ void UMmoUiManager::ShowEvents()
 		if (Cues && Gain.Reason == portfolio::mmo::GAIN_REASON_PICK_UP)
 		{
 			Cues->PlayUi(EMmoCue::UiPickUp);
+		}
+		if (Gain.Reason == portfolio::mmo::GAIN_REASON_CRAFT && Stack.IsOpen(EScreen::Craft))
+		{
+			// 제작 화면은 결과의 띠로 알린다.
+			continue;
 		}
 		const portfolio::mmo::data::ItemsRow* Item = Net.Data().Item(Gain.ItemId);
 		ShowNotice(Item
@@ -409,7 +416,7 @@ void UMmoUiManager::Close(EScreen Screen)
 void UMmoUiManager::PreloadWorldAssets()
 {
 	TArray<FSoftObjectPath> Paths;
-	for (int32 Index = 0; Index <= static_cast<int32>(EScreen::Quest); ++Index)
+	for (int32 Index = 0; Index <= static_cast<int32>(EScreen::Guide); ++Index)
 	{
 		if (const EScreen Screen = static_cast<EScreen>(Index); MmoScreen::RuleOf(Screen).Scope == MmoScreen::EScope::Window)
 		{
@@ -549,9 +556,9 @@ void UMmoUiManager::TogglePartyWindow()
 	}
 }
 
-void UMmoUiManager::Quantity(const FText& Title, int32 Max, TFunction<void(int32)> OnChosen)
+void UMmoUiManager::Quantity(const FText& Title, int32 Max, TFunction<void(int32)> OnChosen, uint32 UnitPrice)
 {
-	ViewModel<UMmoQuantityViewModel>()->Ask(Title, Max, MoveTemp(OnChosen));
+	ViewModel<UMmoQuantityViewModel>()->Ask(Title, Max, MoveTemp(OnChosen), UnitPrice);
 }
 
 void UMmoUiManager::LogOut()
@@ -564,32 +571,15 @@ void UMmoUiManager::LogOut()
 
 void UMmoUiManager::ShowGuide()
 {
-	FText Text;
-	if (UMmoButtonWidget::IsTouchDevice())
+	Open(EScreen::Guide);
+	// 처음 들어온 캐릭터에게 한 번만 스스로 뜬다(94).
+	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
+	const FString Key = UTF8_TO_TCHAR(MmoWorld::FGuideSeen::Key(TCHAR_TO_UTF8(*Session().ServerAddress()), Session().EnteredCharacterId()).c_str());
+	if (!Settings.GuideSeen.Contains(Key))
 	{
-		Text = MmoText::Get(GetLocalPlayer(), TEXT("guide.mobile"));
+		Settings.GuideSeen.Add(Key);
+		Settings.SaveSettings();
 	}
-	else
-	{
-		// PC는 키 표(89)에서 채운다. 이동과 퀵슬롯은 여러 키라 한데 적는다.
-		const FString Move = MmoKeys::Hint(EMmoAction::MoveForward).ToString() + MmoKeys::Hint(EMmoAction::MoveLeft).ToString() + MmoKeys::Hint(EMmoAction::MoveBack).ToString() + MmoKeys::Hint(EMmoAction::MoveRight).ToString();
-		Text = MmoText::Format(GetLocalPlayer(), TEXT("guide.pc"), {
-			Move, MmoKeys::Hint(EMmoAction::Click).ToString(), MmoKeys::Hint(EMmoAction::Attack).ToString(), MmoKeys::Hint(EMmoAction::TargetNearest).ToString(), MmoKeys::Hint(EMmoAction::Interact).ToString(),
-			MmoKeys::Hint(EMmoAction::ForceAttack).ToString(), TEXT("1–8"), MmoKeys::Hint(EMmoAction::AutoHunt).ToString(), MmoKeys::Hint(EMmoAction::Bag).ToString(), MmoKeys::Hint(EMmoAction::Character).ToString(),
-			MmoKeys::Hint(EMmoAction::Skills).ToString(), MmoKeys::Hint(EMmoAction::Map).ToString(), MmoKeys::Hint(EMmoAction::Chat).ToString(), MmoKeys::Hint(EMmoAction::Back).ToString() });
-	}
-	const FString Server = Session().ServerAddress();
-	const uint64 CharacterId = Session().EnteredCharacterId();
-	Confirm(FText::FromString(MmoText::Get(GetLocalPlayer(), TEXT("guide.title")).ToString() + TEXT("\n\n") + Text.ToString()), [Server, CharacterId]
-	{
-		UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
-		const FString Key = UTF8_TO_TCHAR(MmoWorld::FGuideSeen::Key(TCHAR_TO_UTF8(*Server), CharacterId).c_str());
-		if (!Settings.GuideSeen.Contains(Key))
-		{
-			Settings.GuideSeen.Add(Key);
-			Settings.SaveSettings();
-		}
-	}, nullptr, TEXT("common.close"), nullptr);
 }
 
 void UMmoUiManager::ConfirmCharacterSelect()
@@ -710,6 +700,11 @@ void UMmoUiManager::HandlePacket(const portfolio::mmo::Packet& Packet)
 		if (!MmoDev::Has(TEXT("MmoEnter")))
 		{
 			ShootFromCommandLine(12.0f);
+			// 개발용: -MmoOpen=CharacterCreate면 만들기 화면까지 연다.
+			if (FString Screen; MmoDev::Value(TEXT("MmoOpen="), Screen) && Screen == TEXT("CharacterCreate"))
+			{
+				Open(EScreen::CharacterCreate);
+			}
 		}
 		// 마지막으로 쓴 ID를 기기에 남긴다(77. 로그인 화면이 채워 둠).
 		UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
@@ -914,7 +909,7 @@ void UMmoUiManager::OpenFromCommandLine()
 #if !UE_BUILD_SHIPPING
 	ShootFromCommandLine(5.0f);
 	// 개발용: -MmoTour="0 0;47 -97;@Skills" -MmoTourDir=<폴더>면 그 자리(x z)를 5초마다 옮겨 다니며 UI 없는 화면을 00.png부터 찍고 끝낸다(--dev 서버. 아트를 고치기 전후로 같은 자리를 비교).
-	// @로 시작하면 -MmoOpen의 화면을 열어 UI까지 찍는다. @만 적으면 HUD다.
+	// @로 시작하면 -MmoOpen의 화면을 열어 UI까지 찍는다. @만 적으면 HUD다. 뒤에 !x,y(화면의 비율 0–1)를 붙이면 1.5초 뒤부터 1초마다 그 자리를 차례로 누른다. @+는 열린 것을 그대로 두고 누르기만 한다.
 	static bool bToured = false;
 	FString TourDir, Places;
 	if (!bToured && MmoDev::List(TEXT("MmoTour="), Places) && MmoDev::Value(TEXT("MmoTourDir="), TourDir))
@@ -931,8 +926,50 @@ void UMmoUiManager::OpenFromCommandLine()
 			{
 				if (bScreen)
 				{
-					CloseFor(MmoScreen::ELeave::Died);
-					OpenNamed(Stop.Mid(1));
+					TArray<FString> Parts;
+					Stop.Mid(1).ParseIntoArray(Parts, TEXT("!"), false);
+					const FString Name = Parts.IsEmpty() ? FString() : Parts[0];
+					if (Name != TEXT("+"))
+					{
+						CloseFor(MmoScreen::ELeave::Died);
+						OpenNamed(Name);
+					}
+					for (int32 Tap = 1; Tap < Parts.Num(); ++Tap)
+					{
+						FString X, Y;
+						Parts[Tap].Split(TEXT(","), &X, &Y);
+						const auto Send = [this, At = FVector2D(FCString::Atod(*X), FCString::Atod(*Y))](bool bPress, bool bRelease)
+						{
+							const FGeometry& View = GetLocalPlayer()->ViewportClient->GetGameViewportWidget()->GetCachedGeometry();
+							const FVector2D Point = View.LocalToAbsolute(View.GetLocalSize() * At);
+							FSlateApplication& Slate = FSlateApplication::Get();
+							const auto Event = [&](bool bDown)
+							{
+								return UMmoButtonWidget::IsTouchDevice() ? FPointerEvent(0, 1, Point, Point, bDown ? 1.f : 0.f, true)
+									: FPointerEvent(FSlateApplication::CursorPointerIndex, Point, Point, bDown ? TSet<FKey>{ EKeys::LeftMouseButton } : TSet<FKey>(), EKeys::LeftMouseButton, 0.f, {});
+							};
+							// 위젯에 바로 전한다: Process…로 보내면 맥은 뒤에 있는 창의 누름을 창을 켜는 데 쓴다.
+							const FWidgetPath Path = Slate.LocateWindowUnderMouse(Point, Slate.GetInteractiveTopLevelWindows());
+							if (bPress)
+							{
+								Slate.RoutePointerMoveEvent(Path, Event(false), false);
+								Slate.RoutePointerDownEvent(Path, Event(true));
+							}
+							if (bRelease)
+							{
+								Slate.RoutePointerUpEvent(Path, Event(false));
+							}
+						};
+						// 마우스는 실제 커서가 사이에 끼지 않게 한 프레임에 누르고 뗀다. 터치는 카메라가 프레임마다 손가락의 상태를 읽으므로 조금 뒤에 뗀다.
+						const bool bTouch = UMmoButtonWidget::IsTouchDevice();
+						FTimerManager& Timers = GetLocalPlayer()->GetWorld()->GetTimerManager();
+						FTimerHandle Press, Release;
+						Timers.SetTimer(Press, FTimerDelegate::CreateWeakLambda(this, [Send, bTouch] { Send(true, !bTouch); }), .5f + Tap, false);
+						if (bTouch)
+						{
+							Timers.SetTimer(Release, FTimerDelegate::CreateWeakLambda(this, [Send] { Send(false, true); }), .6f + Tap, false);
+						}
+					}
 					return;
 				}
 				Session().Send(MmoWorld::DevCommandPacket(TCHAR_TO_UTF8(*(TEXT("tp ") + Stop))));
@@ -1006,7 +1043,7 @@ void UMmoUiManager::OpenNamed(const FString& Screen)
 	}
 	else if (Screen == TEXT("Quantity"))
 	{
-		Quantity(MmoText::Get(GetLocalPlayer(), TEXT("dev.previewQuantity")), 99, nullptr);
+		Quantity(MmoText::Get(GetLocalPlayer(), TEXT("dev.previewQuantity")), 99, nullptr, 40);
 	}
 	else if (Screen == TEXT("Map"))
 	{
@@ -1042,6 +1079,10 @@ void UMmoUiManager::OpenNamed(const FString& Screen)
 	else if (Screen == TEXT("Party"))
 	{
 		TogglePartyWindow();
+	}
+	else if (Screen == TEXT("Guide"))
+	{
+		ShowGuide();
 	}
 	else if (Screen == TEXT("Whisper"))
 	{

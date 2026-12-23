@@ -18,6 +18,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Net/MmoSession.h"
+#include "Screen/TradeViews.h"
 #include "UI/MmoEnchantWidget.h"
 #include "UI/MmoItemDetailWidget.h"
 #include "UI/MmoItemSlotWidget.h"
@@ -149,11 +150,11 @@ bool FMmoInventoryViewModelTest::RunTest(const FString& Parameters)
 		TArray<TSharedRef<SWidget>> Slate;
 		if (UUserWidget* Widget = CreateBound<UMmoItemSlotWidget>(*this, *Game, MmoUiPaths::ItemSlot, *First, Slate))
 		{
-			const UBorder* Inner = Cast<UBorder>(Widget->GetWidgetFromName(TEXT("Inner")));
-			const UTexture2D* Lining = Inner ? Cast<UTexture2D>(Inner->Background.GetResourceObject()) : nullptr;
+			const UBorder* Grade = Cast<UBorder>(Widget->GetWidgetFromName(TEXT("GradeBorder")));
+			const UTexture2D* Lining = Grade ? Cast<UTexture2D>(Grade->Background.GetResourceObject()) : nullptr;
 			if (TestNotNull(TEXT("slot uses a baked lining under the icon"), Lining))
 			{
-				TestTrue(TEXT("slot lining uses the shared UI asset"), Lining->GetName() == TEXT("T_ItemRecess")
+				TestTrue(TEXT("slot lining uses the shared UI asset"), Lining->GetName() == TEXT("T_ItemTile")
 					&& Lining->LODGroup == TEXTUREGROUP_UI && Lining->Filter == TF_Trilinear);
 #if WITH_EDITORONLY_DATA
 				TestTrue(TEXT("slot source bakes the lining with mips"), Lining->Source.GetSizeX() == 128
@@ -259,7 +260,7 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 	UMmoSession* Session = Game->GetSubsystem<UMmoSession>();
 	TArray<TSharedRef<SWidget>> Slate;
 
-	// 상점: 사기 목록은 Shops의 줄만큼이고, 창을 열면 첫 상품을 고른다. 골드가 없으면 버튼이 꺼진 채이고, 골드가 오면 버튼의 필드를 한 번 알린다.
+	// 상점: 사기 목록은 Shops의 줄만큼이다. 첫 상품을 고른다(여는 함수는 내 직업을 보려고 로컬 플레이어의 세션을 찾는다). 골드가 없으면 버튼이 꺼진 채이고, 골드가 오면 버튼의 필드를 한 번 알린다.
 	// (창 위젯은 열릴 때 로컬 플레이어의 화면 관리자를 찾으므로 플레이어 없는 이 테스트에서는 만들지 않는다.)
 	UMmoShopViewModel* Shop = NewObject<UMmoShopViewModel>(Session);
 	Shop->Refresh(*Session);
@@ -269,7 +270,7 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 		int32 Allowed = 0;
 		Shop->AddFieldValueChangedDelegate(UMmoShopViewModel::FFieldNotificationClassDescriptor::bActAllowed,
 			INotifyFieldValueChanged::FFieldValueChangedDelegate::CreateLambda([&Allowed](UObject*, UE::FieldNotification::FFieldId) { ++Allowed; }));
-		Shop->Open();
+		Shop->PickBuy(Session->Data().Shops.rows(0).item_id());
 		Shop->Refresh(*Session);
 		TestEqual(TEXT("without gold the button stays off"), Allowed, 0);
 		PutItem(*Session, 0, 0, 0, Session->Data().Shops.rows(0).price());
@@ -322,6 +323,32 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 			}
 		}
 	}
+
+	// 제작: 갈래를 바꿔 고른 것이 목록에서 빠지면 새 목록의 것을 고른다. 고른 것이 목록에 있으면 그대로 둔다.
+	UMmoCraftViewModel* Craft = NewObject<UMmoCraftViewModel>(Session);
+	const auto Picked = [Craft, Session]
+	{
+		Craft->Refresh(*Session);
+		TArray<uint32> Ids;
+		for (const TObjectPtr<UObject>& Entry : Craft->Recipes)
+		{
+			const UMmoItemSlotViewModel* Row = CastChecked<UMmoItemSlotViewModel>(Entry.Get());
+			if (Row->PickedVisibility != ESlateVisibility::Collapsed)
+			{
+				Ids.Add(Row->ItemId);
+			}
+		}
+		return Ids;
+	};
+	Craft->PickTab(static_cast<int32>(MmoScreen::ERecipeTab::Weapon));
+	const TArray<uint32> Weapon = Picked();
+	TestEqual(TEXT("a tab picks one of its recipes"), Weapon.Num(), 1);
+	Craft->PickTab(static_cast<int32>(MmoScreen::ERecipeTab::All));
+	TestTrue(TEXT("a pick that stays in the list is kept"), Picked() == Weapon);
+	Craft->PickTab(static_cast<int32>(MmoScreen::ERecipeTab::Consumable));
+	const TArray<uint32> Consumable = Picked();
+	TestEqual(TEXT("a pick that leaves the list is replaced"), Consumable.Num(), 1);
+	TestTrue(TEXT("the new pick is another recipe"), Consumable != Weapon);
 
 	Game->Shutdown();
 	GEngine->DestroyWorldContext(World);

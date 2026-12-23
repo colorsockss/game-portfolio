@@ -7,6 +7,7 @@
 class UMmoQuantityViewModel;
 
 class UMmoButtonWidget;
+class UEditableTextBox;
 class UTextBlock;
 
 /**
@@ -26,11 +27,17 @@ protected:
 	virtual void NativeOnInitialized() override;
 
 private:
+	UFUNCTION()
+	void HandleTyped(const FText& Text);
+
+	UFUNCTION()
+	void HandleCommitted(const FText& Text, ETextCommit::Type Method);
+
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UTextBlock> TitleText;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
-	TObjectPtr<UTextBlock> ValueText;
+	TObjectPtr<UEditableTextBox> ValueBox;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
 	TObjectPtr<UMmoButtonWidget> MinusTenButton;

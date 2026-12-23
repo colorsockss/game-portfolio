@@ -4,6 +4,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Net/MmoSession.h"
 #include "Screen/ItemViews.h"
+#include "UI/MmoItemText.h"
 #include "UI/MmoText.h"
 #include "UI/MmoUiManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
@@ -11,17 +12,6 @@
 
 namespace
 {
-	const TCHAR* GradeKey(int32 Grade)
-	{
-		switch (Grade)
-		{
-		case portfolio::mmo::data::ITEM_GRADE_UNCOMMON: return TEXT("grade.uncommon");
-		case portfolio::mmo::data::ITEM_GRADE_RARE: return TEXT("grade.rare");
-		case portfolio::mmo::data::ITEM_GRADE_EPIC: return TEXT("grade.epic");
-		default: return TEXT("grade.common");
-		}
-	}
-
 	ESlateVisibility Shown(bool bShown, ESlateVisibility Visible = ESlateVisibility::Visible)
 	{
 		return bShown ? Visible : ESlateVisibility::Collapsed;
@@ -76,22 +66,13 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 	}
 	const portfolio::mmo::data::ItemsRow& Item = *View->Item;
 	const auto Text = [&InSession](const FString& Key) { return MmoText::Get(&InSession, Key); };
-	const auto Format = [&InSession](const TCHAR* Key, std::initializer_list<FString> Args) { return MmoText::Format(&InSession, Key, Args).ToString(); };
 
-	MMO_SET_TEXT(Name, Text(UTF8_TO_TCHAR(Item.name_key().c_str())));
+	MMO_SET_TEXT(Name, MmoItemText::Name(InSession, Item, View->Enchant));
 	MMO_SET(NameColor, FSlateColor(UMmoItemSlotViewModel::GradeColor(Item.grade())));
-	FString Lines = Text(GradeKey(Item.grade())).ToString();
-	if (View->Level)
-	{
-		Lines += TEXT("\n") + Format(TEXT("detail.level"), { FString::FromInt(*View->Level) });
-	}
-	if (View->Class)
-	{
-		Lines += TEXT("\n") + Format(TEXT("detail.class"), { Text(MmoText::ClassKey(*View->Class)).ToString() });
-	}
-	Lines += TEXT("\n") + Format(TEXT("detail.sell"), { FString::FromInt(Item.sell_price()) });
-	MMO_SET_TEXT(Info, FText::FromString(Lines));
-	MMO_SET_TEXT(Description, Text(FString::Printf(TEXT("item.desc.%u"), Item.id())));
+	TArray<FString> Lines = MmoItemText::Facts(InSession, *View);
+	Lines.Add(MmoText::Format(&InSession, TEXT("detail.sell"), { FString::FromInt(Item.sell_price()) }).ToString());
+	MMO_SET_TEXT(Info, FText::FromString(FString::Join(Lines, TEXT("\n"))));
+	MMO_SET_TEXT(Description, MmoItemText::Description(InSession, Item));
 
 	MMO_SET(UseVisibility, Shown(View->bUsable));
 	MMO_SET(QuickslotVisibility, Shown(View->bQuickslot));
@@ -99,13 +80,7 @@ void UMmoItemDetailViewModel::Refresh(UMmoSession& InSession)
 	MMO_SET(EnchantVisibility, Shown(View->bEnchant));
 	MMO_SET(EquipVisibility, Shown(View->bGear));
 
-	FString StatLines;
-	for (const MmoScreen::FItemStatLine& Line : View->Stats)
-	{
-		const FString Base = Format(UTF8_TO_TCHAR(Line.Key), { FString::FromInt(Line.Value) });
-		StatLines += (StatLines.IsEmpty() ? TEXT("") : TEXT("\n")) + (View->bWorn ? Base : Format(TEXT("detail.compare"), { Base, FString::Printf(TEXT("%+d"), Line.Change) }));
-	}
-	MMO_SET_TEXT(Stats, FText::FromString(StatLines));
+	MMO_SET_TEXT(Stats, MmoItemText::Stats(InSession, *View));
 	MMO_SET(StatsVisibility, Shown(View->bGear, ESlateVisibility::HitTestInvisible));
 	MMO_SET_TEXT(EquipLabel, Text(View->bWorn ? TEXT("detail.unequip") : TEXT("detail.equip")));
 	const bool bCannotEquip = View->EquipFail != portfolio::mmo::FAIL_REASON_NONE;

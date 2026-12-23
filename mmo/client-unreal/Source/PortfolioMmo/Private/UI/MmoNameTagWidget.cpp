@@ -4,6 +4,23 @@
 #include "Components/Spacer.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "UI/MmoButtonWidget.h"
+
+void UMmoNameTagWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	if (!UMmoButtonWidget::IsTouchDevice())
+	{
+		return;
+	}
+	// 휴대폰에서는 필드 위의 글도 키운다. 체력 바는 이름표 층이 같은 크기로 모아 그리므로 글만 바꾼다.
+	for (UTextBlock* Text : { NameText.Get(), StatusText.Get(), BubbleText.Get() })
+	{
+		FSlateFontInfo Font = Text->GetFont();
+		Font.Size *= 1.3f;
+		Text->SetFont(Font);
+	}
+}
 
 void UMmoNameTagWidget::SetName(const FString& Name, const FLinearColor& Color)
 {

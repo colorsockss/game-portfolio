@@ -460,7 +460,7 @@ namespace
 		Expect(Front.ClosedBy(ELeave::Disconnected) == std::vector<EScreen>({ EScreen::CharacterCreate, EScreen::CharacterSelect }), "a disconnect closes everything but the login screen");
 		Expect(Stack.ClosedBy(ELeave::Disconnected).size() == 4, "a disconnect closes every world screen too");
 		// 화면이 늘어도 규칙이 빠지지 않는다: 창과 팝업은 모두 죽을 때 닫힌다(HUD 층과 앞 화면, 사망 화면만 남음).
-		for (int Index = 0; Index <= static_cast<int>(EScreen::Quest); ++Index)
+		for (int Index = 0; Index <= static_cast<int>(EScreen::Guide); ++Index)
 		{
 			const EScreen Screen = static_cast<EScreen>(Index);
 			const MmoScreen::FScreenRule& Rule = MmoScreen::RuleOf(Screen);

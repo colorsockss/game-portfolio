@@ -313,7 +313,7 @@ namespace PortfolioMmo.Server.Tests
             }
 
             PartyMemberVitals vitals = Take(a).Last(packet => packet.BodyCase == Packet.BodyOneofCase.PartyMemberVitals).PartyMemberVitals;
-            Assert.Equal(new PartyMemberVital { Id = b.Player!.Id, Hp = b.Player.Hp, MaxHp = b.Player.MaxHp, X = Center(100), Z = Center(0) }, vitals.Members[1]);
+            Assert.Equal(new PartyMemberVital { Id = b.Player!.Id, Hp = b.Player.Hp, MaxHp = b.Player.MaxHp, X = Center(100), Z = Center(0), Level = b.Player.Level }, vitals.Members[1]);
             Assert.DoesNotContain(Take(stranger), packet => packet.BodyCase == Packet.BodyOneofCase.PartyMemberVitals);
         }
 

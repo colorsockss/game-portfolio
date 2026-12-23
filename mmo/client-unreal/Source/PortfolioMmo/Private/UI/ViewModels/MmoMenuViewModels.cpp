@@ -76,25 +76,43 @@ void UMmoConfirmViewModel::Show()
 	Ui().Open(MmoScreen::EScreen::Confirm);
 }
 
-void UMmoQuantityViewModel::Ask(const FText& InTitle, int32 InMax, TFunction<void(int32)> InOnChosen)
+void UMmoQuantityViewModel::Ask(const FText& InTitle, int32 InMax, TFunction<void(int32)> InOnChosen, uint32 InUnitPrice)
 {
 	MMO_SET_TEXT(Title, InTitle);
 	Max = FMath::Max(InMax, 1);
 	Current = 1;
+	UnitPrice = InUnitPrice;
 	OnChosen = MoveTemp(InOnChosen);
-	Show();
+	MMO_SET_TEXT(MaxText, FText::FromString(FString::Printf(TEXT("/ %d"), Max)));
+	MMO_SET(TotalVisibility, UnitPrice > 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	Settle();
 	Ui().Open(MmoScreen::EScreen::Quantity);
 }
 
 void UMmoQuantityViewModel::Change(int32 Delta)
 {
 	Current = FMath::Clamp(Current + Delta, 1, Max);
+	Settle();
+}
+
+void UMmoQuantityViewModel::Type(const FText& Typed)
+{
+	const int64 Number = FCString::Atoi64(*Typed.ToString());
+	Current = static_cast<int32>(FMath::Clamp<int64>(Number, 1, Max));
+	// 칸이 이미 보이는 글이다: 알리지 않고 맞춰 두어, 고쳐야 할 때만 칸을 다시 쓴다.
+	Value = Typed;
+	Number > Max ? Settle() : Show();
+}
+
+void UMmoQuantityViewModel::Settle()
+{
+	MMO_SET_TEXT(Value, FText::FromString(FString::FromInt(Current)));
 	Show();
 }
 
 void UMmoQuantityViewModel::Show()
 {
-	MMO_SET_TEXT(Value, MmoText::Format(&Session(), TEXT("common.quantity"), { FString::FromInt(Current), FString::FromInt(Max) }));
+	MMO_SET_TEXT(Total, MmoText::Format(&Session(), TEXT("common.total"), { FText::AsNumber(static_cast<uint64>(UnitPrice) * Current).ToString() }));
 	MMO_SET(bCanDecrease, Current > 1);
 	MMO_SET(bCanIncrease, Current < Max);
 }
@@ -186,32 +204,39 @@ void UMmoSettingsViewModel::Refresh(UMmoSession& InSession)
 	}
 }
 
-void UMmoSettingsViewModel::NextEffectVolume()
+void UMmoSettingsViewModel::SetEffectVolume(float Volume)
 {
 	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
-	Settings.EffectVolume = MmoScreen::NextVolume(Settings.EffectVolume);
+	Settings.EffectVolume = Volume;
+	Settings.ApplyMmo(Ui().GetLocalPlayer()->GetWorld());
+	Show(Session());
+}
+
+void UMmoSettingsViewModel::SetMusicVolume(float Volume)
+{
+	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
+	Settings.MusicVolume = Volume;
+	Settings.ApplyMmo(Ui().GetLocalPlayer()->GetWorld());
+	Show(Session());
+}
+
+void UMmoSettingsViewModel::Save()
+{
+	UMmoGameUserSettings::Get().SaveSettings();
+}
+
+void UMmoSettingsViewModel::StepQuality(int32 Direction)
+{
+	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
+	Settings.SetQualityLevel(MmoScreen::StepOption(Settings.QualityLevel(), 3, Direction));
 	Changed();
 }
 
-void UMmoSettingsViewModel::NextMusicVolume()
-{
-	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
-	Settings.MusicVolume = MmoScreen::NextVolume(Settings.MusicVolume);
-	Changed();
-}
-
-void UMmoSettingsViewModel::NextQuality()
-{
-	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
-	Settings.SetQualityLevel((Settings.QualityLevel() + 1) % 3);
-	Changed();
-}
-
-void UMmoSettingsViewModel::NextFrameCap()
+void UMmoSettingsViewModel::StepFrameCap(int32 Direction)
 {
 	UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
 	// 제한 없음은 PC만이다.
-	Settings.FrameCap = MmoScreen::NextFrameCap(Settings.FrameCap, !(PLATFORM_ANDROID || PLATFORM_IOS));
+	Settings.FrameCap = MmoScreen::StepFrameCap(Settings.FrameCap, !(PLATFORM_ANDROID || PLATFORM_IOS), Direction);
 	Changed();
 }
 
@@ -249,15 +274,18 @@ void UMmoSettingsViewModel::Show(const UMmoSession& InSession)
 	ShownLanguage = InSession.Strings().Version();
 	bShownStats = Ui().IsStatsShown();
 	const UMmoGameUserSettings& Settings = UMmoGameUserSettings::Get();
-	const auto Percent = [](float Volume) { return FString::FromInt(FMath::RoundToInt(Volume * 100.0f)); };
-	MMO_SET_TEXT(EffectVolumeLabel, MmoText::Format(&InSession, TEXT("settings.effectVolume"), { Percent(Settings.EffectVolume) }));
-	MMO_SET_TEXT(MusicVolumeLabel, MmoText::Format(&InSession, TEXT("settings.musicVolume"), { Percent(Settings.MusicVolume) }));
+	const auto Percent = [](float Volume) { return FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Volume * 100.0f))); };
+	const auto OnOff = [&InSession](bool bOn) { return MmoText::Get(&InSession, bOn ? TEXT("settings.on") : TEXT("settings.off")); };
+	MMO_SET(EffectVolume, Settings.EffectVolume);
+	MMO_SET_TEXT(EffectVolumeText, Percent(Settings.EffectVolume));
+	MMO_SET(MusicVolume, Settings.MusicVolume);
+	MMO_SET_TEXT(MusicVolumeText, Percent(Settings.MusicVolume));
 	const TCHAR* const Qualities[] = { TEXT("settings.qualityLow"), TEXT("settings.qualityMedium"), TEXT("settings.qualityHigh") };
-	MMO_SET_TEXT(QualityLabel, MmoText::Format(&InSession, TEXT("settings.quality"), { MmoText::Get(&InSession, Qualities[Settings.QualityLevel()]).ToString() }));
-	MMO_SET_TEXT(FrameLabel, MmoText::Format(&InSession, TEXT("settings.frameLimit"),
-		{ Settings.FrameCap == 0 ? MmoText::Get(&InSession, TEXT("settings.frameUnlimited")).ToString() : FString::FromInt(Settings.FrameCap) }));
-	MMO_SET_TEXT(LanguageLabel, MmoText::Format(&InSession, TEXT("settings.language"),
-		{ MmoText::Get(&InSession, Settings.LanguageCode() == TEXT("ko") ? TEXT("settings.languageKo") : TEXT("settings.languageEn")).ToString() }));
-	MMO_SET_TEXT(ShakeLabel, MmoText::Get(&InSession, Settings.bCameraShake ? TEXT("settings.shakeOn") : TEXT("settings.shakeOff")));
-	MMO_SET_TEXT(StatsLabel, MmoText::Get(&InSession, bShownStats ? TEXT("settings.statsOn") : TEXT("settings.statsOff")));
+	MMO_SET_TEXT(QualityText, MmoText::Get(&InSession, Qualities[Settings.QualityLevel()]));
+	MMO_SET_TEXT(FrameText, Settings.FrameCap == 0 ? MmoText::Get(&InSession, TEXT("settings.frameUnlimited")) : FText::FromString(FString::FromInt(Settings.FrameCap)));
+	MMO_SET_TEXT(LanguageText, MmoText::Get(&InSession, Settings.LanguageCode() == TEXT("ko") ? TEXT("settings.languageKo") : TEXT("settings.languageEn")));
+	MMO_SET(bShake, Settings.bCameraShake);
+	MMO_SET_TEXT(ShakeText, OnOff(Settings.bCameraShake));
+	MMO_SET(bStats, bShownStats);
+	MMO_SET_TEXT(StatsText, OnOff(bShownStats));
 }

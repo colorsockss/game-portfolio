@@ -70,6 +70,7 @@ void UMmoHudWidget::NativeOnInitialized()
 
 	AttackButton->OnClicked().AddUObject(this, &UMmoHudWidget::HandleAttackClicked);
 	MinimapButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleMinimapClicked);
+	QuestLineButton->OnClicked.AddDynamic(this, &UMmoHudWidget::HandleQuestLineClicked);
 	AutoButton->SetMenuKey(MmoKeys::Hint(EMmoAction::AutoHunt));
 	AutoButton->OnClicked().AddWeakLambda(this, [this]
 	{
@@ -139,10 +140,18 @@ void UMmoHudWidget::NativeConstruct()
 	// 조이스틱은 터치 기기(와 Mac에서 -faketouches로 시험할 때)에만 보인다.
 	const bool bTouch = FPlatformMisc::SupportsTouchInput() || FSlateApplication::Get().IsFakingTouchEvents();
 	Joystick->SetVisibility(bTouch ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	// 조이스틱 없는 환경에서는 입력줄을 퀵슬롯 바로 위까지 내린다(41).
-	if (!bTouch)
+	if (bTouch)
 	{
-		UCanvasPanelSlot* Input = CastChecked<UCanvasPanelSlot>(ChatBox->Slot);
+		// 양옆의 묶음을 키운 만큼 가운데 칸을 좁힌다.
+		UCanvasPanelSlot* Middle = CastChecked<UCanvasPanelSlot>(GetWidgetFromName(TEXT("TopCenter"))->Slot);
+		FMargin Room = Middle->GetOffsets();
+		Room.Left = Room.Right = TouchGuard;
+		Middle->SetOffsets(Room);
+	}
+	else
+	{
+		// 조이스틱 없는 환경에서는 입력줄을 퀵슬롯 바로 위까지 내린다(41).
+		UCanvasPanelSlot* Input = CastChecked<UCanvasPanelSlot>(ChatBox->GetParent()->Slot);
 		Input->SetPosition(FVector2D(Input->GetPosition().X, -ChatBox->ChatPointerInset));
 	}
 	if (UMmoEntitySubsystem* Entities = GetWorld()->GetSubsystem<UMmoEntitySubsystem>())
@@ -179,6 +188,11 @@ void UMmoHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		BossBars.Update(Targets->BossHpPercent, -1.f, false, true, InDeltaTime);
 		Wound->SetPercent(BossBars.Trail > BossBars.Health ? BossBars.Trail : 0.f);
 	}
+}
+
+void UMmoHudWidget::HandleQuestLineClicked()
+{
+	GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>()->ViewModel<UMmoQuestViewModel>()->FollowLine();
 }
 
 void UMmoHudWidget::HandleMinimapClicked()
@@ -294,6 +308,7 @@ void UMmoHudWidget::HandleGrowthEvent(const MmoWorld::FGrowthEvent& Event)
 void UMmoHudWidget::Bind(UMmoVitalsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Level, MmoBind::Find<UTextBlock>(*this, TEXT("LevelText")), SetText);
 	MMO_BIND(Model, HpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("HpBar")), SetPercent);
 	MMO_BIND(Model, HpText, MmoBind::Find<UTextBlock>(*this, TEXT("HpText")), SetText);
 	MMO_BIND(Model, MpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("MpBar")), SetPercent);
@@ -323,6 +338,9 @@ void UMmoHudWidget::Bind(UMmoEffectsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, Text, MmoBind::Find<UTextBlock>(*this, TEXT("EffectsText")), SetText);
+	MMO_BIND(Model, SummonVisibility, MmoBind::Find<UVerticalBox>(*this, TEXT("SummonPanel")), SetVisibility);
+	MMO_BIND(Model, SummonText, MmoBind::Find<UTextBlock>(*this, TEXT("SummonText")), SetText);
+	MMO_BIND(Model, SummonHpPercent, MmoBind::Find<UProgressBar>(*this, TEXT("SummonHpBar")), SetPercent);
 }
 
 void UMmoHudWidget::Bind(UMmoEffectViewModel& Model, int32 Index)
@@ -355,13 +373,16 @@ void UMmoHudWidget::Bind(UMmoQuickslotViewModel& Model, int32 Index)
 	MMO_BIND(Model, Icon, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetShownIcon);
 	MMO_BIND(Model, Label, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetLabel);
 	MMO_BIND(Model, Cooldown, MmoBind::Find<UProgressBar>(*this, *FString::Printf(TEXT("Slot%dCooldown"), Index)), SetPercent);
+	MMO_BIND(Model, CooldownText, MmoBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("Slot%dSeconds"), Index)), SetText);
+	MMO_BIND(Model, ShortVisibility, MmoBind::Find<UImage>(*this, *FString::Printf(TEXT("Slot%dShort"), Index)), SetVisibility);
 }
 
 void UMmoHudWidget::Bind(UMmoQuestViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, Line, MmoBind::Find<UTextBlock>(*this, TEXT("QuestText")), SetText);
-	MMO_BIND(Model, LineVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("QuestText")), SetVisibility);
+	MMO_BIND(Model, LineColor, MmoBind::Find<UTextBlock>(*this, TEXT("QuestText")), SetColorAndOpacity);
+	MMO_BIND(Model, LineVisibility, QuestLineButton, SetVisibility);
 }
 
 void UMmoHudWidget::Bind(UMmoHudViewModel& Model)

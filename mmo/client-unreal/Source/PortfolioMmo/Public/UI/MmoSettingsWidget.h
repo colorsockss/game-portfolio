@@ -4,9 +4,9 @@
 #include "UI/MmoScreenWidget.h"
 #include "MmoSettingsWidget.generated.h"
 
-class UMmoSettingsViewModel;
-
 class UMmoButtonWidget;
+class UMmoSettingsViewModel;
+class USlider;
 
 /**
  * 설정 창(WBP_Settings의 기반). 게임 중에 Esc나 Android 뒤로 버튼으로 연다. 기기에 남기는 설정(77)과 시연 표시(30)의 줄은
@@ -25,27 +25,51 @@ protected:
 	virtual void NativeOnInitialized() override;
 
 private:
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
-	TObjectPtr<UMmoButtonWidget> EffectVolumeButton;
+	UFUNCTION()
+	void HandleEffectVolume(float Volume);
 
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
-	TObjectPtr<UMmoButtonWidget> MusicVolumeButton;
+	UFUNCTION()
+	void HandleMusicVolume(float Volume);
 
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
-	TObjectPtr<UMmoButtonWidget> QualityButton;
+	/** 끌기를 마치면 파일에 남긴다(끄는 동안은 소리만 바뀜). */
+	UFUNCTION()
+	void HandleVolumeSettled();
 
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
-	TObjectPtr<UMmoButtonWidget> FrameButton;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<USlider> EffectVolumeSlider;
 
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
-	TObjectPtr<UMmoButtonWidget> LanguageButton;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<USlider> MusicVolumeSlider;
 
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
+	/** 값 양옆의 화살표 버튼. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> QualityBackButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> QualityNextButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> FrameBackButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> FrameNextButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> LanguageBackButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMmoButtonWidget> LanguageNextButton;
+
+	/** 켜고 끄는 버튼. 켜져 있으면 고른 상태다. */
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UMmoButtonWidget> ShakeButton;
 
 	/** 시연 표시(프레임, 보이는 캐릭터 수, 지연)를 켜고 끄는 줄. Shipping 빌드에서도 있다. */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget, AllowPrivateAccess = "true"))
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UMmoButtonWidget> StatsButton;
+
+	UPROPERTY()
+	TObjectPtr<UMmoSettingsViewModel> ViewModel;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UMmoButtonWidget> QuitButton;

@@ -1,6 +1,8 @@
 #include "UI/ViewModels/MmoQuestViewModel.h"
 
+#include "Game/MmoCoordinates.h"
 #include "Game/MmoPlayerController.h"
+#include "GameFramework/Pawn.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoText.h"
 #include "UI/MmoUiManager.h"
@@ -16,6 +18,19 @@ namespace
 	FString NameOf(const UObject* Context, const std::string& Key)
 	{
 		return MmoText::Get(Context, UTF8_TO_TCHAR(Key.c_str())).ToString();
+	}
+
+	/** 퀘스트를 주는 NPC의 이름. */
+	FString GiverOf(const UObject* Context, const MmoData::FGameData& Data)
+	{
+		for (const portfolio::mmo::data::NpcsRow& Npc : Data.Npcs.rows())
+		{
+			if (Npc.role() == portfolio::mmo::data::NPC_ROLE_QUEST)
+			{
+				return NameOf(Context, Npc.name_key());
+			}
+		}
+		return FString();
 	}
 
 	/** 조건의 글("늑대 잡기", "쑥 잎 모으기", "레벨", "투구 입기"). */
@@ -54,7 +69,11 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 		PendingRequest = 0;
 	}
 	const uint32 Level = MyLevel(InSession);
-	const TArray<uint32> Now = { InSession.Quests().Version(), InSession.Inventory().Version(), Level, InSession.Strings().Version(), PendingRequest };
+	const AMmoPlayerController* Player = Controller();
+	const APawn* Self = Player ? Player->GetPawn() : nullptr;
+	const bool bNear = Self && InSession.Field()
+		&& MmoWorld::FQuestState::IsNearGiver(InSession.Data(), *InSession.Field(), { MmoCoordinates::ToX(Self->GetActorLocation()), MmoCoordinates::ToZ(Self->GetActorLocation()) });
+	const TArray<uint32> Now = { InSession.Quests().Version(), InSession.Inventory().Version(), Level, InSession.Strings().Version(), PendingRequest, bNear ? 1u : 0u };
 	if (Now == Shown)
 	{
 		return;
@@ -66,9 +85,14 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 
 	// HUD의 줄: 받은 퀘스트의 조건과 진행.
 	const portfolio::mmo::data::QuestsRow* Current = State.Current(Data);
-	MMO_SET_TEXT(Line, Current ? MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Current), FString::FromInt(Progress.Have), FString::FromInt(Progress.Need) })
+	const MmoWorld::EQuestMark Mark = State.Mark(Data, InSession.Inventory(), Level);
+	const bool bReport = Mark == MmoWorld::EQuestMark::CanComplete;
+	const FString Giver = GiverOf(&InSession, Data);
+	MMO_SET(LineColor, FSlateColor(bReport ? FLinearColor(1.0f, 0.82f, 0.3f) : FLinearColor::White));
+	MMO_SET_TEXT(Line, bReport ? MmoText::Format(&InSession, TEXT("quest.report"), { Giver })
+		: Current ? MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Current), FString::FromInt(Progress.Have), FString::FromInt(Progress.Need) })
 		: FText::GetEmpty());
-	MMO_SET(LineVisibility, Current ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	MMO_SET(LineVisibility, Current ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 
 	// 창: 지금 퀘스트(받지 않았으면 다음 차례).
 	MMO_SET(bAcceptWaiting, PendingRequest != 0 && bPendingAccept);
@@ -78,9 +102,9 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 	if (!Quest)
 	{
 		MMO_SET_TEXT(Name, MmoText::Get(&InSession, TEXT("quest.allDone")));
-		MMO_SET(bGoalAllowed, false);
-		MMO_SET(bAcceptAllowed, false);
-		MMO_SET(bCompleteAllowed, false);
+		MMO_SET(GoalVisibility, ESlateVisibility::Collapsed);
+		MMO_SET(AcceptVisibility, ESlateVisibility::Collapsed);
+		MMO_SET(CompleteVisibility, ESlateVisibility::Collapsed);
 		return;
 	}
 	MMO_SET_TEXT(Name, State.IsAccepted() ? Named(InSession, Quest->name_key()) : MmoText::Format(&InSession, TEXT("quest.next"), { NameOf(&InSession, Quest->name_key()) }));
@@ -101,11 +125,14 @@ void UMmoQuestViewModel::Refresh(UMmoSession& InSession)
 		Rewards.Add(MmoText::Format(&InSession, TEXT("quest.rewardExp"), { FText::AsNumber(Quest->reward_exp()).ToString() }).ToString());
 	}
 	MMO_SET_TEXT(Reward, MmoText::Format(&InSession, TEXT("quest.reward"), { FString::Join(Rewards, TEXT(" · ")) }));
-	const MmoWorld::EQuestMark Mark = State.Mark(Data, InSession.Inventory(), Level);
+	// 받기와 끝내기는 퀘스트 NPC 곁에서만 된다. 멀면 서버가 거절할 버튼 대신 그 NPC에게 가는 버튼을 보인다.
+	const auto When = [](bool bShown) { return bShown ? ESlateVisibility::Visible : ESlateVisibility::Collapsed; };
+	const bool bTalk = Mark != MmoWorld::EQuestMark::None;
+	MMO_SET(AcceptVisibility, When(bNear && Mark == MmoWorld::EQuestMark::CanAccept));
+	MMO_SET(CompleteVisibility, When(bNear && bReport));
 	// 목표가 있는지는 자리와 상관없다(자리는 가장 가까운 것을 고를 뿐).
-	MMO_SET(bGoalAllowed, InSession.QuestGoal(0, 0).has_value());
-	MMO_SET(bAcceptAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanAccept);
-	MMO_SET(bCompleteAllowed, PendingRequest == 0 && Mark == MmoWorld::EQuestMark::CanComplete);
+	MMO_SET(GoalVisibility, When(!(bNear && bTalk) && InSession.QuestGoal(0, 0).has_value()));
+	MMO_SET_TEXT(GoalLabel, bTalk ? MmoText::Format(&InSession, TEXT("quest.goToNpc"), { Giver }) : MmoText::Get(&InSession, TEXT("quest.goal")));
 }
 
 void UMmoQuestViewModel::Open()
@@ -120,6 +147,15 @@ void UMmoQuestViewModel::WalkToGoal()
 	if (Player && Player->WalkToQuestGoal())
 	{
 		Ui().Close(MmoScreen::EScreen::Quest);
+	}
+}
+
+void UMmoQuestViewModel::FollowLine()
+{
+	AMmoPlayerController* Player = Controller();
+	if (Player && !Player->WalkToQuestGoal())
+	{
+		Ui().Open(MmoScreen::EScreen::Quest);
 	}
 }
 

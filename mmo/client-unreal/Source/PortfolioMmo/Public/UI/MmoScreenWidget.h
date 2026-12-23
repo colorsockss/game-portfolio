@@ -6,6 +6,8 @@
 #include "Screen/ScreenStack.h"
 #include "MmoScreenWidget.generated.h"
 
+class UMmoBandViewModel;
+
 /**
  * 화면(MmoScreen::EScreen) 위젯의 기반: CommonUI의 활성화 위젯이다. 층에 놓이면 켜지고(bAutoActivate) 떼면 꺼진다.
  * 규칙은 여기 두지 않는다. 입력 설정과 뒤로 가기는 화면 관리자에게 묻고, 관리자는 엔진 없는 화면 규칙 표(FScreenStack)로 답한다.
@@ -22,8 +24,10 @@ public:
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
 protected:
-	virtual void NativeOnInitialized() override;
 	virtual bool NativeOnHandleBackAction() override;
+
+	/** 결과의 띠(생성기의 ResultBand)를 묶는다. */
+	void BindBand(UMmoBandViewModel& Model);
 };
 
 /**

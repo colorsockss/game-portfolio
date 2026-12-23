@@ -38,9 +38,10 @@ void UMmoQuestWidget::Bind(UMmoQuestViewModel& Model)
 	MMO_BIND(Model, DetailVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("ConditionText")), SetVisibility);
 	MMO_BIND(Model, Reward, MmoBind::Find<UTextBlock>(*this, TEXT("RewardText")), SetText);
 	MMO_BIND(Model, DetailVisibility, MmoBind::Find<UTextBlock>(*this, TEXT("RewardText")), SetVisibility);
-	MMO_BIND(Model, bGoalAllowed, GoalButton, SetAllowed);
-	MMO_BIND(Model, bAcceptAllowed, AcceptButton, SetAllowed);
+	MMO_BIND(Model, GoalLabel, GoalButton, SetLabel);
+	MMO_BIND(Model, GoalVisibility, GoalButton, SetVisibility);
+	MMO_BIND(Model, AcceptVisibility, AcceptButton, SetVisibility);
+	MMO_BIND(Model, CompleteVisibility, CompleteButton, SetVisibility);
 	MMO_BIND(Model, bAcceptWaiting, AcceptButton, SetWaiting);
-	MMO_BIND(Model, bCompleteAllowed, CompleteButton, SetAllowed);
 	MMO_BIND(Model, bCompleteWaiting, CompleteButton, SetWaiting);
 }

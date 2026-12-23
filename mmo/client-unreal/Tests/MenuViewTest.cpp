@@ -72,11 +72,10 @@ int main()
 	Expect(SelectAfterList(1, 0, -1) == 0, "the first character is selected when it appears");
 
 	// 설정의 값 돌리기.
-	Expect(NextVolume(0.0f) == 0.25f && NextVolume(0.25f) == 0.5f && NextVolume(0.75f) == 1.0f, "the volume steps by a quarter");
-	Expect(NextVolume(1.0f) == 0.0f, "the volume wraps to zero after full");
-	Expect(NextVolume(0.3f) == 0.5f, "an off-step volume snaps to the next step");
-	Expect(NextFrameCap(30, true) == 60 && NextFrameCap(60, true) == 0 && NextFrameCap(0, true) == 30, "the frame cap cycles 30, 60, unlimited on PC");
-	Expect(NextFrameCap(60, false) == 30, "phones have no unlimited frame rate");
+	Expect(StepOption(0, 3, 1) == 1 && StepOption(2, 3, 1) == 0 && StepOption(0, 3, -1) == 2, "an option steps both ways and wraps");
+	Expect(StepFrameCap(30, true, 1) == 60 && StepFrameCap(60, true, 1) == 0 && StepFrameCap(0, true, 1) == 30, "the frame cap steps 30, 60, unlimited on PC");
+	Expect(StepFrameCap(30, true, -1) == 0 && StepFrameCap(60, true, -1) == 30, "the frame cap steps back");
+	Expect(StepFrameCap(60, false, 1) == 30 && StepFrameCap(30, false, -1) == 60, "phones have no unlimited frame rate");
 
 	// 거절된 까닭의 키.
 	Expect(Same(LoginResultKey(portfolio::mmo::LOGIN_RESULT_CODE_OK), ""), "a successful login has no reason");

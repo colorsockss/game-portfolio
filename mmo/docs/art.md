@@ -552,12 +552,12 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | 재료 | 몬스터 부산물 9(`item_jelly` 등, 3101–3109), 채집물 6(`item_pine_log` 등, 3201–3206) | 가방·창고 | colorsocks | Codex image_gen |
 | 스킬 | `skill_101`–`skill_106`(기사), `skill_201`–`skill_206`(마법사) | 퀵슬롯, 스킬 창 | colorsocks | Codex image_gen |
 | 효과 | `effect_1`–`effect_4`(기절, 감속, 방어력 올림, 공격력 올림) | HUD의 효과 아이콘 칸 | colorsocks | Codex image_gen |
-| 메뉴 | `menu_bag`, `menu_character`, `menu_skills`, `menu_quest`, `menu_settings` | HUD 오른쪽 위의 메뉴 버튼(라벨 대신) | colorsocks | Codex image_gen |
-| 행동(101) | `action_attack`, `action_auto`, `action_target`, `action_interact`, `action_force` | HUD 오른쪽 아래의 원형 버튼 | colorsocks | Codex image_gen |
+| 메뉴 | `menu_bag`, `menu_character`, `menu_skills`, `menu_quest`, `menu_settings` | HUD 오른쪽 위의 메뉴 버튼(라벨 대신) | colorsocks | Antigravity(Nano Banana) |
+| 행동(101) | `action_attack`, `action_auto`, `action_target`, `action_interact`, `action_force` | HUD 오른쪽 아래의 원형 버튼 | colorsocks | Antigravity(Nano Banana) |
 
 - 약관은 위 "UI 그림"의 표(Codex image_gen, OpenAI Terms of Use)와 같습니다.
-- 가방 칸은 [가죽 안감 생성기](../client-unreal/Source/PortfolioMmoEditor/Private/MmoItemRecess.cpp)로 가장자리와 네 귀를 128×128 한 장에 굽습니다. [위젯 생성기](../client-unreal/Source/PortfolioMmoEditor/Private/MmoCreateWidgetsCommandlet.cpp)는 장비 24종과 나머지 아이템 27장의 256픽셀 원본에서 128픽셀부터 1픽셀까지 8단계를 만듭니다. 1080p 장비 칸의 아이콘 폭 55픽셀과 비교해 여유를 둡니다. 이 51장만 놓고 무압축 RGBA8 화소 합계를 계산하면 종전 약 13.08 MiB에서 약 4.25 MiB가 됩니다. 기기별 메모리 정렬과 추가 사본은 계산에서 뺐습니다.
-- 아이템은 투명 배경에 물건 하나(궁수 활 3종과 전용 스킬북은 녹색 바탕 포함), 스킬은 꽉 찬 정사각형(기사는 강철·진홍·금, 마법사는 비전의 파랑·보라·불꽃 주황), 효과와 메뉴는 앤틱 금속의 문장입니다.
+- 가방 칸은 [칸과 판의 생성기](../client-unreal/Source/PortfolioMmoEditor/Private/MmoItemRecess.cpp)가 명암만 한 장(`T_ItemTile`)에 굽고 등급의 색을 곱해 씁니다. [위젯 생성기](../client-unreal/Source/PortfolioMmoEditor/Private/MmoCreateWidgetsCommandlet.cpp)는 장비 24종과 나머지 아이템 27장의 256픽셀 원본에서 128픽셀부터 1픽셀까지 8단계를 만듭니다. 1080p 장비 칸의 아이콘 폭 55픽셀과 비교해 여유를 둡니다. 이 51장만 놓고 무압축 RGBA8 화소 합계를 계산하면 종전 약 13.08 MiB에서 약 4.25 MiB가 됩니다. 기기별 메모리 정렬과 추가 사본은 계산에서 뺐습니다.
+- 아이템은 투명 배경에 물건 하나(궁수 활 3종과 전용 스킬북은 녹색 바탕 포함), 스킬은 꽉 찬 정사각형(기사는 강철·진홍·금, 마법사는 비전의 파랑·보라·불꽃 주황), 효과는 앤틱 금속의 문장입니다. 메뉴와 행동은 2026-12-23에 뼈색 한 색의 기호로 바꿨습니다: 기호 열 개를 한 장([glyph_sheet.png](../art/icons/source/glyph_sheet.png), [프롬프트](../art/icons/source/prompts-used-glyphs.md))으로 뽑아 `process.py`가 칸으로 나누고 밝기를 투명도로 바꿉니다.
 - 앞의 Quaternius Ultimate RPG Items Pack(CC0) 아이콘은 100에서 지웠습니다.
 
 - 함께 받았지만 아직 쓰지 않은 것(모두 OpenGameArt, CC0 1.0): Kenney Game Icons(`Kenney_gameIcons.zip`, 1.0 MB. 톱니바퀴·나가기 같은 UI 기호뿐이라 스킬 아이콘으로 맞지 않음), Medieval Weapons Pack(`Medieval Weapons Pack - Sept 2018.zip`, 3.6 MB. 무기 메시), Kenney Particle Pack(`kenney_particlePack.zip`, 9.3 MB. 이펙트).
@@ -566,7 +566,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 
 [지도 생성기](../client-unreal/Source/PortfolioMmoEditor/Private/MmoMapChart.cpp)는 필드와 같은 점유 사각형을 사용합니다. 미니맵의 전나무와 활엽수는 위에서 본 형태로, 지붕과 성문은 긴 변이 실제 배치와 맞게 그립니다. 동적으로 움직이는 캐릭터의 표식은 따로 그립니다.
 
-로그인과 캐릭터 선택은 [원화·로고·버튼 프롬프트](../art/ui/source/front-prompts.md)로 생성한 그림 네 장을 씁니다. `MmoCreateWidgets -FrontOnly`가 `UI/Art/`에 텍스처와 회랑 머티리얼을 만들고 두 위젯을 갱신합니다. 회랑은 배경 그림이며 장비를 포함한 캐릭터는 게임에서 실시간으로 그립니다.
+로그인과 캐릭터 선택은 [원화·로고 프롬프트](../art/ui/source/front-prompts.md)로 생성한 그림 세 장을 씁니다. `MmoCreateWidgets -FrontOnly`가 `UI/Art/`에 텍스처와 회랑 머티리얼을 만들고 두 위젯을 갱신합니다. 회랑은 배경 그림이며 장비를 포함한 캐릭터는 게임에서 실시간으로 그립니다.
 
 `MmoCreateWidgets -GalleryOnly`는 저장한 회랑 텍스처와 `DA_EntityVisuals`를 읽어 발밑 가림과 회랑 머티리얼만 다시 만듭니다. 세 직업이 두 발을 고정한 선택 동작의 첫 자세에서 LOD 0 메시를 변형하고, 밑창과 간접광·노을에 의한 그늘을 서로 다른 폭으로 굽습니다. 카메라 광선과 단상 바닥이 만나는 위치에서 192 cm 구간을 읽습니다. 512 × 512 선형 BC7 한 장의 R은 기사, G는 엘프 궁수, B는 마법사입니다. 발이 움직이는 동작으로 교체하면 고정 그림자도 다시 검토해야 합니다.
 
@@ -579,17 +579,21 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | 파일 | 쓰는 곳 | 최종 크기 | 만든 사람 | 도구 |
 |---|---|---|---|---|
 | `login_knight.png`, `select_gallery.png` | 로그인 배경과 캐릭터 선택 회랑 | 각 1672×941 | Codex | Codex image_gen |
-| `front_title.png`, `front_action.png` | 로그인 로고와 로그인·시작 버튼 | 각 2172×724 | Codex | Codex image_gen |
+| `front_title.png` | 로그인 로고 | 2172×724 | Codex | Codex image_gen |
+| `craft_hall.png` | 제작 화면의 배경([프롬프트](../art/ui/source/front-prompts.md)) | 1344×756 | colorsocks | Antigravity(Nano Banana) |
 | `loading_village.png` | 로그인·캐릭터 선택·월드 전환 배경 | 1860×846 | Codex | Codex image_gen |
-| `joystick_base.png`, `joystick_thumb.png` | 터치의 가상 조이스틱(엔진의 모바일 HUD 텍스처를 바꿈) | 512×512, 256×256 | colorsocks | Codex image_gen |
+| `front_action.png`, `joystick_base.png`, `joystick_thumb.png` | 쓰지 않음(2026-12-23에 공용 버튼과 코드로 그린 조이스틱으로 바꿈. 원본만 둠) | 2172×724, 512×512, 256×256 | Codex, colorsocks | Codex image_gen |
 
-버튼·창의 금속 판(`T_Plate*`)과 바의 채움(`T_Gauge*`)은 그림 파일 없이 `MmoItemRecess.cpp`가 굽습니다(`MmoCreateWidgets -PlatesOnly`, `-GaugesOnly`).
+버튼의 판(`T_Plate*`), 고른 탭(`T_TabOn`), 조이스틱의 손잡이(`T_JoystickThumb`), 바의 채움(`T_Gauge*`)은 그림 파일 없이 `MmoItemRecess.cpp`가 굽습니다(`MmoCreateWidgets -PlatesOnly`, `-GaugesOnly`).
 
 | 도구 | 약관 | 출력의 권리 |
 |---|---|---|
 | Codex image_gen(OpenAI) | [OpenAI Terms of Use](https://openai.com/policies/terms-of-use) | 약관상 출력은 사용자의 것입니다 |
+| Antigravity의 Nano Banana(Google) | [Google 서비스 약관](https://policies.google.com/terms), [Antigravity 추가 약관](https://antigravity.google/terms/) | 약관상 Google은 만든 콘텐츠의 소유권을 주장하지 않습니다 |
 
-- 2026-11-18(101): 사용자가 UI가 깔끔하지 않다고 해 리니지 라이크 UI로 바꾸면서, 창 판(`panel.png`), 버튼(`button.png`), 바의 바탕(`bar_frame.png`), 칸(`slot.png`)의 장식 그림은 지우고 둥근 상자 브러시의 1.5 px 금빛 선으로 바꿨습니다(장식이 많아 어지러웠음). 남은 그림은 위 표의 세 장입니다.
+글꼴은 Noto Sans KR Regular([mmo/art/fonts/](../art/fonts/), SIL Open Font License 1.1. 사용권 글을 함께 둠)입니다.
+
+- 2026-11-18(101): 사용자가 UI가 깔끔하지 않다고 해 리니지 라이크 UI로 바꾸면서, 창 판(`panel.png`), 버튼(`button.png`), 바의 바탕(`bar_frame.png`), 칸(`slot.png`)의 장식 그림은 지우고 둥근 상자 브러시의 1.5 px 금빛 선으로 바꿨습니다(장식이 많아 어지러웠음). 2026-12-23에는 로그인·시작 버튼과 조이스틱의 그림도 같은 이유로 뺐습니다.
 - 채팅·알림·말풍선의 반투명 바탕은 그림 없이 둡니다. 이름표의 체력·마나와 선택 표시는 이름표 층이 모아서 Slate 정점으로 그립니다. 개별 이름표에는 틱이 없고 진행 바가 감춰진 동안에는 높이도 차지하지 않습니다. 아이콘(메뉴, 스킬, 효과, 아이템)은 100입니다.
 
 ## 이펙트와 소리

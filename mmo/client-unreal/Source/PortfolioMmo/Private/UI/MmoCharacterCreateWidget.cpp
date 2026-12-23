@@ -35,9 +35,19 @@ void UMmoCharacterCreateWidget::NativeConstruct()
 	NameBox->SetKeyboardFocus();
 }
 
+void UMmoCharacterCreateWidget::NativeDestruct()
+{
+	if (GetOwningLocalPlayer())
+	{
+		ViewModel->Close();
+	}
+	Super::NativeDestruct();
+}
+
 void UMmoCharacterCreateWidget::Bind(UMmoCharacterCreateViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Description, MmoBind::Find<UTextBlock>(*this, TEXT("DescriptionText")), SetText);
 	MMO_BIND(Model, NameHint, NameBox, SetHintText);
 	MMO_BIND(Model, Status, StatusText, SetText);
 	MMO_BIND(Model, bKnightSelected, KnightButton, SetSelected);

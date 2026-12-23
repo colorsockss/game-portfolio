@@ -317,6 +317,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSelectViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, ListVisibility, MmoBind::Find<UWidget>(*this, TEXT("Column")), SetVisibility);
 	MMO_BIND(Model, Status, StatusText, SetText);
 	MMO_BIND(Model, bEnterAllowed, StartButton, SetAllowed);
 	MMO_BIND(Model, bCreateAllowed, CreateButton, SetAllowed);

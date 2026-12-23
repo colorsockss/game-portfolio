@@ -56,6 +56,9 @@ namespace
 		};
 		Step(1, 1.0);
 		Step(2, 0.5);
+		Result.Enchants.mutable_rows(0)->set_stat_rate(1.1);
+		Result.Enchants.mutable_rows(1)->set_stat_rate(1.5);
+		Result.Items.mutable_rows(1)->set_attack(20);
 		return Result;
 	}
 
@@ -92,9 +95,21 @@ namespace
 
 		const MmoScreen::FShopChoice Selling = MmoScreen::ShopSell(Tables, Bag, 0);
 		Expect(Selling.Item && Selling.Price == 4 && Selling.Max == 7, "a stack sells up to its count");
+		Expect(!Selling.bAsk && MmoScreen::ShopSell(Tables, Bag, 1).bAsk, "only an item that cannot be stacked is asked about");
 		const MmoScreen::FShopChoice Worthless = MmoScreen::ShopSell(Tables, Bag, 1);
 		Expect(Worthless.Item && Worthless.Max == 0, "an item without a sell price cannot be sold");
 		Expect(!MmoScreen::ShopSell(Tables, Bag, 5).Item, "an empty slot is not a choice");
+	}
+
+	/** 사기 목록: 다른 직업의 것은 뒤로 가고, 직업을 모르면 표의 차례 그대로다. */
+	void OtherClassesGoodsComeLast()
+	{
+		MmoData::FGameData Tables = Data();
+		Tables.Items.mutable_rows(0)->set_class_(2);
+		const std::vector<MmoScreen::FShopGoods> Knight = MmoScreen::ShopGoods(Tables, 1);
+		Expect(Knight.size() == 2 && Knight[0].ItemId == Sword && !Knight[0].bOther && Knight[1].ItemId == Potion && Knight[1].bOther, "another class's goods come last");
+		const std::vector<MmoScreen::FShopGoods> Unknown = MmoScreen::ShopGoods(Tables, 0);
+		Expect(Unknown[0].ItemId == Potion && !Unknown[0].bOther, "without a class the table order stays");
 	}
 
 	/** 강화: 대상은 입은 장비 먼저 그 뒤 가방의 장비뿐. 주문서가 있고 다음 단계가 있을 때만 누를 수 있고, 확률이 1보다 낮으면 위험하다. */
@@ -117,18 +132,63 @@ namespace
 		Put(Bag, portfolio::mmo::ITEM_PLACE_INVENTORY, 4, Scroll, 2, 0, 0);
 		const MmoScreen::FEnchantChoice Safe = MmoScreen::EnchantChoice(Tables, Bag, Scroll, Targets[0]);
 		Expect(Safe.Scrolls == 2 && Safe.bCanGo && !Safe.bRisky && Safe.Enchant == 0, "a certain step starts without a warning");
+		Expect(Safe.Stats.size() == 1 && Safe.Stats[0].Value == 20 && Safe.Stats[0].Change == 2, "the next step shows what it adds");
 		const MmoScreen::FEnchantChoice Risky = MmoScreen::EnchantChoice(Tables, Bag, Scroll, Targets[1]);
 		Expect(Risky.bCanGo && Risky.bRisky && Risky.Enchant == 1, "a step that can fail is risky");
 		const MmoScreen::FEnchantChoice Maxed = MmoScreen::EnchantChoice(Tables, Bag, Scroll, Targets[2]);
 		Expect(Maxed.bFound && !Maxed.Chance && !Maxed.bCanGo, "the last step cannot go further");
+		Expect(Maxed.Stats.size() == 1 && Maxed.Stats[0].Value == 30 && Maxed.Stats[0].Change == 0, "the last step adds nothing");
 		Expect(!MmoScreen::EnchantChoice(Tables, Bag, Scroll, std::nullopt).bFound, "nothing picked");
 		Expect(!MmoScreen::EnchantChoice(Tables, Bag, Scroll, MmoScreen::FEnchantTarget{ 9, false }).bFound, "a target that broke is gone");
+	}
+
+	/** 제작 목록: 갈래, 지금 만들 수 있는 것, 내 직업으로 거르고 차례는 표 그대로다. */
+	void RecipesAreFiltered()
+	{
+		MmoData::FGameData Tables = Data();
+		Tables.Constants.set_inventory_slots(10);
+		Tables.Items.mutable_rows(1)->set_family(7);
+		Tables.Items.mutable_rows(1)->set_grade(portfolio::mmo::data::ITEM_GRADE_COMMON);
+		Tables.Items.mutable_rows(1)->set_slot(portfolio::mmo::data::EQUIP_SLOT_WEAPON);
+		Tables.Items.mutable_rows(1)->set_class_(1);
+		portfolio::mmo::data::RecipesRow* Brew = Tables.Recipes.add_rows();
+		Brew->set_kind(portfolio::mmo::data::RECIPE_KIND_ITEM);
+		Brew->set_item_id(Potion);
+		Brew->set_level(1);
+		Brew->add_materials(Scroll);
+		Brew->add_material_counts(2);
+		portfolio::mmo::data::RecipesRow* Forge = Tables.Recipes.add_rows();
+		Forge->set_kind(portfolio::mmo::data::RECIPE_KIND_EQUIPMENT);
+		Forge->set_family(7);
+		Forge->set_level(20);
+		MmoWorld::FInventory Bag;
+		Put(Bag, portfolio::mmo::ITEM_PLACE_INVENTORY, 0, Scroll, 5, 0, 0);
+
+		using MmoScreen::ERecipeTab;
+		const std::vector<MmoScreen::FRecipeRow> All = MmoScreen::RecipeRows(Tables, Bag, 1, ERecipeTab::All, false, 0);
+		Expect(All.size() == 2 && All[0].Times == 2 && All[1].Index == 1 && All[1].Times == 0, "every recipe shows how many times it can be made");
+		const std::vector<MmoScreen::FRecipeRow> Weapons = MmoScreen::RecipeRows(Tables, Bag, 1, ERecipeTab::Weapon, false, 0);
+		Expect(Weapons.size() == 1 && Weapons[0].Index == 1, "a tab keeps only its kind");
+		const std::vector<MmoScreen::FRecipeRow> Ready = MmoScreen::RecipeRows(Tables, Bag, 1, ERecipeTab::All, true, 0);
+		Expect(Ready.size() == 1 && Ready[0].Index == 0, "a recipe above my level is not ready");
+		Expect(MmoScreen::RecipeRows(Tables, Bag, 20, ERecipeTab::All, false, 2).size() == 1, "another class's gear is left out, items for everyone stay");
+	}
+
+	/** 이어서 강화: 단계마다의 확률을 곱하고, 표에 없는 단계까지는 갈 수 없다. */
+	void EnchantChainMultipliesTheSteps()
+	{
+		const MmoData::FGameData Tables = Data();
+		Expect(MmoScreen::EnchantChain(Tables, 0, 1) == 1.0 && MmoScreen::EnchantChain(Tables, 0, 2) == 0.5, "the chances multiply");
+		Expect(MmoScreen::EnchantChain(Tables, 1, 3) == 0.0, "a step beyond the table cannot be reached");
 	}
 }
 
 int main()
 {
+	RecipesAreFiltered();
+	EnchantChainMultipliesTheSteps();
 	TheShopLimitsTheCount();
+	OtherClassesGoodsComeLast();
 	EnchantNeedsAScrollAndANextStep();
 	if (Failures == 0)
 	{

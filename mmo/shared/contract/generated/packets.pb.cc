@@ -4375,11 +4375,11 @@ constexpr PartyMemberVital::ParseTableT_ PartyMemberVital::InternalGenerateParse
     {
       PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_._has_bits_),
       0, // no _extensions_
-      5, 56,  // max_field_number, fast_idx_mask
+      6, 56,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967264,  // skipmap
+      4294967232,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      5,  // num_field_entries
+      6,  // num_field_entries
       0,  // num_aux_entries
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
@@ -4410,7 +4410,10 @@ constexpr PartyMemberVital::ParseTableT_ PartyMemberVital::InternalGenerateParse
       {::_pbi::TcParser::FastZ32S1,
        {40, 4, 0,
         PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.z_)}},
-      {::_pbi::TcParser::MiniParse, {}},
+      // uint32 level = 6;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(PartyMemberVital, _impl_.level_), 5>(),
+       {48, 5, 0,
+        PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.level_)}},
       {::_pbi::TcParser::MiniParse, {}},
     }}, {{
       65535, 65535
@@ -4425,6 +4428,8 @@ constexpr PartyMemberVital::ParseTableT_ PartyMemberVital::InternalGenerateParse
       {PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.x_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kSInt32)},
       // sint32 z = 5;
       {PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.z_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kSInt32)},
+      // uint32 level = 6;
+      {PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.level_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
     }},
     // no aux_entries
     {{
@@ -4440,7 +4445,8 @@ inline constexpr PartyMemberVital::Impl_::Impl_(
         hp_{0u},
         max_hp_{0u},
         x_{0},
-        z_{0} {}
+        z_{0},
+        level_{0u} {}
 
 template <typename>
 constexpr PartyMemberVital::PartyMemberVital(::_pbi::ConstantInitialized,
@@ -15851,17 +15857,19 @@ const ::uint32_t
         0,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PartyMemberVital, _impl_._has_bits_),
-        8, // hasbit index offset
+        9, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PartyMemberVital, _impl_.id_),
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PartyMemberVital, _impl_.hp_),
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PartyMemberVital, _impl_.max_hp_),
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PartyMemberVital, _impl_.x_),
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PartyMemberVital, _impl_.z_),
+        PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PartyMemberVital, _impl_.level_),
         0,
         1,
         2,
         3,
         4,
+        5,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::portfolio::mmo::PetState, _impl_._has_bits_),
         5, // hasbit index offset
@@ -16132,34 +16140,34 @@ static const ::_pbi::MigrationSchema
         {605, sizeof(::portfolio::mmo::PartyMember)},
         {614, sizeof(::portfolio::mmo::PartyMemberVitals)},
         {619, sizeof(::portfolio::mmo::PartyMemberVital)},
-        {632, sizeof(::portfolio::mmo::PetState)},
-        {639, sizeof(::portfolio::mmo::SetPetOut)},
-        {644, sizeof(::portfolio::mmo::DeathPenalty)},
-        {651, sizeof(::portfolio::mmo::Karma)},
-        {656, sizeof(::portfolio::mmo::RequestResult)},
-        {663, sizeof(::portfolio::mmo::ActionFailed)},
-        {670, sizeof(::portfolio::mmo::AttackStart)},
-        {675, sizeof(::portfolio::mmo::AttackStop)},
-        {676, sizeof(::portfolio::mmo::AttackSwing)},
-        {683, sizeof(::portfolio::mmo::Damaged)},
-        {696, sizeof(::portfolio::mmo::Died)},
-        {703, sizeof(::portfolio::mmo::Revive)},
-        {704, sizeof(::portfolio::mmo::Revived)},
-        {713, sizeof(::portfolio::mmo::UseSkill)},
-        {722, sizeof(::portfolio::mmo::SkillUsed)},
-        {731, sizeof(::portfolio::mmo::Progress)},
-        {738, sizeof(::portfolio::mmo::ProgressCancelled)},
-        {745, sizeof(::portfolio::mmo::EffectApplied)},
-        {752, sizeof(::portfolio::mmo::Cooldowns)},
-        {757, sizeof(::portfolio::mmo::Cooldown)},
-        {766, sizeof(::portfolio::mmo::ProjectileLaunched)},
-        {783, sizeof(::portfolio::mmo::ProjectileEnded)},
-        {788, sizeof(::portfolio::mmo::AreaWarning)},
-        {801, sizeof(::portfolio::mmo::Gather)},
-        {806, sizeof(::portfolio::mmo::Craft)},
-        {813, sizeof(::portfolio::mmo::QuestAccept)},
-        {818, sizeof(::portfolio::mmo::QuestComplete)},
-        {823, sizeof(::portfolio::mmo::QuestState)},
+        {634, sizeof(::portfolio::mmo::PetState)},
+        {641, sizeof(::portfolio::mmo::SetPetOut)},
+        {646, sizeof(::portfolio::mmo::DeathPenalty)},
+        {653, sizeof(::portfolio::mmo::Karma)},
+        {658, sizeof(::portfolio::mmo::RequestResult)},
+        {665, sizeof(::portfolio::mmo::ActionFailed)},
+        {672, sizeof(::portfolio::mmo::AttackStart)},
+        {677, sizeof(::portfolio::mmo::AttackStop)},
+        {678, sizeof(::portfolio::mmo::AttackSwing)},
+        {685, sizeof(::portfolio::mmo::Damaged)},
+        {698, sizeof(::portfolio::mmo::Died)},
+        {705, sizeof(::portfolio::mmo::Revive)},
+        {706, sizeof(::portfolio::mmo::Revived)},
+        {715, sizeof(::portfolio::mmo::UseSkill)},
+        {724, sizeof(::portfolio::mmo::SkillUsed)},
+        {733, sizeof(::portfolio::mmo::Progress)},
+        {740, sizeof(::portfolio::mmo::ProgressCancelled)},
+        {747, sizeof(::portfolio::mmo::EffectApplied)},
+        {754, sizeof(::portfolio::mmo::Cooldowns)},
+        {759, sizeof(::portfolio::mmo::Cooldown)},
+        {768, sizeof(::portfolio::mmo::ProjectileLaunched)},
+        {785, sizeof(::portfolio::mmo::ProjectileEnded)},
+        {790, sizeof(::portfolio::mmo::AreaWarning)},
+        {803, sizeof(::portfolio::mmo::Gather)},
+        {808, sizeof(::portfolio::mmo::Craft)},
+        {815, sizeof(::portfolio::mmo::QuestAccept)},
+        {820, sizeof(::portfolio::mmo::QuestComplete)},
+        {825, sizeof(::portfolio::mmo::QuestState)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -16484,162 +16492,162 @@ const char descriptor_table_protodef_packets_2eproto[] ABSL_ATTRIBUTE_SECTION_VA
     "\r\022\014\n\004name\030\002 \001(\t\0226\n\017character_class\030\003 \001(\016"
     "2\035.portfolio.mmo.CharacterClass\"E\n\021Party"
     "MemberVitals\0220\n\007members\030\001 \003(\0132\037.portfoli"
-    "o.mmo.PartyMemberVital\"P\n\020PartyMemberVit"
+    "o.mmo.PartyMemberVital\"_\n\020PartyMemberVit"
     "al\022\n\n\002id\030\001 \001(\r\022\n\n\002hp\030\002 \001(\r\022\016\n\006max_hp\030\003 \001"
-    "(\r\022\t\n\001x\030\004 \001(\021\022\t\n\001z\030\005 \001(\021\"\'\n\010PetState\022\016\n\006"
-    "pet_id\030\001 \001(\r\022\013\n\003out\030\002 \001(\010\"\030\n\tSetPetOut\022\013"
-    "\n\003out\030\001 \001(\010\"H\n\014DeathPenalty\022\020\n\010exp_lost\030"
-    "\001 \001(\r\022&\n\005items\030\002 \003(\0132\027.portfolio.mmo.Ite"
-    "mSlot\"\026\n\005Karma\022\r\n\005karma\030\001 \001(\021\"N\n\rRequest"
-    "Result\022\022\n\nrequest_id\030\001 \001(\r\022)\n\006result\030\002 \001"
-    "(\0162\031.portfolio.mmo.FailReason\"f\n\014ActionF"
-    "ailed\022)\n\006reason\030\001 \001(\0162\031.portfolio.mmo.Fa"
-    "ilReason\022+\n\007request\030\002 \001(\0162\032.portfolio.mm"
-    "o.RequestKind\" \n\013AttackStart\022\021\n\ttarget_i"
-    "d\030\001 \001(\r\"\014\n\nAttackStop\"5\n\013AttackSwing\022\023\n\013"
-    "attacker_id\030\001 \001(\r\022\021\n\ttarget_id\030\002 \001(\r\"_\n\007"
-    "Damaged\022\023\n\013attacker_id\030\001 \001(\r\022\021\n\ttarget_i"
-    "d\030\002 \001(\r\022\016\n\006damage\030\003 \001(\r\022\n\n\002hp\030\004 \001(\r\022\020\n\010c"
-    "ritical\030\005 \001(\010\"%\n\004Died\022\n\n\002id\030\001 \001(\r\022\021\n\tkil"
-    "ler_id\030\002 \001(\r\"\010\n\006Revive\"1\n\007Revived\022\n\n\002id\030"
-    "\001 \001(\r\022\n\n\002hp\030\002 \001(\r\022\016\n\006max_hp\030\003 \001(\r\"E\n\010Use"
-    "Skill\022\020\n\010skill_id\030\001 \001(\r\022\021\n\ttarget_id\030\002 \001"
-    "(\r\022\024\n\014force_attack\030\003 \001(\010\"C\n\tSkillUsed\022\021\n"
-    "\tcaster_id\030\001 \001(\r\022\020\n\010skill_id\030\002 \001(\r\022\021\n\tta"
-    "rget_id\030\003 \001(\r\"C\n\010Progress\022\n\n\002id\030\001 \001(\r\022+\n"
-    "\005state\030\002 \001(\0132\034.portfolio.mmo.ProgressSta"
-    "te\"J\n\021ProgressCancelled\022\n\n\002id\030\001 \001(\r\022)\n\006r"
-    "eason\030\002 \001(\0162\031.portfolio.mmo.FailReason\"G"
-    "\n\rEffectApplied\022\n\n\002id\030\001 \001(\r\022*\n\006effect\030\002 "
-    "\001(\0132\032.portfolio.mmo.EffectState\"5\n\tCoold"
-    "owns\022(\n\007entries\030\001 \003(\0132\027.portfolio.mmo.Co"
-    "oldown\">\n\010Cooldown\022\020\n\010skill_id\030\001 \001(\r\022\020\n\010"
-    "end_tick\030\002 \001(\r\022\016\n\006potion\030\003 \001(\r\"s\n\022Projec"
-    "tileLaunched\022\n\n\002id\030\001 \001(\r\022\021\n\tcaster_id\030\002 "
-    "\001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021\022\014\n\004tick\030\005 \001(\r\022"
-    "\013\n\003yaw\030\006 \001(\r\022\r\n\005speed\030\007 \001(\r\"\035\n\017Projectil"
-    "eEnded\022\n\n\002id\030\001 \001(\r\"Z\n\013AreaWarning\022\021\n\tcas"
-    "ter_id\030\001 \001(\r\022\020\n\010skill_id\030\002 \001(\r\022\t\n\001x\030\003 \001("
-    "\021\022\t\n\001z\030\004 \001(\021\022\020\n\010hit_tick\030\005 \001(\r\"\033\n\006Gather"
-    "\022\021\n\tentity_id\030\001 \001(\r\".\n\005Craft\022\021\n\trecipe_i"
-    "d\030\001 \001(\r\022\022\n\nrequest_id\030\002 \001(\r\"!\n\013QuestAcce"
-    "pt\022\022\n\nrequest_id\030\001 \001(\r\"#\n\rQuestComplete\022"
-    "\022\n\nrequest_id\030\001 \001(\r\"C\n\nQuestState\022\021\n\tcom"
-    "pleted\030\001 \001(\r\022\020\n\010accepted\030\002 \001(\010\022\020\n\010progre"
-    "ss\030\003 \001(\r*Q\n\017ProtocolVersion\022 \n\034PROTOCOL_"
-    "VERSION_UNSPECIFIED\020\000\022\034\n\030PROTOCOL_VERSIO"
-    "N_CURRENT\020\003*\355\002\n\010Constant\022\030\n\024CONSTANT_UNS"
-    "PECIFIED\020\000\022\034\n\030CONSTANT_UNITS_PER_METER\020 "
-    "\022$\n\037CONSTANT_MAP_HALF_EXTENT_METERS\020\200\010\022\027"
-    "\n\022CONSTANT_YAW_STEPS\020\200\002\022\035\n\031CONSTANT_TICK"
-    "S_PER_SECOND\020\024\022(\n$CONSTANT_MAX_SPEED_MET"
-    "ERS_PER_SECOND\020\006\022\"\n\036CONSTANT_PING_INTERV"
-    "AL_SECONDS\020\005\022!\n\035CONSTANT_IDLE_TIMEOUT_SE"
-    "CONDS\020\017\022\033\n\027CONSTANT_MAX_CHARACTERS\020\004\022\034\n\030"
-    "CONSTANT_QUICKSLOT_COUNT\020\010\022\033\n\027CONSTANT_M"
-    "AX_PARTY_SIZE\020\005\032\002\020\001*\303\001\n\017LoginResultCode\022"
-    "\030\n\024LOGIN_RESULT_CODE_OK\020\000\022&\n\"LOGIN_RESUL"
-    "T_CODE_INVALID_LOGIN_ID\020\001\022&\n\"LOGIN_RESUL"
-    "T_CODE_VERSION_MISMATCH\020\002\022!\n\035LOGIN_RESUL"
-    "T_CODE_SERVER_FULL\020\003\022#\n\037LOGIN_RESULT_COD"
-    "E_DATA_MISMATCH\020\004*\347\001\n\nKickReason\022\033\n\027KICK"
-    "_REASON_UNSPECIFIED\020\000\022\037\n\033KICK_REASON_DUP"
-    "LICATE_LOGIN\020\001\022\037\n\033KICK_REASON_SERVER_SHU"
-    "TDOWN\020\002\022 \n\034KICK_REASON_MALFORMED_PACKET\020"
-    "\003\022\034\n\030KICK_REASON_IDLE_TIMEOUT\020\004\022\034\n\030KICK_"
-    "REASON_RATE_LIMITED\020\005\022\034\n\030KICK_REASON_SER"
-    "VER_ERROR\020\006*\203\001\n\016CharacterClass\022\037\n\033CHARAC"
-    "TER_CLASS_UNSPECIFIED\020\000\022\032\n\026CHARACTER_CLA"
-    "SS_KNIGHT\020\001\022\030\n\024CHARACTER_CLASS_MAGE\020\002\022\032\n"
-    "\026CHARACTER_CLASS_ARCHER\020\003*\252\002\n\031CreateChar"
-    "acterResultCode\022#\n\037CREATE_CHARACTER_RESU"
-    "LT_CODE_OK\020\000\022-\n)CREATE_CHARACTER_RESULT_"
-    "CODE_INVALID_NAME\020\001\022+\n\'CREATE_CHARACTER_"
-    "RESULT_CODE_NAME_TAKEN\020\002\022)\n%CREATE_CHARA"
-    "CTER_RESULT_CODE_TOO_MANY\020\003\022.\n*CREATE_CH"
-    "ARACTER_RESULT_CODE_INVALID_CLASS\020\004\0221\n-C"
-    "REATE_CHARACTER_RESULT_CODE_DEMO_UNAVAIL"
-    "ABLE\020\005*\233\001\n\024EnterWorldResultCode\022\036\n\032ENTER"
-    "_WORLD_RESULT_CODE_OK\020\000\022-\n)ENTER_WORLD_R"
-    "ESULT_CODE_NO_SUCH_CHARACTER\020\001\0224\n0ENTER_"
-    "WORLD_RESULT_CODE_OTHER_CHARACTER_IN_WOR"
-    "LD\020\002*\301\001\n\nEntityKind\022\033\n\027ENTITY_KIND_UNSPE"
-    "CIFIED\020\000\022\026\n\022ENTITY_KIND_PLAYER\020\001\022\027\n\023ENTI"
-    "TY_KIND_MONSTER\020\002\022\023\n\017ENTITY_KIND_NPC\020\003\022\033"
-    "\n\027ENTITY_KIND_GATHER_NODE\020\004\022\033\n\027ENTITY_KI"
-    "ND_GROUND_ITEM\020\005\022\026\n\022ENTITY_KIND_SUMMON\020\006"
-    "*S\n\tNameColor\022\025\n\021NAME_COLOR_NORMAL\020\000\022\030\n\024"
-    "NAME_COLOR_AGGRESSOR\020\001\022\025\n\021NAME_COLOR_OUT"
-    "LAW\020\002*\213\001\n\014ProgressKind\022\026\n\022PROGRESS_KIND_"
-    "NONE\020\000\022\026\n\022PROGRESS_KIND_CAST\020\001\022\030\n\024PROGRE"
-    "SS_KIND_GATHER\020\002\022\027\n\023PROGRESS_KIND_CRAFT\020"
-    "\003\022\030\n\024PROGRESS_KIND_RECALL\020\004*\236\001\n\017FieldNot"
-    "iceKind\022!\n\035FIELD_NOTICE_KIND_UNSPECIFIED"
-    "\020\000\022#\n\037FIELD_NOTICE_KIND_BOSS_APPEARED\020\001\022"
-    "\037\n\033FIELD_NOTICE_KIND_BOSS_DIED\020\002\022\"\n\036FIEL"
-    "D_NOTICE_KIND_BOSS_PRESENT\020\003*W\n\tItemPlac"
-    "e\022\030\n\024ITEM_PLACE_INVENTORY\020\000\022\030\n\024ITEM_PLAC"
-    "E_EQUIPMENT\020\001\022\026\n\022ITEM_PLACE_STORAGE\020\002*\301\001"
-    "\n\nGainReason\022\033\n\027GAIN_REASON_UNSPECIFIED\020"
-    "\000\022\033\n\027GAIN_REASON_DEV_COMMAND\020\001\022\027\n\023GAIN_R"
-    "EASON_PICK_UP\020\002\022\023\n\017GAIN_REASON_BUY\020\003\022\026\n\022"
-    "GAIN_REASON_GATHER\020\004\022\025\n\021GAIN_REASON_CRAF"
-    "T\020\005\022\034\n\030GAIN_REASON_QUEST_REWARD\020\006*\\\n\rQui"
-    "ckslotKind\022\030\n\024QUICKSLOT_KIND_EMPTY\020\000\022\030\n\024"
-    "QUICKSLOT_KIND_SKILL\020\001\022\027\n\023QUICKSLOT_KIND"
-    "_ITEM\020\002*\216\001\n\013ChatChannel\022\034\n\030CHAT_CHANNEL_"
-    "UNSPECIFIED\020\000\022\027\n\023CHAT_CHANNEL_NEARBY\020\001\022\026"
-    "\n\022CHAT_CHANNEL_PARTY\020\002\022\026\n\022CHAT_CHANNEL_W"
-    "ORLD\020\003\022\030\n\024CHAT_CHANNEL_WHISPER\020\004*\361\n\n\nFai"
-    "lReason\022\024\n\020FAIL_REASON_NONE\020\000\022\031\n\025FAIL_RE"
-    "ASON_NO_TARGET\020\001\022\036\n\032FAIL_REASON_INVALID_"
-    "TARGET\020\002\022\024\n\020FAIL_REASON_DEAD\020\003\022\030\n\024FAIL_R"
-    "EASON_NOT_DEAD\020\004\022\033\n\027FAIL_REASON_NOT_LEAR"
-    "NED\020\005\022\030\n\024FAIL_REASON_COOLDOWN\020\006\022\035\n\031FAIL_"
-    "REASON_NOT_ENOUGH_MP\020\007\022\034\n\030FAIL_REASON_OU"
-    "T_OF_RANGE\020\010\022\027\n\023FAIL_REASON_BLOCKED\020\t\022\024\n"
-    "\020FAIL_REASON_BUSY\020\n\022\027\n\023FAIL_REASON_STUNN"
-    "ED\020\013\022\031\n\025FAIL_REASON_CANCELLED\020\014\022\037\n\033FAIL_"
-    "REASON_INVALID_COMMAND\020\r\022\036\n\032FAIL_REASON_"
-    "INVENTORY_FULL\020\016\022\027\n\023FAIL_REASON_NO_ITEM\020"
-    "\017\022\035\n\031FAIL_REASON_UNUSABLE_ITEM\020\020\022\031\n\025FAIL"
-    "_REASON_IN_COMBAT\020\021\022\030\n\024FAIL_REASON_TOO_F"
-    "AST\020\022\022\034\n\030FAIL_REASON_ALREADY_GONE\020\023\022\031\n\025F"
-    "AIL_REASON_NOT_YOURS\020\024\022\035\n\031FAIL_REASON_LE"
-    "VEL_TOO_LOW\020\025\022\033\n\027FAIL_REASON_WRONG_CLASS"
-    "\020\026\022\033\n\027FAIL_REASON_MAX_ENCHANT\020\027\022\037\n\033FAIL_"
-    "REASON_ALREADY_LEARNED\020\030\022\037\n\033FAIL_REASON_"
-    "NOT_ENOUGH_GOLD\020\031\022\032\n\026FAIL_REASON_UNSELLA"
-    "BLE\020\032\022\034\n\030FAIL_REASON_STORAGE_FULL\020\033\022\034\n\030F"
-    "AIL_REASON_NO_RECIPIENT\020\034\022\035\n\031FAIL_REASON"
-    "_TEXT_TOO_LONG\020\035\022\035\n\031FAIL_REASON_CHAT_TOO"
-    "_FAST\020\036\022\030\n\024FAIL_REASON_NO_PARTY\020\037\022\032\n\026FAI"
-    "L_REASON_NOT_LEADER\020 \022\032\n\026FAIL_REASON_PAR"
-    "TY_FULL\020!\022 \n\034FAIL_REASON_ALREADY_IN_PART"
-    "Y\020\"\022\036\n\032FAIL_REASON_INVITE_PENDING\020#\022\031\n\025F"
-    "AIL_REASON_NO_INVITE\020$\022\037\n\033FAIL_REASON_IN"
-    "VITE_DECLINED\020%\022\026\n\022FAIL_REASON_NO_PET\020(\022"
-    " \n\034FAIL_REASON_ALREADY_HAVE_PET\020)\022 \n\034FAI"
-    "L_REASON_PK_LEVEL_TOO_LOW\020&\022\034\n\030FAIL_REAS"
-    "ON_PARTY_MEMBER\020\'\022$\n FAIL_REASON_NOT_ENO"
-    "UGH_MATERIALS\020*\022!\n\035FAIL_REASON_QUEST_IN_"
-    "PROGRESS\020+\022!\n\035FAIL_REASON_NO_QUEST_ACCEP"
-    "TED\020,\022\035\n\031FAIL_REASON_NO_QUEST_LEFT\020-\022\036\n\032"
-    "FAIL_REASON_QUEST_NOT_DONE\020.*\211\002\n\013Request"
-    "Kind\022\034\n\030REQUEST_KIND_UNSPECIFIED\020\000\022\027\n\023RE"
-    "QUEST_KIND_ATTACK\020\001\022\027\n\023REQUEST_KIND_REVI"
-    "VE\020\002\022\026\n\022REQUEST_KIND_SKILL\020\003\022\025\n\021REQUEST_"
-    "KIND_CHAT\020\004\022\032\n\026REQUEST_KIND_QUICKSLOT\020\005\022"
-    "\030\n\024REQUEST_KIND_STORAGE\020\006\022\026\n\022REQUEST_KIN"
-    "D_PARTY\020\007\022\024\n\020REQUEST_KIND_PET\020\010\022\027\n\023REQUE"
-    "ST_KIND_GATHER\020\tB\030\252\002\025PortfolioMmo.Contra"
-    "ctb\006proto3"
+    "(\r\022\t\n\001x\030\004 \001(\021\022\t\n\001z\030\005 \001(\021\022\r\n\005level\030\006 \001(\r\""
+    "\'\n\010PetState\022\016\n\006pet_id\030\001 \001(\r\022\013\n\003out\030\002 \001(\010"
+    "\"\030\n\tSetPetOut\022\013\n\003out\030\001 \001(\010\"H\n\014DeathPenal"
+    "ty\022\020\n\010exp_lost\030\001 \001(\r\022&\n\005items\030\002 \003(\0132\027.po"
+    "rtfolio.mmo.ItemSlot\"\026\n\005Karma\022\r\n\005karma\030\001"
+    " \001(\021\"N\n\rRequestResult\022\022\n\nrequest_id\030\001 \001("
+    "\r\022)\n\006result\030\002 \001(\0162\031.portfolio.mmo.FailRe"
+    "ason\"f\n\014ActionFailed\022)\n\006reason\030\001 \001(\0162\031.p"
+    "ortfolio.mmo.FailReason\022+\n\007request\030\002 \001(\016"
+    "2\032.portfolio.mmo.RequestKind\" \n\013AttackSt"
+    "art\022\021\n\ttarget_id\030\001 \001(\r\"\014\n\nAttackStop\"5\n\013"
+    "AttackSwing\022\023\n\013attacker_id\030\001 \001(\r\022\021\n\ttarg"
+    "et_id\030\002 \001(\r\"_\n\007Damaged\022\023\n\013attacker_id\030\001 "
+    "\001(\r\022\021\n\ttarget_id\030\002 \001(\r\022\016\n\006damage\030\003 \001(\r\022\n"
+    "\n\002hp\030\004 \001(\r\022\020\n\010critical\030\005 \001(\010\"%\n\004Died\022\n\n\002"
+    "id\030\001 \001(\r\022\021\n\tkiller_id\030\002 \001(\r\"\010\n\006Revive\"1\n"
+    "\007Revived\022\n\n\002id\030\001 \001(\r\022\n\n\002hp\030\002 \001(\r\022\016\n\006max_"
+    "hp\030\003 \001(\r\"E\n\010UseSkill\022\020\n\010skill_id\030\001 \001(\r\022\021"
+    "\n\ttarget_id\030\002 \001(\r\022\024\n\014force_attack\030\003 \001(\010\""
+    "C\n\tSkillUsed\022\021\n\tcaster_id\030\001 \001(\r\022\020\n\010skill"
+    "_id\030\002 \001(\r\022\021\n\ttarget_id\030\003 \001(\r\"C\n\010Progress"
+    "\022\n\n\002id\030\001 \001(\r\022+\n\005state\030\002 \001(\0132\034.portfolio."
+    "mmo.ProgressState\"J\n\021ProgressCancelled\022\n"
+    "\n\002id\030\001 \001(\r\022)\n\006reason\030\002 \001(\0162\031.portfolio.m"
+    "mo.FailReason\"G\n\rEffectApplied\022\n\n\002id\030\001 \001"
+    "(\r\022*\n\006effect\030\002 \001(\0132\032.portfolio.mmo.Effec"
+    "tState\"5\n\tCooldowns\022(\n\007entries\030\001 \003(\0132\027.p"
+    "ortfolio.mmo.Cooldown\">\n\010Cooldown\022\020\n\010ski"
+    "ll_id\030\001 \001(\r\022\020\n\010end_tick\030\002 \001(\r\022\016\n\006potion\030"
+    "\003 \001(\r\"s\n\022ProjectileLaunched\022\n\n\002id\030\001 \001(\r\022"
+    "\021\n\tcaster_id\030\002 \001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021"
+    "\022\014\n\004tick\030\005 \001(\r\022\013\n\003yaw\030\006 \001(\r\022\r\n\005speed\030\007 \001"
+    "(\r\"\035\n\017ProjectileEnded\022\n\n\002id\030\001 \001(\r\"Z\n\013Are"
+    "aWarning\022\021\n\tcaster_id\030\001 \001(\r\022\020\n\010skill_id\030"
+    "\002 \001(\r\022\t\n\001x\030\003 \001(\021\022\t\n\001z\030\004 \001(\021\022\020\n\010hit_tick\030"
+    "\005 \001(\r\"\033\n\006Gather\022\021\n\tentity_id\030\001 \001(\r\".\n\005Cr"
+    "aft\022\021\n\trecipe_id\030\001 \001(\r\022\022\n\nrequest_id\030\002 \001"
+    "(\r\"!\n\013QuestAccept\022\022\n\nrequest_id\030\001 \001(\r\"#\n"
+    "\rQuestComplete\022\022\n\nrequest_id\030\001 \001(\r\"C\n\nQu"
+    "estState\022\021\n\tcompleted\030\001 \001(\r\022\020\n\010accepted\030"
+    "\002 \001(\010\022\020\n\010progress\030\003 \001(\r*Q\n\017ProtocolVersi"
+    "on\022 \n\034PROTOCOL_VERSION_UNSPECIFIED\020\000\022\034\n\030"
+    "PROTOCOL_VERSION_CURRENT\020\003*\355\002\n\010Constant\022"
+    "\030\n\024CONSTANT_UNSPECIFIED\020\000\022\034\n\030CONSTANT_UN"
+    "ITS_PER_METER\020 \022$\n\037CONSTANT_MAP_HALF_EXT"
+    "ENT_METERS\020\200\010\022\027\n\022CONSTANT_YAW_STEPS\020\200\002\022\035"
+    "\n\031CONSTANT_TICKS_PER_SECOND\020\024\022(\n$CONSTAN"
+    "T_MAX_SPEED_METERS_PER_SECOND\020\006\022\"\n\036CONST"
+    "ANT_PING_INTERVAL_SECONDS\020\005\022!\n\035CONSTANT_"
+    "IDLE_TIMEOUT_SECONDS\020\017\022\033\n\027CONSTANT_MAX_C"
+    "HARACTERS\020\004\022\034\n\030CONSTANT_QUICKSLOT_COUNT\020"
+    "\010\022\033\n\027CONSTANT_MAX_PARTY_SIZE\020\005\032\002\020\001*\303\001\n\017L"
+    "oginResultCode\022\030\n\024LOGIN_RESULT_CODE_OK\020\000"
+    "\022&\n\"LOGIN_RESULT_CODE_INVALID_LOGIN_ID\020\001"
+    "\022&\n\"LOGIN_RESULT_CODE_VERSION_MISMATCH\020\002"
+    "\022!\n\035LOGIN_RESULT_CODE_SERVER_FULL\020\003\022#\n\037L"
+    "OGIN_RESULT_CODE_DATA_MISMATCH\020\004*\347\001\n\nKic"
+    "kReason\022\033\n\027KICK_REASON_UNSPECIFIED\020\000\022\037\n\033"
+    "KICK_REASON_DUPLICATE_LOGIN\020\001\022\037\n\033KICK_RE"
+    "ASON_SERVER_SHUTDOWN\020\002\022 \n\034KICK_REASON_MA"
+    "LFORMED_PACKET\020\003\022\034\n\030KICK_REASON_IDLE_TIM"
+    "EOUT\020\004\022\034\n\030KICK_REASON_RATE_LIMITED\020\005\022\034\n\030"
+    "KICK_REASON_SERVER_ERROR\020\006*\203\001\n\016Character"
+    "Class\022\037\n\033CHARACTER_CLASS_UNSPECIFIED\020\000\022\032"
+    "\n\026CHARACTER_CLASS_KNIGHT\020\001\022\030\n\024CHARACTER_"
+    "CLASS_MAGE\020\002\022\032\n\026CHARACTER_CLASS_ARCHER\020\003"
+    "*\252\002\n\031CreateCharacterResultCode\022#\n\037CREATE"
+    "_CHARACTER_RESULT_CODE_OK\020\000\022-\n)CREATE_CH"
+    "ARACTER_RESULT_CODE_INVALID_NAME\020\001\022+\n\'CR"
+    "EATE_CHARACTER_RESULT_CODE_NAME_TAKEN\020\002\022"
+    ")\n%CREATE_CHARACTER_RESULT_CODE_TOO_MANY"
+    "\020\003\022.\n*CREATE_CHARACTER_RESULT_CODE_INVAL"
+    "ID_CLASS\020\004\0221\n-CREATE_CHARACTER_RESULT_CO"
+    "DE_DEMO_UNAVAILABLE\020\005*\233\001\n\024EnterWorldResu"
+    "ltCode\022\036\n\032ENTER_WORLD_RESULT_CODE_OK\020\000\022-"
+    "\n)ENTER_WORLD_RESULT_CODE_NO_SUCH_CHARAC"
+    "TER\020\001\0224\n0ENTER_WORLD_RESULT_CODE_OTHER_C"
+    "HARACTER_IN_WORLD\020\002*\301\001\n\nEntityKind\022\033\n\027EN"
+    "TITY_KIND_UNSPECIFIED\020\000\022\026\n\022ENTITY_KIND_P"
+    "LAYER\020\001\022\027\n\023ENTITY_KIND_MONSTER\020\002\022\023\n\017ENTI"
+    "TY_KIND_NPC\020\003\022\033\n\027ENTITY_KIND_GATHER_NODE"
+    "\020\004\022\033\n\027ENTITY_KIND_GROUND_ITEM\020\005\022\026\n\022ENTIT"
+    "Y_KIND_SUMMON\020\006*S\n\tNameColor\022\025\n\021NAME_COL"
+    "OR_NORMAL\020\000\022\030\n\024NAME_COLOR_AGGRESSOR\020\001\022\025\n"
+    "\021NAME_COLOR_OUTLAW\020\002*\213\001\n\014ProgressKind\022\026\n"
+    "\022PROGRESS_KIND_NONE\020\000\022\026\n\022PROGRESS_KIND_C"
+    "AST\020\001\022\030\n\024PROGRESS_KIND_GATHER\020\002\022\027\n\023PROGR"
+    "ESS_KIND_CRAFT\020\003\022\030\n\024PROGRESS_KIND_RECALL"
+    "\020\004*\236\001\n\017FieldNoticeKind\022!\n\035FIELD_NOTICE_K"
+    "IND_UNSPECIFIED\020\000\022#\n\037FIELD_NOTICE_KIND_B"
+    "OSS_APPEARED\020\001\022\037\n\033FIELD_NOTICE_KIND_BOSS"
+    "_DIED\020\002\022\"\n\036FIELD_NOTICE_KIND_BOSS_PRESEN"
+    "T\020\003*W\n\tItemPlace\022\030\n\024ITEM_PLACE_INVENTORY"
+    "\020\000\022\030\n\024ITEM_PLACE_EQUIPMENT\020\001\022\026\n\022ITEM_PLA"
+    "CE_STORAGE\020\002*\301\001\n\nGainReason\022\033\n\027GAIN_REAS"
+    "ON_UNSPECIFIED\020\000\022\033\n\027GAIN_REASON_DEV_COMM"
+    "AND\020\001\022\027\n\023GAIN_REASON_PICK_UP\020\002\022\023\n\017GAIN_R"
+    "EASON_BUY\020\003\022\026\n\022GAIN_REASON_GATHER\020\004\022\025\n\021G"
+    "AIN_REASON_CRAFT\020\005\022\034\n\030GAIN_REASON_QUEST_"
+    "REWARD\020\006*\\\n\rQuickslotKind\022\030\n\024QUICKSLOT_K"
+    "IND_EMPTY\020\000\022\030\n\024QUICKSLOT_KIND_SKILL\020\001\022\027\n"
+    "\023QUICKSLOT_KIND_ITEM\020\002*\216\001\n\013ChatChannel\022\034"
+    "\n\030CHAT_CHANNEL_UNSPECIFIED\020\000\022\027\n\023CHAT_CHA"
+    "NNEL_NEARBY\020\001\022\026\n\022CHAT_CHANNEL_PARTY\020\002\022\026\n"
+    "\022CHAT_CHANNEL_WORLD\020\003\022\030\n\024CHAT_CHANNEL_WH"
+    "ISPER\020\004*\361\n\n\nFailReason\022\024\n\020FAIL_REASON_NO"
+    "NE\020\000\022\031\n\025FAIL_REASON_NO_TARGET\020\001\022\036\n\032FAIL_"
+    "REASON_INVALID_TARGET\020\002\022\024\n\020FAIL_REASON_D"
+    "EAD\020\003\022\030\n\024FAIL_REASON_NOT_DEAD\020\004\022\033\n\027FAIL_"
+    "REASON_NOT_LEARNED\020\005\022\030\n\024FAIL_REASON_COOL"
+    "DOWN\020\006\022\035\n\031FAIL_REASON_NOT_ENOUGH_MP\020\007\022\034\n"
+    "\030FAIL_REASON_OUT_OF_RANGE\020\010\022\027\n\023FAIL_REAS"
+    "ON_BLOCKED\020\t\022\024\n\020FAIL_REASON_BUSY\020\n\022\027\n\023FA"
+    "IL_REASON_STUNNED\020\013\022\031\n\025FAIL_REASON_CANCE"
+    "LLED\020\014\022\037\n\033FAIL_REASON_INVALID_COMMAND\020\r\022"
+    "\036\n\032FAIL_REASON_INVENTORY_FULL\020\016\022\027\n\023FAIL_"
+    "REASON_NO_ITEM\020\017\022\035\n\031FAIL_REASON_UNUSABLE"
+    "_ITEM\020\020\022\031\n\025FAIL_REASON_IN_COMBAT\020\021\022\030\n\024FA"
+    "IL_REASON_TOO_FAST\020\022\022\034\n\030FAIL_REASON_ALRE"
+    "ADY_GONE\020\023\022\031\n\025FAIL_REASON_NOT_YOURS\020\024\022\035\n"
+    "\031FAIL_REASON_LEVEL_TOO_LOW\020\025\022\033\n\027FAIL_REA"
+    "SON_WRONG_CLASS\020\026\022\033\n\027FAIL_REASON_MAX_ENC"
+    "HANT\020\027\022\037\n\033FAIL_REASON_ALREADY_LEARNED\020\030\022"
+    "\037\n\033FAIL_REASON_NOT_ENOUGH_GOLD\020\031\022\032\n\026FAIL"
+    "_REASON_UNSELLABLE\020\032\022\034\n\030FAIL_REASON_STOR"
+    "AGE_FULL\020\033\022\034\n\030FAIL_REASON_NO_RECIPIENT\020\034"
+    "\022\035\n\031FAIL_REASON_TEXT_TOO_LONG\020\035\022\035\n\031FAIL_"
+    "REASON_CHAT_TOO_FAST\020\036\022\030\n\024FAIL_REASON_NO"
+    "_PARTY\020\037\022\032\n\026FAIL_REASON_NOT_LEADER\020 \022\032\n\026"
+    "FAIL_REASON_PARTY_FULL\020!\022 \n\034FAIL_REASON_"
+    "ALREADY_IN_PARTY\020\"\022\036\n\032FAIL_REASON_INVITE"
+    "_PENDING\020#\022\031\n\025FAIL_REASON_NO_INVITE\020$\022\037\n"
+    "\033FAIL_REASON_INVITE_DECLINED\020%\022\026\n\022FAIL_R"
+    "EASON_NO_PET\020(\022 \n\034FAIL_REASON_ALREADY_HA"
+    "VE_PET\020)\022 \n\034FAIL_REASON_PK_LEVEL_TOO_LOW"
+    "\020&\022\034\n\030FAIL_REASON_PARTY_MEMBER\020\'\022$\n FAIL"
+    "_REASON_NOT_ENOUGH_MATERIALS\020*\022!\n\035FAIL_R"
+    "EASON_QUEST_IN_PROGRESS\020+\022!\n\035FAIL_REASON"
+    "_NO_QUEST_ACCEPTED\020,\022\035\n\031FAIL_REASON_NO_Q"
+    "UEST_LEFT\020-\022\036\n\032FAIL_REASON_QUEST_NOT_DON"
+    "E\020.*\211\002\n\013RequestKind\022\034\n\030REQUEST_KIND_UNSP"
+    "ECIFIED\020\000\022\027\n\023REQUEST_KIND_ATTACK\020\001\022\027\n\023RE"
+    "QUEST_KIND_REVIVE\020\002\022\026\n\022REQUEST_KIND_SKIL"
+    "L\020\003\022\025\n\021REQUEST_KIND_CHAT\020\004\022\032\n\026REQUEST_KI"
+    "ND_QUICKSLOT\020\005\022\030\n\024REQUEST_KIND_STORAGE\020\006"
+    "\022\026\n\022REQUEST_KIND_PARTY\020\007\022\024\n\020REQUEST_KIND"
+    "_PET\020\010\022\027\n\023REQUEST_KIND_GATHER\020\tB\030\252\002\025Port"
+    "folioMmo.Contractb\006proto3"
 };
 static ::absl::once_flag descriptor_table_packets_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_packets_2eproto = {
     false,
     false,
-    14930,
+    14945,
     descriptor_table_protodef_packets_2eproto,
     "packets.proto",
     &descriptor_table_packets_2eproto_once,
@@ -35951,9 +35959,9 @@ inline void PartyMemberVital::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) 
   ::memset(reinterpret_cast<char*>(&_impl_) +
                offsetof(Impl_, id_),
            0,
-           offsetof(Impl_, z_) -
+           offsetof(Impl_, level_) -
                offsetof(Impl_, id_) +
-               sizeof(Impl_::z_));
+               sizeof(Impl_::level_));
 }
 PartyMemberVital::~PartyMemberVital() {
   // @@protoc_insertion_point(destructor:portfolio.mmo.PartyMemberVital)
@@ -36002,12 +36010,12 @@ PROTOBUF_NOINLINE void PartyMemberVital::Clear() {
   ::uint32_t cached_has_bits [[maybe_unused]] = 0;
 
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
     ::memset(&this_._impl_.id_, 0,
              static_cast<::size_t>(
-                 reinterpret_cast<char*>(&this_._impl_.z_) -
+                 reinterpret_cast<char*>(&this_._impl_.level_) -
                  reinterpret_cast<char*>(&this_._impl_.id_)) +
-                 sizeof(_impl_.z_));
+                 sizeof(_impl_.level_));
   }
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
@@ -36077,6 +36085,15 @@ PROTOBUF_NOINLINE void PartyMemberVital::Clear() {
     }
   }
 
+  // uint32 level = 6;
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (this_._internal_level() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt32ToArray(
+          6, this_._internal_level(), target);
+    }
+  }
+
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
     target =
         ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -36100,7 +36117,7 @@ PROTOBUF_NOINLINE void PartyMemberVital::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
     // uint32 id = 1;
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (this_._internal_id() != 0) {
@@ -36136,6 +36153,13 @@ PROTOBUF_NOINLINE void PartyMemberVital::Clear() {
             this_._internal_z());
       }
     }
+    // uint32 level = 6;
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (this_._internal_level() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt32SizePlusOne(
+            this_._internal_level());
+      }
+    }
   }
   return this_.MaybeComputeUnknownFieldsSize(total_size,
                                              &this_._impl_._cached_size_);
@@ -36154,7 +36178,7 @@ void PartyMemberVital::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (from._internal_id() != 0) {
         _this->_impl_.id_ = from._impl_.id_;
@@ -36180,6 +36204,11 @@ void PartyMemberVital::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.z_ = from._impl_.z_;
       }
     }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (from._internal_level() != 0) {
+        _this->_impl_.level_ = from._impl_.level_;
+      }
+    }
   }
   _this->_impl_._has_bits_[0] |= cached_has_bits;
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
@@ -36199,8 +36228,8 @@ void PartyMemberVital::InternalSwap(PartyMemberVital* PROTOBUF_RESTRICT PROTOBUF
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.z_)
-      + sizeof(PartyMemberVital::_impl_.z_)
+      PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.level_)
+      + sizeof(PartyMemberVital::_impl_.level_)
       - PROTOBUF_FIELD_OFFSET(PartyMemberVital, _impl_.id_)>(
           reinterpret_cast<char*>(&_impl_.id_),
           reinterpret_cast<char*>(&other->_impl_.id_));

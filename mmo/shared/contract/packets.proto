@@ -789,6 +789,8 @@ message PartyMemberVital {
   uint32 max_hp = 3;
   sint32 x = 4;
   sint32 z = 5;
+  // 파티 창에 보일 레벨. 레벨이 오르면 다음 1초에 바뀐다.
+  uint32 level = 6;
 }
 
 // 서버 → 본인. 내 펫(96): 가진 펫(Pets의 줄. 없으면 0)과 나와 있는지. 월드에 들어올 때(인벤토리 뒤)와 바뀔 때 간다.

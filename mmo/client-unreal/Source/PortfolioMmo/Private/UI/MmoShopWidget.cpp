@@ -5,7 +5,6 @@
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoUiManager.h"
-#include "UI/ViewModels/MmoInventoryViewModel.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "UI/ViewModels/MmoTradeViewModels.h"
 
@@ -20,10 +19,9 @@ namespace
 void UMmoShopWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UMmoUiManager* Ui = GetOwningLocalPlayer()->GetSubsystem<UMmoUiManager>();
 	Bind(Shop(*this));
 	BuyGrid->SetListItems(Shop(*this).GetBuyEntries());
-	SellGrid->SetListItems(Ui->ViewModel<UMmoInventoryViewModel>()->GetSlots());
+	SellGrid->SetListItems(Shop(*this).GetSellEntries());
 	BuyGrid->OnItemClicked().AddUObject(this, &UMmoShopWidget::HandleBuyClicked);
 	SellGrid->OnItemClicked().AddUObject(this, &UMmoShopWidget::HandleSellClicked);
 	ActButton->OnClicked().AddUObject(this, &UMmoShopWidget::HandleActClicked);
@@ -33,9 +31,6 @@ void UMmoShopWidget::NativeOnInitialized()
 void UMmoShopWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	// 상점을 다시 열 때 이전 판매 칸을 잊고 첫 상품을 고른 채로 보인다.
-	BuyGrid->SetSelectedIndex(BuyGrid->GetNumItems() > 0 ? 0 : INDEX_NONE);
-	SellGrid->ClearSelection();
 	Shop(*this).Open();
 }
 
@@ -68,6 +63,8 @@ void UMmoShopWidget::HandleCloseClicked()
 void UMmoShopWidget::Bind(UMmoShopViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
+	MMO_BIND(Model, NameColor, MmoBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
 	MMO_BIND(Model, Info, MmoBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
 	MMO_BIND(Model, Gold, MmoBind::Find<UTextBlock>(*this, TEXT("GoldText")), SetText);
 	MMO_BIND(Model, ActLabel, ActButton, SetLabel);

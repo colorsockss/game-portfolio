@@ -132,6 +132,12 @@ void UMmoCharacterSelectViewModel::Select(int32 Index)
 	Show();
 }
 
+void UMmoCharacterSelectViewModel::TryClass(uint32 Class)
+{
+	TriedClass = Class;
+	Show();
+}
+
 void UMmoCharacterSelectViewModel::Enter()
 {
 	UMmoSession& Net = Session();
@@ -199,8 +205,10 @@ void UMmoCharacterSelectViewModel::Show()
 	MMO_SET(bEnterAllowed, Selected != INDEX_NONE && !bEntering);
 	MMO_SET(bCreateAllowed, List.characters_size() < portfolio::mmo::CONSTANT_MAX_CHARACTERS && !bEntering);
 	const bool bPicked = Selected != INDEX_NONE && Selected < List.characters_size();
-	MMO_SET(PreviewClass, bPicked ? static_cast<int32>(List.characters(Selected).character_class()) : 0);
-	MMO_SET(PreviewWeapon, bPicked ? static_cast<int32>(List.characters(Selected).weapon_item_id()) : 0);
+	const portfolio::mmo::data::ClassesRow* Tried = TriedClass ? Net.Data().Class(TriedClass) : nullptr;
+	MMO_SET(ListVisibility, Tried ? ESlateVisibility::Hidden : ESlateVisibility::SelfHitTestInvisible);
+	MMO_SET(PreviewClass, Tried ? static_cast<int32>(TriedClass) : bPicked ? static_cast<int32>(List.characters(Selected).character_class()) : 0);
+	MMO_SET(PreviewWeapon, Tried ? static_cast<int32>(Tried->start_weapon()) : bPicked ? static_cast<int32>(List.characters(Selected).weapon_item_id()) : 0);
 }
 
 void UMmoCharacterCreateViewModel::Start()
@@ -224,6 +232,14 @@ void UMmoCharacterCreateViewModel::PickClass(portfolio::mmo::CharacterClass Clas
 	MMO_SET(bKnightSelected, Class == portfolio::mmo::CHARACTER_CLASS_KNIGHT);
 	MMO_SET(bMageSelected, Class == portfolio::mmo::CHARACTER_CLASS_MAGE);
 	MMO_SET(bArcherSelected, Class == portfolio::mmo::CHARACTER_CLASS_ARCHER);
+	MMO_SET_TEXT(Description, MmoText::Get(&Session(), Class == portfolio::mmo::CHARACTER_CLASS_ARCHER ? TEXT("class.desc.archer")
+		: Class == portfolio::mmo::CHARACTER_CLASS_MAGE ? TEXT("class.desc.mage") : TEXT("class.desc.knight")));
+	Ui().ViewModel<UMmoCharacterSelectViewModel>()->TryClass(Class);
+}
+
+void UMmoCharacterCreateViewModel::Close()
+{
+	Ui().ViewModel<UMmoCharacterSelectViewModel>()->TryClass(0);
 }
 
 void UMmoCharacterCreateViewModel::ToggleDemo()

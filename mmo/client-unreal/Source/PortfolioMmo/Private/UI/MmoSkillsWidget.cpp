@@ -52,4 +52,5 @@ void UMmoSkillsWidget::Bind(UMmoSkillCellViewModel& Model, int32 Index)
 	MMO_BIND(Model, Icon, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSideIcon);
 	MMO_BIND(Model, Visibility, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetVisibility);
 	MMO_BIND(Model, bSelected, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSelected);
+	MMO_BIND(Model, Opacity, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetRenderOpacity);
 }

@@ -45,6 +45,7 @@ namespace
 		Vital->set_id(Id);
 		Vital->set_hp(Hp);
 		Vital->set_max_hp(100);
+		Vital->set_level(7);
 		Vital->set_x(X);
 		return Result;
 	}
@@ -76,7 +77,7 @@ namespace
 		Party.Apply(Vitals(3, 40, 90 * M));
 		Expect(Party.Id() == 4 && Party.LeaderId() == 1 && Party.Members().size() == 3 && Party.Members()[2].Name == "hero3", "the state lists the members");
 		Party.Apply(State(4, { 2, 3 }));
-		Expect(Party.LeaderId() == 2 && Party.Members()[1].bVitals && Party.Members()[1].Hp == 40, "a remaining member keeps its vitals");
+		Expect(Party.LeaderId() == 2 && Party.Members()[1].bVitals && Party.Members()[1].Hp == 40 && Party.Members()[1].Level == 7, "a remaining member keeps its vitals and level");
 		Expect(!Party.Contains(1) && Party.Contains(3), "membership follows the state");
 		Party.Apply(State(0, {}));
 		Expect(Party.Id() == 0 && Party.Members().empty(), "an empty state clears the party");

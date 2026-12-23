@@ -180,12 +180,13 @@ void UMmoButtonWidget::NativePreConstruct()
 		LabelText->SetShadowOffset(FVector2D(1., 2.));
 	}
 	const float Height = IsTouchDevice() ? MinHeightTouch : MinHeightPointer;
+	// 글이 한두 자인 버튼(닫기, 화살표)도 손가락으로 누를 폭을 가진다.
 	Size->SetMinDesiredHeight(Height);
+	Size->SetMinDesiredWidth(Height);
 	if (Icon)
 	{
-		// 그림만 있는 버튼은 정사각형이고, 그림이 작아지지 않게 라벨의 안쪽 여백을 줄인다.
+		// 그림만 있는 버튼은 그림이 작아지지 않게 라벨의 안쪽 여백을 줄인다.
 		SetIcon(Icon, FText::GetEmpty());
-		Size->SetMinDesiredWidth(Height);
 		if (USizeBoxSlot* Content = Cast<USizeBoxSlot>(Size->GetContentSlot()))
 		{
 			Content->SetPadding(FMargin(FMath::RoundToFloat(Height * 0.14f)));

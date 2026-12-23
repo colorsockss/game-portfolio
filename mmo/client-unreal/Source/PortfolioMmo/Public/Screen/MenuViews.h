@@ -23,9 +23,9 @@ namespace MmoScreen
 	 */
 	int SelectAfterList(int Count, int ShownCount, int Selected);
 
-	/** 설정의 음량 버튼을 누른 뒤의 값: 0 → 0.25 → 0.5 → 0.75 → 1 → 0. */
-	float NextVolume(float Volume);
+	/** 설정의 값을 좌우 화살표로 넘긴다: Count개 가운데 Direction(±1) 쪽 다음 것이고 끝에서 이어진다. */
+	int StepOption(int Index, int Count, int Direction);
 
-	/** 설정의 프레임 제한 버튼을 누른 뒤의 값: 30 → 60 → 제한 없음(0. PC만) → 30. */
-	int NextFrameCap(int FrameCap, bool bPc);
+	/** 프레임 상한을 넘긴다: 30, 60, 제한 없음(0. PC만). */
+	int StepFrameCap(int FrameCap, bool bPc, int Direction);
 }

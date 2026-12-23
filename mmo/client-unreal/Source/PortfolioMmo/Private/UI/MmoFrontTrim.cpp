@@ -46,59 +46,31 @@ namespace MmoFront
 			using V = FVector2f;
 			const V Size(Geo.GetLocalSize());
 			const float W = Size.X, H = Size.Y, Half = .5f * H;
-			const V Seal(W - 42.f, Half);
-			const V Number(48.f, Half);
+			const V Seal(48.f, Half);
 			const bool bArcher = CharacterClass == portfolio::mmo::CHARACTER_CLASS_ARCHER;
 			const bool bMage = CharacterClass == portfolio::mmo::CHARACTER_CLASS_MAGE;
 			const bool bOccupied = CharacterClass != 0;
 			const bool bActive = bPicked && bOccupied;
-			const FLinearColor Ink(.009f, .008f, .012f, .92f);
-			const FLinearColor Metal(.73f, .39f, .12f, bActive ? .96f : bOccupied ? .69f : .32f);
-			const FLinearColor Light(1.f, .78f, .39f, bActive ? 1.f : bOccupied ? .82f : .38f);
-			FLinearColor Silk = bMage ? FLinearColor(.044f, .124f, .26f) :
-				bArcher ? FLinearColor(.016f, .146f, .094f) : FLinearColor(.24f, .027f, .024f);
-			if (!bActive)
-			{
-				Silk *= bOccupied ? .56f : 0.f;
-			}
+			const FLinearColor Metal(.73f, .52f, .27f, bActive ? .96f : bOccupied ? .6f : .22f);
+			const FLinearColor Light(1.f, .84f, .55f, bActive ? 1.f : .78f);
 			const auto Stroke = [&](TArray<V> Points, FLinearColor Color, float Width, int32 Band = 2)
 			{
 				FSlateDrawElement::MakeLines(Out, Layer + Band, Geo.ToPaintGeometry(), MoveTemp(Points),
 					ESlateDrawEffect::None, Color, true, Width);
 			};
-			// 바탕은 양끝에만 짙은 색을 넣고 두 줄 글자가 오는 구간은 비운다.
-			TArray<FSlateGradientStop> Fabric;
-			Fabric.Emplace(V(2,0), Silk.CopyWithNewOpacity(bActive ? .87f : .5f));
-			Fabric.Emplace(V(73,0), Ink.CopyWithNewOpacity(.26f));
-			Fabric.Emplace(V(111,0), FLinearColor::Transparent);
-			Fabric.Emplace(V(W-95,0), FLinearColor::Transparent);
-			Fabric.Emplace(V(W-48,0), Silk.CopyWithNewOpacity(bActive ? .85f : .56f));
-			Fabric.Emplace(V(W-1,0), Ink);
-			FSlateDrawElement::MakeGradient(Out, Layer,
-				Geo.ToPaintGeometry(Size - V(4,4), FSlateLayoutTransform(V(2,2))), MoveTemp(Fabric), Orient_Vertical);
-			for (float S : { -1.f, 1.f })
+			if (bActive)
 			{
-				const auto N = [&](float X, float Y) { return Number + V(S * X, Y); };
-				Stroke({ N(0,-32), N(25,0), N(0,32) }, Ink, 5.f, 1);
-				Stroke({ N(0,-32), N(25,0), N(0,32) }, Metal, 2.f);
-				Stroke({ N(11,-17), N(19,0), N(11,17) }, Light, 1.f);
-				Stroke({ N(0,S*19), N(4,S*24), N(0,S*29), N(-4,S*24), N(0,S*19) }, Light, 1.5f);
-				const float Border = Half + S * (Half - 5.f);
-				Stroke({ V(6,Border - S*12), V(18,Border), V(bActive ? 107.f : 33.f,Border) }, Metal, 1.35f);
-				Stroke({ V(W-6,Border - S*12), V(W-18,Border), V(W-(bActive ? 102.f : 33.f),Border) }, Metal, 1.35f);
-				if (bActive)
+				// 고른 줄: 왼쪽에서 번지는 금빛과 위아래의 가는 선. 창의 탭과 같은 표시다.
+				TArray<FSlateGradientStop> Warm;
+				Warm.Emplace(V(0,0), FLinearColor(.62f, .33f, .09f, .5f));
+				Warm.Emplace(V(W * .8f,0), FLinearColor(.62f, .33f, .09f, 0.f));
+				FSlateDrawElement::MakeGradient(Out, Layer, Geo.ToPaintGeometry(), MoveTemp(Warm), Orient_Vertical);
+				for (const float Y : { 1.f, H - 1.f })
 				{
-					Stroke({ V(4,Border), V(W-4,Border) }, FLinearColor(.94f,.66f,.19f,.34f), 1.f);
-					Stroke({ V(12,Half+S*15), V(21,Half), V(12,Half+S*8), V(7,Half+S*11) }, Light, 2.f);
-					Stroke({ V(10,Half+S*3), V(16,Half) }, Light, 3.f);
+					Stroke({ V(0,Y), V(W,Y) }, Light, 2.f);
 				}
 			}
-			if (!bOccupied || W < 360.f)
-			{
-				return Layer + 2;
-			}
-
-			// 오른쪽은 줄 번호보다 작은 원형 칠보 문장이다. 가로 폭을 고정해 긴 이름에 자리를 내준다.
+			// 왼쪽은 직업의 문장. 빈 칸은 고리만 남긴다.
 			const auto Ring = [&](float Radius, FLinearColor Color, float Width, int32 Band)
 			{
 				TArray<V> Points;
@@ -110,16 +82,14 @@ namespace MmoFront
 				}
 				Stroke(MoveTemp(Points), Color, Width, Band);
 			};
-			static const FSlateRoundedBoxBrush Enamel(FLinearColor::White, 26.f);
-			FSlateDrawElement::MakeBox(Out, Layer + 1, Geo.ToPaintGeometry(V(52,52), FSlateLayoutTransform(Seal - V(26,26))),
-				&Enamel, ESlateDrawEffect::None, Ink);
-			Ring(26.f, Metal, 2.f, 2);
-			Ring(22.5f, FLinearColor(.64f,.39f,.14f,.5f), 1.f, 2);
+			Ring(26.f, Metal, 1.5f, 2);
+			if (!bOccupied)
+			{
+				return Layer + 2;
+			}
 			for (float S : { -1.f, 1.f })
 			{
 				const auto P = [&](float X, float Y) { return Seal + V(X * S, Y); };
-				Stroke({ P(0,S*23), P(5,S*29), P(0,S*36), P(-5,S*29), P(0,S*23) }, Light, 1.5f);
-				Stroke({ P(0,S*27), P(0,S*32) }, Metal, 2.6f);
 				if (bArcher)
 				{
 					Stroke({ P(0,-11), P(8,-9), P(12,-4), P(17,-3), P(0,9) }, Light, 2.f);
@@ -162,14 +132,13 @@ namespace MmoFront
 			}
 			if (Kind == EMmoFrontTrim::Divider)
 			{
+				// 가운데의 작은 마름모에서 양쪽으로 옅어지는 선.
 				for (float Side : { -1.f, 1.f })
 				{
 					const auto P = [&](float X, float Y) { return Center + V(Side * X, Y); };
-					Gold({ P(0,-10), P(10,0), P(0,10) }, .9f, 1.6f);
-					Gold({ P(0,-4), P(4,0), P(0,4) }, 1.f, 3.f);
-					Gold({ P(14,0), P(21,-4), P(28,0), P(21,4), P(14,0) }, .85f, 1.6f);
-					Gold({ P(28,0), P(Center.X-8,0) }, .65f, 1.4f);
-					Gold({ P(42,4), P(Center.X*.76f,4) }, .32f, 1.f);
+					Gold({ P(0,-4), P(4,0), P(0,4) }, 1.f, 2.f);
+					Gold({ P(12,0), P(Center.X * .55f,0) }, .6f, 1.2f);
+					Gold({ P(Center.X * .55f,0), P(Center.X,0) }, .25f, 1.2f);
 				}
 				return Layer + 2;
 			}

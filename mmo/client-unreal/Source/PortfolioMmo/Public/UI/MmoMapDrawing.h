@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/MmoMapColors.h"
 #include "World/MapView.h"
 
 class UBorder;

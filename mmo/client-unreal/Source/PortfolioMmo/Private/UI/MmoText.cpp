@@ -63,4 +63,9 @@ namespace MmoText
 		}
 		return FText::FromString(UTF8_TO_TCHAR(Pattern.c_str()));
 	}
+
+	FSlateFontInfo Font(float Size)
+	{
+		return FSlateFontInfo(LoadObject<UObject>(nullptr, FontPath), Size, TEXT("Regular"));
+	}
 }

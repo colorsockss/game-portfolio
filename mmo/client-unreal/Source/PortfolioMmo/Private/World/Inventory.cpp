@@ -1,6 +1,7 @@
 #include "World/Inventory.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace MmoWorld
@@ -152,16 +153,25 @@ namespace MmoWorld
 		return portfolio::mmo::FAIL_REASON_NONE;
 	}
 
-	FStatDelta FInventory::Compare(const MmoData::FGameData& Data, const portfolio::mmo::data::ItemsRow& Item) const
+	FStatDelta FInventory::GearStats(const MmoData::FGameData& Data, const portfolio::mmo::data::ItemsRow& Item, uint32_t Enchant)
 	{
-		FStatDelta Delta{ static_cast<int32_t>(Item.attack()), static_cast<int32_t>(Item.defense()), static_cast<int32_t>(Item.max_hp()), static_cast<int32_t>(Item.max_mp()) };
+		const portfolio::mmo::data::EnchantsRow* Step = Enchant > 0 ? Data.Enchant(Enchant) : nullptr;
+		const double Rate = Step ? Step->stat_rate() : 1.0;
+		const auto Scaled = [Rate](uint32_t Value) { return static_cast<int32_t>(std::floor(Value * Rate)); };
+		return { Scaled(Item.attack()), Scaled(Item.defense()), Scaled(Item.max_hp()), Scaled(Item.max_mp()) };
+	}
+
+	FStatDelta FInventory::Compare(const MmoData::FGameData& Data, const portfolio::mmo::data::ItemsRow& Item, uint32_t Enchant) const
+	{
+		FStatDelta Delta = GearStats(Data, Item, Enchant);
 		const auto Found = Equipped.find(static_cast<uint32_t>(Item.slot()) - 1);
 		if (const portfolio::mmo::data::ItemsRow* Current = Found != Equipped.end() ? Data.Item(Found->second.item_id()) : nullptr)
 		{
-			Delta.Attack -= static_cast<int32_t>(Current->attack());
-			Delta.Defense -= static_cast<int32_t>(Current->defense());
-			Delta.MaxHp -= static_cast<int32_t>(Current->max_hp());
-			Delta.MaxMp -= static_cast<int32_t>(Current->max_mp());
+			const FStatDelta Worn = GearStats(Data, *Current, Found->second.enchant());
+			Delta.Attack -= Worn.Attack;
+			Delta.Defense -= Worn.Defense;
+			Delta.MaxHp -= Worn.MaxHp;
+			Delta.MaxMp -= Worn.MaxMp;
 		}
 		return Delta;
 	}

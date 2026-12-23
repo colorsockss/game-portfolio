@@ -34,7 +34,7 @@ private:
 	uint32 EntityId = 0;
 };
 
-/** 파티 창의 줄 하나(42): 파티원의 이름(파티장 표시)과, 파티장에게만 보이는 내보내기 버튼(나 말고). 값은 UMmoPartyViewModel이 넣는다. */
+/** 파티 창의 줄 하나(42): 이름(파티장 표시), 레벨과 직업, 체력과, 파티장에게만 보이는 내보내기 버튼(나 말고). 값은 UMmoPartyViewModel이 넣는다. */
 UCLASS()
 class PORTFOLIOMMO_API UMmoPartyRowViewModel : public UMmoViewModel
 {
@@ -42,7 +42,7 @@ class PORTFOLIOMMO_API UMmoPartyRowViewModel : public UMmoViewModel
 
 public:
 	/** Id가 0이면 빈 줄이다. */
-	void Set(uint32 Id, const FText& InName, bool bKick);
+	void Set(uint32 Id, const FText& InName, const FText& InDetail, float Hp, const FText& InHpText, bool bKick);
 
 	/** 이 파티원을 내보낸다. */
 	void Kick();
@@ -56,6 +56,16 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility KickVisibility = ESlateVisibility::Collapsed;
+
+	/** "Lv 12 · 기사". 레벨은 1초마다 오는 PartyMemberVitals의 것이라 받기 전에는 직업만이다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Detail;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	float HpPercent = 1.0f;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText HpText;
 
 private:
 
@@ -85,7 +95,7 @@ public:
 	ESlateVisibility EmptyVisibility = ESlateVisibility::Collapsed;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	bool bLeaveAllowed = false;
+	ESlateVisibility LeaveVisibility = ESlateVisibility::Collapsed;
 
 private:
 

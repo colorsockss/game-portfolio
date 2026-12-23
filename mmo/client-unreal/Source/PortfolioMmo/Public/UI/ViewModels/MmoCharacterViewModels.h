@@ -59,7 +59,7 @@ class PORTFOLIOMMO_API UMmoSkillCellViewModel : public UMmoViewModel
 	GENERATED_BODY()
 
 public:
-	void Show(const FText& InLabel, UTexture2D* InIcon, bool bInSelected);
+	void Show(const FText& InLabel, UTexture2D* InIcon, bool bInSelected, bool bLearned);
 	void Hide();
 
 public:
@@ -74,6 +74,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bSelected = false;
+
+	/** 배우지 않은 스킬은 흐리다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	float Opacity = 1.0f;
 };
 
 /**

@@ -1,6 +1,7 @@
 #include "UI/MmoPartyWidget.h"
 
 #include "Components/HorizontalBox.h"
+#include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "UI/MmoTextBlock.h"
 #include "Blueprint/WidgetTree.h"
@@ -36,7 +37,7 @@ void UMmoPartyWidget::Bind(UMmoPartyViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, EmptyVisibility, MmoBind::Find<UMmoTextBlock>(*this, TEXT("EmptyText")), SetVisibility);
-	MMO_BIND(Model, bLeaveAllowed, LeaveButton, SetAllowed);
+	MMO_BIND(Model, LeaveVisibility, LeaveButton, SetVisibility);
 }
 
 void UMmoPartyWidget::Bind(UMmoPartyRowViewModel& Model, int32 Index)
@@ -44,5 +45,8 @@ void UMmoPartyWidget::Bind(UMmoPartyRowViewModel& Model, int32 Index)
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	MMO_BIND(Model, Visibility, MmoBind::Find<UHorizontalBox>(*this, *FString::Printf(TEXT("Member%dRow"), Index)), SetVisibility);
 	MMO_BIND(Model, Name, MmoBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("Member%dText"), Index)), SetText);
+	MMO_BIND(Model, Detail, MmoBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("Member%dDetail"), Index)), SetText);
+	MMO_BIND(Model, HpPercent, MmoBind::Find<UProgressBar>(*this, *FString::Printf(TEXT("Member%dHpBar"), Index)), SetPercent);
+	MMO_BIND(Model, HpText, MmoBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("Member%dHpText"), Index)), SetText);
 	MMO_BIND(Model, KickVisibility, MmoBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Member%dKick"), Index)), SetVisibility);
 }

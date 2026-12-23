@@ -18,6 +18,8 @@ namespace MmoWorld
 		std::vector<bool> Materials;
 		bool bGold = true;
 		bool bRoom = true;
+		/** 재료와 골드로 만들 수 있는 횟수(자리는 보지 않는다. 다 차면 서버가 다음 제작을 거절한다). */
+		uint32_t Times = 0;
 
 		/** 서버가 답할 이유: 레벨 → 재료 → 골드 → 자리의 차례로 첫 모자람. 모두 되면 NONE이다. */
 		portfolio::mmo::FailReason Reason() const;

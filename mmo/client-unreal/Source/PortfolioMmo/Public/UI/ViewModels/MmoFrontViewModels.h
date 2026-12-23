@@ -103,6 +103,9 @@ public:
 	void Open();
 	void Select(int32 Index);
 
+	/** 만들기 창에서 고른 직업의 모습(시작 무기를 든)을 미리 보인다. 0이면 고른 캐릭터로 돌아간다. */
+	void TryClass(uint32 Class);
+
 	/** 고른 캐릭터로 월드에 들어간다. */
 	void Enter();
 
@@ -135,10 +138,17 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	int32 PreviewWeapon = 0;
 
+	/** 제목과 칸, 버튼. 만들기 창이 같은 자리에 뜨는 동안 숨긴다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility ListVisibility = ESlateVisibility::SelfHitTestInvisible;
+
 private:
 
 	/** 고른 칸. 없으면 INDEX_NONE. */
 	int32 Selected = INDEX_NONE;
+
+	/** 만들기 창이 보이는 직업. 창이 없으면 0. */
+	uint32 TriedClass = 0;
 
 	/** 마지막으로 그린 캐릭터 수. 목록이 늘었는지 본다. */
 	int32 ShownCount = 0;
@@ -164,6 +174,9 @@ public:
 
 	/** 팝업이 뜰 때: 기사를 고르고 상태 줄을 비운다. 체험 캐릭터는 서버가 만들 수 있다고 알렸을 때만 보인다. */
 	void Open();
+
+	/** 팝업이 닫힐 때: 미리 보기를 고른 캐릭터로 돌린다. */
+	void Close();
 	void PickClass(portfolio::mmo::CharacterClass Class);
 	void ToggleDemo();
 	void Create(const FString& Name);
@@ -177,6 +190,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Status;
+
+	/** 고른 직업의 설명. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Description;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bKnightSelected = true;

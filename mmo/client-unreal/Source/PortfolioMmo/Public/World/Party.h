@@ -12,7 +12,7 @@
 
 namespace MmoWorld
 {
-	/** 파티원 하나. 체력과 위치는 마지막으로 받은 PartyMemberVitals의 것이다(아직 없으면 bVitals가 거짓). */
+	/** 파티원 하나. 체력과 레벨, 위치는 마지막으로 받은 PartyMemberVitals의 것이다(아직 없으면 bVitals가 거짓). */
 	struct FPartyMember
 	{
 		uint32_t Id = 0;
@@ -21,6 +21,7 @@ namespace MmoWorld
 		bool bVitals = false;
 		uint32_t Hp = 0;
 		uint32_t MaxHp = 0;
+		uint32_t Level = 0;
 		int32_t X = 0;
 		int32_t Z = 0;
 	};

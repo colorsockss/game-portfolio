@@ -24,6 +24,9 @@ public:
 
 	/** 목표까지 걷는다. 걷기 시작했으면 창을 닫는다. */
 	void WalkToGoal();
+
+	/** HUD의 진행 줄을 눌렀다: 목표로 걷고, 갈 곳이 없으면(레벨, 장비 입기) 퀘스트 창을 연다. */
+	void FollowLine();
 	void Accept();
 	void Complete();
 
@@ -36,6 +39,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility LineVisibility = ESlateVisibility::Collapsed;
+
+	/** 조건을 채웠으면 끝낼 수 있음의 색이다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateColor LineColor = FSlateColor(FLinearColor::White);
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Name;
@@ -53,14 +60,18 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility DetailVisibility = ESlateVisibility::Collapsed;
 
+	/** 지금 할 수 있는 버튼 하나만 보인다: 받을(끝낼) 수 있고 퀘스트 NPC 곁이면 받기(끝내기), 멀면 그 NPC에게 가기, 진행 중이면 목표로. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	bool bGoalAllowed = false;
+	FText GoalLabel;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	bool bAcceptAllowed = false;
+	ESlateVisibility GoalVisibility = ESlateVisibility::Collapsed;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	bool bCompleteAllowed = false;
+	ESlateVisibility AcceptVisibility = ESlateVisibility::Collapsed;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility CompleteVisibility = ESlateVisibility::Collapsed;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bAcceptWaiting = false;
@@ -73,6 +84,6 @@ private:
 	uint32 PendingRequest = 0;
 	bool bPendingAccept = false;
 
-	/** 글에 드는 것: 퀘스트, 가진 아이템(모으기), 내 레벨, 언어, 기다리는 요청. */
+	/** 글에 드는 것: 퀘스트, 가진 아이템(모으기), 내 레벨, 언어, 기다리는 요청, 퀘스트 NPC 곁인지. */
 	TArray<uint32> Shown;
 };

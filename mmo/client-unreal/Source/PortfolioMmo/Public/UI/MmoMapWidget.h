@@ -31,7 +31,7 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
-	/** 퀘스트의 목표 점(50)을 누르면 그곳까지 걷고 지도를 닫는다. */
+	/** 지도를 누르면 그곳까지 걷고 지도를 닫는다. 퀘스트의 목표 점(50) 가까이를 누르면 그 목표로 간다. */
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
 private:
