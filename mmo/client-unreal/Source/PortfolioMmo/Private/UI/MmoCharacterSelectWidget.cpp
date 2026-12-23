@@ -4,6 +4,7 @@
 
 #include "Components/TextBlock.h"
 #include "UI/MmoButtonWidget.h"
+#include "ContentStreaming.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Net/MmoSession.h"
@@ -32,6 +33,15 @@
 #include "Materials/MaterialInterface.h"
 #include "TextureCompiler.h"
 
+namespace
+{
+	/** 직업의 후광 색. */
+	FLinearColor GlowOf(int32 Key)
+	{
+		return Key == UMmoEntityVisuals::MageKey() ? FLinearColor(.18f, .72f, 1.f)
+			: Key == UMmoEntityVisuals::ArcherKey() ? FLinearColor(.23f, 1.f, .6f) : FLinearColor(1.f, .69f, .26f);
+	}
+}
 
 void UMmoCharacterSelectWidget::NativeOnInitialized()
 {
@@ -82,7 +92,7 @@ bool UMmoCharacterSelectWidget::EnsurePreviewCamera() const
 		return true;
 	}
 	APlayerController* Controller = GetOwningPlayer();
-	if (!Controller || !PreviewCamera.IsValid() || !Preview.IsValid())
+	if (!Controller || !PreviewCamera.IsValid() || !Preview.IsValid() || bPreviewPending)
 	{
 		return false;
 	}
@@ -111,21 +121,31 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	}
 	PreviewClass = CharacterClass;
 	PreviewWeaponItemId = WeaponItemId;
-	if (Preview.IsValid())
+	// 보이던 캐릭터는 새 캐릭터가 준비될 때까지 세워 둔다. 준비 중에 또 바꾸면 아직 보인 적 없는 것만 치운다.
+	if (!bPreviewPending)
+	{
+		Retired = Preview;
+	}
+	else if (Preview.IsValid())
 	{
 		Preview->Destroy();
 	}
 	Preview.Reset();
+	bPreviewPending = false;
 	PreviewWeapon = nullptr;
 #if WITH_EDITOR
 	PendingMaterials.Reset();
 #endif
-	EmptyGallery->SetVisibility(ESlateVisibility::HitTestInvisible);
 	const UMmoEntityVisuals* Visuals = CharacterClass != 0 ? LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path) : nullptr;
 	const FMmoEntityVisual* Row = Visuals ? Visuals->Find(UMmoEntityVisuals::PlayerKind(), static_cast<int32>(CharacterClass)) : nullptr;
 	APlayerController* Controller = GetOwningPlayer();
 	if (!Row || !Controller)
 	{
+		EmptyGallery->SetVisibility(ESlateVisibility::HitTestInvisible);
+		if (Retired.IsValid())
+		{
+			Retired->Destroy();
+		}
 		if (PreviewCamera.IsValid())
 		{
 			PreviewCamera->Destroy();
@@ -218,10 +238,9 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Illuminate(FVector(98., -112., 182.), FLinearColor(1.f, .446f, .172f), 104.f, 42.f, 127.f);
 		Illuminate(FVector(52., 136., 166.), FLinearColor(.48f, .658f, 1.f), 40.f, 47.f, 136.f);
 	}
-	EmptyGallery->SetVisibility(ESlateVisibility::Collapsed);
-	PreviewCamera->FrameHero(Row->Key, GalleryMaterial.Get());
 	Controller->SetViewTarget(PreviewCamera.Get());
 	ASkeletalMeshActor* Actor = GetWorld()->SpawnActor<ASkeletalMeshActor>(Stage, MmoStage::Facing(Row->Key), Spawn);
+	Actor->SetActorHiddenInGame(true);
 	USkeletalMeshComponent* Mesh = Actor->GetSkeletalMeshComponent();
 	Mesh->SetMobility(EComponentMobility::Movable);
 	Mesh->SetSkeletalMesh(Row->Mesh.LoadSynchronous());
@@ -238,14 +257,7 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 	Accent->SetMobility(EComponentMobility::Movable);
 	Accent->SetCastShadows(false);
 	Accent->SetIntensityUnits(ELightUnits::Candelas);
-	const FLinearColor Glow = bMage ? FLinearColor(.18f, .72f, 1.f) : bArcher ? FLinearColor(.23f, 1.f, .6f) : FLinearColor(1.f, .69f, .26f);
-	Accent->SetLightColor(Glow);
-	if (GalleryMaterial.IsValid())
-	{
-		GalleryMaterial->SetVectorParameterValue(TEXT("AuraColor"), Glow);
-		GalleryMaterial->SetVectorParameterValue(TEXT("FootChannel"), MmoStage::Channel(Row->Key));
-		GalleryMaterial->SetScalarParameterValue(TEXT("EnteredAt"), GetWorld()->GetTimeSeconds());
-	}
+	Accent->SetLightColor(GlowOf(Row->Key));
 	// 피부에 직업 색이 넓게 번지지 않도록 후광을 머리 뒤로 빼고 금속의 반사만 좁게 남긴다.
 	Accent->SetIntensity(bMage ? 16.f : bArcher ? 21.f : 19.f);
 	Accent->SetSourceRadius(23.f);
@@ -260,9 +272,6 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		Mesh->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 		Mesh->SetAnimInstanceClass(Row->Animation.LoadSynchronous());
 	}
-	// 자세는 한 번 그려진 뒤에야 갱신되므로, 첫 프레임에 기본 자세가 보이지 않게 지금 맞춘다.
-	Mesh->TickAnimation(0.f, false);
-	Mesh->RefreshBoneTransforms();
 	Mesh->SetWorldScale3D(FVector(Row->Scale));
 	Accent->SetWorldLocation(Stage + FVector(58., bArcher ? -72. : 72., 162.));
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -324,6 +333,64 @@ void UMmoCharacterSelectWidget::ShowPreview(uint32 CharacterClass, uint32 Weapon
 		PrepareMesh(*PreviewWeapon);
 	}
 #endif
+	// 가려 둔 동안에는 텍스처가 덜 올라오므로 잠깐 끝까지 올리게 한다.
+	Mesh->PrestreamTextures(5.f, true);
+	if (PreviewWeapon)
+	{
+		PreviewWeapon->PrestreamTextures(5.f, true);
+	}
+	PreviewDeadline = FPlatformTime::Seconds() + 3.;
+	bPreviewPending = true;
+	RevealPreview();
+}
+
+void UMmoCharacterSelectWidget::RevealPreview()
+{
+	// 패키지에서는 PSO가 준비되지 않은 메시가 그려지지 않고 텍스처는 흐린 것부터 올라온다. 다 될 때까지 이전 캐릭터나 빈 회랑을 그대로 보인다.
+	bool bReady = Preview.IsValid() && PreviewCamera.IsValid();
+	const auto Check = [&bReady](const UPrimitiveComponent* Part) { bReady &= !Part->IsPSOPrecaching(); };
+	if (bReady)
+	{
+		Preview->ForEachComponent<UPrimitiveComponent>(false, Check);
+		PreviewCamera->ForEachComponent<UPrimitiveComponent>(false, Check);
+	}
+	// 메모리가 모자라 텍스처가 다 올라오지 못하는 기기에서도 3초 뒤에는 보인다.
+	if (!bReady || (FPlatformTime::Seconds() < PreviewDeadline && IStreamingManager::Get().StreamAllResources(.005f) > 0))
+	{
+		return;
+	}
+	bPreviewPending = false;
+	if (Retired.IsValid())
+	{
+		Retired->Destroy();
+	}
+	const int32 Key = static_cast<int32>(PreviewClass);
+	PreviewCamera->FrameHero(Key, GalleryMaterial.Get());
+	if (GalleryMaterial.IsValid())
+	{
+		GalleryMaterial->SetVectorParameterValue(TEXT("AuraColor"), GlowOf(Key));
+		GalleryMaterial->SetVectorParameterValue(TEXT("FootChannel"), MmoStage::Channel(Key));
+		GalleryMaterial->SetScalarParameterValue(TEXT("EnteredAt"), GetWorld()->GetTimeSeconds());
+	}
+	// 자세는 한 번 그려진 뒤에야 갱신되므로, 첫 프레임에 기본 자세가 보이지 않게 지금 맞춘다.
+	USkeletalMeshComponent* Mesh = Preview->GetSkeletalMeshComponent();
+	Mesh->TickAnimation(0.f, false);
+	Mesh->RefreshBoneTransforms();
+	Preview->SetActorHiddenInGame(false);
+}
+
+void UMmoCharacterSelectWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
+{
+	Super::NativeTick(Geometry, DeltaTime);
+	if (bPreviewPending)
+	{
+		RevealPreview();
+	}
+	else if (Preview.IsValid())
+	{
+		// 이 프레임의 장면은 이미 그려졌으므로, 캐릭터를 드러낸 다음 프레임에 빈 회랑을 걷는다.
+		EmptyGallery->SetVisibility(ESlateVisibility::Collapsed);
+	}
 }
 
 void UMmoCharacterSelectWidget::Bind(UMmoCharacterSelectViewModel& Model)

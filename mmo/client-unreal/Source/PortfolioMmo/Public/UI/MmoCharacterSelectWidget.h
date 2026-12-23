@@ -39,16 +39,25 @@ protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
 
 private:
 	/** 고른 캐릭터를 월드의 높은 곳에 세워 전용 카메라로 비춘다(34). 목록의 입은 무기(38)를 든다. 직업이 0이면 미리 보기를 치운다. */
 	void ShowPreview(uint32 CharacterClass, uint32 WeaponItemId);
+
+	/** 새로 세운 미리 보기가 그려질 준비가 됐으면 보이던 것과 바꾼다. 아니면 다음 프레임에 다시 본다. */
+	void RevealPreview();
 
 	/** 선택할 캐릭터가 없거나 미리 보기를 만들 수 없으면 빈 회랑을 보인다. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> EmptyGallery;
 
 	TWeakObjectPtr<ASkeletalMeshActor> Preview;
+
+	/** 새 미리 보기가 준비될 때까지 세워 두는 이전 캐릭터. */
+	TWeakObjectPtr<ASkeletalMeshActor> Retired;
+	bool bPreviewPending = false;
+	double PreviewDeadline = 0.;
 
 	/** 미리 보기를 비추는 카메라(필드 위 높은 곳. 월드에 들어가 폰을 받으면 시점이 폰으로 돌아감). */
 	TWeakObjectPtr<AMmoStageCamera> PreviewCamera;

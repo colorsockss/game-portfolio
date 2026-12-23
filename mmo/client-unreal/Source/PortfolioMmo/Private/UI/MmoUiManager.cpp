@@ -1,5 +1,6 @@
 #include "UI/MmoUiManager.h"
 
+#include "ContentStreaming.h"
 #include "Game/MmoDev.h"
 #include "UI/MmoCharacterSelectWidget.h"
 #include "UI/MmoChatWidget.h"
@@ -302,6 +303,7 @@ void UMmoUiManager::BeginLoading(EScreen Destination, const TCHAR* MessageKey)
 		Loading = CreateWidget<UMmoLoadingScreen>(PlayerController(), UMmoLoadingScreen::StaticClass());
 	}
 	Transition.Begin(Destination);
+	bFieldStreamed = false;
 	Loading->SetMessage(MmoText::Get(GetLocalPlayer(), MessageKey));
 	if (!Loading->IsInViewport())
 	{
@@ -340,7 +342,12 @@ void UMmoUiManager::TickLoading(float DeltaTime)
 		}
 #endif
 	}
-	const double Opacity = Transition.Advance(DeltaTime, bScreenReady, bFieldReady);
+	if (bFieldReady && !bFieldStreamed)
+	{
+		// 패키지는 흐린 텍스처부터 올리므로 화면에 필요한 것이 다 올라올 때까지 기다린다. 한 번 되면 걷히는 도중에 되돌리지 않는다.
+		bFieldStreamed = IStreamingManager::Get().StreamAllResources(.005f) == 0;
+	}
+	const double Opacity = Transition.Advance(DeltaTime, bScreenReady, bFieldReady && bFieldStreamed);
 	if (Transition.Active())
 	{
 		Loading->SetRenderOpacity(static_cast<float>(Opacity));

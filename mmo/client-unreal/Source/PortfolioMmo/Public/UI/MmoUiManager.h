@@ -173,6 +173,9 @@ private:
 	TObjectPtr<UMmoLoadingScreen> Loading;
 	MmoScreen::FScreenTransition Transition;
 
+	/** 월드에 들어가는 로딩에서 화면에 필요한 텍스처가 다 올라왔는가. */
+	bool bFieldStreamed = false;
+
 	/** 로그인 중 시작한 HUD 요청은 첫 화면을 만들 때까지만 유지한다. */
 	TSharedPtr<FStreamableHandle> PendingHud;
 
