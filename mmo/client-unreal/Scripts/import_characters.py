@@ -14,6 +14,8 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mmo_surface import engrave, finish_surface, portrait_motion
 
+# Android의 BC7 기본은 ASTC 6×6이다(DefaultEngine.ini의 DefaultASTCQualityBySizeHQ). 가장 크게 보이는 직업의 색과 ORM만 4×4로 둔다.
+PLAYER_QUALITY = unreal.TextureCompressionQuality.TCQ_HIGHEST
 ART = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/characters"))
 CHARACTER = "/Game/Characters/M_Character"
 CHARACTER_PBR = "/Game/Characters/M_CharacterPBR"
@@ -94,7 +96,7 @@ def load_set(slot_name, folder):
     # Blender의 노멀 맵은 OpenGL 방식(초록 = 위)이라 Unreal(DirectX 방식)에 맞게 초록을 뒤집는다.
     normal = import_texture(os.path.join(ART, "textures", f"{slot_name}_normal.png"), folder, False, unreal.TextureCompressionSettings.TC_NORMALMAP, True)
     orm = import_texture(os.path.join(ART, "textures", f"{slot_name}_orm.png"), folder, False, unreal.TextureCompressionSettings.TC_DEFAULT)
-    finish_surface(save, color, normal, orm, normal_power=normal_power(slot_name))
+    finish_surface(save, color, normal, orm, normal_power=normal_power(slot_name), quality=PLAYER_QUALITY)
     return color, normal, orm
 
 
@@ -141,7 +143,7 @@ for class_name, source_name in CLASSES.items():
     if textures_only:
         prefix = f"/Game/Characters/{class_name}/Textures/{source_name}_"
         finish_surface(save, *(unreal.load_asset(prefix + suffix) for suffix in ("basecolor", "normal", "orm")),
-                       normal_power=normal_power(source_name))
+                       normal_power=normal_power(source_name), quality=PLAYER_QUALITY)
         unreal.log(f"Updated PBR mip settings for {class_name}")
         continue
     # 누락된 파일이 있으면 기존 에셋을 바꾸기 전에 중단한다.

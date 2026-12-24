@@ -2,7 +2,8 @@
 import unreal
 
 
-def finish_surface(save, color, normal, orm, *, embroidery=False, normal_power=.26):
+def finish_surface(save, color, normal, orm, *, embroidery=False, normal_power=.26,
+                   quality=unreal.TextureCompressionQuality.TCQ_DEFAULT):
     # 거친 자수와 사슬의 법선이 한 픽셀에 섞이면 금속 광택이 튀므로 축소할 때만 거칠기를 보완한다.
     if not color or not normal or not orm:
         raise RuntimeError("Missing character PBR textures")
@@ -12,6 +13,7 @@ def finish_surface(save, color, normal, orm, *, embroidery=False, normal_power=.
         color.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SHARPEN2)
     for texture in (color, orm):
         texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+        texture.set_editor_property("compression_quality", quality)
     orm.set_editor_property("composite_texture", normal)
     orm.set_editor_property("composite_texture_mode", unreal.CompositeTextureMode.CTM_NORMAL_ROUGHNESS_TO_GREEN)
     orm.set_editor_property("composite_power", normal_power)

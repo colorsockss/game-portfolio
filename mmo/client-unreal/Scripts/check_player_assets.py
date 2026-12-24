@@ -71,6 +71,8 @@ def check_materials(mesh, folder, slug):
                 raise RuntimeError(f"{key}: unexpected compression {compression}")
             if param != "Normal" and compression != unreal.TextureCompressionSettings.TC_BC7:
                 raise RuntimeError(f"{key}: expected BC7")
+            if param != "Normal" and texture.get_editor_property("compression_quality") != unreal.TextureCompressionQuality.TCQ_HIGHEST:
+                raise RuntimeError(f"{key}: expected the highest quality (ASTC 4x4)")
             if param == "ORM":
                 normals = materials.get_material_instance_texture_parameter_value(instance, "Normal")
                 if (texture.get_editor_property("composite_texture") != normals

@@ -65,6 +65,7 @@
 - 값을 바꾸면 데스크톱과 `-FeatureLevelES31`을 둘 다 찍어 봅니다. Mac의 `-FeatureLevelES31`은 화면 공간 AO가 꺼진 채 뜨므로 `-dpcvars=r.AmbientOcclusionLevels=1,r.Mobile.SSAOHalfResolution=2`를 붙여 Android와 맞춥니다(1080p에서 0.14 ms, 전체 해상도는 0.47 ms. 2026-12-23, Mac GPU). 2026-12-23에 11곳을 비교해 색상 차이는 4도, 밝기 중앙값 차이는 7 안쪽이었습니다.
 - 같은 날 Shipping APK를 BlueStacks(Android 13, Vulkan)에 넣어 마을과 전투 구역 열 곳, 마법사 스킬, 로그인과 캐릭터 화면이 데스크톱과 같게 나오는 것을 봤습니다. 실제 휴대폰에서는 아직 보지 않았습니다.
 - 몬스터와 소품의 텍스처는 Android에서만 1024로 줄입니다(`Config/DefaultDeviceProfiles.ini`). 전투 카메라에서는 2048과 눈으로 구분되지 않았습니다. 60 m를 덮는 전투 지면, 접촉 그림자, 공용 아틀라스, 플레이어 캐릭터는 `TEXTUREGROUP_Project01`, 폭발과 연기의 플립북은 `TEXTUREGROUP_Effects`에 두어 2048로 남깁니다. 큰 텍스처를 새로 넣을 때 줄이면 안 되는 것만 이 무리로 옮깁니다.
+- BC7로 정한 텍스처는 Android에서 ASTC 6×6이 됩니다(`Config/DefaultEngine.ini`의 `DefaultASTCQualityBySizeHQ=3`). 기사·마법사·궁수의 색과 ORM만 텍스처의 ASTC Compression Quality를 Highest(4×4)로 둡니다(`import_characters.py`가 넣고 `check_player_assets.py`가 봄). 2026-12-24에 BlueStacks에서 전투 구역 아홉 곳과 캐릭터 선택, 지도를 4×4와 나란히 찍어 2배로 확대해도 구분되지 않았습니다. 노멀맵과 압축을 Default로 둔 텍스처(구운 마을 땅 등)는 엔진 기본값에 따라 전부터 6×6입니다.
 
 ## 다시 만드는 순서
 
