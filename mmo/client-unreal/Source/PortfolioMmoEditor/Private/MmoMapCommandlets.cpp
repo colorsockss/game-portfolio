@@ -31,6 +31,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "MmoMapDecoration.h"
+#include "MmoTownGround.h"
 #include "MmoMapChart.h"
 #include "MmoMeshBuilder.h"
 #include "StaticMeshResources.h"
@@ -452,7 +453,9 @@ namespace
 	/** 이펙트 생성기(MmoPlayerVfx.inl)가 만든 되풀이하는 불꽃·불티·빛 알갱이·안개를 놓는다. Color의 알파는 세기다. */
 	void AddAmbient(UWorld& World, ULevel* Sub, const TCHAR* Surface, const FVector& Position, const FLinearColor& Color, double Size = 1.)
 	{
-		auto* Shape = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Effects/SM_VfxDots"));
+		// 연기의 그림은 투명한 자리를 잘라 낸 판에 그린다(MmoPlayerVfx.inl의 BuildPuffs).
+		const FString Kind(Surface);
+		auto* Shape = LoadObject<UStaticMesh>(nullptr, Kind == TEXT("Mist") || Kind == TEXT("Smoke") ? TEXT("/Game/Effects/SM_VfxSmoke") : TEXT("/Game/Effects/SM_VfxDots"));
 		auto* Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Effects/M_Vfx%s"), Surface));
 		if (!Shape || !Material)
 		{
@@ -926,13 +929,17 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		const auto Map = FMmoFieldLayout::Load();
 		return Map && MmoMapDecoration::RefreshZoneSoil(*Map) ? 0 : 1;
 	}
+	if (FParse::Param(*Params, TEXT("TownGroundOnly")))
+	{
+		return MmoTownGround::Bake() ? 0 : 1;
+	}
 	const bool bFieldContacts = FParse::Param(*Params, TEXT("FieldContactsOnly"));
 	if (bFieldContacts || FParse::Param(*Params, TEXT("TownContactsOnly")))
 	{
 		UWorld* World = LoadField();
 		const auto Map = FMmoFieldLayout::Load();
 		return World && Map && (bFieldContacts ? MmoMapDecoration::RefreshFieldContacts(*World, *Map)
-			: MmoMapDecoration::RefreshTownContacts(*World, *Map)) ? 0 : 1;
+			: MmoMapDecoration::RefreshTownContacts(*World, *Map)) && MmoTownGround::Bake() ? 0 : 1;
 	}
 	FString WaterDirectory;
 	if (FParse::Value(*Params, TEXT("Waterline="), WaterDirectory))
@@ -1138,7 +1145,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		UE_LOG(LogMmoMap, Error, TEXT("Could not save %s."), Level);
 		return 1;
 	}
-	if (!MmoMapChart::Bake(*World, *Layout))
+	if (!MmoMapChart::Bake(*World, *Layout) || !MmoTownGround::Bake())
 	{
 		return 1;
 	}

@@ -16,6 +16,7 @@ materials = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 
 GROUND = "/Game/Materials/M_Ground"
+TOWN_GROUND = "/Game/Materials/M_TownGround"
 FOLIAGE = "/Game/Materials/M_Foliage"
 GROUND_TEXTURES = "/Game/Environment/Ground"
 GROUND_ART = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../art/ground"))
@@ -29,6 +30,7 @@ MAP_SIZE_METERS = 2048
 # 땅(103): MmoBuildMap이 구운 마스크(R 흙, G 돌길, B 그을린 땅, A 숲 바닥. 필드의 작은 모서리가 텍스처 (0, 0)이고 u가 x, v가 z)로
 # 풀밭 위에 네 땅을 섞는다. 마스크의 가장자리는 노이즈로 들쭉날쭉하게 자르고, 풀과 흙은 돌린 두 크기를 섞어 되풀이를 감추며,
 # 큰 노이즈로 밝기와 색을 얼룩지게 한다. 구름은 field_sun.py가 태양에 한 번만 얹는다. 월드의 X가 패킷의 z, Y가 x다.
+# 60 m 조각마다 쓰지 않는 층(HasTown, HasCobble, HasScorch, HasVerge)은 스위치로 꺼서 셰이더에서 통째로 뺀다(MmoBuildMap이 고름).
 # 휴대폰은 16비트 계산이 32비트보다 두 배쯤 빠르다. 자리와 미분, 칸 번호만 float로 두고 색과 비중은 half로 계산한다.
 GROUND_WEIGHTS = """
 float2 Meters = WorldPos.xy / 100.0;
@@ -37,7 +39,7 @@ float2 FieldUV = (Meters.yx - FieldMin) / FieldSize;
 // R은 원래 접지값, G는 22 간격으로 저장한 구역 번호, B는 모퉁이를 둥글린 경계까지의 거리다.
 half3 Land = Texture2DSample(TexOcclusion, TexOcclusionSampler, FieldUV).rgb;
 // 경계에서 11.8 m 안쪽은 전투 지면이 빈틈없이 덮는다. 폰은 잘라 낸 재질 아래의 땅도 그리므로 여기서 끝낸다.
-[branch] if (Land.b > .99) { Pigment = 0.; Metal = 0.; return half4(.5,.5,1.,1.); }
+[branch] if (HasVerge > 0. && Land.b > .99) { Pigment = 0.; Metal = 0.; return half4(.5,.5,1.,1.); }
 // 분기 안에서는 미분을 쓸 수 없어 먼저 구해 둔다.
 float2 Mx = ddx(Meters), My = ddy(Meters);
 // 필드 밖(바닥은 2,048 m)은 마스크를 쓰지 않는다(가장자리 픽셀이 지평선까지 늘어나 줄무늬가 됨).
@@ -59,15 +61,15 @@ half Forest = smoothstep(.13,.84,Mask.a + Jag*.7);
 // 풀에서 길로 넘어가는 좁은 띠에만 잔돌과 풀뿌리의 그늘을 남긴다.
 half Dirt = smoothstep(.21,.79,Mask.r + Jag);
 half VergeGravel = (4.*Dirt*(1.-Dirt)) * smoothstep(.34,.66,Gravel.g+.32*(Grain.g-.5));
-half Cobble = smoothstep(.105,.76,Mask.g + Jag*.76);
-half Scorch = saturate((Mask.b + Jag - 0.3) * 2.5);
+half Cobble = HasCobble * smoothstep(.105,.76,Mask.g + Jag*.76);
+half Scorch = HasScorch * saturate((Mask.b + Jag - 0.3) * 2.5);
 """
 PLAZA = """
 // 도시에만 쓰는 지름 11.7 m의 상감. 광장을 벗어나면 아틀라스를 읽지 않는다.
 float2 Local = WorldPos.yx * .01 - Plaza.yx;
 float2 TileUV = Local / 12. + .5;
 float2 U = ddx(TileUV), V = ddy(TileUV);
-if (dot(Local, Local) >= 36.) return float4(.5, .5, .0, .0);
+if (HasTown <= 0. || dot(Local, Local) >= 36.) return float4(.5, .5, .0, .0);
 return Texture2DSampleGrad(Stone, StoneSampler, TileUV, U, V);
 """
 # 석판의 밝기, 모서리 경사 두 성분, 석판 비중을 한 벡터에 담는다. 색·법선·거칠기가 같은 줄눈을 사용한다.
@@ -120,12 +122,12 @@ float2 UV = (Meters + Warp * .94 + Sweep * 1.52) / 4.8;
 // 보이지 않는 층의 텍스처는 분기 안에서 건너뛴다.
 float2 Ux = ddx(UV), Uy = ddy(UV);
 half Biome = round(Land.g * (255. / 22.));
-half Verge = smoothstep(.13,.59,Land.b + Jag*1.42 + (Big.g-.48)*.31) * smoothstep(.045,.14,Land.b);
+half Verge = HasVerge * smoothstep(.13,.59,Land.b + Jag*1.42 + (Big.g-.48)*.31) * smoothstep(.045,.14,Land.b);
 Verge *= 1. - smoothstep(.485,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
 half GravelEdge = smoothstep(.32,.71,Gravel.b*.52+Grain.r*.48);
 half Scattered = smoothstep(.16,.76,.54*Drift.r+.28*Grain.r+.18*GravelEdge+.48*(Big.b-.48));
-half Snow = Biome == 7. ? smoothstep(.39,.69,Land.b+.84*Jag+.27*(Big.r-.46)) : 0.;
-half AshWeight = Biome == 9. || Biome == 10. ? 1. : 0.;
+half Snow = HasVerge > 0. && Biome == 7. ? smoothstep(.39,.69,Land.b+.84*Jag+.27*(Big.r-.46)) : 0.;
+half AshWeight = HasVerge > 0. && (Biome == 9. || Biome == 10.) ? 1. : 0.;
 half Wear = Drift.g*.51 + Grain.b*.23 + Gravel.b*.14 + Big.b*.12;
 half Trample = smoothstep(.52,.79,Wear) * (1. - Cobble) * (1. - Scorch);
 Dirt = max(Dirt,Trample * lerp(.51,.21,Forest));
@@ -136,7 +138,7 @@ float2 Mosaic = Meters - Plaza.xy;
 float DistanceToCenter = length(Mosaic);
 // 광장의 상감과 우물·가판대의 자국은 중심에서 17 m를 넘지 않는다. 그 밖의 필드에서는 계산하지 않는다.
 half Rim = 0., Medallion = 0., Abraded = 0., LeafGold = 0., Tessera = 0., Border = 0., Gold = 0., Wet = 0., Traffic = 0., WornRim = 0.;
-[branch] if (DistanceToCenter < max(Plaza.z, 17.)) {
+[branch] if (HasTown > 0. && DistanceToCenter < max(Plaza.z, 17.)) {
 float OuterBand = abs(DistanceToCenter - (Plaza.z - 1.13));
 Rim = 1.-smoothstep(.38,.43,OuterBand);
 Cobble = max(Cobble,Rim);
@@ -165,7 +167,7 @@ float2 LocalStone = Meters - Arena.xy;
 float R = length(LocalStone);
 float2 Heading = 0.;
 half Ring = 0., Broken = 0., Bevel = 0., Carving = 0.;
-[branch] if (R < 9.1) {
+[branch] if (HasScorch > 0. && R < 9.1) {
 Heading = LocalStone / max(.001, R);
 float Seam = min(abs(R-6.9), abs(R-8.45));
 Ring = Scorch * (1. - smoothstep(.43,.53,Seam + Jag*.24)) * smoothstep(.24,.56,Drift.g + Jag*.7);
@@ -202,7 +204,7 @@ float2 Mosaic = WorldPos.xy / 100.0 - Plaza.xy;
 float2 ContactUV = Mosaic.yx / 80.0 + .5;
 float2 U = ddx(ContactUV), V = ddy(ContactUV);
 float NearTown = 1. - smoothstep(36.,39.,max(abs(Mosaic.x),abs(Mosaic.y)));
-[branch] if (NearTown <= 0.) return 0.;
+[branch] if (HasTown <= 0. || NearTown <= 0.) return 0.;
 float LocalAO = Texture2DSampleGrad(TexOcclusion, TexOcclusionSampler, ContactUV, U, V).a;
 return (1. - LocalAO) * NearTown;
 """
@@ -498,6 +500,17 @@ def constant(material, value, x, y):
     return node
 
 
+def layer_switch(material, name, x, y):
+    """켜면 1, 끄면 0인 정적 스위치. 꺼진 층의 코드는 셰이더에 남지 않는다."""
+    node = materials.create_material_expression(material, unreal.MaterialExpressionStaticSwitchParameter, x, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("default_value", True)
+    for pin, value in (("True", 1.0), ("False", 0.0)):
+        if not materials.connect_material_expressions(constant(material, value, x - 200, y + int(value) * 60), "", node, pin):
+            raise RuntimeError(f"Cannot connect the {name} switch")
+    return node
+
+
 def roughness(material, value):
     node = materials.create_material_expression(material, unreal.MaterialExpressionConstant, -300, 200)
     node.set_editor_property("r", value)
@@ -532,10 +545,12 @@ field_min = scalar(ground, "FieldMin", -300.0, -900, -200)
 field_size = scalar(ground, "FieldSize", 600.0, -900, -100)
 ground_noise = texture_object(ground, ground_textures["noise"], LINEAR, -900, 0)
 weight_inputs = [("WorldPos", ground_position), ("FieldMin", field_min), ("FieldSize", field_size), ("TexMask", ground_mask), ("TexNoise", ground_noise)]
+has = {name: layer_switch(ground, name, -1200, 0 + index * 160) for index, name in enumerate(("HasTown", "HasCobble", "HasScorch", "HasVerge"))}
+weight_inputs.extend(has.items())
 center = materials.create_material_expression(ground, unreal.MaterialExpressionVectorParameter, -900, -550)
 center.set_editor_property("parameter_name", "PlazaCenter")
 weight_inputs.append(("Plaza", center))
-inlay = custom_inputs(ground, PLAZA, [("WorldPos", ground_position), ("Plaza", center),
+inlay = custom_inputs(ground, PLAZA, [("WorldPos", ground_position), ("Plaza", center), ("HasTown", has["HasTown"]),
     ("Stone", texture_object(ground, ground_textures["plaza"], LINEAR, -1200, -760))], -670, -740)
 inlay.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 weight_inputs.append(("Setting", inlay))
@@ -543,7 +558,7 @@ arena = materials.create_material_expression(ground, unreal.MaterialExpressionVe
 arena.set_editor_property("parameter_name", "ArenaCenter")
 weight_inputs.extend([("Arena", arena), ("TexOcclusion", ground_ao)])
 contact = custom_inputs(ground, GROUND_CONTACT, [
-    ("WorldPos", ground_position), ("Plaza", center), ("TexOcclusion", ground_ao),
+    ("WorldPos", ground_position), ("Plaza", center), ("TexOcclusion", ground_ao), ("HasTown", has["HasTown"]),
 ], -660, 1360)
 contact.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
 surface_data = {name: (name.capitalize() + "Data", texture_object(ground, ground_surfaces[name], MASKS, -900, 700 + index * 100))
@@ -588,6 +603,43 @@ for expr, pin, output in (
         raise RuntimeError(f"Cannot connect terrain output {output}")
 materials.recompile_material(ground)
 save(ground)
+
+# 휴대폰의 마을 땅. 위의 재질을 광장이 든 땅 조각에 미리 구운 두 장만 읽는다. MmoBuildMap이 구워 인스턴스(MI_TownGround)에 끼운다.
+town_ground = fresh(TOWN_GROUND)
+town_rect = materials.create_material_expression(town_ground, unreal.MaterialExpressionVectorParameter, -1100, 160)
+town_rect.set_editor_property("parameter_name", "Rect")
+town_rect.set_editor_property("default_value", unreal.LinearColor(-3000.0, -3000.0, 6000.0, 0.0))
+town_place = custom_inputs(town_ground, "return (WorldPos.yx - Rect.yx) / Rect.z;", [
+    ("WorldPos", materials.create_material_expression(town_ground, unreal.MaterialExpressionWorldPosition, -1100, 0)),
+    ("Rect", town_rect)], -900, 60)
+town_place.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+# 자리는 정점에서 한 번만 구한다. 픽셀은 보간한 값으로 바로 읽는다.
+town_uv = materials.create_material_expression(town_ground, unreal.MaterialExpressionVertexInterpolator, -700, 60)
+materials.connect_material_expressions(town_place, "", town_uv, "VS")
+# 구운 그림의 밉은 무늬의 경계를 평균해 M_Ground보다 부드럽다. 픽셀마다 경계를 자르던 그림만큼 또렷하게 한 단계 덜 줄인 밉을 읽는다.
+town_bias = scalar(town_ground, "MipBias", -1.0, -700, 260)
+town_maps = {}
+for name, sampler, y in (("Color", COLOR, -160), ("Surface", LINEAR, 200)):
+    node = materials.create_material_expression(town_ground, unreal.MaterialExpressionTextureSampleParameter2D, -480, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("texture", unreal.load_asset(f"{GROUND_TEXTURES}/noise" if sampler == LINEAR else "/Engine/EngineResources/DefaultTexture"))
+    node.set_editor_property("sampler_type", sampler)
+    node.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_MIP_BIAS)
+    if not materials.connect_material_expressions(town_uv, "", node, "UVs") or not materials.connect_material_expressions(town_bias, "", node, "Bias"):
+        raise RuntimeError("Cannot connect the town ground coordinate")
+    town_maps[name] = node
+town_normal = custom_inputs(town_ground, "return normalize(float3((Surface.yx - .5) * 3.2, 1.));", [("Surface", town_maps["Surface"])], -200, 200)
+for expr, pin, output in (
+    (town_maps["Color"], "RGB", unreal.MaterialProperty.MP_BASE_COLOR),
+    (town_normal, "", unreal.MaterialProperty.MP_NORMAL),
+    (town_maps["Surface"], "B", unreal.MaterialProperty.MP_ROUGHNESS),
+    (town_maps["Surface"], "A", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION),
+    (town_maps["Color"], "A", unreal.MaterialProperty.MP_METALLIC),
+):
+    if not materials.connect_material_property(expr, pin, output):
+        raise RuntimeError(f"Cannot connect town ground output {output}")
+materials.recompile_material(town_ground)
+save(town_ground)
 # 땅의 텍스처와 재질만 고칠 때는 레벨과 다른 재질을 건드리지 않는다(MMO_GROUND_ONLY=1).
 if os.environ.get("MMO_GROUND_ONLY"):
     raise SystemExit

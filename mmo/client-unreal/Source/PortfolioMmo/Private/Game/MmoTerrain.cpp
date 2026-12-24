@@ -1,5 +1,9 @@
 #include "Game/MmoTerrain.h"
 
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
+
 TWeakObjectPtr<const AMmoTerrain> AMmoTerrain::Current;
 
 AMmoTerrain::AMmoTerrain()
@@ -101,6 +105,26 @@ void AMmoTerrain::BeginPlay()
 {
 	Super::BeginPlay();
 	Current = this;
+	// 휴대폰은 마을 땅의 석판과 문양을 픽셀마다 계산하는 데 GPU 시간의 43%를 썼다. 같은 그림을 구워 둔 재질(MmoTownGround)로 그린다.
+	if (GetWorld()->GetFeatureLevel() > ERHIFeatureLevel::ES3_1)
+	{
+		return;
+	}
+	UMaterialInterface* TownGround = LoadObject<UMaterialInterface>(nullptr, TownGroundPath);
+	FLinearColor Rect;
+	if (!TownGround || !TownGround->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Rect")), Rect))
+	{
+		return;
+	}
+	const FVector Middle(Rect.R + Rect.B * .5, Rect.G + Rect.B * .5, 0.);
+	TInlineComponentArray<UStaticMeshComponent*> Chunks(this);
+	for (UStaticMeshComponent* Chunk : Chunks)
+	{
+		if (Chunk->Bounds.GetBox().IsInsideXY(Middle))
+		{
+			Chunk->SetMaterial(0, TownGround);
+		}
+	}
 }
 
 void AMmoTerrain::EndPlay(const EEndPlayReason::Type Reason)

@@ -16,6 +16,9 @@ class PORTFOLIOMMO_API AMmoTerrain : public AActor
 	GENERATED_BODY()
 
 public:
+	/** 광장이 든 땅 조각을 미리 구운 재질(에디터의 MmoTownGround). 휴대폰 렌더러에서 필드가 시작될 때만 올린다. */
+	static constexpr const TCHAR* TownGroundPath = TEXT("/Game/Environment/Town/MI_TownGround.MI_TownGround");
+
 	AMmoTerrain();
 
 	/** 높이의 격자를 바꾼다(에디터). Origin은 첫 점의 (X, Y)(cm), Spacing은 점 사이(cm), Heights는 X가 행인 CountX × CountY개(cm). */

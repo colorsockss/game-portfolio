@@ -208,9 +208,36 @@ def check_terrain():
               for component in actor.get_components_by_class(unreal.StaticMeshComponent)]
     # 60 m 조각 13×13. 가파른 곳이 둘레에 없는 조각은 그림자를 드리우지 않는다(MmoMapDecoration의 AddChunks).
     casting = sum(chunk.get_editor_property("cast_shadow") for chunk in chunks)
-    if len(chunks) != 169 or not 0 < casting < 169 or any(chunk.get_material(0) != floor for chunk in chunks):
+    if len(chunks) != 169 or not 0 < casting < 169 or any(chunk.get_material(0).get_editor_property("parent") != floor for chunk in chunks):
         raise RuntimeError(f"Invalid terrain assignments: {len(chunks)} chunks, {casting} casting")
-    unreal.log("[ground] Verified 169 terrain meshes, 5 layers, 10 layer textures, ground occlusion, 5 PBR inputs")
+    # 조각의 재질은 쓰지 않는 층을 끈 MI_Ground의 자식이다(MmoMapDecoration의 DressTerrain). 광장은 켜져 있고 들판은 꺼져 있어야 한다.
+    layers_on = lambda chunk: [library.get_material_instance_static_switch_parameter_value(chunk.get_material(0), name)
+                               for name in ("HasTown", "HasCobble", "HasScorch", "HasVerge")]
+    plaza_chunk = next(chunk for chunk in chunks if chunk.static_mesh.get_name() == "SM_Terrain_6_6")
+    wild = sum(not any(layers_on(chunk)) for chunk in chunks)
+    if not all(layers_on(plaza_chunk)[:2]) or wild < 100:
+        raise RuntimeError(f"Invalid ground layer switches: plaza {layers_on(plaza_chunk)}, {wild} plain chunks")
+    unreal.log(f"[ground] Verified 169 terrain meshes, 5 layers, 10 layer textures, ground occlusion, 5 PBR inputs, {wild} plain chunks")
+
+
+def check_town_ground():
+    """휴대폰이 읽는 구운 마을 땅이 줄어들지 않은 크기로, 광장이 든 조각의 자리에 맞게 있는지 검사한다."""
+    library = unreal.MaterialEditingLibrary
+    town = unreal.load_asset("/Game/Environment/Town/MI_TownGround")
+    if not town or town.get_editor_property("parent") != unreal.load_asset("/Game/Materials/M_TownGround"):
+        raise RuntimeError("Invalid baked town ground")
+    for name, srgb in (("Color", True), ("Surface", False)):
+        tex = library.get_material_instance_texture_parameter_value(town, name)
+        # 게임이 쓰는 크기다. 텍스처 무리의 상한(DefaultDeviceProfiles.ini)에 걸리면 작아진다.
+        if (not tex or tex.get_name() != "T_TownGround" + name or tex.get_editor_property("srgb") != srgb
+                or tex.get_editor_property("lod_group") != unreal.TextureGroup.TEXTUREGROUP_PROJECT01
+                or tex.get_editor_property("compression_no_alpha") or tex.blueprint_get_size_x() != 8192):
+            raise RuntimeError(f"Invalid baked town ground texture: {name}")
+    box = unreal.load_asset("/Game/Environment/Terrain/SM_Terrain_6_6").get_bounding_box()
+    rect = library.get_material_instance_vector_parameter_value(town, "Rect")
+    if max(abs(rect.r - box.min.x), abs(rect.g - box.min.y), abs(rect.b - (box.max.x - box.min.x)), abs(rect.b - (box.max.y - box.min.y))) > 1:
+        raise RuntimeError(f"Baked town ground does not cover its terrain chunk: {rect}")
+    unreal.log("[ground] Verified the baked town ground, 2 textures at 8192")
 
 
 def check_field_props(actors):
@@ -776,5 +803,6 @@ def check_battle_markers():
 
 
 check_terrain()
+check_town_ground()
 check_knight()
 check_battle_markers()

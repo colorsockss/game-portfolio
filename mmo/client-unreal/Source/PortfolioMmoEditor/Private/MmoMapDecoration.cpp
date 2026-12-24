@@ -1415,6 +1415,90 @@ namespace MmoMapDecoration
 		return true;
 	}
 
+	/**
+	 * 조각마다 땅의 재질을 입힌다. 텍스처에 자취가 없는 층(광장, 돌길, 그을린 땅, 전투 구역의 둘레)을 스위치로 끈 자식(Terrain/MI_Ground_<번호>)을
+	 * 골라 셰이더에서 그 계산을 뺀다. 꺼진 층은 그 조각에서 어차피 0이라 그림은 같다.
+	 */
+	bool DressTerrain(AMmoTerrain& Terrain, UMaterialInstanceConstant& Ground, const FMmoFieldLayout& Layout)
+	{
+		const auto Pixels = [&Ground](const TCHAR* Name, TArray64<uint8>& Out)
+		{
+			UTexture* Texture = nullptr;
+			auto* Map = Ground.GetTextureParameterValue(FMaterialParameterInfo(Name), Texture) ? Cast<UTexture2D>(Texture) : nullptr;
+			return Map && Map->Source.GetFormat() == TSF_BGRA8 && Map->Source.GetMipData(Out, 0) ? static_cast<int32>(Map->Source.GetSizeX()) : 0;
+		};
+		TArray64<uint8> Mask, Occlusion;
+		const int32 MaskSize = Pixels(TEXT("GroundMask"), Mask);
+		const int32 OcclusionWidth = Pixels(TEXT("GroundOcclusion"), Occlusion);
+		FLinearColor Plaza, Arena;
+		if (!MaskSize || !OcclusionWidth || !Ground.GetVectorParameterValue(FMaterialParameterInfo(TEXT("PlazaCenter")), Plaza) ||
+			!Ground.GetVectorParameterValue(FMaterialParameterInfo(TEXT("ArenaCenter")), Arena))
+		{
+			UE_LOG(LogMmoMapDecoration, Error, TEXT("MI_Ground has no layer textures. Run MmoBuildMap first."));
+			return false;
+		}
+		const auto Any = [&Layout](const TArray64<uint8>& Texels, int32 Size, int32 Channel, const FBox2D& Area)
+		{
+			// 이어 읽기와 밉이 이웃 칸을 섞으므로 네 칸 더 본다. 필드 밖은 가장자리의 값이 이어진다.
+			const auto Cell = [&](double Meters, int32 Pad) { return FMath::Clamp(FMath::FloorToInt32((Meters - Layout.Min) / Layout.Size * Size) + Pad, 0, Size - 1); };
+			for (int64 Row = Cell(Area.Min.X, -4); Row <= Cell(Area.Max.X, 4); ++Row)
+			{
+				for (int64 Column = Cell(Area.Min.Y, -4); Column <= Cell(Area.Max.Y, 4); ++Column)
+				{
+					if (Texels[(Row * Size + Column) * 4 + Channel])
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		};
+		static const TCHAR* Layers[] = { TEXT("HasTown"), TEXT("HasCobble"), TEXT("HasScorch"), TEXT("HasVerge") };
+		TMap<int32, UMaterialInterface*> Made;
+		TMap<int32, int32> Used;
+		TArray<UStaticMeshComponent*> Chunks;
+		Terrain.GetComponents(Chunks);
+		for (UStaticMeshComponent* Chunk : Chunks)
+		{
+			const FBox Box = Chunk->Bounds.GetBox();
+			const FBox2D Area(FVector2D(Box.Min) * .01, FVector2D(Box.Max) * .01);
+			// M_Ground의 광장 접점은 가운데에서 39 m, 보스의 석환은 9.1 m까지다.
+			const auto Near = [&Area](const FLinearColor& Center, double Reach) { return Area.ExpandBy(Reach).IsInside(FVector2D(Center.R, Center.G)); };
+			const bool Has[] = { Near(Plaza, 39.), Any(Mask, MaskSize, 1, Area) || Near(Plaza, 39.), Any(Mask, MaskSize, 0, Area) || Near(Arena, 9.1), Any(Occlusion, OcclusionWidth, 0, Area) };
+			const int32 Key = Has[0] | Has[1] << 1 | Has[2] << 2 | Has[3] << 3;
+			UMaterialInterface*& Material = Made.FindOrAdd(Key);
+			if (!Material)
+			{
+				FString Filename;
+				auto* Instance = GroundAsset<UMaterialInstanceConstant>(*FString::Printf(TEXT("Terrain/MI_Ground_%d"), Key), Filename);
+				if (!Instance)
+				{
+					UE_LOG(LogMmoMapDecoration, Error, TEXT("Could not load %s."), *Filename);
+					return false;
+				}
+				Instance->SetParentEditorOnly(&Ground);
+				for (int32 Layer = 0; Layer < UE_ARRAY_COUNT(Layers); ++Layer)
+				{
+					Instance->SetStaticSwitchParameterValueEditorOnly(FMaterialParameterInfo(Layers[Layer]), Has[Layer]);
+				}
+				Instance->UpdateStaticPermutation();
+				Instance->PostEditChange();
+				if (!Save(Instance, Filename))
+				{
+					return false;
+				}
+				Material = Instance;
+			}
+			Chunk->SetMaterial(0, Material);
+			++Used.FindOrAdd(Key);
+		}
+		for (const auto& [Key, Count] : Used)
+		{
+			UE_LOG(LogMmoMapDecoration, Display, TEXT("Ground layers %d%d%d%d (town, cobble, scorch, verge): %d chunks."), Key & 1, Key >> 1 & 1, Key >> 2 & 1, Key >> 3 & 1, Count);
+		}
+		return true;
+	}
+
 	bool RefreshTerrain(UWorld& World, const FMmoFieldLayout& Layout)
 	{
 		TActorIterator<AMmoTerrain> Terrain(&World);
@@ -1424,7 +1508,7 @@ namespace MmoMapDecoration
 			UE_LOG(LogMmoMapDecoration, Error, TEXT("The Field level has no terrain."));
 			return false;
 		}
-		UMaterialInterface* Material = First->GetMaterial(0);
+		auto* Ground = LoadObject<UMaterialInstanceConstant>(nullptr, TEXT("/Game/Environment/MI_Ground.MI_Ground"));
 		const int32 ExtMin = Layout.Min - Margin;
 		const int32 Count = (Layout.Size + Margin * 2) / Spacing + 1;
 		TArray<float> Heights;
@@ -1435,7 +1519,7 @@ namespace MmoMapDecoration
 				Heights.Add(Terrain->HeightAt((ExtMin + I * Spacing) * 100., (ExtMin + J * Spacing) * 100.));
 			}
 		}
-		if (!AddChunks(**Terrain, ExtMin, Count, Heights))
+		if (!Ground || !AddChunks(**Terrain, ExtMin, Count, Heights) || !DressTerrain(**Terrain, *Ground, Layout))
 		{
 			return false;
 		}
@@ -1444,7 +1528,6 @@ namespace MmoMapDecoration
 		int32 Casting = 0;
 		for (UStaticMeshComponent* Chunk : Chunks)
 		{
-			Chunk->SetMaterial(0, Material);
 			Casting += Chunk->CastShadow;
 		}
 		UE_LOG(LogMmoMapDecoration, Display, TEXT("Cut the terrain into %d chunks, %d of them cast shadows."), Chunks.Num(), Casting);
@@ -1623,11 +1706,9 @@ namespace MmoMapDecoration
 			UE_LOG(LogMmoMapDecoration, Error, TEXT("The Field level has no Floor actor. Run Scripts/create_content.py first."));
 			return false;
 		}
-		TArray<UStaticMeshComponent*> Chunks;
-		Terrain.GetComponents(Chunks);
-		for (UStaticMeshComponent* Chunk : Chunks)
+		if (!DressTerrain(Terrain, *Instance, Layout))
 		{
-			Chunk->SetMaterial(0, Instance);
+			return false;
 		}
 		// 서버의 칸과 배치는 유지하고, 포장 위로 튀어나온 통행 가능한 장식 식생만 감춘다.
 		for (TActorIterator<AMmoMapObject> It(&World); It; ++It)

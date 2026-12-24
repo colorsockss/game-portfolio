@@ -552,7 +552,8 @@ namespace
 	const FString SwarmRandom = TEXT("float4 r = frac(sin((id+1.)*float4(12.9898,78.233,37.719,93.989))*4375.8545);\n");
 
 	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, bool bSword = false, EBlendMode Blend = BLEND_Additive,
-		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false, float SoftEdge = 0.f)
+		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false, float SoftEdge = 0.f,
+		const TCHAR* Cell = nullptr)
 	{
 		UMaterial* Material = CreateSimple<UMaterial>(Name);
 		Material->BlendMode = Blend;
@@ -596,18 +597,32 @@ namespace
 		if (bWorldTravel)
 		{
 			// 가닥의 난수는 정점에서 한 번만 구한다. 화면을 덮는 안개에서는 픽셀마다 구하는 값이 그대로 비용이 된다.
-			auto* Seed = NewObject<UMaterialExpressionCustom>(Material);
-			Seed->OutputType = CMOT_Float4;
-			Seed->Code = TEXT("float id = floor(UV.x*.5+.01);\n") + SwarmRandom + TEXT("return r;");
-			Seed->Inputs.Empty();
-			FCustomInput& Strand = Seed->Inputs.AddDefaulted_GetRef();
-			Strand.InputName = TEXT("UV");
-			Strand.Input.Connect(0, UV);
-			auto* Carried = NewObject<UMaterialExpressionVertexInterpolator>(Material);
-			Carried->Input.Connect(0, Seed);
-			Pin(TEXT("Seed"), Carried);
-			Material->GetExpressionCollection().AddExpression(Seed);
-			Material->GetExpressionCollection().AddExpression(Carried);
+			// Cell이 있으면 플립북의 자리(tile, cell)도 판마다 정점에서 구해 Seed와 Cell로 넘긴다.
+			const FString Head = TEXT("float id = floor(UV.x*.5+.01);\n") + SwarmRandom;
+			const FString Book = Cell ? Head + TEXT("float s = saturate(UV.x-2.*id), v = UV.y*2.-1., t = Phase;\nfloat4 tile = 0., cell = 0.;\n") + Cell : Head;
+			const auto Carry = [&](const TCHAR* Name, const FString& Body)
+			{
+				auto* Source = NewObject<UMaterialExpressionCustom>(Material);
+				Source->OutputType = CMOT_Float4;
+				Source->Code = Body;
+				Source->Inputs.Empty();
+				for (const auto& [Key, Node] : { TPair<const TCHAR*, UMaterialExpression*>(TEXT("UV"), UV), TPair<const TCHAR*, UMaterialExpression*>(TEXT("Phase"), Progress) })
+				{
+					FCustomInput& Entry = Source->Inputs.AddDefaulted_GetRef();
+					Entry.InputName = Key;
+					Entry.Input.Connect(0, Node);
+				}
+				auto* Carried = NewObject<UMaterialExpressionVertexInterpolator>(Material);
+				Carried->Input.Connect(0, Source);
+				Pin(Name, Carried);
+				Material->GetExpressionCollection().AddExpression(Source);
+				Material->GetExpressionCollection().AddExpression(Carried);
+			};
+			Carry(TEXT("Seed"), Book + (Cell ? TEXT("\nreturn tile;") : TEXT("return r;")));
+			if (Cell)
+			{
+				Carry(TEXT("Cell"), Book + TEXT("\nreturn cell;"));
+			}
 		}
 		Shader->Code = Code;
 		for (UMaterialExpression* Node : TArray<UMaterialExpression*>{Tint, UV, Shader})

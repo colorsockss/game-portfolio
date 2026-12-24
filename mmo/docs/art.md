@@ -57,6 +57,7 @@ git ls-files -oi --exclude-standard -- mmo/art idle/art | rsync -a --files-from=
 | 에셋 | 만드는 것 |
 |---|---|
 | `Maps/Field`, `Materials/M_Ground`, `M_Foliage`, `M_Sky`, `M_Placeholder`, `Environment/Ground/`(`mmo/art/ground/`에서) | `Scripts/create_content.py`(땅, 해, 하늘, 안개, 포스트 프로세스, 머티리얼, 땅 텍스처) |
+| `Materials/M_TownGround`(재질), `Environment/Town/`의 `T_TownGroundColor`, `T_TownGroundSurface`, `MI_TownGround`(휴대폰의 마을 땅) | 재질은 `Scripts/create_content.py`, 텍스처와 인스턴스는 에디터 모듈의 `MmoTownGround`가 `M_Ground`에서 구움(손으로 그리지 않음) |
 | `Environment/T_GroundMask`, `Environment/T_GroundOcclusion`, `Environment/MI_Ground`, `Maps/Field_BuiltData`, `Field`의 맵 액터와 `Foliage` | 에디터 모듈의 `MmoBuildMap`(맵에 놓인 것, 변형, 땅의 마스크와 AO, 흩은 풀, 반사 캡처와 국소 안개) |
 | `Characters/Rotunda` | `Scripts/create_gallery.py`가 `mmo/art/environment/Rotunda.fbx`를 가져와 `M_Frontier`를 연결 |
 | `Characters/M_Character`, `Characters/M_CharacterPBR`, `Characters/M_Celestial`, `Characters/M_EntityColor`, `Materials/M_EntityProp` | `Scripts/create_entity_materials.py`(가져온 텍스처나 원본의 색을 받는 머티리얼) |
@@ -529,7 +530,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 
 [Blender 스크립트](../art/models/field/tripo/prepare.py)가 필드 소품은 새 UV에 색과 접선 공간 노멀을 굽고, 소품과 건물 모두 AO, 거칠기, 금속성을 ORM의 R, G, B에 담습니다. 우물은 수면 32면을 포함합니다. 최종 크기에서 탄젠트를 검사하고 FBX에 내보냅니다. 언리얼은 노멀과 탄젠트를 함께 읽고 노멀 맵의 녹색 채널을 뒤집습니다. 건물은 고밀도 GLB를 별도 보관하고 게임용 메시와 텍스처만 `.blend`에 넣습니다. 소품은 원본과 게임용 메시를 함께 넣습니다.
 
-땅의 높낮이(106)의 메시(`/Game/Environment/Terrain/SM_Terrain_*`)는 `MmoBuildMap`이 맵 데이터에서 코드로 만들고 `MI_Ground`를 입혀 새 그림이 없습니다.
+땅의 높낮이(106)의 메시(`/Game/Environment/Terrain/SM_Terrain_*`)는 `MmoBuildMap`이 맵 데이터에서 코드로 만들고 `MI_Ground`의 자식(`MI_Ground_<번호>`. 그 조각에 없는 층을 끔)을 입혀 새 그림이 없습니다.
 
 ## 땅 텍스처
 
@@ -624,7 +625,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | 연출의 질(105) | `M_Fx`의 노이즈는 땅의 `noise.png`(아래 "땅 텍스처")를 `/Game/Effects/Textures/noise`로 다시 가져와 같이 씀. | 새 그림 없음 |
 | 스킬 섬광 | `SM_FxImpact`는 길이가 다른 광선 28개와 파편 18개를 합친 92삼각형 메시. `MmoCreateEffectAssets`가 고정 시드로 생성하며 기존 `light_01`과 `star_06`을 사용합니다. | 새 그림 없음 |
 | 폭발과 연기의 플립북 | `mmo/art/effects/fluid_blast.png`, `fluid_smoke.png`. 폭발, 연기, 화롯불의 재질이 읽음 | colorsocks가 Blender의 기체 시뮬레이션으로 구움(`art/effects/source/fluid.py`, 2026-12-22). 외부 그림 없음 |
-| 세 직업의 기본 공격과 스킬 | `SM_VfxDots`(조각 110개), `SM_VfxStrands`(가닥 24줄), `SM_VfxFlares`, `SM_VfxSlash`, `SM_VfxTube`, `SM_VfxCrystals`와 재질 `M_Vfx*`. 마법진 세 장과 균열은 `mmo/art/effects/`의 `seal_knight`, `seal_archer`, `seal_mage`, `cracks`(각 PNG)이고 고리마다 따로 돌게 색 채널을 나눴습니다. 운석의 바위 `SM_MeteorRock`은 기울인 절단면 37개로 빚습니다. [작업 기록](effects/player-vfx/README.md) | 직접 만듦. 그림은 [seals.py](../art/effects/seals.py)(Python, Pillow)가 그리고 메시와 재질은 `MmoCreateEffectAssets -PlayerVfxOnly`가 코드로 만듦. 받은 그림 없음(노이즈는 땅의 `noise.png`를 같이 씀) |
+| 세 직업의 기본 공격과 스킬 | `SM_VfxDots`(조각 110개), `SM_VfxStrands`(가닥 24줄), `SM_VfxFlares`(별 모양의 판), `SM_VfxSmoke`와 `SM_VfxBlast`(플립북의 투명한 자리를 잘라 낸 판. 다각형은 [cut.py](../art/effects/source/cut.py)가 구함), `SM_VfxSlash`, `SM_VfxTube`, `SM_VfxCrystals`와 재질 `M_Vfx*`. 마법진 세 장과 균열은 `mmo/art/effects/`의 `seal_knight`, `seal_archer`, `seal_mage`, `cracks`(각 PNG)이고 고리마다 따로 돌게 색 채널을 나눴습니다. 운석의 바위 `SM_MeteorRock`은 기울인 절단면 37개로 빚습니다. [작업 기록](effects/player-vfx/README.md) | 직접 만듦. 그림은 [seals.py](../art/effects/seals.py)(Python, Pillow)가 그리고 메시와 재질은 `MmoCreateEffectAssets -PlayerVfxOnly`가 코드로 만듦. 받은 그림 없음(노이즈는 땅의 `noise.png`를 같이 씀) |
 | 감속·기절 | `SM_Binding`은 덩굴 세 줄과 잎 18장으로 216삼각형입니다. `SM_Daze`는 별 세 개와 꼬리를 포함해 12삼각형입니다. 직선 발사체 종료 신호만으로는 상태를 표시하지 않습니다. | `MmoCreateEffectAssets -ConditionsOnly` |
 | 발사 준비 | `SM_SpellFocus`에는 빛이 모이는 열두 갈래와 교차면 세 장이 있습니다. `M_SpellFocus`가 같은 계열의 마법탄 색을 받고 보석의 앞면에서 짧게 반짝입니다. | 새 그림 없음 |
 | 금빛 화살 | 고블린 궁수의 `MoonleafArrow`와 깃 뒤에 놓인 `MoonleafTrail`은 두 궁수가 공유합니다. `M_ArrowWake`가 비행 거리로 금빛 중심과 가장자리의 빛을 움직입니다. | 기존 장비 그림 |
