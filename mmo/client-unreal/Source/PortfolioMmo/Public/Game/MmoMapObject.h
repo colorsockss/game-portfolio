@@ -82,6 +82,9 @@ public:
 	const FMmoMapObjectKind& Kind() const { return KindRow; }
 	UStaticMeshComponent& Mesh() const { return *MeshComponent; }
 
+	/** 몸을 가리는 동안만 구멍을 낼 수 있는 부모 재질로 바꾼다. 평소의 재질(_Solid)은 같은 그림의 불투명한 자식이라 가려진 픽셀을 계산하지 않는다. */
+	static void SetOpening(UStaticMeshComponent& Mesh, bool bOpen);
+
 	/** 방향대로 돌린 뒤 차지하는 x, z 칸 수(m). 90도와 270도는 가로와 세로가 바뀐다. */
 	static FIntPoint Footprint(const FMmoMapObjectKind& Kind, int32 Rotation);
 

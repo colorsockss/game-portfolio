@@ -1,70 +1,70 @@
 // 구역의 배치와 색조는 60 m 지도(Tint)가 정하고, 결은 실제 크기로 구운 두 겹의 땅(GrainA·GrainB)이 채운다.
-float wet = Water * smoothstep(.485,.58,Packed.b);
-float metal = (1.-Water)*saturate(Packed.b*1.52);
-float K = Layer.x;
-float3 Map = Tint;
+half wet = Water * smoothstep(.485,.58,Packed.b);
+half metal = (1.-Water)*saturate(Packed.b*1.52);
+half K = Layer.x;
+half3 Map = Tint;
 // 성좌궁의 남색 석판은 푸른 회색으로, 별무늬는 청록으로 돌린다.
-if (Region == 10.) Map = lerp(Tint*float3(.94,1.16,.50), Tint*float3(1.,1.,.9), metal);
-float4 Set = Region < 1.5 ? float4(.300,.520,.120,.150) : Region < 2.5 ? float4(.024,.032,.070,.075) :
-             Region < 3.5 ? float4(.330,.260,.165,.190) : Region < 4.5 ? float4(.560,.540,.390,.290) :
-             Region < 5.5 ? float4(.235,.260,.158,.086) : Region < 6.5 ? float4(.090,.045,.082,.050) :
-             Region < 7.5 ? float4(.800,.600,.900,.360) : Region < 8.5 ? float4(.230,.290,.205,.190) :
-             Region < 9.5 ? float4(.026,.034,.062,.060) : float4(.040,.040,.056,.054);
+if (Region == 10.) Map = lerp(Tint*half3(.94,1.16,.50), Tint*half3(1.,1.,.9), metal);
+half4 Set = Region < 1.5 ? half4(.300,.520,.120,.150) : Region < 2.5 ? half4(.024,.032,.070,.075) :
+             Region < 3.5 ? half4(.330,.260,.165,.190) : Region < 4.5 ? half4(.560,.540,.390,.290) :
+             Region < 5.5 ? half4(.235,.260,.158,.086) : Region < 6.5 ? half4(.090,.045,.082,.050) :
+             Region < 7.5 ? half4(.800,.600,.900,.360) : Region < 8.5 ? half4(.230,.290,.205,.190) :
+             Region < 9.5 ? half4(.026,.034,.062,.060) : half4(.040,.040,.056,.054);
 // x: 지도의 색상을 지키는 정도(나머지는 구운 땅의 제 색), y: 지도 색의 채도. 구역의 테마 색은 지도에 있으므로 결을 얹어도 색은 지도를 따른다.
-float2 Hue = Region < 1.5 ? float2(.82,.84) : Region < 2.5 ? float2(.82,1.08) : Region < 3.5 ? float2(.86,.84) :
-             Region < 4.5 ? float2(.62,.62) : Region < 5.5 ? float2(.84,.98) : Region < 6.5 ? float2(.84,1.) :
-             Region < 7.5 ? float2(.72,1.25) : Region < 8.5 ? float2(.84,1.) : Region < 9.5 ? float2(.72,1.) : float2(.86,.85);
-float3 Luma = float3(.26,.63,.11);
-float y = dot(Map,Luma);
+half2 Hue = Region < 1.5 ? half2(.82,.84) : Region < 2.5 ? half2(.82,1.08) : Region < 3.5 ? half2(.86,.84) :
+             Region < 4.5 ? half2(.62,.62) : Region < 5.5 ? half2(.84,.98) : Region < 6.5 ? half2(.84,1.) :
+             Region < 7.5 ? half2(.72,1.25) : Region < 8.5 ? half2(.84,1.) : Region < 9.5 ? half2(.72,1.) : half2(.86,.85);
+half3 Luma = half3(.26,.63,.11);
+half y = dot(Map,Luma);
 // 금박·상감과 대리석 문양, 얼음판은 지도의 색을 그대로 지킨다.
-float ice = Region == 7. ? smoothstep(.04,.16,(Map.b-Map.r)/max(y,.02)-.38) : 0.;
-float blue = Region == 8. ? smoothstep(.0,.05,Map.b-Map.r) : 0.;
-float keep = saturate(Hue.x + metal + ice + blue);
+half ice = Region == 7. ? smoothstep(.04,.16,(Map.b-Map.r)/max(y,.02)-.38) : 0.;
+half blue = Region == 8. ? smoothstep(.0,.05,Map.b-Map.r) : 0.;
+half keep = saturate(Hue.x + metal + ice + blue);
 // 포장된 바닥은 다듬은 돌이라 얼룩을 줄이고 요철은 법선에 맡긴다.
-float Calm = Region == 5. ? .22 : Region == 6. || Region >= 9. ? .62 : 1.;
-float3 Own = lerp(GrainA/max(MeanA,.001), GrainB/max(MeanB,.001), K);
+half Calm = Region == 5. ? .22 : Region == 6. || Region >= 9. ? .62 : 1.;
+half3 Own = lerp(GrainA/max(MeanA,.001), GrainB/max(MeanB,.001), K);
 Own = lerp(1.,Own,Region == 8. ? lerp(1.,.62,K) : Calm);
 // 고목림의 낙엽은 콘플레이크처럼 하얗게 튀지 않게 밝은 쪽만 눌러 젖은 갈색으로 남긴다.
 if (Region == 2.) Own /= 1.+.85*max(Own-.8,0.);
 // 구운 눈은 거의 고른 흰색이라 결이 묻힌다. 골과 둔덕의 차이를 벌린다.
 if (Region == 7.) Own = pow(max(Own,.01),1.7);
-float Relief = dot(Own,Luma);
-float3 Chroma = lerp(1., Map/max(y,.004), lerp(Hue.y,1.,saturate(metal+blue)));
-float Tone = pow(clamp(y/lerp(Set.x,Set.y,K),.05,3.), Region == 5. ? 1.3 : .82);
-float3 c = lerp(Own, Relief*Chroma, keep) * lerp(Set.z,Set.w,K) * Tone;
+half Relief = dot(Own,Luma);
+half3 Chroma = lerp(1., Map/max(y,.004), lerp(Hue.y,1.,saturate(metal+blue)));
+half Tone = pow(clamp(y/lerp(Set.x,Set.y,K),.05,3.), Region == 5. ? 1.3 : .82);
+half3 c = lerp(Own, Relief*Chroma, keep) * lerp(Set.z,Set.w,K) * Tone;
 c = lerp(c, Map*lerp(1.,Relief,.35), saturate(metal + ice*.55));
 // 해가 누렇게 물들이는 만큼 테마 색 쪽으로 되돌린다. 풀은 초록, 채석장은 황토, 눈은 푸른 흰색이다.
-float3 Theme = Region == 1. ? lerp(1.,float3(.62,1.04,1.00),smoothstep(-.034,.068,Tint.g-Tint.r)) : Region == 3. ? float3(1.,1.12,1.) :
-               Region == 2. ? float3(.80,.98,1.16) : Region == 4. ? float3(1.,1.06,1.16) : Region == 5. ? float3(1.26,1.27,1.17) : Region == 7. ? float3(.80,.96,1.18) : 1.;
+half3 Theme = Region == 1. ? lerp(1.,half3(.62,1.04,1.00),smoothstep(-.034,.068,Tint.g-Tint.r)) : Region == 3. ? half3(1.,1.12,1.) :
+               Region == 2. ? half3(.80,.98,1.16) : Region == 4. ? half3(1.,1.06,1.16) : Region == 5. ? half3(1.26,1.27,1.17) : Region == 7. ? half3(.80,.96,1.18) : 1.;
 c *= Theme;
 // 이끼는 얼룩이 넓은 곳의 숲 바닥과 늪길의 낮은 줄눈에 덩어리로 앉는다.
-if (Region == 2.) c = lerp(c, float3(.026,.050,.013)*(.12+1.05*Relief*Relief), smoothstep(.34,.72,Wear)*.72);
-if (Region == 6.) c = lerp(c, float3(.034,.050,.015)*(.6+.6*Relief), (1.-metal)*(1.-Water*wet)*max(smoothstep(.95,.45,Tone)*.8, smoothstep(.70,.95,Wear)*.5));
+if (Region == 2.) c = lerp(c, half3(.026,.050,.013)*(.12+1.05*Relief*Relief), smoothstep(.34,.72,Wear)*.72);
+if (Region == 6.) c = lerp(c, half3(.034,.050,.015)*(.6+.6*Relief), (1.-metal)*(1.-Water*wet)*max(smoothstep(.95,.45,Tone)*.8, smoothstep(.70,.95,Wear)*.5));
 if (Region == 3.) c *= lerp(.58,1.16,smoothstep(.18,.74,Wear));
 // 물기가 고인 자리는 어둡고 매끈하다(거칠기도 같은 Damp를 쓴다).
 c *= lerp(1.,.74,Damp*(1.-metal));
 c *= lerp(.55,1.,Surface.y);
 if (wet > 0.) {
-    float contrast = clamp(Relief-1.,-.8,1.2);
-    float3 sea = Map;
+    half contrast = clamp(Relief-1.,-.8,1.2);
+    half3 sea = Map;
     if (Region == 4.) {
         // 얕은 바닥을 통해 모래와 바위의 색이 어렴풋이 비친다.
-        float bottom = 1.-smoothstep(.53,.89,Packed.b);
-        float shoal = smoothstep(.17,.82,Wear+.28*contrast);
-        sea = lerp(Map,y*float3(.55,1.02,1.2),.15)*float3(.34,.68,.84);
-        sea = lerp(sea,lerp(float3(.026,.075,.078),float3(.24,.29,.19),shoal),bottom*lerp(.5,.3,shoal));
+        half bottom = 1.-smoothstep(.53,.89,Packed.b);
+        half shoal = smoothstep(.17,.82,Wear+.28*contrast);
+        sea = lerp(Map,y*half3(.55,1.02,1.2),.15)*half3(.34,.68,.84);
+        sea = lerp(sea,lerp(half3(.026,.075,.078),half3(.24,.29,.19),shoal),bottom*lerp(.5,.3,shoal));
         sea *= 1.+bottom*(.2*contrast+.83*(Current.z-.15));
     } else {
-        sea = lerp(Map,y*float3(.70,.96,1.04),.12)*.62;
-        float silt = (1.-smoothstep(.54,.69,Packed.b))*smoothstep(.4,.95,Wear+.18*contrast);
-        sea = lerp(sea,float3(.042,.056,.047)*(1.+.37*contrast),silt*.42);
+        sea = lerp(Map,y*half3(.70,.96,1.04),.12)*.62;
+        half silt = (1.-smoothstep(.54,.69,Packed.b))*smoothstep(.4,.95,Wear+.18*contrast);
+        sea = lerp(sea,half3(.042,.056,.047)*(1.+.37*contrast),silt*.42);
         sea *= (1.+.24*(Current.z-.15))*(1.-.91*Reflection.a);
     }
     c = lerp(c,sea,wet);
 }
 // 바깥 흙과 맞닿기 전에 포장과 문양을 작은 덩어리로 닳게 한다. 물가는 보존한다.
-float erosion = 1.-smoothstep(.04,lerp(3.6,1.23,Water),Bank+(.54-Wear)*.72);
+half erosion = 1.-smoothstep(.04,lerp(3.6,1.23,Water),Bank+(.54-Wear)*.72);
 if (erosion > 0.) {
-    float Biome = Region;
-    float Scattered = .24+.56*Wear;
-    float Snow = .9;
+    half Biome = Region;
+    half Scattered = .24+.56*Wear;
+    half Snow = .9;

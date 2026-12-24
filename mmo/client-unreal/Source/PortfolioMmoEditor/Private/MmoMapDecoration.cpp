@@ -3,6 +3,7 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Async/ParallelFor.h"
+#include "FileHelpers.h"
 #include "TextureCompiler.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/LocalFogVolumeComponent.h"
@@ -1323,11 +1324,135 @@ namespace MmoMapDecoration
 		return Mesh || Name == MeshKey ? Mesh : LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Environment/%s.%s"), *MeshKey, *MeshKey), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
 
+	// 땅의 격자: 필드 둘레의 폭(m), 점 사이(m), 한 변의 조각 수. 조각 하나는 60 m라 카메라에 한두 개만 걸린다.
+	constexpr int32 Margin = 90;
+	constexpr int32 Spacing = 3;
+	constexpr int32 ChunksPerSide = 13;
+
+	/** 땅을 한 변 ChunksPerSide개의 조각으로 나눠 메시를 붙인다(카메라가 보는 조각만 그림). 충돌은 삼각형 그대로이고 카메라는 막지 않는다. */
+	bool AddChunks(AMmoTerrain& Terrain, int32 ExtMin, int32 Count, TConstArrayView<float> Heights)
+	{
+		TArray<UStaticMeshComponent*> Old;
+		Terrain.GetComponents(Old);
+		for (UStaticMeshComponent* Chunk : Old)
+		{
+			Terrain.RemoveInstanceComponent(Chunk);
+			Chunk->DestroyComponent();
+		}
+		const int32 Quads = Count - 1;
+		const int32 PerChunk = FMath::DivideAndRoundUp(Quads, ChunksPerSide);
+		// 해(35도)보다 완만한 땅은 어디에도 그림자를 드리우지 못한다. 절벽 위의 평지가 빠지지 않게 이웃 조각까지 본다.
+		const auto Casts = [&](int32 CI, int32 CJ)
+		{
+			const double Steep = Spacing * 100. * FMath::Tan(FMath::DegreesToRadians(30.));
+			for (int32 I = FMath::Max(0, (CI - 1) * PerChunk); I < FMath::Min(Quads, (CI + 2) * PerChunk); ++I)
+			{
+				for (int32 J = FMath::Max(0, (CJ - 1) * PerChunk); J < FMath::Min(Quads, (CJ + 2) * PerChunk); ++J)
+				{
+					const float Here = Heights[I * Count + J];
+					if (FMath::Abs(Heights[(I + 1) * Count + J] - Here) > Steep || FMath::Abs(Heights[I * Count + J + 1] - Here) > Steep)
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		};
+		for (int32 CI = 0; CI < ChunksPerSide; ++CI)
+		{
+			for (int32 CJ = 0; CJ < ChunksPerSide; ++CJ)
+			{
+				const int32 I0 = CI * PerChunk;
+				const int32 J0 = CJ * PerChunk;
+				const int32 I1 = FMath::Min(I0 + PerChunk, Quads);
+				const int32 J1 = FMath::Min(J0 + PerChunk, Quads);
+				const int32 Width = J1 - J0 + 1;
+				TArray<FVector3f> Positions;
+				TArray<FVector2f> UVs;
+				TArray<FVector3f> Normals;
+				TArray<int32> Triangles;
+				for (int32 I = I0; I <= I1; ++I)
+				{
+					for (int32 J = J0; J <= J1; ++J)
+					{
+						const float WX = (ExtMin + I * Spacing) * 100.0f;
+						const float WY = (ExtMin + J * Spacing) * 100.0f;
+						Positions.Add(FVector3f(WX, WY, Heights[I * Count + J]));
+						UVs.Add(FVector2f(WY / 100.0f, WX / 100.0f));
+						// 조각을 나누기 전의 높이 격자로 양쪽의 경사를 함께 읽는다.
+						Normals.Add(FVector3f(Terrain.NormalAt(WX, WY)));
+					}
+				}
+				for (int32 I = 0; I < I1 - I0; ++I)
+				{
+					for (int32 J = 0; J < J1 - J0; ++J)
+					{
+						const int32 V00 = I * Width + J;
+						const int32 V10 = V00 + Width;
+						const int32 V01 = V00 + 1;
+						const int32 V11 = V10 + 1;
+						// 대각선은 (I, J)–(I+1, J+1)(AMmoTerrain::HeightAt과 같음). 위에서 볼 때 앞면이 되는 차례.
+						Triangles.Append({ V00, V11, V10, V00, V01, V11 });
+					}
+				}
+				const FString Name = FString::Printf(TEXT("/Game/Environment/Terrain/SM_Terrain_%d_%d"), CI, CJ);
+				UStaticMesh* Mesh = MmoMeshBuilder::Create(Name, Positions, UVs, Triangles, nullptr, true, Normals);
+				if (!Mesh)
+				{
+					return false;
+				}
+				UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(&Terrain, *FString::Printf(TEXT("Chunk_%d_%d"), CI, CJ));
+				Component->SetStaticMesh(Mesh);
+				Component->SetMobility(EComponentMobility::Static);
+				Component->SetupAttachment(Terrain.GetRootComponent());
+				Component->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+				Component->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+				Component->SetCastShadow(Casts(CI, CJ));
+				Terrain.AddInstanceComponent(Component);
+				Component->RegisterComponent();
+			}
+		}
+		return true;
+	}
+
+	bool RefreshTerrain(UWorld& World, const FMmoFieldLayout& Layout)
+	{
+		TActorIterator<AMmoTerrain> Terrain(&World);
+		UStaticMeshComponent* First = Terrain ? Terrain->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+		if (!First)
+		{
+			UE_LOG(LogMmoMapDecoration, Error, TEXT("The Field level has no terrain."));
+			return false;
+		}
+		UMaterialInterface* Material = First->GetMaterial(0);
+		const int32 ExtMin = Layout.Min - Margin;
+		const int32 Count = (Layout.Size + Margin * 2) / Spacing + 1;
+		TArray<float> Heights;
+		for (int32 I = 0; I < Count; ++I)
+		{
+			for (int32 J = 0; J < Count; ++J)
+			{
+				Heights.Add(Terrain->HeightAt((ExtMin + I * Spacing) * 100., (ExtMin + J * Spacing) * 100.));
+			}
+		}
+		if (!AddChunks(**Terrain, ExtMin, Count, Heights))
+		{
+			return false;
+		}
+		TArray<UStaticMeshComponent*> Chunks;
+		Terrain->GetComponents(Chunks);
+		int32 Casting = 0;
+		for (UStaticMeshComponent* Chunk : Chunks)
+		{
+			Chunk->SetMaterial(0, Material);
+			Casting += Chunk->CastShadow;
+		}
+		UE_LOG(LogMmoMapDecoration, Display, TEXT("Cut the terrain into %d chunks, %d of them cast shadows."), Chunks.Num(), Casting);
+		return FEditorFileUtils::SaveLevel(Terrain->GetLevel());
+	}
+
 	AMmoTerrain* BuildTerrain(UWorld& World, const FMmoFieldLayout& Layout, const TArray<bool>& Natural)
 	{
-		constexpr int32 Margin = 90;
-		constexpr int32 Spacing = 3;
-		constexpr int32 ChunksPerSide = 4;
 		const int32 N = Layout.Size + Margin * 2;
 		const int32 ExtMin = Layout.Min - Margin;
 		const auto Inside = [&](int32 Column, int32 Row)
@@ -1461,61 +1586,9 @@ namespace MmoMapDecoration
 		Terrain->SetFolderPath(TEXT("Map"));
 		Terrain->SetHeights(FVector2D(ExtMin * 100.0, ExtMin * 100.0), Spacing * 100.0f, Count, Count, Heights);
 
-		// 조각: 한 변을 ChunksPerSide로 나눈 사각형마다 메시 하나(카메라가 보는 조각만 그림). 충돌은 삼각형 그대로이고 카메라는 막지 않는다.
-		const int32 Quads = Count - 1;
-		const int32 PerChunk = FMath::DivideAndRoundUp(Quads, ChunksPerSide);
-		for (int32 CI = 0; CI < ChunksPerSide; ++CI)
+		if (!AddChunks(*Terrain, ExtMin, Count, Heights))
 		{
-			for (int32 CJ = 0; CJ < ChunksPerSide; ++CJ)
-			{
-				const int32 I0 = CI * PerChunk;
-				const int32 J0 = CJ * PerChunk;
-				const int32 I1 = FMath::Min(I0 + PerChunk, Quads);
-				const int32 J1 = FMath::Min(J0 + PerChunk, Quads);
-				const int32 Width = J1 - J0 + 1;
-				TArray<FVector3f> Positions;
-				TArray<FVector2f> UVs;
-				TArray<FVector3f> Normals;
-				TArray<int32> Triangles;
-				for (int32 I = I0; I <= I1; ++I)
-				{
-					for (int32 J = J0; J <= J1; ++J)
-					{
-						const float WX = (ExtMin + I * Spacing) * 100.0f;
-						const float WY = (ExtMin + J * Spacing) * 100.0f;
-						Positions.Add(FVector3f(WX, WY, Heights[I * Count + J]));
-						UVs.Add(FVector2f(WY / 100.0f, WX / 100.0f));
-						// 조각을 나누기 전의 높이 격자로 양쪽의 경사를 함께 읽는다.
-						Normals.Add(FVector3f(Terrain->NormalAt(WX, WY)));
-					}
-				}
-				for (int32 I = 0; I < I1 - I0; ++I)
-				{
-					for (int32 J = 0; J < J1 - J0; ++J)
-					{
-						const int32 V00 = I * Width + J;
-						const int32 V10 = V00 + Width;
-						const int32 V01 = V00 + 1;
-						const int32 V11 = V10 + 1;
-						// 대각선은 (I, J)–(I+1, J+1)(AMmoTerrain::HeightAt과 같음). 위에서 볼 때 앞면이 되는 차례.
-						Triangles.Append({ V00, V11, V10, V00, V01, V11 });
-					}
-				}
-				const FString Name = FString::Printf(TEXT("/Game/Environment/Terrain/SM_Terrain_%d_%d"), CI, CJ);
-				UStaticMesh* Mesh = MmoMeshBuilder::Create(Name, Positions, UVs, Triangles, nullptr, true, Normals);
-				if (!Mesh)
-				{
-					return nullptr;
-				}
-				UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(Terrain, *FString::Printf(TEXT("Chunk_%d_%d"), CI, CJ));
-				Component->SetStaticMesh(Mesh);
-				Component->SetMobility(EComponentMobility::Static);
-				Component->SetupAttachment(Terrain->GetRootComponent());
-				Component->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-				Component->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
-				Terrain->AddInstanceComponent(Component);
-				Component->RegisterComponent();
-			}
+			return nullptr;
 		}
 		UE_LOG(LogMmoMapDecoration, Display, TEXT("Built the terrain: %d x %d points every %d m, %d chunks, steepest walkable slope %.1f degrees."), Count, Count, Spacing,
 			ChunksPerSide * ChunksPerSide, Steepest);

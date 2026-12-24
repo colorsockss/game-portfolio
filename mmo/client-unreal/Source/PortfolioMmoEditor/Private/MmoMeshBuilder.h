@@ -14,4 +14,10 @@ namespace MmoMeshBuilder
 	 */
 	UStaticMesh* Create(const FString& PackageName, const TArray<FVector3f>& Positions, const TArray<FVector2f>& UVs, const TArray<int32>& Triangles,
 		UMaterialInterface* Material, bool bCollision, TConstArrayView<FVector3f> Normals = {});
+
+	/**
+	 * Source의 LOD 0에서 Keep이 고른 삼각형(재질 슬롯, 중심 cm, 첫 점의 UV를 받음)만 담은 메시를 새로 만들어 저장한다. 점의 자리와 재질은 원본 그대로다.
+	 * Margin(cm)은 재질이 점을 움직이는 만큼 컬링 상자를 넓힌다. 고른 삼각형이 없거나 실패하면 nullptr.
+	 */
+	UStaticMesh* Slice(const UStaticMesh& Source, const FString& PackageName, TFunctionRef<bool(FName, const FVector3f&, const FVector2f&)> Keep, const FVector& Margin);
 }

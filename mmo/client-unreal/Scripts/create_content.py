@@ -29,37 +29,38 @@ MAP_SIZE_METERS = 2048
 # 땅(103): MmoBuildMap이 구운 마스크(R 흙, G 돌길, B 그을린 땅, A 숲 바닥. 필드의 작은 모서리가 텍스처 (0, 0)이고 u가 x, v가 z)로
 # 풀밭 위에 네 땅을 섞는다. 마스크의 가장자리는 노이즈로 들쭉날쭉하게 자르고, 풀과 흙은 돌린 두 크기를 섞어 되풀이를 감추며,
 # 큰 노이즈로 밝기와 색을 얼룩지게 한다. 구름은 field_sun.py가 태양에 한 번만 얹는다. 월드의 X가 패킷의 z, Y가 x다.
+# 휴대폰은 16비트 계산이 32비트보다 두 배쯤 빠르다. 자리와 미분, 칸 번호만 float로 두고 색과 비중은 half로 계산한다.
 GROUND_WEIGHTS = """
 float2 Meters = WorldPos.xy / 100.0;
 float2 FieldUV = (Meters.yx - FieldMin) / FieldSize;
 // 전투 지역의 포장이 끊긴 자리부터 공용 식생이 시작되는 곳까지 흙의 성분을 이어 준다.
 // R은 원래 접지값, G는 22 간격으로 저장한 구역 번호, B는 모퉁이를 둥글린 경계까지의 거리다.
-float3 Land = Texture2DSample(TexOcclusion, TexOcclusionSampler, FieldUV).rgb;
+half3 Land = Texture2DSample(TexOcclusion, TexOcclusionSampler, FieldUV).rgb;
 // 경계에서 11.8 m 안쪽은 전투 지면이 빈틈없이 덮는다. 폰은 잘라 낸 재질 아래의 땅도 그리므로 여기서 끝낸다.
-[branch] if (Land.b > .99) { Pigment = 0.; Metal = 0.; return float4(.5,.5,1.,1.); }
+[branch] if (Land.b > .99) { Pigment = 0.; Metal = 0.; return half4(.5,.5,1.,1.); }
 // 분기 안에서는 미분을 쓸 수 없어 먼저 구해 둔다.
 float2 Mx = ddx(Meters), My = ddy(Meters);
 // 필드 밖(바닥은 2,048 m)은 마스크를 쓰지 않는다(가장자리 픽셀이 지평선까지 늘어나 줄무늬가 됨).
-float4 Roads = Texture2DSample(TexMask, TexMaskSampler, FieldUV);
-float4 Mask = Roads * (1.0 - smoothstep(0.49, 0.5, max(abs(FieldUV.x - 0.5), abs(FieldUV.y - 0.5))));
+half4 Roads = Texture2DSample(TexMask, TexMaskSampler, FieldUV);
+half4 Mask = Roads * (1.0 - smoothstep(0.49, 0.5, max(abs(FieldUV.x - 0.5), abs(FieldUV.y - 0.5))));
 // 한 장의 노이즈를 여러 크기로 비틀어 숲과 흙의 경계가 격자처럼 반복되지 않게 한다.
-float3 Big = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 97.0).rgb;
+half3 Big = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 97.0).rgb;
 float2 Sweep = sin(float2(dot(Meters,float2(.13,.084)),dot(Meters,float2(-.07,.177))) + Big.gr * 2.);
-float3 Drift = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 18.7 + Big.bg * .68 + Sweep * .12).rgb;
+half3 Drift = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 18.7 + Big.bg * .68 + Sweep * .12).rgb;
 float2 Warp = (Drift.rg - .5) * .88 + (Big.gb - .5) * .74;
-float3 Grain = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 3.7 + Warp * .46 + Sweep * .26).rgb;
+half3 Grain = Texture2DSample(TexNoise, TexNoiseSampler, Meters / 3.7 + Warp * .46 + Sweep * .26).rgb;
 // 자갈이 카메라에서 같은 간격으로 찍히지 않도록 큰 결에 따라 두 크기의 위상과 비중을 바꾼다.
 float2 Across = float2(.894*Meters.x-.448*Meters.y, .448*Meters.x+.894*Meters.y);
-float3 Specks = Texture2DSample(TexNoise, TexNoiseSampler, Meters*1.37 + Warp + Grain.gr*.79).rgb;
-float3 Scree = Texture2DSample(TexNoise, TexNoiseSampler, Across*.857 + Sweep*.31 - Grain.bg*.87).gbr;
-float3 Gravel = saturate(.5 + 1.22*(lerp(Specks,Scree,.19+.66*smoothstep(.23,.71,Drift.b))-.5));
-float Jag = dot(float3(Drift.b,Grain.r,Gravel.g)-.5,float3(.21,.28,.18));
-float Forest = smoothstep(.13,.84,Mask.a + Jag*.7);
+half3 Specks = Texture2DSample(TexNoise, TexNoiseSampler, Meters*1.37 + Warp + Grain.gr*.79).rgb;
+half3 Scree = Texture2DSample(TexNoise, TexNoiseSampler, Across*.857 + Sweep*.31 - Grain.bg*.87).gbr;
+half3 Gravel = saturate(.5 + 1.22*(lerp(Specks,Scree,.19+.66*smoothstep(.23,.71,Drift.b))-.5));
+half Jag = dot(half3(Drift.b,Grain.r,Gravel.g)-.5,half3(.21,.28,.18));
+half Forest = smoothstep(.13,.84,Mask.a + Jag*.7);
 // 풀에서 길로 넘어가는 좁은 띠에만 잔돌과 풀뿌리의 그늘을 남긴다.
-float Dirt = smoothstep(.21,.79,Mask.r + Jag);
-float VergeGravel = (4.*Dirt*(1.-Dirt)) * smoothstep(.34,.66,Gravel.g+.32*(Grain.g-.5));
-float Cobble = smoothstep(.105,.76,Mask.g + Jag*.76);
-float Scorch = saturate((Mask.b + Jag - 0.3) * 2.5);
+half Dirt = smoothstep(.21,.79,Mask.r + Jag);
+half VergeGravel = (4.*Dirt*(1.-Dirt)) * smoothstep(.34,.66,Gravel.g+.32*(Grain.g-.5));
+half Cobble = smoothstep(.105,.76,Mask.g + Jag*.76);
+half Scorch = saturate((Mask.b + Jag - 0.3) * 2.5);
 """
 PLAZA = """
 // 도시에만 쓰는 지름 11.7 m의 상감. 광장을 벗어나면 아틀라스를 읽지 않는다.
@@ -72,7 +73,7 @@ return Texture2DSampleGrad(Stone, StoneSampler, TileUV, U, V);
 # 석판의 밝기, 모서리 경사 두 성분, 석판 비중을 한 벡터에 담는다. 색·법선·거칠기가 같은 줄눈을 사용한다.
 PAVING = """
 float2 P = Meters.yx;
-float Road = Roads.g;
+half Road = Roads.g;
 // 광장 중심에서 바깥까지 큰 판석을 깔고 외곽 두 줄만 방사형 경계석을 쓴다.
 float2 Offset = P - Plaza.yx;
 float Radial = length(Offset);
@@ -81,33 +82,35 @@ float Edge = Radial - (Plaza.z - 1.55);
 [branch] if (Road >= .59 || Radial <= Plaza.z) {
 float2 Reach = abs(Mx) + abs(My);
 float AA = min(.056, max(Reach.x,Reach.y)*.35);
-float3 Chips = Texture2DSampleGrad(TexNoise, TexNoiseSampler, P*.82, Mx.yx*.82, My.yx*.82).rgb;
+half3 Chips = Texture2DSampleGrad(TexNoise, TexNoiseSampler, P*.82, Mx.yx*.82, My.yx*.82).rgb;
 float2 Axis = Offset / max(.001, Radial);
 float2 Cell = (P + (Chips.rg - .5) * .076) / float2(1.37,1.18);
 Cell.x += .5 * frac(floor(Cell.y) * .5) * 2.;
-float Curb = step(0.,Edge) * (1. - step(.84,Edge));
+half Curb = step(0.,Edge) * (1. - step(.84,Edge));
+[branch] if (Curb > 0.) {
 float2 Arc = float2(atan2(Offset.y, Offset.x + .0001) * (112. / 6.2831853), Edge / .42);
 Arc.x += step(1.,Arc.y)*.5;
-Cell = lerp(Cell, Arc + (Chips.rg-.5)*.028, Curb);
+Cell = Arc + (Chips.rg-.5)*.028;
+}
 float2 Tile = floor(Cell);
 // 낮은 정밀도에서도 소수부를 잃지 않도록 해시의 중간값을 작게 유지한다.
 float2 Seed = frac(Tile.x * float2(.1573, .5217) + Tile.y * float2(.618, .341));
-Seed = frac((Seed + .17) * (Seed.yx + float2(2.17,3.27)) * 3.13);
+Seed = frac((Seed + .17) * (Seed.yx + half2(2.17,3.27)) * 3.13);
 float2 Local = frac(Cell) - .5;
-float2 Margin = .5 - abs(Local);
+half2 Margin = .5 - abs(Local);
 // 모서리가 조금씩 깨져 있고 일부 판석에만 금이 간다.
-float Joint = min(min(Margin.x, Margin.y), (Margin.x + Margin.y) * .7071 - .014);
+half Joint = min(min(Margin.x, Margin.y), (Margin.x + Margin.y) * .7071 - .014);
 Joint -= .037 * saturate((Chips.b - .56) * 4.) + .006 * Seed.y;
-float Gap = 1. - smoothstep(.003-AA, .046+AA, Joint);
-float Fracture = abs(Local.x + Local.y * (Seed.y - .61) * 2.8 + (Chips.b - .5) * .16 - .24);
-float Crack = (1. - smoothstep(.002-AA, .019+AA, Fracture)) * (.017/(.017+AA)) * step(.82, Seed.x) * smoothstep(-.28, .38, Local.y);
-float Chip = smoothstep(.56,.73, Chips.g) * (1.-smoothstep(.015,.15,Joint));
-float Shade = (.78 + .47 * Seed.x) * (1. - .75 * Gap) * (1. - .68 * Crack) * (1. - .42 * Chip);
+half Gap = 1. - smoothstep(.003-AA, .046+AA, Joint);
+half Fracture = abs(Local.x + Local.y * (Seed.y - .61) * 2.8 + (Chips.b - .5) * .16 - .24);
+half Crack = (1. - smoothstep(.002-AA, .019+AA, Fracture)) * (.017/(.017+AA)) * step(.82, Seed.x) * smoothstep(-.28, .38, Local.y);
+half Chip = smoothstep(.56,.73, Chips.g) * (1.-smoothstep(.015,.15,Joint));
+half Shade = (.78 + .47 * Seed.x) * (1. - .75 * Gap) * (1. - .68 * Crack) * (1. - .42 * Chip);
 Shade *= lerp(1.,.75+.45*step(.42,Edge),Curb);
-float2 Slope = sign(Local) * (1. - smoothstep(.016, .082, Margin)) * (1. - Gap * .67);
-Slope = lerp(Slope, float2(-Axis.y, Axis.x)*Slope.x + Axis*Slope.y, Curb);
-float Slabs = max(Curb, smoothstep(.70, .98, Road + (Chips.g - .5) * .20));
-Paving = float4(Shade, Slope * .74 + (Seed - .5) * .065, Slabs);
+half2 Slope = sign(Local) * (1. - smoothstep(.016, .082, Margin)) * (1. - Gap * .67);
+Slope = lerp(Slope, half2(-Axis.y, Axis.x)*Slope.x + Axis*Slope.y, Curb);
+half Slabs = max(Curb, smoothstep(.70, .98, Road + (Chips.g - .5) * .20));
+Paving = half4(Shade, Slope * .74 + (Seed - .5) * .065, Slabs);
 }
 """
 GROUND_COMMON = GROUND_WEIGHTS + """
@@ -116,23 +119,23 @@ GROUND_COMMON = GROUND_WEIGHTS + """
 float2 UV = (Meters + Warp * .94 + Sweep * 1.52) / 4.8;
 // 보이지 않는 층의 텍스처는 분기 안에서 건너뛴다.
 float2 Ux = ddx(UV), Uy = ddy(UV);
-float Biome = round(Land.g * (255. / 22.));
-float Verge = smoothstep(.13,.59,Land.b + Jag*1.42 + (Big.g-.48)*.31) * smoothstep(.045,.14,Land.b);
+half Biome = round(Land.g * (255. / 22.));
+half Verge = smoothstep(.13,.59,Land.b + Jag*1.42 + (Big.g-.48)*.31) * smoothstep(.045,.14,Land.b);
 Verge *= 1. - smoothstep(.485,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
-float GravelEdge = smoothstep(.32,.71,Gravel.b*.52+Grain.r*.48);
-float Scattered = smoothstep(.16,.76,.54*Drift.r+.28*Grain.r+.18*GravelEdge+.48*(Big.b-.48));
-float Snow = Biome == 7. ? smoothstep(.39,.69,Land.b+.84*Jag+.27*(Big.r-.46)) : 0.;
-float AshWeight = Biome == 9. || Biome == 10. ? 1. : 0.;
-float Wear = Drift.g*.51 + Grain.b*.23 + Gravel.b*.14 + Big.b*.12;
-float Trample = smoothstep(.52,.79,Wear) * (1. - Cobble) * (1. - Scorch);
+half GravelEdge = smoothstep(.32,.71,Gravel.b*.52+Grain.r*.48);
+half Scattered = smoothstep(.16,.76,.54*Drift.r+.28*Grain.r+.18*GravelEdge+.48*(Big.b-.48));
+half Snow = Biome == 7. ? smoothstep(.39,.69,Land.b+.84*Jag+.27*(Big.r-.46)) : 0.;
+half AshWeight = Biome == 9. || Biome == 10. ? 1. : 0.;
+half Wear = Drift.g*.51 + Grain.b*.23 + Gravel.b*.14 + Big.b*.12;
+half Trample = smoothstep(.52,.79,Wear) * (1. - Cobble) * (1. - Scorch);
 Dirt = max(Dirt,Trample * lerp(.51,.21,Forest));
-float Patina = smoothstep(.40,.67,Drift.r*.68+Gravel.g*.32);
+half Patina = smoothstep(.40,.67,Drift.r*.68+Gravel.g*.32);
 float2 Turned = float2(UV.x * 0.8 - UV.y * 0.6, UV.x * 0.6 + UV.y * 0.8) * 0.37 + Drift.bg * .22;
-float Cover = smoothstep(.2,.76, Big.r*.54 + Drift.g*.46);
+half Cover = smoothstep(.2,.76, Big.r*.54 + Drift.g*.46);
 float2 Mosaic = Meters - Plaza.xy;
 float DistanceToCenter = length(Mosaic);
 // 광장의 상감과 우물·가판대의 자국은 중심에서 17 m를 넘지 않는다. 그 밖의 필드에서는 계산하지 않는다.
-float Rim = 0., Medallion = 0., Abraded = 0., LeafGold = 0., Tessera = 0., Border = 0., Gold = 0., Wet = 0., Traffic = 0., WornRim = 0.;
+half Rim = 0., Medallion = 0., Abraded = 0., LeafGold = 0., Tessera = 0., Border = 0., Gold = 0., Wet = 0., Traffic = 0., WornRim = 0.;
 [branch] if (DistanceToCenter < max(Plaza.z, 17.)) {
 float OuterBand = abs(DistanceToCenter - (Plaza.z - 1.13));
 Rim = 1.-smoothstep(.38,.43,OuterBand);
@@ -146,14 +149,14 @@ float Radius = abs(DistanceToCenter - 9.35);
 float Band = abs(Radius-2.27);
 Border = 1.-smoothstep(.34,.39,Band);
 float2 Dir = Mosaic/max(.01,DistanceToCenter);
-float2 Turn = abs(Dir);
-float2 Wedge = float2(max(Turn.x,Turn.y),min(Turn.x,Turn.y));
+half2 Turn = abs(Dir);
+half2 Wedge = half2(max(Turn.x,Turn.y),min(Turn.x,Turn.y));
 float Along = min(Wedge.y, (Wedge.x-Wedge.y)*.7071)*DistanceToCenter;
-float Arrow = abs(Band + abs(frac(Along*1.3)-.5)*.58 - .255);
+half Arrow = abs(Band + abs(frac(Along*1.3)-.5)*.58 - .255);
 Gold = max(1.-smoothstep(.018,.046,Arrow),1.-smoothstep(.024,.054,abs(Band-.311)));
 // 우물의 물기와 가판대 앞 마모. 현재 광장 중심에서 본 월드 X, Y 오프셋이다.
-Wet = Cobble * (1. - smoothstep(1.35,3.4,length(Mosaic-float2(5.,5.)) + Jag*3. + Gravel.r*.45));
-Traffic = Cobble * (1. - smoothstep(.5,1.6,length((Mosaic-float2(-4.5,9.))*float2(.34,.64)) + Jag*1.7));
+Wet = Cobble * (1. - smoothstep(1.35,3.4,length(Mosaic-half2(5.,5.)) + Jag*3. + Gravel.r*.45));
+Traffic = Cobble * (1. - smoothstep(.5,1.6,length((Mosaic-half2(-4.5,9.))*half2(.34,.64)) + Jag*1.7));
 // 바깥쪽의 옛 금실은 통행이 많은 곳과 줄눈에서 끊긴다.
 WornRim = lerp(.47,1.,smoothstep(8.,11.,DistanceToCenter)) * (1.-.77*Abraded);
 }
@@ -161,37 +164,37 @@ WornRim = lerp(.47,1.,smoothstep(8.,11.,DistanceToCenter)) * (1.-.77*Abraded);
 float2 LocalStone = Meters - Arena.xy;
 float R = length(LocalStone);
 float2 Heading = 0.;
-float Ring = 0., Broken = 0., Bevel = 0., Carving = 0.;
+half Ring = 0., Broken = 0., Bevel = 0., Carving = 0.;
 [branch] if (R < 9.1) {
 Heading = LocalStone / max(.001, R);
 float Seam = min(abs(R-6.9), abs(R-8.45));
 Ring = Scorch * (1. - smoothstep(.43,.53,Seam + Jag*.24)) * smoothstep(.24,.56,Drift.g + Jag*.7);
 float Sector = atan2(Heading.y, Heading.x + .00001) * 3.81972;
-float Fracture = abs(frac(Sector + step(7.7,R)*.5 + Jag*.09) - .5);
+half Fracture = abs(frac(Sector + step(7.7,R)*.5 + Jag*.09) - .5);
 Broken = (1.-smoothstep(.008,.034,Fracture)) * Ring;
 Bevel = smoothstep(.34,.47,Seam) * Ring;
 Carving = (1.-smoothstep(.018,.051,abs(Seam-.29))) * Ring;
 }
 // 경계는 흐리게 섞지 않는다. 풀 포기 사이의 낮은 자리부터 흙이 드러나고, 돌은 솟은 윗면부터 풀 위로 나온다(가림을 높이로 쓴다).
-float4 Turf = Texture2DSample(GrassData, GrassDataSampler, UV);
-float Blade = Turf.b;
+half4 Turf = Texture2DSample(GrassData, GrassDataSampler, UV);
+half Blade = Turf.b;
 #if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
 Blade = lerp(Blade, Texture2DSample(GrassData, GrassDataSampler, Turned).b, .17+.61*Cover);
 #endif
-float4 Earth = Texture2DSample(DirtData, DirtDataSampler, UV*.9);
-float Clod = Earth.b;
-float Crown = .82;
-float4 Paving = float4(1.,0.,0.,0.);
+half4 Earth = .8;
+half4 Pavers = .82;
+half4 Paving = half4(1.,0.,0.,0.);
 [branch] if (Cobble > 0.) {
-Crown = Texture2DSampleGrad(CobbleData, CobbleDataSampler, Meters/12., Mx/12., My/12.).b;
+Pavers = Texture2DSampleGrad(CobbleData, CobbleDataSampler, Meters/12., Mx/12., My/12.).agrb;
 """ + PAVING + """}
 // 정점 간격보다 가는 결로 가장자리를 끊는다. 길이 자로 그은 듯 곧게 보이지 않는다.
 Dirt = saturate(Dirt + (Grain.r*.55 + Gravel.b*.45 - .5 + Jag*.6) * 5.2 * Dirt * (1.-Dirt));
-Dirt = smoothstep(.34,.66, Dirt + (.40-Blade)*.85 + (Clod-.8)*.35);
-float Damp = smoothstep(.40,.62, Drift.g*.46 + Grain.b*.32 + Big.r*.22);
-Cobble = max(Rim, smoothstep(.33,.67, Cobble + (Crown-.82)*.55 + (.40-Blade)*.35));
-float NeedSoil = max(Dirt, max(Cobble, Verge));
-float InlayMask = Gold * Border * Cobble * (1.-Scorch) * smoothstep(.21,.68,Paving.x) * WornRim;
+// 흙덩이의 높이가 가장 커도(.07) 풀을 넘지 못하는 자리는 흙을 읽지 않는다.
+[branch] if (Cobble + Verge + Medallion > 0. || Dirt + (.40-Blade)*.85 > .27) Earth = Texture2DSampleGrad(DirtData, DirtDataSampler, UV*.9, Ux*.9, Uy*.9);
+Dirt = smoothstep(.34,.66, Dirt + (.40-Blade)*.85 + (Earth.b-.8)*.35);
+half Damp = smoothstep(.40,.62, Drift.g*.46 + Grain.b*.32 + Big.r*.22);
+Cobble = max(Rim, smoothstep(.33,.67, Cobble + (Pavers.w-.82)*.55 + (.40-Blade)*.35));
+half InlayMask = Gold * Border * Cobble * (1.-Scorch) * smoothstep(.21,.68,Paving.x) * WornRim;
 """
 GROUND_CONTACT = """
 float2 Mosaic = WorldPos.xy / 100.0 - Plaza.xy;
@@ -207,95 +210,114 @@ ZONE_SOIL = Path(__file__).with_name("ZoneSoil.ush").read_text(encoding="utf-8")
 # 표면(GROUND_SURFACE)과 같은 노드에서 이어 계산한다. 공통 계산을 채널마다 되풀이하면 땅이 휴대폰 GPU 시간의 3분의 1을 쓴다.
 GROUND_CODE = """
 {
-float3 Grass = lerp(Texture2DSample(TexGrass, TexGrassSampler, UV).rgb, Texture2DSample(TexGrass, TexGrassSampler, Turned).rgb, .17+.61*Cover);
-Grass *= lerp(.80,1.12,Big.g) * float3(.40,1.12,.90);
-// 넓은 초지의 일부는 마른 풀빛으로 물들인다.
-Grass = lerp(Grass, dot(Grass, float3(.3,.59,.11)) * float3(1.55,1.14,.52), smoothstep(.55,.85,Big.b) * .14);
-float3 ForestFloor = Texture2DSample(TexForest, TexForestSampler, UV * .62).rgb * lerp(.80, 1.22, Big.g);
 float2 Tx = ddx(Turned), Ty = ddy(Turned);
-float3 DirtColor = 0.;
-[branch] if (NeedSoil + Traffic + Medallion > 0.) {
+// 돌의 무늬와 이끼가 낄 자리를 먼저 정한다. 석판이 온전히 덮은 자리에서는 아래의 풀과 숲, 흙을 읽지 않는다.
+half3 Pebbles = 0.;
+half Value = 0., Moss = 0.;
+[branch] if (Cobble > 0.) {
+Pebbles = Texture2DSampleGrad(TexCobble, TexCobbleSampler, Meters / 12., Mx/12., My/12.).rgb;
+Value = dot(Pebbles, half3(.3,.59,.11));
+half Dark = lerp(smoothstep(.05,.29,Value), smoothstep(.16,.69,Paving.x), Paving.w);
+Moss = smoothstep(.38,.68,Grain.b+Jag*.47) * (1.-Dark) * (.31+.64*(1.-Cobble));
+}
+half Bare = Cobble * saturate(Mask.r * 1.5 + Jag);
+bool HasTurf = Cobble < 1. || Moss > 0.;
+// 2% 아래로 비치는 흙은 색 한 단계에도 못 미친다.
+bool HasSoil = Dirt * (1.-Cobble) + Traffic + Medallion + Verge > 0. || Bare > .02;
+half3 Grass = 0., ForestFloor = 0.;
+[branch] if (HasTurf) {
+Grass = lerp(Texture2DSampleGrad(TexGrass, TexGrassSampler, UV, Ux, Uy).rgb, Texture2DSampleGrad(TexGrass, TexGrassSampler, Turned, Tx, Ty).rgb, .17+.61*Cover);
+Grass *= lerp(.80,1.12,Big.g) * half3(.40,1.12,.90);
+// 넓은 초지의 일부는 마른 풀빛으로 물들인다.
+Grass = lerp(Grass, dot(Grass, half3(.3,.59,.11)) * half3(1.55,1.14,.52), smoothstep(.55,.85,Big.b) * .14);
+}
+[branch] if (HasTurf || HasSoil) ForestFloor = Texture2DSampleGrad(TexForest, TexForestSampler, UV * .62, Ux*.62, Uy*.62).rgb * lerp(.80, 1.22, Big.g);
+half3 DirtColor = 0.;
+[branch] if (HasSoil) {
 DirtColor = lerp(Texture2DSampleGrad(TexDirt, TexDirtSampler, UV * 0.9, Ux*.9, Uy*.9).rgb, Texture2DSampleGrad(TexDirt, TexDirtSampler, Turned * 1.6, Tx*1.6, Ty*1.6).rgb, 0.36);
-DirtColor = lerp(DirtColor, dot(DirtColor, float3(0.3, 0.59, 0.11)).xxx, .16);
-DirtColor *= float3(.88,.75,.55) * (.80 + .40 * Gravel.b);
+DirtColor = lerp(DirtColor, dot(DirtColor, half3(0.3, 0.59, 0.11)).xxx, .16);
+DirtColor *= half3(.88,.75,.55) * (.80 + .40 * Gravel.b);
 // 흙 위에 포장용 자갈이 같은 간격으로 찍히지 않도록 모래와 잔돌의 밝기를 따로 섞는다.
-float Grit = smoothstep(.58,.84,Grain.g*.55+Gravel.g*.45);
+half Grit = smoothstep(.58,.84,Grain.g*.55+Gravel.g*.45);
 DirtColor *= lerp(.9,1.13,Drift.b) + Grit*.16;
 // 젖어 다져진 짙은 흙과 볕에 마른 흙을 나누고, 그 사이에 마른 잎과 풀 부스러기를 섞는다.
-DirtColor *= lerp(float3(1.10,1.05,.93), float3(.50,.50,.49), Damp);
-DirtColor = lerp(DirtColor, ForestFloor * float3(1.12,.98,.80), smoothstep(.44,.70,Gravel.r*.55+Grain.g*.45) * .58);
+DirtColor *= lerp(half3(1.10,1.05,.93), half3(.50,.50,.49), Damp);
+DirtColor = lerp(DirtColor, ForestFloor * half3(1.12,.98,.80), smoothstep(.44,.70,Gravel.r*.55+Grain.g*.45) * .58);
 }
-float3 Fleck = Gravel;
-float3 CobbleColor = 0.;
+half3 Fleck = Gravel;
+half3 CobbleColor = 0.;
 [branch] if (Cobble > 0.) {
-float3 Pebbles = Texture2DSampleGrad(TexCobble, TexCobbleSampler, Meters / 12., Mx/12., My/12.).rgb;
-float Value = dot(Pebbles, float3(.3,.59,.11));
 // 길의 경계석은 작게, 마을 중앙과 길의 안쪽은 큰 석판으로 깐다.
-float3 Rock = Texture2DSampleGrad(TexScorched, TexScorchedSampler, Across / 7.3, float2(.894*Mx.x-.448*Mx.y,.448*Mx.x+.894*Mx.y)/7.3, float2(.894*My.x-.448*My.y,.448*My.x+.894*My.y)/7.3).rgb;
-float StoneGrain = dot(Rock, float3(.3,.59,.11)) * 1.75 + .035;
-float Face = (.086 + StoneGrain * .47) * (.71 + Grain.r * .48) * (.61 + Fleck.g * .84);
+half3 Rock = Texture2DSampleGrad(TexScorched, TexScorchedSampler, Across / 7.3, float2(.894*Mx.x-.448*Mx.y,.448*Mx.x+.894*Mx.y)/7.3, float2(.894*My.x-.448*My.y,.448*My.x+.894*My.y)/7.3).rgb;
+half StoneGrain = dot(Rock, half3(.3,.59,.11)) * 1.75 + .035;
+half Face = (.086 + StoneGrain * .47) * (.71 + Grain.r * .48) * (.61 + Fleck.g * .84);
 // 석회질 밝은 면과 짙은 골재를 같은 돌 안에서도 구분한다.
-float Mineral = smoothstep(.10,.42,Value) * .31 + .82;
+half Mineral = smoothstep(.10,.42,Value) * .31 + .82;
 Face *= Mineral * lerp(.81,1.24,Patina);
 // 사람이 모이는 광장은 전투 지역보다 밝게 둔다. 마을의 색은 청회색 석판이고, 닳은 자리만 등불 쪽으로 따뜻해진다.
-CobbleColor = lerp(lerp(Pebbles,Value.xxx*float3(.92,1.,1.08),.55) * .76, Face * Paving.x * float3(1.14,1.29,1.34), Paving.w);
-CobbleColor *= lerp(float3(.66,.73,.84),float3(1.02,.92,.88),smoothstep(.23,.74,Big.g*.7+Grain.b*.3));
-float Dark = lerp(smoothstep(.05,.29,Value), smoothstep(.16,.69,Paving.x), Paving.w);
+CobbleColor = lerp(lerp(Pebbles,Value.xxx*half3(.92,1.,1.08),.55) * .76, Face * Paving.x * half3(1.14,1.29,1.34), Paving.w);
+CobbleColor *= lerp(half3(.66,.73,.84),half3(1.02,.92,.88),smoothstep(.23,.74,Big.g*.7+Grain.b*.3));
 // 광장 중심에는 놋쇠와 청회색 석재를 번갈아 깔고 닳은 이음매는 남긴다.
-float3 Inlay = lerp(float3(.38,.45,.53),float3(2.35,1.52,.62),Gold);
+half3 Inlay = lerp(half3(.38,.45,.53),half3(2.35,1.52,.62),Gold);
 CobbleColor *= lerp(1.,Inlay,Border*.93);
-CobbleColor *= lerp(1.,float3(.60,.69,.76),Rim*.63);
-float3 EdgeMoss = lerp(Grass, ForestFloor, .31);
-float Moss = smoothstep(.38,.68,Grain.b+Jag*.47) * (1.-Dark) * (.31+.64*(1.-Cobble));
+CobbleColor *= lerp(1.,half3(.60,.69,.76),Rim*.63);
+half3 EdgeMoss = lerp(Grass, ForestFloor, .31);
 CobbleColor = lerp(CobbleColor,EdgeMoss,Moss);
 // 볕을 받은 돌길이 하얗게 뜨지 않게 밝은 돌만 누른다. 어두운 줄눈과 문양은 그대로다.
-CobbleColor /= 1. + 2.8*max(dot(CobbleColor,float3(.3,.59,.11))-.10,0.);
+CobbleColor /= 1. + 2.8*max(dot(CobbleColor,half3(.3,.59,.11))-.10,0.);
 }
+half3 Color = 0.;
+[branch] if (Cobble < 1.) {
 // 한 타일의 명암이 줄지어 보이지 않도록 넓은 초지 분포에 마른 풀과 잔풀의 결을 섞는다.
-float Meadow = lerp(Drift.r, Drift.g, smoothstep(.22,.71,Big.b));
-float DryGrass = Meadow*.42 + Big.b*.21 + dot(Grain.gb,float2(.13,.14)) + Gravel.r*.10;
+half Meadow = lerp(Drift.r, Drift.g, smoothstep(.22,.71,Big.b));
+half DryGrass = Meadow*.42 + Big.b*.21 + dot(Grain.gb,half2(.13,.14)) + Gravel.r*.10;
 // 몇 미터짜리 얼룩은 색조로만 나눈다. 밝기까지 갈라지면 톤 커브의 발끝에서 검은 때처럼 뭉친다.
-Grass *= lerp(float3(.66,.96,1.00),float3(1.00,1.08,.80),smoothstep(.32,.70,DryGrass));
-float Worn = smoothstep(.54,.77,Big.r * .34 + Grain.b * .39 + Fleck.r * .27);
-Grass = lerp(Grass, ForestFloor * float3(1.02,.92,.78), Worn*.26);
-float3 ScorchColor = 0.;
-[branch] if (Scorch + AshWeight > 0.) ScorchColor = Texture2DSampleGrad(TexScorched, TexScorchedSampler, UV*.8, Ux*.8, Uy*.8).rgb * lerp(.70,1.32,Drift.b);
-ScorchColor = lerp(ScorchColor, dot(ScorchColor, float3(0.3, 0.59, 0.11)).xxx, 0.35);
+Grass *= lerp(half3(.66,.96,1.00),half3(1.00,1.08,.80),smoothstep(.32,.70,DryGrass));
+half Worn = smoothstep(.54,.77,Big.r * .34 + Grain.b * .39 + Fleck.r * .27);
+Grass = lerp(Grass, ForestFloor * half3(1.02,.92,.78), Worn*.26);
 // 나무 아래는 덩어리진 그늘에 이끼와 마른 잎의 밝은 부분을 남긴다.
-float Patches = smoothstep(.42, .73, Grain.r * .52 + Fleck.g * .48);
-ForestFloor *= lerp(float3(.69,.75,.86), float3(1.22,1.08,.88), Patches);
-Grass *= lerp(float3(.95,.98,.96),float3(1.06,1.03,.93),smoothstep(.3,.66,Drift.b));
-ForestFloor *= lerp(float3(.52,.62,.65),float3(1.07,.96,.89),Patina);
-float3 Color = lerp(Grass, ForestFloor, Forest);
+half Patches = smoothstep(.42, .73, Grain.r * .52 + Fleck.g * .48);
+ForestFloor *= lerp(half3(.69,.75,.86), half3(1.22,1.08,.88), Patches);
+Grass *= lerp(half3(.95,.98,.96),half3(1.06,1.03,.93),smoothstep(.3,.66,Drift.b));
+ForestFloor *= lerp(half3(.52,.62,.65),half3(1.07,.96,.89),Patina);
+Color = lerp(Grass, ForestFloor, Forest);
 Color = lerp(Color, DirtColor, Dirt) * (1.-.18*VergeGravel);
+}
 Color = lerp(Color, CobbleColor, Cobble);
 // 광장의 닳은 자리: 돌길 위에 흙이 조금 비친다.
-Color = lerp(Color, DirtColor, Cobble * saturate(Mask.r * 1.5 + Jag) * 0.4);
-Color *= lerp(1.,float3(.44,.52,.57), Wet);
+Color = lerp(Color, DirtColor, Bare * 0.4);
+[branch] if (Wet + Traffic > 0.) {
+Color *= lerp(1.,half3(.44,.52,.57), Wet);
 Color = lerp(Color,DirtColor*1.22,Traffic*(.23+.34*Patina));
+}
+half3 ScorchColor = 0.;
+[branch] if (Scorch + AshWeight > 0.) {
+ScorchColor = Texture2DSampleGrad(TexScorched, TexScorchedSampler, UV*.8, Ux*.8, Uy*.8).rgb * lerp(.70,1.32,Drift.b);
+ScorchColor = lerp(ScorchColor, dot(ScorchColor, half3(0.3, 0.59, 0.11)).xxx, 0.35);
 Color = lerp(Color, ScorchColor, Scorch);
-float3 Relic = float3(.22,.177,.137) * (.44 + .64 * Grain.g + .4 * Gravel.r);
+half3 Relic = half3(.22,.177,.137) * (.44 + .64 * Grain.g + .4 * Gravel.r);
 Color = lerp(Color, Relic, Ring * .83);
 Color *= 1. - .65 * max(Broken, Bevel * .64);
-Color = lerp(Color, float3(.55,.276,.078), Carving * .76);
-Color = lerp(Color, float3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
-if (Medallion > 0.) {
-    float3 BlueSlate = float3(.043,.067,.094);
-    float3 LightStone = float3(.37,.285,.185);
-    float3 Piece = lerp(BlueSlate, LightStone, smoothstep(.287,.783,Tessera));
+Color = lerp(Color, half3(.55,.276,.078), Carving * .76);
+}
+Color = lerp(Color, half3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
+[branch] if (Medallion > 0.) {
+    half3 BlueSlate = half3(.043,.067,.094);
+    half3 LightStone = half3(.37,.285,.185);
+    half3 Piece = lerp(BlueSlate, LightStone, smoothstep(.287,.783,Tessera));
     Piece *= lerp(.23, 1.05, smoothstep(.055,.334,Tessera));
-    Piece = lerp(Piece, float3(.78,.398,.093), LeafGold);
+    Piece = lerp(Piece, half3(.78,.398,.093), LeafGold);
     Piece *= .56+.39*Grain.g+.32*Gravel.r+.12*Tessera;
     Piece = lerp(Piece, DirtColor, .234 * Abraded);
     Color = lerp(Color, Piece, Medallion);
 }
 // 노면의 밝기 분포는 아래에 남겨 둔다. 눈과 잔해, 젖은 흙은 넓이와 입자가 다르다.
-if (Verge > 0.) {
+[branch] if (Verge > 0.) {
 """ + ZONE_SOIL + """
-    float3 Parent = lerp(DirtColor,ScorchColor*1.36,AshWeight*.53);
-    float Lum = dot(Parent,float3(.24,.64,.12));
-    float SoilDetail = lerp(clamp(.53+Lum*3.7,.66,1.44),.98,Snow*.78);
-    float CoverAmount = (Biome==1. ? .58 : .96) * (1.-.42*Cobble);
+    half3 Parent = lerp(DirtColor,ScorchColor*1.36,AshWeight*.53);
+    half Lum = dot(Parent,half3(.24,.64,.12));
+    half SoilDetail = lerp(clamp(.53+Lum*3.7,.66,1.44),.98,Snow*.78);
+    half CoverAmount = (Biome==1. ? .58 : .96) * (1.-.42*Cobble);
     Color = lerp(Color, SoilTint*SoilDetail*(.77+.34*Grain.g+.14*GravelEdge),Verge*CoverAmount);
 }
 Pigment = Color * lerp(.74,1.,MaterialData.w) * (1. - .52 * Contact);
@@ -303,59 +325,65 @@ Pigment = Color * lerp(.74,1.,MaterialData.w) * (1. - .52 * Contact);
 """
 # 표면의 XY 기울기, 거칠기, 가림을 색상과 동일한 좌표와 가중치로 합성한다.
 GROUND_SURFACE = """
-float4 G = Turf.agrb;
-float4 Soil = Earth.agrb;
+half4 G = Turf.agrb;
+half4 Soil = Earth.agrb;
 // 휴대폰은 돌려 겹친 두 번째 결을 색에만 쓰고 요철에서는 뺀다. 되풀이를 감추는 것은 색이다.
 #if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
-float4 G2 = Texture2DSample(GrassData, GrassDataSampler, Turned).agrb;
-float4 Soil2 = Texture2DSample(DirtData, DirtDataSampler, Turned*1.6).agrb;
+half4 G2 = Texture2DSample(GrassData, GrassDataSampler, Turned).agrb;
+half4 Soil2 = Texture2DSample(DirtData, DirtDataSampler, Turned*1.6).agrb;
 // 회전해 읽은 노멀을 원래 방향으로 되돌린다.
-G2.xy = mul(float2x2(.8,.6,-.6,.8),G2.xy-.5)+.5;
-Soil2.xy = mul(float2x2(.8,.6,-.6,.8),Soil2.xy-.5)+.5;
+G2.xy = mul(half2x2(.8,.6,-.6,.8),G2.xy-.5)+.5;
+Soil2.xy = mul(half2x2(.8,.6,-.6,.8),Soil2.xy-.5)+.5;
 G = lerp(G,G2,.17+.61*Cover);
 Soil = lerp(Soil,Soil2,.36);
 #endif
-float4 Leaves = G, Pavers = Soil, Ash = Soil;
-[branch] if (Forest > 0.) Leaves = Texture2DSampleGrad(ForestData, ForestDataSampler, UV*.62, Ux*.62, Uy*.62).agrb;
+half4 Leaves = G, Ash = Soil;
+[branch] if (Forest * (1.-Cobble) > 0.) Leaves = Texture2DSampleGrad(ForestData, ForestDataSampler, UV*.62, Ux*.62, Uy*.62).agrb;
 [branch] if (Scorch + AshWeight > 0.) Ash = Texture2DSampleGrad(ScorchedData, ScorchedDataSampler, UV*.8, Ux*.8, Uy*.8).agrb;
-float4 MaterialData = lerp(lerp(G,Leaves,Forest),Soil,Dirt);
+half4 MaterialData = lerp(lerp(G,Leaves,Forest),Soil,Dirt);
 MaterialData.xy = .5 + (MaterialData.xy-.5)*(1.12+.19*VergeGravel);
 MaterialData.z = lerp(MaterialData.z, .46, Damp * Dirt * .55);
 MaterialData.z = saturate(MaterialData.z + .08*VergeGravel);
 MaterialData.w *= 1.-.11*VergeGravel;
 [branch] if (Cobble > 0.) {
-Pavers = Texture2DSampleGrad(CobbleData, CobbleDataSampler, Meters / 12., Mx/12., My/12.).agrb;
-float Joint = 1.-smoothstep(.14,.76,Paving.x);
-float4 Slab = float4(.5+Paving.zy*.31+(Soil.xy-.5)*.18,clamp(.55+(Soil.z-.76)*.7-.16*Paving.x+.39*Joint,.26,.93),(.99-.52*Joint)*Soil.w);
+half4 Stone = Pavers;
+[branch] if (Paving.w > 0.) {
+half Joint = 1.-smoothstep(.14,.76,Paving.x);
+half4 Slab = half4(.5+Paving.zy*.31+(Soil.xy-.5)*.18,clamp(.55+(Soil.z-.76)*.7-.16*Paving.x+.39*Joint,.26,.93),(.99-.52*Joint)*Soil.w);
 // 석재의 닳은 부분에는 빛이 좁게 맺히고 줄눈과 깨진 곳은 거칠게 남긴다.
 Slab.z = clamp(Slab.z + .16 - .32 * Patina + .08 * (Gravel.r-.5),.23,.94);
-float4 Rock = Texture2DSampleGrad(ScorchedData, ScorchedDataSampler, Across / 7.3, float2(.894*Mx.x-.448*Mx.y,.448*Mx.x+.894*Mx.y)/7.3, float2(.894*My.x-.448*My.y,.448*My.x+.894*My.y)/7.3).agrb;
-Slab.xy += mul(float2x2(.894,.448,-.448,.894),Rock.xy-.5) * .62;
+half4 Rock = Texture2DSampleGrad(ScorchedData, ScorchedDataSampler, Across / 7.3, float2(.894*Mx.x-.448*Mx.y,.448*Mx.x+.894*Mx.y)/7.3, float2(.894*My.x-.448*My.y,.448*My.x+.894*My.y)/7.3).agrb;
+Slab.xy += mul(half2x2(.894,.448,-.448,.894),Rock.xy-.5) * .62;
 Slab.w *= lerp(.72,1.,Rock.w);
-float4 Stone = lerp(Pavers,Slab,Paving.w);
+Stone = lerp(Pavers,Slab,Paving.w);
+}
 MaterialData = lerp(MaterialData,Stone,Cobble);
 MaterialData = lerp(MaterialData,Soil,Cobble*saturate(Mask.r*1.5+Jag)*.4);
 }
-MaterialData = lerp(MaterialData,Ash,Scorch);
 MaterialData.z = lerp(MaterialData.z,.22, Wet * .8);
 MaterialData.z = lerp(MaterialData.z,.69, Traffic * .55);
+[branch] if (Scorch > 0.) {
+MaterialData = lerp(MaterialData,Ash,Scorch);
 MaterialData.z = lerp(MaterialData.z,.52, Ring);
 MaterialData.xy += Heading * sign(R - (R < 7.7 ? 6.9 : 8.45)) * Bevel * .13;
 MaterialData.w *= 1. - .64 * Broken;
+}
 MaterialData.z = lerp(MaterialData.z,.29,max(InlayMask,Carving));
-if (Medallion > 0.) {
-    float2 Tilt = Setting.rg + .49 * (Soil.xy - .5) + .13 * (Pavers.xy - .5);
-    float Finish = lerp(.71 - .22*Tessera, .26, LeafGold) + .112*(Grain.g-.5) + .14*Abraded;
-    float Occlusion = lerp(.48,.99,smoothstep(.02,.284,Tessera))*Soil.w;
-    MaterialData = lerp(MaterialData, float4(Tilt, Finish, Occlusion), Medallion);
+[branch] if (Medallion > 0.) {
+    half2 Tilt = Setting.rg + .49 * (Soil.xy - .5) + .13 * (Pavers.xy - .5);
+    half Finish = lerp(.71 - .22*Tessera, .26, LeafGold) + .112*(Grain.g-.5) + .14*Abraded;
+    half Occlusion = lerp(.48,.99,smoothstep(.02,.284,Tessera))*Soil.w;
+    MaterialData = lerp(MaterialData, half4(Tilt, Finish, Occlusion), Medallion);
 }
 // 광원과 무관한 물체 아래의 가림은 흙과 포장에만 한 번 곱한다.
-float Occluded = Land.r;
+half Occluded = Land.r;
 Occluded *= 1. - smoothstep(.495,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
-float4 BorderData = lerp(Soil, Ash, AshWeight);
+[branch] if (Verge > 0.) {
+half4 BorderData = lerp(Soil, Ash, AshWeight);
 BorderData.xy = lerp(BorderData.xy,.5,Snow*.72);
 BorderData.z = lerp(BorderData.z, Biome == 6. ? .44 : .81,.58);
 MaterialData = lerp(MaterialData,BorderData,Verge*(1.-.64*Cobble)*.8);
+}
 MaterialData.w *= 1. - Occluded;
 MaterialData.w *= 1. - Contact;
 """

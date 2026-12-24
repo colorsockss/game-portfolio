@@ -318,6 +318,36 @@ def check_vertices(name, mesh, extra=0):
         raise RuntimeError(f"Invalid LOD0 vertex count for {name}: {total} (expected 1..10000)")
 
 
+def distant(mesh, apply):
+    """기본 카메라 거리부터 쓰는 LOD 1. 이음새를 잠가야 삼각형을 35%로 줄여도 몸에 틈이 생기지 않는다."""
+    editor = unreal.get_default_object(unreal.SkeletalMeshEditorSubsystem)
+    path = f"{root}/LOD_Cast"
+    if apply:
+        plan = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
+            "LOD_Cast", root, unreal.SkeletalMeshLODSettings, unreal.DataAssetFactory())
+        groups = []
+        for size, share in ((1., 1.), (.6, .35)):
+            group = unreal.SkeletalMeshLODGroupSettings()
+            screen = unreal.PerPlatformFloat()
+            screen.set_editor_property("default", size)
+            group.set_editor_property("screen_size", screen)
+            reduction = group.get_editor_property("reduction_settings")
+            reduction.set_editor_property("num_of_triangles_percentage", share)
+            reduction.set_editor_property("lock_edges", share < 1)
+            group.set_editor_property("reduction_settings", reduction)
+            groups.append(group)
+        plan.set_editor_property("lod_groups", groups)
+        save(plan)
+        mesh.set_editor_property("lod_settings", plan)
+        if not editor.regenerate_lod(mesh, 2, False, False):
+            raise RuntimeError(f"Enable SkeletalReduction to generate the distant mesh of {mesh.get_name()}")
+        save(mesh)
+    count = [editor.get_num_verts(mesh, i) for i in range(editor.get_lod_count(mesh))]
+    if len(count) != 2 or not 0 < count[1] < count[0] * .65 or mesh.get_editor_property("lod_settings") != unreal.load_asset(path):
+        raise RuntimeError(f"Missing distant mesh: {mesh.get_name()} {count}")
+    unreal.log(f"[cast] {mesh.get_name()} LOD vertices {count}")
+
+
 def character(name):
     library = f"/Game/Creatures/{name}"
     paths = [p for p in assets.list_assets(library) if p.endswith("_Skeleton") and isinstance(unreal.load_asset(p), unreal.Skeleton)]
@@ -353,7 +383,7 @@ def character(name):
             material = equipment
         slot.set_editor_property("material_interface", material)
     mesh.set_editor_property("materials", slots)
-    save(mesh)
+    distant(mesh, True)
     if name == "Merchant":
         merchant_arms(mesh, apply=True)
     verify(name)
@@ -391,6 +421,7 @@ def verify(name):
     instance = unreal.load_asset(f"{folder}/MI_{name}")
     slots = [s.get_editor_property("material_interface") for s in mesh.get_editor_property("materials")]
     check_vertices(name, mesh)
+    distant(mesh, False)
     count = manifest[name]
     if name in GIANTS:
         giant_motion(name, mesh, False)
@@ -507,7 +538,7 @@ def regional(name, apply):
     if apply:
         save(skeleton)
         mesh.set_editor_property("materials", slots)
-        save(mesh)
+    distant(mesh, apply)
     clips = ("Idle", "Walk") if name in companions and name != "Spirit" else ("Idle", "Walk", "Attack", "Hit", "Death")
     for clip in clips:
         file = source / f"{name}_Anim_Armature_{clip}.fbx"
@@ -545,7 +576,8 @@ if unknown:
 surface = os.environ.get("MMO_CAST_SURFACE", "")
 if surface:
     # 텍스처만 갱신할 때는 FBX, 골격과 동작을 다시 가져오지 않는다.
-    allowed = {"finish": sorted(tints), "town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons}.get(surface)
+    allowed = {"finish": sorted(tints), "town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons,
+               "distance": roles}.get(surface)
     if not allowed or os.environ.get("MMO_CAST_VERIFY") == "1":
         raise RuntimeError(f"Invalid surface update: {surface}")
     if requested is None:
@@ -566,6 +598,8 @@ for role in roles:
         if abs(motion.get_play_length()*30 - REGIONAL[role]["frames"]) > .01:
             raise RuntimeError(f"Incorrect walk duration: {role}")
         regional(role, False)
+    elif surface == "distance":
+        distant(unreal.load_asset(f"{root}/{role}/Familiar/{role}" if role in companions else f"{root}/{role}/{role}"), True)
     elif surface == "finish":
         finish(unreal.load_asset(f"{root}/{role}/MI_{role}"), role)
     elif surface == "regional":

@@ -452,6 +452,21 @@ def import_mesh(path, folder, scale=1.0, yaw=0.0, translation=(0.0, 0.0, 0.0), *
 LOOT = ("ground_item", "SM_GoldPile")
 
 
+def battle_distances(mesh):
+    # 0번은 bake.py가 이미 줄인 모델로, 카메라를 30 m 안으로 당겼을 때만 쓴다. 기본 거리(36.5 m)에서는 1번과 그림이 같다.
+    # 5.47은 화각 36도에서 (공 반지름 ÷ 거리)를 화면 크기로 바꾸는 값이다. 엔진은 화각 90도를 기준으로 거리를 재서
+    # 90/36을 곱하지 않으면 75 m에서야 바뀐다. 휴대폰의 그림자는 거리와 상관없이 2번이 그린다(AMmoMapObject).
+    # 나무는 잎이 많아 그림자가 가장 무거우므로 더 줄인다. 전나무의 잎은 화면에서 42%로 줄이면 각져 보여 70%를 남긴다.
+    tree = mesh.get_name() in ("SM_BattleCherry", "SM_BattleWillow", "SM_BattleFir")
+    near = 5.47 * mesh.get_bounds().sphere_radius / 3000. * 90. / 36.
+    set_distances(mesh, ((1., 2. * near), (.7 if mesh.get_name() == "SM_BattleFir" else .42 if tree else .6, near), (.2 if tree else .28, .1), (.1, .045)))
+
+
+def shadow_steps(mesh):
+    # 마을 건물과 우물은 화면에 늘 원본으로 나온다. 1번과 2번은 휴대폰의 그림자가 쓴다(AMmoMapObject).
+    set_distances(mesh, ((1., 1.), (.5, .1), (.28, .045)))
+
+
 def set_distances(mesh, levels):
     options = unreal.StaticMeshReductionOptions()
     options.set_editor_property("auto_compute_lod_screen_size", False)
@@ -468,6 +483,30 @@ def set_distances(mesh, levels):
         raise RuntimeError(f"Missing LODs: {mesh.get_name()}")
 
 
+# 잎의 알파가 실제로 뚫려 있는 재질과 메시. 나머지는 알파가 모두 1이라 몸을 가릴 때만 구멍이 필요하다.
+CUTOUTS = ("M_FrontierWind", "M_Cherry", "M_Willow", "M_Fir", "hay", "house_large", "house_small")
+
+
+def solid(material, key):
+    """같은 그림의 불투명한 자식. 마스크 재질은 휴대폰이 가려진 픽셀을 미리 버리지 못한다. 몸을 가릴 때만 부모로 바꾼다(AMmoMapObject::SetOpening)."""
+    base = material.get_base_material()
+    if base.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_MASKED or base.get_name() in CUTOUTS or key in CUTOUTS:
+        return material
+    folder, name = material.get_path_name().split(".")[0].rsplit("/", 1)
+    name = name.removeprefix("MI_").removeprefix("M_")
+    path = f"{folder}/MI_{name}_Solid"
+    inst = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
+        f"MI_{name}_Solid", folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    materials.set_material_instance_parent(inst, material)
+    overrides = inst.get_editor_property("base_property_overrides")
+    overrides.set_editor_property("override_blend_mode", True)
+    overrides.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    inst.set_editor_property("base_property_overrides", overrides)
+    materials.update_material_instance(inst)
+    save(inst)
+    return inst
+
+
 def bind_single_material(mesh, material):
     """FBX가 한 섹션을 쓸 때 옛 슬롯을 비우고 실제 면에 재질을 적용한다."""
     if mesh.get_num_sections(0) != 1:
@@ -482,7 +521,7 @@ def bind_single_material(mesh, material):
         unreal.log(f"Retaining slot {index} of {len(slots)} on {mesh.get_name()}")
         mesh.set_editor_property("static_materials", [slots[index]])
         editor.set_lod_material_slot(mesh, 0, 0, 0)
-    mesh.set_material(0, material)
+    mesh.set_material(0, solid(material, mesh.get_name()))
 
 
 def bring(path, root, name, fit, meters, footprint, material):
@@ -1097,26 +1136,26 @@ return float2(.84*P.x+.54*P.y+.31*P.z, .84*P.y-.54*P.x+.86*P.z)/187.;
     grit.set_editor_property("sampler_type", sampler.SAMPLERTYPE_COLOR)
     connect(texcoord, "", grit, "UVs")
     weathered = code(-670, -370, types.CMOT_FLOAT4, """
-float grain = smoothstep(.08,.24,Grain);
-float masonry = 1.-smoothstep(.17,.68,Packed.b);
-float shade = 1.-smoothstep(1.,23.,P.z);
-float dirt = (1.-smoothstep(4.,34.+44.*grain,P.z))*masonry;
-float speckle = (grain-.5)*masonry;
-float stain = dirt*(.24+.46*grain);
-float3 dark = lerp(1.,float3(.48,.405,.32),stain);
+half grain = smoothstep(.08,.24,Grain);
+half masonry = 1.-smoothstep(.17,.68,Packed.b);
+half shade = 1.-smoothstep(1.,23.,P.z);
+half dirt = (1.-smoothstep(4.,34.+44.*grain,P.z))*masonry;
+half speckle = (grain-.5)*masonry;
+half stain = dirt*(.24+.46*grain);
+half3 dark = lerp(1.,half3(.48,.405,.32),stain);
 // 빗물이 흘러내린 자국과 틈의 때, 윗면에 앉은 먼지로 벽과 기둥의 큰 면을 나눈다.
 float2 Run = float2(P.x*.8+P.y*.6,P.y*.8-P.x*.6)*.045;
-float streak = sin(Run.x+2.3*sin(Run.y*.43))*.5+.5; streak *= sin(Run.y*1.7+1.9*sin(Run.x*.37)+P.z*.004)*.5+.5;
-float crevice = lerp(.52,1.,smoothstep(.25,.95,Packed.r));
-float Y = dot(Paint,float3(.2126,.7152,.0722));
-float3 pigment = Paint * dark * (1. - .43*shade + speckle*.30) * crevice;
+half streak = sin(Run.x+2.3*sin(Run.y*.43))*.5+.5; streak *= sin(Run.y*1.7+1.9*sin(Run.x*.37)+P.z*.004)*.5+.5;
+half crevice = lerp(.52,1.,smoothstep(.25,.95,Packed.r));
+half Y = dot(Paint,half3(.2126,.7152,.0722));
+half3 pigment = Paint * dark * (1. - .43*shade + speckle*.30) * crevice;
 // 색이 옅은 돌벽과 천은 햇빛에서 하얗게 뭉친다. 밝은 안료를 더 누르고 돌마다의 명암 차를 벌린다.
-float peak = max(Paint.r,max(Paint.g,Paint.b)), hue = (peak-min(Paint.r,min(Paint.g,Paint.b)))/max(peak,.001);
-float pale = masonry*smoothstep(.24,.60,Y)*(1.-smoothstep(.30,.62,hue));
+half peak = max(Paint.r,max(Paint.g,Paint.b)), hue = (peak-min(Paint.r,min(Paint.g,Paint.b)))/max(peak,.001);
+half pale = masonry*smoothstep(.24,.60,Y)*(1.-smoothstep(.30,.62,hue));
 pigment *= lerp(1.,.70*pow(saturate(Y*1.35),.75)*(.80+.40*grain),pale);
 pigment *= lerp(1.06,.64,smoothstep(.14,.66,Y)) * (1.-.30*streak*masonry*(.4+.6*grain));
-float rough = Packed.g + speckle*.20 - .10*streak*masonry + (.86-Packed.g)*stain;
-return float4(saturate(pigment), saturate(rough));
+half rough = Packed.g + speckle*.20 - .10*streak*masonry + (.86-Packed.g)*stain;
+return half4(saturate(pigment), saturate(rough));
 """, P=(vertex, ""), Paint=(base, "RGB"), Packed=(orm, "RGB"), Grain=(grit, "G"))
     if master == "M_BattleProp":
         weathered = thatch_finish(mat, base, weathered)
@@ -1331,10 +1370,9 @@ def field_props(master, keys, *, fade=False, shader_only=False, rebind=False, re
         mesh = import_mesh(source / f"{key}.fbx", root, tangents=True)
         bind_single_material(mesh, instance)
         if key.startswith("SM_Battle"):
-            # 0번은 bake.py가 이미 줄인 모델이라 멀리 작게 보일 때까지 쓴다. 1번은 휴대폰의 그림자도 그린다(AMmoMapObject).
-            # 나무는 잎이 많아 그림자가 가장 무거우므로 1번을 더 줄인다.
-            tree = key in ("SM_BattleCherry", "SM_BattleWillow", "SM_BattleFir")
-            set_distances(mesh, ((1., 1.), (.42 if tree else .6, .2), (.2 if tree else .28, .1), (.1, .045)))
+            battle_distances(mesh)
+        elif key.startswith("SM_Town") or key == "SM_FieldWell":
+            shadow_steps(mesh)
         if key in ("SM_BattleCherry", "SM_BattleWillow", "SM_BattleFir"):
             # 반복해서 쓴 잎과 꽃의 UV 때문에 줄기까지 128픽셀로 내려가지 않도록 줄기 표면을 기준으로 계산한다.
             slots = list(mesh.get_editor_property("static_materials"))
@@ -1639,6 +1677,13 @@ float Inside = min(Limit + Drift,29.82) - Distance;
 if (Liquid > .5) Inside = max(Inside,26.6-Distance);
 return Inside;
 """, TexCoord=(uv, ""), Liquid=(flow, ""), NoiseTex=(fringe, ""))
+    core = node(unreal.MaterialExpressionStaticSwitchParameter, -700, 830)
+    core.set_editor_property("parameter_name", "Core")
+    deep = node(unreal.MaterialExpressionConstant, -850, 1010)
+    deep.set_editor_property("r", 10.)
+    connect(deep, "", core, "True")
+    connect(margin, "", core, "False")
+    margin = core
     mask = code(-580, 820, types.CMOT_FLOAT1, "return step(0.,Bank);", Bank=(margin, ""))
     output(mask, "", prop.MP_OPACITY_MASK)
     channels = {
@@ -1722,8 +1767,8 @@ return smoothstep(.30,.66,n.r*.62+m.g*.38);
                            LightMask=(nodes["ORM"], "A"), FlowTex=(slag, ""))
             # x: 두 겹이 섞이는 정도(높은 쪽이 이기게 하여 돌은 돌대로, 풀은 풀대로 끊어진다), y: 결의 세기.
             layer = code(-310, -1100, types.CMOT_FLOAT2, """
-float y = max(dot(Tint,float3(.26,.63,.11)),.004);
-float k = 0.;
+half y = max(dot(Tint,half3(.26,.63,.11)),.004);
+half k = 0.;
 if (Region == 1.) k = 1.-smoothstep(-.034,.068,Tint.g-Tint.r);
 else if (Region == 2.) k = .8*smoothstep(.62,.38,(Tint.g-Tint.r)/y);
 else if (Region == 3.) k = lerp(smoothstep(.42,.86,Wear)*.86,1.,smoothstep(.16,.09,y));
@@ -1733,31 +1778,31 @@ else if (Region == 6.) k = smoothstep(.02,.22,(Tint.g-Tint.b)/y);
 else if (Region == 7.) k = smoothstep(.40,.20,y)*(1.-smoothstep(.55,.8,(Tint.b-Tint.r)/y))*.8;
 else if (Region == 8.) k = 1.-smoothstep(.2,.7,Mask.a);
 else if (Region == 9.) k = smoothstep(.45,.85,Wear)*.8;
-float high = (B.b-A.b)*.9;
+half high = (B.b-A.b)*.9;
 k = saturate(lerp(k, smoothstep(.32,.68,k+high*.45), step(.02,k)*step(k,.98)));
-float dry = lerp(1.-saturate(Mask.b), 1.-smoothstep(.47,.535,Mask.b), Liquid);
-float lit = Region == 10. || Region == 9. ? saturate(Mask.a*2.) : 0.;
-float ice = Region == 7. ? smoothstep(.42,.54,(Tint.b-Tint.r)/y) : 0.;
-return float2(k, dry*(1.-lit)*(1.-ice*.75));
+half dry = lerp(1.-saturate(Mask.b), 1.-smoothstep(.47,.535,Mask.b), Liquid);
+half lit = Region == 10. || Region == 9. ? saturate(Mask.a*2.) : 0.;
+half ice = Region == 7. ? smoothstep(.42,.54,(Tint.b-Tint.r)/y) : 0.;
+return half2(k, dry*(1.-lit)*(1.-ice*.75));
 """, Region=(mode, ""), Liquid=(flow, ""), Mask=(nodes["ORM"], "RGBA"), Tint=(nodes["BaseColor"], "RGB"),
                          Wear=(stain, ""), A=(nodes["DataA"], "RGB"), B=(nodes["DataB"], "RGB"))
             # 표면 값의 순서를 거칠기, 가림, 경사 X, 경사 Y로 바꾸고 경사를 되돌린다.
             surface = code(-310, -900, types.CMOT_FLOAT4, """
-float4 S = lerp(A,B,Layer.x);
-return float4(S.r, S.b, (S.a-.5)*3.2, (S.g-.5)*3.2);
+half4 S = lerp(A,B,Layer.x);
+return half4(S.r, S.b, (S.a-.5)*3.2, (S.g-.5)*3.2);
 """, A=(nodes["DataA"], "RGBA"), B=(nodes["DataB"], "RGBA"), Layer=(layer, ""))
             # 비가 마르지 않은 자리: 낮은 틈부터 젖는다. 포장된 구역과 늪에만 넓다.
             damp = code(-310, -760, types.CMOT_FLOAT1, """
-float reach = Region == 5. ? .78 : Region == 6. ? .62 : Region == 10. ? .5 : Region == 9. ? .62 : Region == 2. ? .42 : Region == 8. ? .30 : Region == 3. ? .16 : 0.;
+half reach = Region == 5. ? .78 : Region == 6. ? .62 : Region == 10. ? .5 : Region == 9. ? .62 : Region == 2. ? .42 : Region == 8. ? .30 : Region == 3. ? .16 : 0.;
 return smoothstep(.62,.30,Wear+(Surface.y-.8)*.5)*reach*smoothstep(1.,4.,Bank);
 """, Region=(mode, ""), Wear=(stain, ""), Surface=(surface, ""), Bank=(margin, ""))
             pigment = code(-40, -790, types.CMOT_FLOAT3,
-                           "float MeanA = " + means[0] + ";\nfloat MeanB = " + means[1] + ";\n"
+                           "half MeanA = " + means[0] + ";\nhalf MeanB = " + means[1] + ";\n"
                            + Path(__file__).with_name("ZoneGround.ush").read_text(encoding="utf-8") + soil_tint + """
     c = lerp(c, SoilTint*clamp(.82*Relief+.22*Wear,.4,1.6), erosion);
 }
 // 마른 모래만 볕에 데운다. 물과 젖은 가장자리는 차갑게 남겨 물가의 색을 가른다.
-if (Region == 4.) c *= lerp(float3(1.30,1.06,.80),1.,smoothstep(.42,.52,Packed.b));
+if (Region == 4.) c *= lerp(half3(1.30,1.06,.80),1.,smoothstep(.42,.52,Packed.b));
 return saturate(c);
 """, Region=(mode, ""), Bank=(margin, ""), GrainA=(nodes["GrainA"], "RGB"), GrainB=(nodes["GrainB"], "RGB"),
                             Tint=(nodes["BaseColor"], "RGB"), Layer=(layer, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""),
@@ -1765,16 +1810,16 @@ return saturate(c);
             output(pigment, "", prop.MP_BASE_COLOR)
             for channel, target, shader in (
                     ("G", prop.MP_ROUGHNESS, """
-float wet = Liquid * smoothstep(.47,.535,Mask);
-float inlay = (1.-Liquid)*smoothstep(.24,.63,Mask);
-float rough = lerp(Base,Surface.x,.72*Layer.y);
+half wet = Liquid * smoothstep(.47,.535,Mask);
+half inlay = (1.-Liquid)*smoothstep(.24,.63,Mask);
+half rough = lerp(Base,Surface.x,.72*Layer.y);
 rough = lerp(.82,rough,smoothstep(.04,2.,Bank));
 rough += (Wear-.58)*.12;
 if (Biome == 5. || Biome >= 8.) rough -= Biome == 9. ? .18 : .14;
-float worn = lerp(clamp(rough,.34,.95),.16,Damp);
-float polished = clamp(rough*.8,.2,.42);
-float chop = saturate(length(Current.xy)*3.1);
-float surface = lerp(.159,.286,chop) + .09*Current.w + (Biome == 6. ? .034 : .0);
+half worn = lerp(clamp(rough,.34,.95),.16,Damp);
+half polished = clamp(rough*.8,.2,.42);
+half chop = saturate(length(Current.xy)*3.1);
+half surface = lerp(.159,.286,chop) + .09*Current.w + (Biome == 6. ? .034 : .0);
 return lerp(lerp(worn,polished,inlay),surface,wet);
 """),
                     ("R", prop.MP_AMBIENT_OCCLUSION, """
@@ -1785,12 +1830,12 @@ return Base*lerp(1.,Surface.y,Layer.y);
                               Base=(nodes["ORM"], channel), Surface=(surface, ""), Layer=(layer, ""), **extra)
                 output(result, "", target)
             normal = code(-305, 180, types.CMOT_FLOAT3, """
-float Wet = FlowAmount * smoothstep(.492,.539,Depth);
+half Wet = FlowAmount * smoothstep(.492,.539,Depth);
 // 수면 아래의 큰 지형을 조금 남기고 바람이 바뀌는 방향에 따라 반사각을 바꾼다.
 // 포장된 바닥은 줄눈을 깊게 판다.
-float Cut = Region == 5. || Region == 6. || Region >= 8. ? 2.1 : 1.3;
-float2 slope = Bump.xy * lerp(Cut,.32,Wet) + Current.xy*Wet;
-return normalize(float3(slope + Surface.zw*Layer.y*lerp(Region == 5. ? .55 : Region == 7. ? 1.7 : Region == 2. ? 1.6 : 1.05,.5,Damp) + Slag.xy, Bump.z));
+half Cut = Region == 5. || Region == 6. || Region >= 8. ? 2.1 : 1.3;
+half2 slope = Bump.xy * lerp(Cut,.32,Wet) + Current.xy*Wet;
+return normalize(half3(slope + Surface.zw*Layer.y*lerp(Region == 5. ? .55 : Region == 7. ? 1.7 : Region == 2. ? 1.6 : 1.05,.5,Damp) + Slag.xy, Bump.z));
 """, Bump=(nodes["Normal"], "RGB"), Depth=(nodes["ORM"], "B"), Current=(water, ""),
                           Surface=(surface, ""), Layer=(layer, ""), Damp=(damp, ""), Region=(mode, ""), FlowAmount=(flow, ""), Slag=(foundry, ""))
             output(normal, "", prop.MP_NORMAL)
@@ -1856,6 +1901,10 @@ return max(radiance,0.) * smoothstep(.08, Biome==4. || Biome==6. ? .73 : 2.64,Ba
         for k in range(1, 10):
             materials.set_material_instance_static_switch_parameter_value(instance, f"Zone{k:02}", k == i)
         save(instance)
+        # 경계에서 11 m 안쪽은 언제나 땅이다. 불투명하게 그리고 가장자리 계산을 뺀 자식을 바닥의 가운데에 쓴다(MmoBuildMap의 AddBattleSurface).
+        core = solid(instance, zone)
+        materials.set_material_instance_static_switch_parameter_value(core, "Core", True)
+        save(core)
         unreal.log(f"[battle] Imported {zone}")
 
 
@@ -2249,7 +2298,7 @@ return r;
 """, {"Tags": uv, "Grain": grain, "RockLayer": strata})
     base = node(unreal.MaterialExpressionTextureCoordinate, -900, 1200)
     base.set_editor_property("coordinate_index", 1)
-    expression(prop.MP_WORLD_POSITION_OFFSET, 200, """
+    motion = expression(None, 200, """
 float k = Tags.x;
 float phase = Tags.y;
 float t = Seconds;
@@ -2297,6 +2346,13 @@ if (blade || (k > .1 && k < 1.5)) {
 return delta;
 """, {"Tags": uv, "P": pos, "Seconds": time, "Player": brush("PlayerBrush", 750), "Foe": brush("TargetBrush", 990),
       "RootUV": base, "RootHeight": pigment})
+    # 움직이는 것이 없는 칸(MmoMapCommandlets의 ShapeBattleDetails)은 흔들림 계산과 움직임 벡터 패스를 통째로 건너뛴다.
+    still = node(unreal.MaterialExpressionStaticSwitchParameter, -100, 200)
+    still.set_editor_property("parameter_name", "Still")
+    rest = node(unreal.MaterialExpressionConstant3Vector, -400, 330)
+    if not (materials.connect_material_expressions(rest, "", still, "True") and materials.connect_material_expressions(motion, "", still, "False")
+            and materials.connect_material_property(still, "", prop.MP_WORLD_POSITION_OFFSET)):
+        raise RuntimeError("Missing still switch")
     expression(prop.MP_EMISSIVE_COLOR, -150, """
 float k = Tags.x;
 float t = Seconds;
@@ -2314,6 +2370,13 @@ return Dye.rgb * gain;
 """, {"Dye": pigment, "Tags": uv, "Seconds": time, "P": pos})
     materials.recompile_material(mat)
     save(mat)
+    calm = root + "/MI_FieldStill"
+    calm = unreal.load_asset(calm) if assets.does_asset_exist(calm) else tools.create_asset(
+        "MI_FieldStill", root, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    materials.set_material_instance_parent(calm, mat)
+    materials.set_material_instance_static_switch_parameter_value(calm, "Still", True)
+    materials.update_material_instance(calm)
+    save(calm)
     flame = fire_material(root)
     if directory is not None:
         import_details(directory, root, mat, flame)
@@ -2359,7 +2422,7 @@ def import_details(directory, root, mat, flame):
 
 
 group = os.environ.get("MMO_TRIPO_PROPS_ONLY", "")
-if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "frontier_shader", "shrubs", "market"):
+if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "frontier_shader", "shrubs", "market", "solid", "distance"):
     raise ValueError("Invalid MMO_TRIPO_PROPS_ONLY value")
 if group in ("", "frontier"):
     frontier()
@@ -2412,6 +2475,22 @@ if group in ("aperture", "awning"):
             raise RuntimeError(f"Incomplete fade mask: {name}")
         materials.recompile_material(mat)
         save(mat)
+if group == "solid":
+    for data in unreal.AssetRegistryHelpers.get_asset_registry().get_assets_by_paths(["/Game/Environment", "/Game/Environment/Tripo"]):
+        mesh = data.get_asset()
+        current = mesh.get_material(0) if isinstance(mesh, unreal.StaticMesh) else None
+        if current and not current.get_name().endswith("_Solid") and solid(current, mesh.get_name()) != current:
+            mesh.set_material(0, solid(current, mesh.get_name()))
+            save(mesh)
+if group == "distance":
+    for path in assets.list_assets("/Game/Environment/Tripo"):
+        mesh = unreal.load_asset(path)
+        if isinstance(mesh, unreal.StaticMesh) and mesh.get_name().startswith("SM_Battle"):
+            battle_distances(mesh)
+            save(mesh)
+        elif isinstance(mesh, unreal.StaticMesh) and (mesh.get_name().startswith("SM_Town") or mesh.get_name() == "SM_FieldWell"):
+            shadow_steps(mesh)
+            save(mesh)
 if group == "weather":
     # 기존 메시, 인스턴스와 텍스처에는 손대지 않고 마스터만 갱신한다.
     field_props("M_FieldProp", ["SM_FieldWell"], shader_only=True)

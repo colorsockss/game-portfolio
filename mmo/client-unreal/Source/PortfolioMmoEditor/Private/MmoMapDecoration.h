@@ -41,6 +41,9 @@ namespace MmoMapDecoration
 	 */
 	AMmoTerrain* BuildTerrain(UWorld& World, const FMmoFieldLayout& Layout, const TArray<bool>& Natural);
 
+	/** 저장된 높이는 그대로 두고 땅의 조각 메시만 다시 나눠 필드 맵을 저장한다. */
+	bool RefreshTerrain(UWorld& World, const FMmoFieldLayout& Layout);
+
 	/** 땅의 마스크와 바닥·땅의 머티리얼, 풀과 덤불(땅 높이에 놓음)을 다시 만든다. 실패하면 까닭을 남기고 false. */
 	bool Decorate(UWorld& World, const FMmoFieldLayout& Layout, const TArray<FTreeSpot>& Trees, AMmoTerrain& Terrain);
 

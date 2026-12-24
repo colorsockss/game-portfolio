@@ -16,6 +16,17 @@ if set(stats) != sources:
 
 atlas = "/Game/Environment/Frontier/"
 total = 0
+
+
+def drawn(material):
+    """평소에 그리는 불투명한 자식(import_props.py의 solid())이면 그림과 매개변수를 가진 부모를 준다."""
+    if material and material.get_name().endswith("_Solid"):
+        if material.get_editor_property("base_property_overrides").get_editor_property("blend_mode") != unreal.BlendMode.BLEND_OPAQUE:
+            raise RuntimeError(f"Solid material is not opaque: {material.get_name()}")
+        return material.get_editor_property("parent")
+    return material
+
+
 for name, pair in stats.items():
     if name.startswith("entities/"):
         path = "/Game/Props/" + name.split("/")[1]
@@ -27,7 +38,7 @@ for name, pair in stats.items():
     if not isinstance(mesh, unreal.StaticMesh) or mesh.get_num_triangles(0) != pair["low"] or pair["low"] >= pair["high"]:
         raise RuntimeError(f"Invalid triangle count: {path}")
     if name in ("entities/ground_item", "entities/SM_GoldPile"):
-        if mesh.get_material(0).get_name() != ("MI_GoldPile" if name.endswith("SM_GoldPile") else "M_DroppedLoot"):
+        if drawn(mesh.get_material(0)).get_name() != ("MI_GoldPile" if name.endswith("SM_GoldPile") else "M_DroppedLoot"):
             raise RuntimeError(f"Missing loot material on {path}")
         counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
         if len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0):
@@ -43,14 +54,14 @@ for name, pair in stats.items():
     if name in ("foliage/bush_1", "foliage/bush_2", "foliage/berries"):
         counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
         if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
-                or mesh.get_material(0).get_name() != "MI_Wind_4" or any(mesh.get_num_sections(i) != 1 for i in range(3))):
+                or drawn(mesh.get_material(0)).get_name() != "MI_Wind_4" or any(mesh.get_num_sections(i) != 1 for i in range(3))):
             raise RuntimeError(f"Invalid shrub LODs: {path} {counts}")
         unreal.log(f"[shrub] {path} {counts}")
     if name in ("market_stand", "market_stall"):
         counts = [mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]
         bounds = mesh.get_bounds()
         if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
-                or abs(bounds.box_extent.y - 150.) > 1. or mesh.get_material(0).get_name() != "M_Frontier"
+                or abs(bounds.box_extent.y - 150.) > 1. or drawn(mesh.get_material(0)).get_name() != "M_Frontier"
                 or any(mesh.get_num_sections(i) != 1 for i in range(3))):
             raise RuntimeError(f"Invalid market LODs: {path} {counts} {bounds}")
         unreal.log(f"[market] {path} {counts}")
@@ -59,7 +70,7 @@ for name, pair in stats.items():
         bounds = mesh.get_bounds()
         if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
                 or max(bounds.box_extent.x, bounds.box_extent.y) * 1.04 > 50.
-                or mesh.get_material(0).get_name() != "M_Frontier" or any(mesh.get_num_sections(k) != 1 for k in range(3))):
+                or drawn(mesh.get_material(0)).get_name() != "M_Frontier" or any(mesh.get_num_sections(k) != 1 for k in range(3))):
             raise RuntimeError(f"Invalid sheaf mesh {counts}")
         unreal.log(f"[harvest] Sheaf LODs {counts}, bounds {bounds.box_extent}")
     if name in rocks:
@@ -68,12 +79,12 @@ for name, pair in stats.items():
         if (len(counts) != 3 or not (counts[0] > counts[1] > counts[2] > 0)
                 or data.get_editor_property("normal_import_method") != unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS
                 or Path(data.get_first_filename()).resolve() != (art / "environment" / f"{name}.fbx").resolve()
-                or mesh.get_material(0).get_name() != "M_FracturedRock"):
+                or drawn(mesh.get_material(0)).get_name() != "M_FracturedRock"):
             raise RuntimeError(f"Invalid outcrop: {path} {counts}")
         unreal.log(f"[rock] {name} {counts}")
     total += pair["low"]
     slots = mesh.get_editor_property("static_materials")
-    if len(slots) != 1 or not mesh.get_material(0) or not mesh.get_material(0).get_path_name().startswith(atlas):
+    if len(slots) != 1 or not drawn(mesh.get_material(0)) or not drawn(mesh.get_material(0)).get_path_name().startswith(atlas):
         raise RuntimeError(f"Invalid material: {path}")
     if name != "Rotunda":
         bounds = mesh.get_bounds()
@@ -195,9 +206,11 @@ def check_terrain():
     check_battle_lighting(actors)
     chunks = [component for actor in actors if actor.get_class().get_name() == "MmoTerrain"
               for component in actor.get_components_by_class(unreal.StaticMeshComponent)]
-    if len(chunks) != 16 or any(chunk.get_material(0) != floor for chunk in chunks):
-        raise RuntimeError(f"Invalid terrain assignments: {len(chunks)} chunks")
-    unreal.log("[ground] Verified 16 terrain meshes, 5 layers, 10 layer textures, ground occlusion, 5 PBR inputs")
+    # 60 m 조각 13×13. 가파른 곳이 둘레에 없는 조각은 그림자를 드리우지 않는다(MmoMapDecoration의 AddChunks).
+    casting = sum(chunk.get_editor_property("cast_shadow") for chunk in chunks)
+    if len(chunks) != 169 or not 0 < casting < 169 or any(chunk.get_material(0) != floor for chunk in chunks):
+        raise RuntimeError(f"Invalid terrain assignments: {len(chunks)} chunks, {casting} casting")
+    unreal.log("[ground] Verified 169 terrain meshes, 5 layers, 10 layer textures, ground occlusion, 5 PBR inputs")
 
 
 def check_field_props(actors):
@@ -247,7 +260,7 @@ def check_field_props(actors):
                     raise RuntimeError(f"Invalid scale on {actor.get_actor_label()}: {scale}")
                 bundles.append((round(yaw, 1), round(scale.z, 3)))
             if key in rocks:
-                if component.get_material(0) != stone:
+                if drawn(component.get_material(0)) != stone:
                     raise RuntimeError(f"Material override on {key}")
                 outcrops[key] = outcrops.get(key, 0) + (1 if placed else component.get_instance_count())
             if placed:
@@ -278,20 +291,25 @@ def check_field_props(actors):
         mesh = unreal.load_asset(f"{root}/{key}")
         if not mesh or not placements.get(key) or not 0 < mesh.get_num_triangles(0) <= budget:
             raise RuntimeError(f"Invalid field prop: {key}")
+        # 상자에는 휴대폰의 그림자만 쓰는 단순한 단계(LOD 1, 2)의 정점도 들어가 3 cm까지 벗어난다.
+        shadowed = key in specs or key == "SM_FieldWell"
+        slack = 3 if shadowed else 1
+        if shadowed and mesh.get_num_lods() != 3:
+            raise RuntimeError(f"Missing shadow LODs: {key}")
         box = mesh.get_bounding_box()
-        if abs(max(box.max.x - box.min.x, box.max.y - box.min.y) - span) > 1 or abs(box.min.z) > 0.1:
+        if abs(max(box.max.x - box.min.x, box.max.y - box.min.y) - span) > slack or abs(box.min.z) > (slack if shadowed else 0.1):
             raise RuntimeError(f"Invalid field prop bounds: {key}")
         if key in specs:
             width, depth, height = specs[key]["size"]
             # 언리얼 로컬 X는 깊이, Y는 정면 폭이다. 바닥 중앙을 충돌 상자에 맞춘다.
             actual = (box.min.x, box.max.x, box.min.y, box.max.y, box.max.z)
             expected = (-depth * 50, depth * 50, -width * 50, width * 50, height * 100)
-            if any(abs(a - b) > 1 for a, b in zip(actual, expected)):
+            if any(abs(a - b) > slack for a, b in zip(actual, expected)):
                 raise RuntimeError(f"Building bounds mismatch: {key}, {actual} vs {expected}")
         data = mesh.get_editor_property("asset_import_data")
         if data.get_editor_property("normal_import_method") != unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS:
             raise RuntimeError(f"Missing imported tangents: {key}")
-        instance = mesh.get_material(0)
+        instance = drawn(mesh.get_material(0))
         if not instance or instance.get_editor_property("parent") != (town if key in specs else master):
             raise RuntimeError(f"Invalid field prop parent: {key}")
         for kind in ("BaseColor", "Normal", "ORM"):
@@ -339,49 +357,54 @@ def check_battles(actors):
     library = unreal.MaterialEditingLibrary
     editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     editor = editor or unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
+    field = unreal.load_asset(root + "M_FieldDetails")
+    fire = unreal.load_asset(root + "M_FieldFire")
+    still = unreal.load_asset(root + "MI_FieldStill")
+    if (fire.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_ADDITIVE or not fire.get_editor_property("two_sided")
+            or still.get_editor_property("parent") != field
+            or not library.get_material_instance_static_switch_parameter_value(still, "Still")):
+        raise RuntimeError("Invalid detail materials")
+    for material, attrs in ((fire, ("WORLD_POSITION_OFFSET", "EMISSIVE_COLOR")),
+                            (field, ("WORLD_POSITION_OFFSET", "EMISSIVE_COLOR", "BASE_COLOR", "ROUGHNESS", "METALLIC", "NORMAL"))):
+        for attr in attrs:
+            if not library.get_material_property_input_node(material, getattr(unreal.MaterialProperty, "MP_" + attr)):
+                raise RuntimeError(f"Missing detail channel: {material.get_name()} {attr}")
     for actor in actors:
         level = actor.get_path_name().split(".", 1)[0].split("/")[-1]
         if not level.startswith("Battle"):
             continue
         if actor.get_actor_label() == level + "_Details":
             details.remove(level)
-            mesh = actor.get_component_by_class(unreal.StaticMeshComponent).get_editor_property("static_mesh")
-            if mesh.get_name() != "SM_Detail" + level[-2:] or not 0 < mesh.get_num_triangles(0) <= 105000:
-                raise RuntimeError(f"Invalid detail mesh: {level}")
-            if level in ("Battle01", "Battle02", "Battle04", "Battle05", "Battle08") and editor.get_num_uv_channels(mesh, 0) < 2:
-                raise RuntimeError(f"Missing leaf anchors: {level}")
+            # 카메라에 걸리는 칸만 그리게 12 m 칸(가운데의 26번은 떠다니는 것)으로 나눈 조각들이다(MmoBuildMap의 ShapeBattleDetails).
+            whole = unreal.load_asset(root + "SM_Detail" + level[-2:])
+            parts = actor.get_components_by_class(unreal.StaticMeshComponent)
+            meshes = [part.get_editor_property("static_mesh") for part in parts]
+            triangles = sum(mesh.get_num_triangles(0) for mesh in meshes)
+            if (not 10 < len(parts) <= 26 or not 0 < triangles <= 105000 or triangles != whole.get_num_triangles(0)
+                    or any(not mesh.get_name().startswith(f"SM_Detail{level[-2:]}_") for mesh in meshes)):
+                raise RuntimeError(f"Invalid detail meshes: {level}, {len(parts)} parts, {triangles} triangles")
             # 1·5·8은 낙엽, 꽃잎, 모래만 쓴다. 나머지는 발광 입자를 따로 그린다.
-            glowing = level not in ("Battle01", "Battle05", "Battle08")
-            expected_slots = ["Field", "Flame"] if glowing else ["Field"]
+            expected_slots = {"Field"} if level in ("Battle01", "Battle05", "Battle08") else {"Field", "Flame"}
             if level in ("Battle07", "Battle08"):
-                drift = mesh.get_material(len(expected_slots))
-                expected_slots.append("Ground")
-                if not drift or drift.get_name() != "MI_" + level:
-                    raise RuntimeError(f"Invalid drift material: {level}")
-            names = [str(slot.get_editor_property("material_slot_name")) for slot in mesh.get_editor_property("static_materials")]
-            slots = [editor.get_lod_material_slot(mesh, 0, j) for j in range(mesh.get_num_sections(0))]
-            if names != expected_slots or sorted(slots) != list(range(len(names))):
-                raise RuntimeError(f"Invalid detail sections: {level}, {names}, {slots}")
-            if glowing:
-                fire = mesh.get_material(1)
-                if (not fire or fire.get_name() != "M_FieldFire"
-                        or fire.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_ADDITIVE
-                        or not fire.get_editor_property("two_sided")):
-                    raise RuntimeError(f"Invalid particle material: {level}")
-                for attr in ("MP_WORLD_POSITION_OFFSET", "MP_EMISSIVE_COLOR"):
-                    if not library.get_material_property_input_node(fire, getattr(unreal.MaterialProperty, attr)):
-                        raise RuntimeError(f"Missing particle channel: {level} {attr}")
-            material = mesh.get_material(0)
-            if not material or material.get_name() != "M_FieldDetails":
-                raise RuntimeError(f"Invalid detail material: {level}")
-            if level in ("Battle03", "Battle04", "Battle08", "Battle09", "Battle10"):
+                expected_slots.add("Ground")
+            seen = set()
+            for part, mesh in zip(parts, meshes):
+                if level in ("Battle01", "Battle02", "Battle04", "Battle05", "Battle08") and editor.get_num_uv_channels(mesh, 0) < 2:
+                    raise RuntimeError(f"Missing leaf anchors: {mesh.get_name()}")
+                names = [str(slot.get_editor_property("material_slot_name")) for slot in mesh.get_editor_property("static_materials")]
+                slots = {names[editor.get_lod_material_slot(mesh, 0, j)] for j in range(mesh.get_num_sections(0))}
+                seen |= slots
                 # 돌의 면마다 저장한 법선을 다시 계산하면 모서리가 모두 각지게 보인다.
-                settings = editor.get_lod_build_settings(mesh, 0)
-                if settings.get_editor_property("recompute_normals"):
-                    raise RuntimeError(f"Recomputed debris normals: {level}")
-            for attr in ("MP_WORLD_POSITION_OFFSET", "MP_EMISSIVE_COLOR", "MP_BASE_COLOR", "MP_ROUGHNESS", "MP_METALLIC", "MP_NORMAL"):
-                if not library.get_material_property_input_node(material, getattr(unreal.MaterialProperty, attr)):
-                    raise RuntimeError(f"Missing detail channel: {level} {attr}")
+                if level in ("Battle03", "Battle04", "Battle08", "Battle09", "Battle10") and editor.get_lod_build_settings(mesh, 0).get_editor_property("recompute_normals"):
+                    raise RuntimeError(f"Recomputed debris normals: {mesh.get_name()}")
+                for slot in slots:
+                    # 흔들리는 풀이 없는 칸은 바람을 뺀 MI_FieldStill로 그린다.
+                    allowed = {"Field": ("M_FieldDetails", "MI_FieldStill"), "Flame": ("M_FieldFire",), "Ground": ("MI_" + level,)}[slot]
+                    material = part.get_material(names.index(slot))
+                    if not material or material.get_name() not in allowed:
+                        raise RuntimeError(f"Invalid detail material: {mesh.get_name()} {slot}")
+            if seen != expected_slots:
+                raise RuntimeError(f"Invalid detail sections: {level}, {seen}")
             continue
         if actor.get_actor_label() == level + "_Surface":
             volume = actor.get_component_by_class(unreal.PostProcessComponent)
@@ -391,6 +414,12 @@ def check_battles(actors):
             component = actor.get_component_by_class(unreal.StaticMeshComponent)
             folder = f"/Game/Environment/Battles/{level}"
             master = "M_BattleGround"
+            # 테두리만 잘라 내는 재질이고 가운데 38 m는 불투명하다(MmoBuildMap의 ShapeBattleSurface).
+            center = next((c for c in actor.get_components_by_class(unreal.StaticMeshComponent) if c.get_name() == "Core"), None)
+            if (not center or center.get_material(0).get_name() != f"MI_{level}_Solid" or drawn(center.get_material(0)) != component.get_material(0)
+                    or component.get_editor_property("static_mesh").get_name() != "SM_BattleFrame"
+                    or not library.get_material_instance_static_switch_parameter_value(center.get_material(0), "Core")):
+                raise RuntimeError(f"Invalid battle floor: {level}")
         elif actor.get_class().get_name() == "MmoMapObject":
             component = actor.get_component_by_class(unreal.StaticMeshComponent)
             mesh = component.get_editor_property("static_mesh")
@@ -408,13 +437,14 @@ def check_battles(actors):
                     raise RuntimeError(f"Unexpected battle material slots: {key} LOD{lod} {slots}")
             if key == "SM_BattleRails":
                 box = mesh.get_bounding_box()
-                if (counts[0] > 2200 or abs(box.max.x-box.min.x-400) > .1
+                if (counts[0] > 2200 or abs(box.max.x-box.min.x-400) > 3.
                         or not 190 < box.max.y-box.min.y <= 200 or abs(box.max.z-19.) > .1):
                     raise RuntimeError(f"Invalid cart track bounds: {box} {counts}")
                 rails.append(actor.get_actor_location())
             if key == "SM_BattleFenJetty":
                 box = mesh.get_bounding_box()
-                if abs(box.min.z + 137.) > 1. or abs(box.max.z - 293.) > 1.:
+                # 크기 상자에는 가장 먼 LOD의 몇 cm 어긋난 점도 들어간다.
+                if abs(box.min.z + 137.) > 2. or abs(box.max.z - 293.) > 2.:
                     raise RuntimeError(f"Unexpected jetty deck pivot: {box}")
             if key == "SM_BattleOreCart":
                 carts.append(actor.get_actor_location())
@@ -444,7 +474,7 @@ def check_battles(actors):
             if key == "SM_BattleKing":
                 master = "M_Pharaoh"
                 box = mesh.get_bounding_box()
-                if not (695. < box.max.z < 705. and -284. < box.min.x < -272. and 318. < box.max.y < 331.):
+                if not (695. < box.max.z < 705. and -290. < box.min.x < -272. and 318. < box.max.y < 331.):
                     raise RuntimeError("Check the pharaoh brow band against the head dimensions")
             if key == "SM_BattleSunPillar":
                 master = "M_SunPillar"
@@ -456,7 +486,7 @@ def check_battles(actors):
                     raise RuntimeError(f"Missing wheel groups or oversized rotor: {key} {counts}")
         else:
             continue
-        material = component.get_material(0)
+        material = drawn(component.get_material(0))
         parent = material.get_editor_property("parent")
         if master in ("M_SunPillar", "M_SmelterDrive", "M_Pharaoh"):
             for pin, label in (("NORMAL", "Relief"), ("METALLIC", "Highlight"), ("AMBIENT_OCCLUSION", "Cavity"),

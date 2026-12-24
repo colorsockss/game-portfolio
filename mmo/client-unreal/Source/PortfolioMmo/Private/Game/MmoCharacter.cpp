@@ -285,6 +285,7 @@ void AMmoCharacter::EndPlay(const EEndPlayReason::Type Reason)
 			Mesh->SetCustomPrimitiveDataFloat(MmoCharacterLook::PlaceholderFadeIndex, 0.f);
 			Mesh->SetCustomPrimitiveDataVector3f(CombatOpeningIndex, FVector3f::ZeroVector);
 			Mesh->SetCustomPrimitiveDataVector3f(BranchOpeningIndex, FVector3f::ZeroVector);
+			AMmoMapObject::SetOpening(*Mesh, false);
 		}
 	}
 	Occluders.Reset();
@@ -460,7 +461,9 @@ void AMmoCharacter::FadeOccluders(float DeltaSeconds)
 			Mesh->SetCustomPrimitiveDataVector3f(BranchOpeningIndex, Branch);
 			State.Branch = Branch;
 		}
-		if (Next == 0.f && Amount == 0.f && Open == 0.f)
+		const bool bOpen = Next > 0.f || Amount > 0.f || Open > 0.f;
+		AMmoMapObject::SetOpening(*Mesh, bOpen);
+		if (!bOpen)
 		{
 			It.RemoveCurrent();
 		}

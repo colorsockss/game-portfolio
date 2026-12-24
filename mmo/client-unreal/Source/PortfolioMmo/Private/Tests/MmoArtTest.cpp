@@ -752,8 +752,8 @@ bool FMmoSimpleShadowsTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("exactly one mesh fills the shadow map"), Tree->Mesh().bCastDynamicShadow != 0, !bSimple);
 		for (const UStaticMeshComponent* Caster : Meshes)
 		{
-			TestTrue(TEXT("the caster is the hidden second LOD"), Caster == &Tree->Mesh()
-				|| (Caster->bHiddenInGame && Caster->bCastHiddenShadow && Caster->CastShadow && Caster->ForcedLodModel == 2
+			TestTrue(TEXT("the caster is the hidden third LOD"), Caster == &Tree->Mesh()
+				|| (Caster->bHiddenInGame && Caster->bCastHiddenShadow && Caster->CastShadow && Caster->ForcedLodModel == 3
 					&& Caster->GetCollisionEnabled() == ECollisionEnabled::NoCollision));
 		}
 	}

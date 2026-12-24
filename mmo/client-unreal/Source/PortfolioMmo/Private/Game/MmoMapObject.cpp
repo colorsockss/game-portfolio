@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstance.h"
 
 namespace
 {
@@ -93,7 +94,7 @@ void AMmoMapObject::BeginPlay()
 	UStaticMesh* Asset = MeshComponent->GetStaticMesh();
 	if (CVarSimpleShadows.GetValueOnGameThread() && MeshComponent->CastShadow && Asset && Asset->GetNumLODs() > 1)
 	{
-		// 그림자는 윤곽만 남으므로 보이지 않는 한 단계 단순한 메시가 대신 드리운다.
+		// 그림자는 윤곽만 남으므로 보이지 않는 두 단계 단순한 메시(LOD 2, 없으면 가장 단순한 것)가 대신 드리운다.
 		auto* Caster = NewObject<UStaticMeshComponent>(this);
 		Caster->SetupAttachment(MeshComponent);
 		Caster->SetMobility(EComponentMobility::Static);
@@ -104,7 +105,7 @@ void AMmoMapObject::BeginPlay()
 		}
 		Caster->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Caster->SetCanEverAffectNavigation(false);
-		Caster->SetForcedLodModel(2);
+		Caster->SetForcedLodModel(3);
 		Caster->SetHiddenInGame(true);
 		Caster->SetCastHiddenShadow(true);
 		Caster->RegisterComponent();
@@ -114,10 +115,28 @@ void AMmoMapObject::BeginPlay()
 		MeshComponent->MarkRenderStateDirty();
 	}
 
+	// 처음 몸을 가리는 순간에 셰이더를 만드느라 물체가 사라지지 않게 구멍 난 재질도 미리 준비한다.
+	SetOpening(*MeshComponent, true);
+	MeshComponent->PrecachePSOs();
+	SetOpening(*MeshComponent, false);
+
 	// 이전 레벨에도 메시 높이와 점유 폭이 저장돼 있다. 시야 전용 상자가 꺼져 있는 경우만 복구한다.
 	if (!KindRow.bBlocks && KindRow.bBlocksCamera && Collision->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
 	{
 		KindRow.SetBlocking(*Collision);
+	}
+}
+
+void AMmoMapObject::SetOpening(UStaticMeshComponent& Mesh, bool bOpen)
+{
+	const UStaticMesh* Asset = Mesh.GetStaticMesh();
+	for (int32 Index = 0; Asset && Index < Asset->GetStaticMaterials().Num(); ++Index)
+	{
+		const auto* Solid = Cast<UMaterialInstance>(Asset->GetMaterial(Index));
+		if (Solid && Solid->BasePropertyOverrides.bOverride_BlendMode)
+		{
+			Mesh.SetMaterial(Index, bOpen ? Solid->Parent.Get() : nullptr);
+		}
 	}
 }
 

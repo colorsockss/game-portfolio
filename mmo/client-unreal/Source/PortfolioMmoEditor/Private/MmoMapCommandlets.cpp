@@ -32,6 +32,7 @@
 #include "Misc/Paths.h"
 #include "MmoMapDecoration.h"
 #include "MmoMapChart.h"
+#include "MmoMeshBuilder.h"
 #include "StaticMeshResources.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMmoMap, Log, All);
@@ -237,18 +238,158 @@ namespace
 	}
 
 	const FName BattleTag(TEXT("MmoBattleDecor"));
+	const TCHAR* BattleFrame = TEXT("/Game/Environment/Battles/SM_BattleFrame.SM_BattleFrame");
 
 	void AddFurnaceGlow(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub);
 	void AddMist(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub);
 
-	bool AddBattleSurface(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
+	/**
+	 * 60 m 바닥을 가운데 38 m와 테두리로 나눈다. 잘라 내는 재질은 휴대폰이 뒤에 가려진 땅을 미리 버리지 못하므로, 들쭉날쭉한 테두리에만 쓴다.
+	 * 19 m는 import_props.py의 battle_ground()가 언제나 땅으로 두는 거리다.
+	 */
+	bool ShapeBattleSurface(AStaticMeshActor& Floor, int32 Battle)
 	{
-		auto* Surface = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Environment/Battles/MI_Battle%02d"), Zone.Battle));
+		constexpr double Core = 38. / 60.;
+		const FString Name = FString::Printf(TEXT("/Game/Environment/Battles/MI_Battle%02d"), Battle);
+		auto* Edge = LoadObject<UMaterialInterface>(nullptr, *Name);
+		auto* Solid = LoadObject<UMaterialInterface>(nullptr, *(Name + TEXT("_Solid")));
 		auto* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
-		if (!Surface || !Plane)
+		auto* Frame = LoadObject<UStaticMesh>(nullptr, BattleFrame, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Frame)
+		{
+			// 엔진 평면과 같은 UV와 앞면을 쓴다. 안쪽은 가운데 판과 2 cm 겹쳐 틈이 보이지 않게 한다.
+			const float Hole = 50.f * (Core - .04 / 60.);
+			TArray<FVector3f> Points;
+			TArray<FVector2f> UVs;
+			TArray<int32> Triangles;
+			for (const float R : { 50.f, Hole })
+			{
+				for (const FVector2f& Corner : { FVector2f(-R, -R), FVector2f(R, -R), FVector2f(R, R), FVector2f(-R, R) })
+				{
+					Points.Add(FVector3f(Corner, 0.f));
+					UVs.Add(Corner / 100.f + .5f);
+				}
+			}
+			for (int32 I = 0; I < 4; ++I)
+			{
+				const int32 J = (I + 1) % 4;
+				Triangles.Append({ I, 4 + I, J, J, 4 + I, 4 + J });
+			}
+			TArray<FVector3f> Normals;
+			Normals.Init(FVector3f::UpVector, Points.Num());
+			Frame = MmoMeshBuilder::Create(FPackageName::ObjectPathToPackageName(FString(BattleFrame)), Points, UVs, Triangles, Edge, false, Normals);
+		}
+		if (!Edge || !Solid || !Plane || !Frame)
 		{
 			return false;
 		}
+		auto* Rim = Floor.GetStaticMeshComponent();
+		Rim->SetStaticMesh(Frame);
+		Rim->SetMaterial(0, Edge);
+		auto* Inner = FindObject<UStaticMeshComponent>(&Floor, TEXT("Core"));
+		if (!Inner)
+		{
+			Inner = NewObject<UStaticMeshComponent>(&Floor, TEXT("Core"));
+			Inner->SetMobility(Rim->Mobility);
+			Inner->SetupAttachment(Rim);
+			Floor.AddInstanceComponent(Inner);
+			Inner->RegisterComponent();
+		}
+		Inner->SetStaticMesh(Plane);
+		Inner->SetMaterial(0, Solid);
+		Inner->SetRelativeScale3D(FVector(Core, Core, 1.));
+		Inner->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Inner->SetCastShadow(false);
+		return true;
+	}
+
+	/**
+	 * 구역 하나의 장식(SM_DetailXX, 삼각형 최대 10만 개)을 바둑판 칸으로 나눠 화면 밖의 칸을 그리지 않게 한다. 카메라에는 구역의 3분의 1쯤만 보인다.
+	 * 멀리 떠다니는 불꽃, 꽃잎, 모래 물결은 칸을 벗어나므로 나누지 않고 한 메시에 모은다. 재질이 월드 좌표만 써서 나눠도 그림은 같다.
+	 */
+	bool ShapeBattleDetails(AStaticMeshActor& Dressing, int32 Battle)
+	{
+		constexpr int32 Side = 5;
+		constexpr float Cell = 6000.f / Side;
+		const FString Name = FString::Printf(TEXT("SM_Detail%02d"), Battle);
+		auto* Whole = LoadObject<UStaticMesh>(nullptr, *(TEXT("/Game/Environment/Battles/") + Name));
+		if (!Whole)
+		{
+			return false;
+		}
+		const auto Drifts = [](const FVector2f& UV) { return FMath::IsNearlyEqual(UV.X, 3.f, .01f) || FMath::IsNearlyEqual(UV.X, 3.5f, .01f); };
+		// 재질 M_FieldDetails가 흔드는 풀·꽃·연잎의 표시값이다(import_props.py의 battle_details).
+		const auto Sways = [](float Kind) { return (Kind > .1f && Kind < 1.5f) || (Kind > 1.51f && Kind < 1.93f) || (Kind > 2.16f && Kind < 2.84f); };
+		auto* Still = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Environment/Battles/MI_FieldStill.MI_FieldStill"));
+		TArray<UStaticMesh*> Parts;
+		TSet<const UStaticMesh*> Calm;
+		for (int32 Index = 0; Index <= Side * Side; ++Index)
+		{
+			bool bMoves = Index == Side * Side;
+			const bool bAir = Index == Side * Side;
+			const FString Package = FString::Printf(TEXT("/Game/Environment/Battles/Details/%s_%02d"), *Name, Index);
+			const auto Keep = [&](FName Slot, const FVector3f& Center, const FVector2f& UV)
+			{
+				const int32 Column = FMath::Clamp(FMath::FloorToInt32((Center.X + 3000.f) / Cell), 0, Side - 1);
+				const int32 Row = FMath::Clamp(FMath::FloorToInt32((Center.Y + 3000.f) / Cell), 0, Side - 1);
+				const bool bDrifts = Slot == TEXT("Flame") || Drifts(UV);
+				const bool bKept = bAir ? bDrifts : !bDrifts && Row * Side + Column == Index;
+				bMoves |= bKept && Slot == TEXT("Field") && Sways(UV.X);
+				return bKept;
+			};
+			if (UStaticMesh* Part = MmoMeshBuilder::Slice(*Whole, Package, Keep, bAir ? FVector(350., 350., 150.) : FVector(60.)))
+			{
+				Parts.Add(Part);
+				if (!bMoves)
+				{
+					Calm.Add(Part);
+				}
+			}
+		}
+		if (Parts.IsEmpty() || !Still)
+		{
+			return false;
+		}
+		auto* Root = Dressing.GetStaticMeshComponent();
+		TArray<UStaticMeshComponent*> Old;
+		Dressing.GetComponents(Old);
+		for (UStaticMeshComponent* One : Old)
+		{
+			if (One != Root)
+			{
+				Dressing.RemoveInstanceComponent(One);
+				One->DestroyComponent();
+			}
+		}
+		int32 Triangles = 0;
+		for (int32 Index = 0; Index < Parts.Num(); ++Index)
+		{
+			UStaticMeshComponent* Target = Root;
+			if (Index)
+			{
+				Target = NewObject<UStaticMeshComponent>(&Dressing, *Parts[Index]->GetName());
+				Target->SetMobility(Root->Mobility);
+				Target->SetupAttachment(Root);
+				Dressing.AddInstanceComponent(Target);
+				Target->RegisterComponent();
+			}
+			Target->SetStaticMesh(Parts[Index]);
+			Target->EmptyOverrideMaterials();
+			const int32 Field = Parts[Index]->GetMaterialIndex(TEXT("Field"));
+			if (Calm.Contains(Parts[Index]) && Field != INDEX_NONE)
+			{
+				Target->SetMaterial(Field, Still);
+			}
+			Target->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Target->SetCullDistance(10200.f);
+			Triangles += Parts[Index]->GetNumTriangles(0);
+		}
+		UE_LOG(LogMmoMap, Display, TEXT("Split %s into %d parts (%d still), %d of %d triangles."), *Name, Parts.Num(), Calm.Num(), Triangles, Whole->GetNumTriangles(0));
+		return Triangles == Whole->GetNumTriangles(0);
+	}
+
+	bool AddBattleSurface(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
+	{
 		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 1.);
 		FActorSpawnParameters Spawn;
 		Spawn.OverrideLevel = Sub;
@@ -256,8 +397,10 @@ namespace
 		Floor->Tags.Add(BattleTag);
 		Floor->SetActorLabel(FString::Printf(TEXT("Battle%02d_Surface"), Zone.Battle));
 		auto* Mesh = Floor->GetStaticMeshComponent();
-		Mesh->SetStaticMesh(Plane);
-		Mesh->SetMaterial(0, Surface);
+		if (!ShapeBattleSurface(*Floor, Zone.Battle))
+		{
+			return false;
+		}
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Mesh->SetCastShadow(false);
 		Floor->SetActorScale3D(FVector(Zone.Rect.Height(), Zone.Rect.Width(), 1.));
@@ -270,17 +413,10 @@ namespace
 		const FString DressingPath = FString::Printf(TEXT("/Game/Environment/Battles/SM_Detail%02d"), Zone.Battle);
 		if (FPackageName::DoesPackageExist(DressingPath))
 		{
-			auto* Detail = LoadObject<UStaticMesh>(nullptr, *DressingPath);
-			if (!Detail)
-			{
-				return false;
-			}
 			auto* Dressing = World.SpawnActor<AStaticMeshActor>(Center, FRotator::ZeroRotator, Spawn);
 			Dressing->Tags.Add(BattleTag);
 			Dressing->SetActorLabel(FString::Printf(TEXT("Battle%02d_Details"), Zone.Battle));
-			Dressing->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Dressing->GetStaticMeshComponent()->SetStaticMesh(Detail);
-			Dressing->GetStaticMeshComponent()->SetCullDistance(10200.f);
+			return ShapeBattleDetails(*Dressing, Zone.Battle);
 		}
 		return true;
 	}
@@ -755,6 +891,35 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		const auto Map = FMmoFieldLayout::Load();
 		return World && Map && (!bLightingOnly || PlaceTownGrade(*World, *Map))
 			&& CheckBattleGrades(*World, bGradeOnly || bLightingOnly, bLightingOnly) ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("FloorsOnly")))
+	{
+		UWorld* World = LoadField();
+		int32 Shaped = 0;
+		for (TActorIterator<AStaticMeshActor> It(World); World && It; ++It)
+		{
+			const FString Label = It->GetActorLabel();
+			const bool bDetails = Label.EndsWith(TEXT("_Details"));
+			if (!It->ActorHasTag(BattleTag) || !(bDetails || Label.EndsWith(TEXT("_Surface"))))
+			{
+				continue;
+			}
+			const int32 Battle = FCString::Atoi(*Label.Mid(6, 2));
+			if (!(bDetails ? ShapeBattleDetails(**It, Battle) : ShapeBattleSurface(**It, Battle)) || !FEditorFileUtils::SaveLevel(It->GetLevel()))
+			{
+				UE_LOG(LogMmoMap, Error, TEXT("Could not shape %s."), *Label);
+				return 1;
+			}
+			++Shaped;
+		}
+		UE_LOG(LogMmoMap, Display, TEXT("Shaped %d battle floors and details."), Shaped);
+		return Shaped == 20 ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("TerrainOnly")))
+	{
+		UWorld* World = LoadField();
+		const auto Map = FMmoFieldLayout::Load();
+		return World && Map && MmoMapDecoration::RefreshTerrain(*World, *Map) ? 0 : 1;
 	}
 	if (FParse::Param(*Params, TEXT("ZoneSoilOnly")))
 	{
