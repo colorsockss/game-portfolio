@@ -86,6 +86,41 @@ namespace
 		Expect(Points[1].Kind == MmoWorld::FMapPoint::EKind::Npc && Points[1].Role == portfolio::mmo::data::NPC_ROLE_SHOP && Near(Points[1].U, 5.5 / 8) && Near(Points[1].V, 5.5 / 8),
 			"an NPC is drawn at its cell's middle with its role");
 	}
+
+	/** 미니맵의 빨간 점: 살아 있는 몬스터만이다. 죽은 몬스터, 플레이어, 보스는 아니다. */
+	void LivingMonstersGetTheirOwnDots()
+	{
+		MmoData::FGameData Data;
+		for (const auto Kind : { portfolio::mmo::data::MONSTER_KIND_NORMAL, portfolio::mmo::data::MONSTER_KIND_BOSS })
+		{
+			portfolio::mmo::data::MonstersRow* Row = Data.Monsters.add_rows();
+			Row->set_id(Kind == portfolio::mmo::data::MONSTER_KIND_BOSS ? 2 : 1);
+			Row->set_kind(Kind);
+		}
+		portfolio::mmo::Packet Packet;
+		uint32_t Id = 10;
+		const auto Enter = [&](portfolio::mmo::EntityKind Kind, uint32_t Template, bool bDead)
+		{
+			portfolio::mmo::EntityEnter* Entity = Packet.mutable_entities_enter()->add_entities();
+			Entity->set_id(Id++);
+			Entity->set_kind(Kind);
+			Entity->set_template_id(Template);
+			Entity->set_dead(bDead);
+			Entity->set_x(2 * M);
+			Entity->set_z(-1 * M);
+		};
+		Enter(portfolio::mmo::ENTITY_KIND_MONSTER, 1, false);
+		Enter(portfolio::mmo::ENTITY_KIND_MONSTER, 1, true);
+		Enter(portfolio::mmo::ENTITY_KIND_MONSTER, 2, false);
+		Enter(portfolio::mmo::ENTITY_KIND_PLAYER, 0, false);
+		MmoWorld::FWorldState World;
+		World.Apply(Packet, 0);
+		const auto Monsters = MmoWorld::FMapView::Monsters(World, Data, 0);
+		Expect(Monsters.size() == 1 && Monsters[0] == std::make_pair(2 * M, -1 * M), "only the living ordinary monster is listed");
+		const auto Points = MmoWorld::FMapView::Points(Field(), Data, 0, 0, 0, {}, {}, std::make_pair(0, 0), Monsters);
+		Expect(Points.size() == 3 && Points[1].Kind == MmoWorld::FMapPoint::EKind::Monster && Near(Points[1].U, 6.0 / 8) && Near(Points[1].V, 5.0 / 8)
+			&& Points[2].Kind == MmoWorld::FMapPoint::EKind::Goal, "a monster is a dot before the goal");
+	}
 }
 
 int main()
@@ -93,6 +128,7 @@ int main()
 	CornersAndCenterMapToTheSquare();
 	PixelsFollowBlockedCellsAndZones();
 	PointsAreMeAndTheTableNpcs();
+	LivingMonstersGetTheirOwnDots();
 	if (Failures > 0)
 	{
 		return EXIT_FAILURE;

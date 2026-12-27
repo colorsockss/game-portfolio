@@ -108,7 +108,7 @@ void MmoMapDrawing::PlaceDots(UCanvasPanel& Canvas, TArray<TObjectPtr<UBorder>>&
 		const bool bGoal = Point.Kind == EKind::Goal;
 		const bool bMember = Point.Kind == EKind::Member;
 		const float Diameter = (bGoal || bBoss ? 13.0f : bMember ? 11.0f : 8.0f) * (Span < 1 ? 0.8f : 1.0f);
-		const FLinearColor Tint = bGoal ? GoalColor : bBoss ? BossColor : bMember ? MemberColor : DotColor(Point.Role);
+		const FLinearColor Tint = bGoal ? GoalColor : bBoss ? BossColor : bMember ? MemberColor : Point.Kind == EKind::Monster ? MonsterColor : DotColor(Point.Role);
 		Dot->SetBrush(FSlateRoundedBoxBrush(Tint, bGoal ? 1.0f : Diameter * 0.5f, Ink, bGoal || bBoss ? 2.0f : 1.0f));
 		Dot->SetRenderTransformAngle(bGoal ? 45.0f : 0.0f);
 		Dot->SetVisibility(ESlateVisibility::HitTestInvisible);

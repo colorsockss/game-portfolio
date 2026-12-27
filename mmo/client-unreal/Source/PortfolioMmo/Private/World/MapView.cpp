@@ -38,7 +38,8 @@ namespace MmoWorld
 	}
 
 	std::vector<FMapPoint> FMapView::Points(const FFieldMap& Field, const MmoData::FGameData& Data, int32_t SelfX, int32_t SelfZ, uint32_t SelfYaw,
-		const std::vector<std::pair<int32_t, int32_t>>& Members, const std::vector<std::pair<int32_t, int32_t>>& Bosses, std::optional<std::pair<int32_t, int32_t>> Goal)
+		const std::vector<std::pair<int32_t, int32_t>>& Members, const std::vector<std::pair<int32_t, int32_t>>& Bosses, std::optional<std::pair<int32_t, int32_t>> Goal,
+		const std::vector<std::pair<int32_t, int32_t>>& Monsters)
 	{
 		std::vector<FMapPoint> Result;
 		const auto [U, V] = ToMap(Field, SelfX, SelfZ);
@@ -59,10 +60,34 @@ namespace MmoWorld
 			const auto [BossU, BossV] = ToMap(Field, X, Z);
 			Result.push_back({ FMapPoint::EKind::Boss, BossU, BossV, 0, 0 });
 		}
+		for (const auto& [X, Z] : Monsters)
+		{
+			const auto [MonsterU, MonsterV] = ToMap(Field, X, Z);
+			Result.push_back({ FMapPoint::EKind::Monster, MonsterU, MonsterV, 0, 0 });
+		}
 		if (Goal)
 		{
 			const auto [GoalU, GoalV] = ToMap(Field, Goal->first, Goal->second);
 			Result.push_back({ FMapPoint::EKind::Goal, GoalU, GoalV, 0, 0 });
+		}
+		return Result;
+	}
+
+	std::vector<std::pair<int32_t, int32_t>> FMapView::Monsters(const FWorldState& World, const MmoData::FGameData& Data, double NowSeconds)
+	{
+		std::vector<std::pair<int32_t, int32_t>> Result;
+		for (const auto& [Id, Entity] : World.Entities())
+		{
+			if (Entity.Info.kind() != portfolio::mmo::ENTITY_KIND_MONSTER || Entity.Info.dead())
+			{
+				continue;
+			}
+			const portfolio::mmo::data::MonstersRow* Row = Data.Monster(Entity.Info.template_id());
+			if (!Row || Row->kind() != portfolio::mmo::data::MONSTER_KIND_BOSS)
+			{
+				const FPose Pose = World.DrawnPose(Entity, NowSeconds);
+				Result.emplace_back(static_cast<int32_t>(Pose.X), static_cast<int32_t>(Pose.Z));
+			}
 		}
 		return Result;
 	}
