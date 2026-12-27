@@ -15,6 +15,7 @@ __pycache__/
 
 # MMO의 3D 원본과, Unreal로 가져오기 전의 변환본. 용량이 커서 저장소에 두지 않고 제작한 컴퓨터의 같은 자리에 둔다(백업은 mmo/docs/art.md)
 /mmo/art/**/*.blend
+/mmo/art/**/*.blend1
 /mmo/art/**/*.glb
 /mmo/art/field_props/**/*.png
 /mmo/art/field_props/**/*.fbx
