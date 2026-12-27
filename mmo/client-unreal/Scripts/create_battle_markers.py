@@ -22,7 +22,7 @@ def marker_material(name):
     return mat, path
 
 
-def build(name, code, *, warning=False, ember=False):
+def build(name, code, *, warning=False):
     if os.environ.get("MMO_COVER_ONLY") == "1":
         return
     mat, path = marker_material(name)
@@ -46,19 +46,7 @@ float w = clamp(fwidth(r) * .60, .002, .06);
         clock = unreal.CustomInput()
         clock.set_editor_property("input_name", "Countdown")
         pins.append(clock)
-    links = {}
-    if ember:
-        fissure = materials.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -720, 330)
-        fissure.set_editor_property("texture", unreal.load_asset("/Game/Effects/Textures/cracks"))
-        links = {"Fissure": fissure}
-        for label in links:
-            entry = unreal.CustomInput()
-            entry.set_editor_property("input_name", label)
-            pins.append(entry)
     surface.set_editor_property('inputs', pins)
-    for label, source in links.items():
-        if not materials.connect_material_expressions(source, "", surface, label):
-            raise RuntimeError(f"Missing marker input {label}")
     if warning and not materials.connect_material_expressions(progress, "", surface, "Countdown"):
         raise RuntimeError("Missing attack timing input")
     if not materials.connect_material_expressions(uv, '', surface, 'Coord'):
@@ -239,15 +227,12 @@ float limit = 1.-smoothstep(1.-2.*w,1.,r);
 return float4(lerp(bed,core,fire),opacity*limit);
 """, warning=True)
 
-# 확대되는 원의 맨 앞이 도달 시간을 보여 준다. 균열이 원과 함께 뻗어 나가고 지나간 땅은 그을려 발밑이 보인다.
+# 확대되는 원의 맨 앞이 도달 시간을 보여 준다. 안쪽은 무늬 없이 가장자리로 갈수록 달아올라 발밑의 바닥이 보인다.
 build('M_WarningProgress', """
-float3 ink = Texture2DSample(Fissure,FissureSampler,.5+.40*p).rgb;
 float heat = smoothstep(.34,1.,r); heat *= heat;
 float front = 1.-smoothstep(.007-w,.007+w,abs(r-.984));
-float lick = smoothstep(.84,.99,r)*(.35+.65*ink.b);
-float vein = ink.r*ink.r, core = smoothstep(.55,.95,ink.r);
-float3 color = float3(.040,.003,.002)+float3(1.35,.060,.007)*heat+vein*(.30+heat)*float3(3.2,.30,.02)
-    +core*(.22+heat)*float3(3.6,1.15,.12)+lick*float3(2.6,.34,.03)+front*float3(6.2,2.1,.42);
-float alpha = saturate(.28+.24*heat+.55*vein+.40*lick+front);
+float lick = .5*smoothstep(.84,.99,r);
+float3 color = float3(.040,.003,.002)+float3(1.35,.060,.007)*heat+lick*float3(2.6,.34,.03)+front*float3(6.2,2.1,.42);
+float alpha = saturate(.28+.24*heat+.40*lick+front);
 return float4(color,alpha*(1.-smoothstep(1.-2.*w,1.,r)));
-""", ember=True)
+""")
