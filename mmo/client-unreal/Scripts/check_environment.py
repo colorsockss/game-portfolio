@@ -424,16 +424,16 @@ def check_battles(actors):
             continue
         if actor.get_actor_label() == level + "_Details":
             details.remove(level)
-            # 카메라에 걸리는 칸만 그리게 12 m 칸(가운데의 26번은 떠다니는 것)으로 나눈 조각들이다(MmoBuildMap의 ShapeBattleDetails).
+            # 카메라에 걸리는 칸만 그리게 12 m 칸(26번은 불꽃과 불티)으로 나눈 조각들이다(MmoBuildMap의 ShapeBattleDetails). 꽃잎·눈·떠도는 빛은 나눌 때 버린다.
             whole = unreal.load_asset(root + "SM_Detail" + level[-2:])
             parts = actor.get_components_by_class(unreal.StaticMeshComponent)
             meshes = [part.get_editor_property("static_mesh") for part in parts]
             triangles = sum(mesh.get_num_triangles(0) for mesh in meshes)
-            if (not 10 < len(parts) <= 26 or not 0 < triangles <= 105000 or triangles != whole.get_num_triangles(0)
+            if (not 10 < len(parts) <= 26 or not 0 < triangles <= 105000 or triangles > whole.get_num_triangles(0)
                     or any(not mesh.get_name().startswith(f"SM_Detail{level[-2:]}_") for mesh in meshes)):
                 raise RuntimeError(f"Invalid detail meshes: {level}, {len(parts)} parts, {triangles} triangles")
-            # 1·5·8은 낙엽, 꽃잎, 모래만 쓴다. 나머지는 발광 입자를 따로 그린다.
-            expected_slots = {"Field"} if level in ("Battle01", "Battle05", "Battle08") else {"Field", "Flame"}
+            # 고목림의 반딧불이(2)와 불티·화로의 불꽃(3·6·7·9)만 발광 재질로 남는다.
+            expected_slots = {"Field", "Flame"} if level in ("Battle02", "Battle03", "Battle06", "Battle07", "Battle09") else {"Field"}
             if level in ("Battle07", "Battle08"):
                 expected_slots.add("Ground")
             seen = set()

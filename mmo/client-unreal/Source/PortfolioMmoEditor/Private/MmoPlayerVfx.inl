@@ -801,7 +801,7 @@ bool FVfxKit::Build()
 		"return Power*(1.-t)*(Tint*(rim*1.1+glyph*.9+arm*.42+glow*.75)+rim*rim*.5+core*8.);")));
 	// 맵에 늘 놓여 있는 불과 빛(MmoMapCommandlets의 AddAmbient). 진행도 대신 시계로 되풀이하고, 진행도 칸은 물체마다 어긋나는 시차로 쓴다.
 	const auto Loop = [](const TCHAR* Rate) { return FString::Printf(TEXT("float y = frac(ResolvedView.GameTime*(%s)+r.z+t);\n"), Rate); };
-	const FString Hearth = Loop(TEXT(".55+.35*r.w")), Cinder = Loop(TEXT(".16+.12*r.w")), Mote = Loop(TEXT(".05+.05*r.w")), Mist = Loop(TEXT(".035+.02*r.w")), Drift = Loop(TEXT(".26+.22*r.w")), Smoke = Loop(TEXT(".10+.03*r.w"));
+	const FString Hearth = Loop(TEXT(".55+.35*r.w")), Cinder = Loop(TEXT(".16+.12*r.w")), Mist = Loop(TEXT(".035+.02*r.w")), Drift = Loop(TEXT(".26+.22*r.w")), Smoke = Loop(TEXT(".10+.03*r.w"));
 	Keep(TEXT("Hearth"), MakeSwarm(TEXT("M_VfxHearth"), false, *(Hearth + TEXT(
 		"float a = r.x*6.2832+.8*sin(y*4.+r.w*6.), d = (5.+26.*r.y)*(1.-.75*y);\n"
 		"p = float3(cos(a)*d+7.*y*sin(ResolvedView.GameTime*2.1+t*9.),sin(a)*d,(95.+75.*r.w)*pow(y,1.15)-e*12.);")),
@@ -812,12 +812,6 @@ bool FVfxKit::Build()
 		"y = max(y-e*.012,0.); float a = r.x*6.2832+y*1.3, d = (8.+66.*r.y)*(.35+y);\n"
 		"p = float3(cos(a)*d+13.*sin(y*9.+r.w*20.),sin(a)*d+13.*cos(y*8.+r.z*20.),20.+(150.+260.*r.w)*pow(y,.85));")),
 		*(Cinder + TEXT("w = (id < 46. ? 1. : 0.)*(2.6+3.6*r.y*r.y)*smoothstep(0.,.06,y)*(1.-y)*(.6+.4*sin(ResolvedView.GameTime*9.+r.x*40.)); h = w;")), Spark));
-	Keep(TEXT("Mote"), MakeSwarm(TEXT("M_VfxMote"), false, *(Mote + TEXT(
-		"float a = r.x*6.2832+(r.w-.5)*5.*y, d = 60.+230.*r.y;\n"
-		"p = float3(cos(a)*d,sin(a)*d,12.+(60.+170.*r.w)*y+14.*sin(y*17.+r.x*30.));")),
-		*(Mote + TEXT("w = (id < 40. ? 1. : 0.)*(6.+9.*r.y*r.w)*sin(3.1416*y)*(.6+.4*sin(ResolvedView.GameTime*(1.+2.*r.w)+r.x*40.)); h = w;")), TEXT(
-		"float x = s*2.-1., d = saturate(1.-length(float2(x,v)));\n"
-		"return Power*(Tint*(d*d*.55+pow(d,5.)*1.4)+pow(d,9.)*2.2);")));
 	// 전리품에서 오르는 반짝임과 발치의 빛. 진행도 칸의 정수부가 1이면 고급 이상이라 가는 빛기둥을 세운다. 세기 칸에는 개체의 페이드(사라진 정도)가 들어온다.
 	Keep(TEXT("Loot"), MakeSwarm(TEXT("M_VfxLoot"), false, *(Drift + TEXT(
 		"float a = r.x*6.2832, d = 5.+24.*r.y;\n"

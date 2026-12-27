@@ -239,10 +239,12 @@ namespace
 	}
 
 	const FName BattleTag(TEXT("MmoBattleDecor"));
+	const FName AirTag(TEXT("MmoBattleAir"));
 	const TCHAR* BattleFrame = TEXT("/Game/Environment/Battles/SM_BattleFrame.SM_BattleFrame");
 
 	void AddFurnaceGlow(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub);
 	void AddMist(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub);
+	bool AddAir(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub);
 
 	/**
 	 * 60 m 바닥을 가운데 38 m와 테두리로 나눈다. 잘라 내는 재질은 휴대폰이 뒤에 가려진 땅을 미리 버리지 못하므로, 들쭉날쭉한 테두리에만 쓴다.
@@ -306,7 +308,8 @@ namespace
 
 	/**
 	 * 구역 하나의 장식(SM_DetailXX, 삼각형 최대 10만 개)을 바둑판 칸으로 나눠 화면 밖의 칸을 그리지 않게 한다. 카메라에는 구역의 3분의 1쯤만 보인다.
-	 * 멀리 떠다니는 불꽃, 꽃잎, 모래 물결은 칸을 벗어나므로 나누지 않고 한 메시에 모은다. 재질이 월드 좌표만 써서 나눠도 그림은 같다.
+	 * 화로의 불꽃과 불티, 고목림의 반딧불이는 재질이 달라 한 메시에 모은다. 재질이 월드 좌표만 써서 나눠도 그림은 같다.
+	 * 메시에 함께 든 꽃잎·눈·떠도는 빛은 버리고 AddAir가 같은 움직임에 구역의 모양을 입혀 그린다. 바다의 빛과 사막의 모래알은 어색해서 두지 않는다.
 	 */
 	bool ShapeBattleDetails(AStaticMeshActor& Dressing, int32 Battle)
 	{
@@ -318,27 +321,30 @@ namespace
 		{
 			return false;
 		}
-		const auto Drifts = [](const FVector2f& UV) { return FMath::IsNearlyEqual(UV.X, 3.f, .01f) || FMath::IsNearlyEqual(UV.X, 3.5f, .01f); };
+		// details.py의 fleck이 넣은 표시값. 불꽃 슬롯에서 2는 떠도는 빛(고목림에서는 반딧불이), 4는 불티, 5는 화로의 불꽃이고, 나머지 슬롯에서 3은 떨어지는 조각, 3.5는 모래알이다.
+		const auto Floats = [Battle](FName Slot, const FVector2f& UV) { return Slot == TEXT("Flame") ? UV.X < 3.f && Battle != 2 : FMath::IsNearlyEqual(UV.X, 3.f, .01f) || FMath::IsNearlyEqual(UV.X, 3.5f, .01f); };
 		// 재질 M_FieldDetails가 흔드는 풀·꽃·연잎의 표시값이다(import_props.py의 battle_details).
 		const auto Sways = [](float Kind) { return (Kind > .1f && Kind < 1.5f) || (Kind > 1.51f && Kind < 1.93f) || (Kind > 2.16f && Kind < 2.84f); };
 		auto* Still = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Environment/Battles/MI_FieldStill.MI_FieldStill"));
 		TArray<UStaticMesh*> Parts;
 		TSet<const UStaticMesh*> Calm;
+		int32 Dropped = 0;
 		for (int32 Index = 0; Index <= Side * Side; ++Index)
 		{
 			bool bMoves = Index == Side * Side;
-			const bool bAir = Index == Side * Side;
+			const bool bFire = Index == Side * Side;
 			const FString Package = FString::Printf(TEXT("/Game/Environment/Battles/Details/%s_%02d"), *Name, Index);
 			const auto Keep = [&](FName Slot, const FVector3f& Center, const FVector2f& UV)
 			{
 				const int32 Column = FMath::Clamp(FMath::FloorToInt32((Center.X + 3000.f) / Cell), 0, Side - 1);
 				const int32 Row = FMath::Clamp(FMath::FloorToInt32((Center.Y + 3000.f) / Cell), 0, Side - 1);
-				const bool bDrifts = Slot == TEXT("Flame") || Drifts(UV);
-				const bool bKept = bAir ? bDrifts : !bDrifts && Row * Side + Column == Index;
+				const bool bFloats = Floats(Slot, UV), bFlame = Slot == TEXT("Flame");
+				Dropped += bFire && bFloats;
+				const bool bKept = !bFloats && (bFire ? bFlame : !bFlame && Row * Side + Column == Index);
 				bMoves |= bKept && Slot == TEXT("Field") && Sways(UV.X);
 				return bKept;
 			};
-			if (UStaticMesh* Part = MmoMeshBuilder::Slice(*Whole, Package, Keep, bAir ? FVector(350., 350., 150.) : FVector(60.)))
+			if (UStaticMesh* Part = MmoMeshBuilder::Slice(*Whole, Package, Keep, bFire ? FVector(350., 350., 150.) : FVector(60.)))
 			{
 				Parts.Add(Part);
 				if (!bMoves)
@@ -385,8 +391,8 @@ namespace
 			Target->SetCullDistance(10200.f);
 			Triangles += Parts[Index]->GetNumTriangles(0);
 		}
-		UE_LOG(LogMmoMap, Display, TEXT("Split %s into %d parts (%d still), %d of %d triangles."), *Name, Parts.Num(), Calm.Num(), Triangles, Whole->GetNumTriangles(0));
-		return Triangles == Whole->GetNumTriangles(0);
+		UE_LOG(LogMmoMap, Display, TEXT("Split %s into %d parts (%d still), %d of %d triangles, %d floating ones dropped."), *Name, Parts.Num(), Calm.Num(), Triangles, Whole->GetNumTriangles(0), Dropped);
+		return Triangles + Dropped == Whole->GetNumTriangles(0);
 	}
 
 	bool AddBattleSurface(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
@@ -411,6 +417,10 @@ namespace
 			AddFurnaceGlow(World, Zone, Sub);
 		}
 		AddMist(World, Zone, Sub);
+		if (!AddAir(World, Zone, Sub))
+		{
+			return false;
+		}
 		const FString DressingPath = FString::Printf(TEXT("/Game/Environment/Battles/SM_Detail%02d"), Zone.Battle);
 		if (FPackageName::DoesPackageExist(DressingPath))
 		{
@@ -450,8 +460,11 @@ namespace
 		Lamp->SetMaxDistanceFadeRange(900.f);
 	}
 
+	/** 공기에 떠 있는 것의 모양. 차례는 MmoZoneAir.inl의 cells와 같다. */
+	enum EAir : uint8 { Glow, Petal, Leaf, Seed, Chip, Wisp, Snow, Star };
+
 	/** 이펙트 생성기(MmoPlayerVfx.inl)가 만든 되풀이하는 불꽃·불티·빛 알갱이·안개를 놓는다. Color의 알파는 세기다. */
-	void AddAmbient(UWorld& World, ULevel* Sub, const TCHAR* Surface, const FVector& Position, const FLinearColor& Color, double Size = 1.)
+	AStaticMeshActor* AddAmbient(UWorld& World, ULevel* Sub, const TCHAR* Surface, const FVector& Position, const FLinearColor& Color, double Size = 1., EAir Air = Glow)
 	{
 		// 연기의 그림은 투명한 자리를 잘라 낸 판에 그린다(MmoPlayerVfx.inl의 BuildPuffs).
 		const FString Kind(Surface);
@@ -460,7 +473,7 @@ namespace
 		if (!Shape || !Material)
 		{
 			UE_LOG(LogMmoMap, Error, TEXT("Missing ambient effect %s: run MmoCreateEffectAssets first."), Surface);
-			return;
+			return nullptr;
 		}
 		FActorSpawnParameters Spawn;
 		Spawn.OverrideLevel = Sub;
@@ -475,7 +488,58 @@ namespace
 		Mesh->SetCastShadow(false);
 		Mesh->SetCullDistance(6400.f);
 		Mesh->SetDefaultCustomPrimitiveDataVector4(0, FVector4(Color.R, Color.G, Color.B, Color.A));
-		Mesh->SetDefaultCustomPrimitiveDataFloat(4, static_cast<float>(FMath::Frac(Position.X * .00131 + Position.Y * .00227)));
+		Mesh->SetDefaultCustomPrimitiveDataFloat(4, static_cast<float>(Air + FMath::Frac(Position.X * .00131 + Position.Y * .00227)));
+		return Actor;
+	}
+
+	/** 바둑판이 드러나지 않게 칸마다 어긋나게 놓는 아홉 자리. */
+	FVector Scatter(int32 I)
+	{
+		return FVector((I % 3 - 1) * 1700. + 520. * FMath::Sin(I * 2.4), (I / 3 - 1) * 1700. + 520. * FMath::Cos(I * 3.7), 0.);
+	}
+
+	/** 공기 중에 떠 있는 것(MmoZoneAir.inl). 떠오르는 빛 점 다섯 무리와, 구역 전체에 흩어져 떨어지거나 떠도는 조각이다. */
+	bool AddAir(UWorld& World, const FMmoFieldLayout::FZone& Zone, ULevel* Sub)
+	{
+		const struct { FLinearColor Mote; EAir Shape; const TCHAR* Surface; FLinearColor Color; EAir Piece; int32 Count; } Airs[] = {
+			{ FLinearColor::Transparent },
+			{ { 1.f, .62f, .16f, .5f }, Seed, TEXT("Fall"), { 2.2f, 1.8f, .75f }, Leaf, 2 },
+			{ { .26f, 1.f, .22f, .8f }, Leaf },
+			{ { 1.f, .50f, .18f, .35f }, Chip },
+			{ FLinearColor::Transparent },
+			{ { 1.f, .55f, .70f, .6f }, Petal, TEXT("Fall"), { 2.3f, .98f, 1.45f }, Petal, 3 },
+			{ { .62f, .30f, 1.f, .8f }, Wisp, TEXT("Drift"), { .57f, 1.f, .06f }, Wisp, 2 },
+			{ { .62f, .82f, 1.f, .55f }, Snow, TEXT("Fall"), { 2.6f, 2.8f, 3.f }, Snow, 3 },
+			{ { 1.f, .66f, .24f, .5f }, Glow },
+			{ { 1.f, .26f, .05f, .8f }, Glow },
+			{ { .36f, .56f, 1.f, .8f }, Star, TEXT("Drift"), { .33f, .50f, 1.f }, Star, 2 } };
+		const auto& Air = Airs[Zone.Battle];
+		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 4.);
+		TArray<AStaticMeshActor*> Swarms;
+		for (int32 I = 0; I < 9 && Air.Mote.A > 0.f; I += 2)
+		{
+			const FVector Offset = Scatter(I);
+			Swarms.Add(AddAmbient(World, Sub, TEXT("Mote"), Center + FVector(-Offset.Y, Offset.X, 0.), Air.Mote, 2.2, Air.Shape));
+		}
+		for (int32 I = 0; I < Air.Count; ++I)
+		{
+			// 무리마다 시차가 달라야 조각이 겹치지 않는다. 시차는 자리에서 나온다.
+			Swarms.Add(AddAmbient(World, Sub, Air.Surface, Center + FVector(I * 130., 0., 0.), Air.Color, 1., Air.Piece));
+			if (Swarms.Last())
+			{
+				// 조각은 셰이더가 메시(한 변 4 m)에서 멀리 옮긴다. 상자가 작으면 화면 안의 조각까지 함께 사라진다.
+				Swarms.Last()->GetStaticMeshComponent()->SetBoundsScale(10.f);
+			}
+		}
+		for (AStaticMeshActor* Swarm : Swarms)
+		{
+			if (!Swarm)
+			{
+				return false;
+			}
+			Swarm->Tags.Add(AirTag);
+		}
+		return true;
 	}
 
 	/** 구역의 바닥을 낮게 흐르는 안개·먼지·연기. 싸우는 자리의 바닥이 보이게 옅게 둔다. */
@@ -484,10 +548,6 @@ namespace
 		const FLinearColor Colors[] = {
 			{ 0.f, 0.f, 0.f, 0.f }, { .40f, .36f, .24f, .20f }, { .070f, .175f, .135f, .34f }, { .38f, .19f, .075f, .30f }, { .17f, .33f, .40f, .26f }, { .34f, .18f, .25f, .24f },
 			{ .20f, .105f, .33f, .44f }, { .36f, .50f, .68f, .34f }, { .38f, .255f, .11f, .30f }, { .15f, .085f, .055f, .50f }, { .12f, .17f, .42f, .42f } };
-		// 공기 중에 떠 있는 꽃가루, 반딧불이, 먼지, 성에, 불티.
-		const FLinearColor Motes[] = {
-			{ 0.f, 0.f, 0.f, 0.f }, { 1.f, .62f, .16f, .5f }, { .26f, 1.f, .22f, .8f }, { 1.f, .50f, .18f, .35f }, { .60f, .85f, 1.f, .35f }, { 1.f, .42f, .60f, .6f },
-			{ .62f, .30f, 1.f, .8f }, { .62f, .82f, 1.f, .55f }, { 1.f, .66f, .24f, .5f }, { 1.f, .26f, .05f, .8f }, { .36f, .56f, 1.f, .8f } };
 		// 나무와 건물 사이로 비껴드는 빛줄기. 하늘이 막혔거나 바닥이 스스로 빛나는 구역에는 두지 않는다.
 		const FLinearColor Shafts[] = {
 			{ 0.f, 0.f, 0.f, 0.f }, { 1.f, .70f, .32f, .22f }, { .62f, 1.f, .72f, .32f }, { 0.f, 0.f, 0.f, 0.f }, { 0.f, 0.f, 0.f, 0.f }, { 1.f, .58f, .52f, .30f },
@@ -496,18 +556,34 @@ namespace
 		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 4.);
 		for (int32 I = 0; I < 9; ++I)
 		{
-			// 바둑판이 드러나지 않게 칸마다 어긋나게 놓는다.
-			const FVector Offset((I % 3 - 1) * 1700. + 520. * FMath::Sin(I * 2.4), (I / 3 - 1) * 1700. + 520. * FMath::Cos(I * 3.7), 0.);
+			const FVector Offset = Scatter(I);
 			AddAmbient(World, Sub, TEXT("Mist"), Center + Offset, Color, 3.2);
 			if (I % 2 && Shafts[Zone.Battle].A > 0.f)
 			{
 				AddAmbient(World, Sub, TEXT("Shaft"), Center + Offset, Shafts[Zone.Battle], 1.5);
 			}
-			if (I % 2 == 0)
+		}
+	}
+
+	/** 등불과 별 기둥 둘레를 맴도는 빛 점. */
+	bool AddPropMote(UWorld& World, AMmoMapObject& Object)
+	{
+		const struct { const TCHAR* Key; FLinearColor Color; double Size; EAir Shape; } Motes[] = {
+			{ TEXT("SM_BattleWispCage"), { .32f, 1.f, .08f, .8f }, 1.3, Wisp }, { TEXT("SM_BattleGroveShrine"), { .10f, 1.f, .38f, 1.f }, 1.3, Glow },
+			{ TEXT("SM_BattleStarColumn"), { .24f, .46f, 1.f, .8f }, 1.1, Star }, { TEXT("SM_BattleOrrery"), { .24f, .46f, 1.f, .8f }, 2., Star } };
+		for (const auto& Mote : Motes)
+		{
+			if (Object.Kind().MeshKey == Mote.Key)
 			{
-				AddAmbient(World, Sub, TEXT("Mote"), Center + FVector(-Offset.Y, Offset.X, 0.), Motes[Zone.Battle], 2.2);
+				AStaticMeshActor* Swarm = AddAmbient(World, Object.GetLevel(), TEXT("Mote"), Object.GetActorLocation(), Mote.Color, Mote.Size, Mote.Shape);
+				if (Swarm)
+				{
+					Swarm->Tags.Add(AirTag);
+				}
+				return Swarm != nullptr;
 			}
 		}
+		return false;
 	}
 
 	void AddPropLight(UWorld& World, AMmoMapObject& Object)
@@ -589,14 +665,7 @@ namespace
 		{
 			AddAmbient(World, Object.GetLevel(), TEXT("Cinder"), Foot + FVector(0., 0., 520.), Blaze, 1.7);
 		}
-		else if (Key == TEXT("SM_BattleWispCage") || Key == TEXT("SM_BattleGroveShrine"))
-		{
-			AddAmbient(World, Object.GetLevel(), TEXT("Mote"), Foot, Key == TEXT("SM_BattleWispCage") ? FLinearColor(.32f, 1.f, .08f, .8f) : FLinearColor(.10f, 1.f, .38f, 1.f), 1.3);
-		}
-		else if (Key == TEXT("SM_BattleStarColumn") || Key == TEXT("SM_BattleOrrery"))
-		{
-			AddAmbient(World, Object.GetLevel(), TEXT("Mote"), Foot, FLinearColor(.24f, .46f, 1.f, .8f), Key == TEXT("SM_BattleOrrery") ? 2. : 1.1);
-		}
+		AddPropMote(World, Object);
 	}
 
 	/** 용광로 바닥의 쇳물 수로(FurnaceFlow.ush와 같은 12 m 간격의 대각선)를 따라 낮은 빛을 놓는다. */
@@ -917,6 +986,60 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		}
 		UE_LOG(LogMmoMap, Display, TEXT("Shaped %d battle floors and details."), Shaped);
 		return Shaped == 20 ? 0 : 1;
+	}
+	if (FParse::Param(*Params, TEXT("AirOnly")))
+	{
+		UWorld* World = LoadField();
+		const auto Map = FMmoFieldLayout::Load();
+		TSet<ULevel*> Levels;
+		TArray<AStaticMeshActor*> Old;
+		TArray<AMmoMapObject*> Props;
+		for (TActorIterator<AStaticMeshActor> It(World); World && It; ++It)
+		{
+			if (It->ActorHasTag(AirTag))
+			{
+				Old.Add(*It);
+			}
+		}
+		for (AStaticMeshActor* Actor : Old)
+		{
+			Levels.Add(Actor->GetLevel());
+			World->EditorDestroyActor(Actor, true);
+		}
+		for (TActorIterator<AMmoMapObject> It(World); World && It; ++It)
+		{
+			Props.Add(*It);
+		}
+		int32 Motes = 0;
+		for (AMmoMapObject* Prop : Props)
+		{
+			if (AddPropMote(*World, *Prop))
+			{
+				Levels.Add(Prop->GetLevel());
+				++Motes;
+			}
+		}
+		int32 Filled = 0;
+		for (int32 I = 0; World && Map && I < Map->Zones.Num(); ++I)
+		{
+			const FMmoFieldLayout::FZone& Zone = Map->Zones[I];
+			ULevel* Sub = Zone.Battle ? BattleLevel(*World, Zone.Battle) : nullptr;
+			if (Sub && AddAir(*World, Zone, Sub))
+			{
+				Levels.Add(Sub);
+				++Filled;
+			}
+		}
+		for (ULevel* Part : Levels)
+		{
+			UE_LOG(LogMmoMap, Display, TEXT("Saving the air of %s."), *Part->GetOutermost()->GetName());
+			if (!FEditorFileUtils::SaveLevel(Part))
+			{
+				return 1;
+			}
+		}
+		UE_LOG(LogMmoMap, Display, TEXT("Replaced %d swarms: %d prop motes, %d zones."), Old.Num(), Motes, Filled);
+		return Filled == 10 ? 0 : 1;
 	}
 	if (FParse::Param(*Params, TEXT("TerrainOnly")))
 	{

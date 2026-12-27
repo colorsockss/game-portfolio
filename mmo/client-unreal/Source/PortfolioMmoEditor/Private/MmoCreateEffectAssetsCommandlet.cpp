@@ -765,6 +765,7 @@ namespace
 
 #include "MmoConditions.inl"
 #include "MmoPlayerVfx.inl"
+#include "MmoZoneAir.inl"
 
 	/** 무작위로 기울인 절단면의 교집합을 구한다. 면의 중심은 식은 돌이고 경계가 달아오른다. */
 	UStaticMesh* MakeMeteorRock(UMaterialInterface& Material)
@@ -1576,6 +1577,10 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	{
 		return BuildHitFlash() ? 0 : 1;
 	}
+	if (FParse::Param(*Params, TEXT("AirOnly")))
+	{
+		return BuildZoneAir() ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("WarmLayers")))
 	{
 		// 개발 빌드에서 새 재질의 첫 시전이 컴파일 중 기본 재질로 보이지 않게 촬영 전에 따로 준비한다.
@@ -1790,5 +1795,5 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 		return 1;
 	}
 	return RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) && RefineSword(*Cues) &&
-		RefineConditions(*Cues) && RefinePlayerVfx(*Cues) && SaveSimple(Cues) ? 0 : 1;
+		RefineConditions(*Cues) && RefinePlayerVfx(*Cues) && BuildZoneAir() && SaveSimple(Cues) ? 0 : 1;
 }
