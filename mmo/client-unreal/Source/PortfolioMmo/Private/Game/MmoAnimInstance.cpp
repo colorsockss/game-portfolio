@@ -8,7 +8,7 @@ const FName UMmoAnimInstance::SlotName(TEXT("DefaultSlot"));
 const FName UMmoAnimInstance::UpperSlotName(TEXT("UpperBody"));
 const FName UMmoAnimInstance::UpperBodyBone(TEXT("Abdomen"));
 
-void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop, float EntrySeconds)
+void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop, float EntrySeconds, float From)
 {
 	if (Sequence && !DeathMontage)
 	{
@@ -17,7 +17,7 @@ void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop, float
 		bActionLoop = bLoop;
 		bAreaAction = false;
 		ActionSequence = Sequence;
-		ActionMontage = PlaySlotAnimationAsDynamicMontage(Sequence, bActionFullBody ? SlotName : UpperSlotName, 0.1f, 0.15f, 1.0f, bLoop ? MAX_int32 : 1);
+		ActionMontage = PlaySlotAnimationAsDynamicMontage(Sequence, bActionFullBody ? SlotName : UpperSlotName, 0.1f, 0.15f, 1.0f, bLoop ? MAX_int32 : 1, -1.f, From);
 	}
 }
 

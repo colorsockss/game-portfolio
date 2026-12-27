@@ -1,8 +1,10 @@
 # MMORPG 아트 작업 인수인계
 
-**기사는 오른손 직검으로 어깨 위에서 한 번 내려베는 기본 공격을 사용한다.** 현재 동작은 영상 대조 없이 [키포즈와 궤적 최적화](animation/knight-cut/README.md)로 만들었다. 영상을 대조한 [이전 동작](animation/knight-diagonal/README.md)은 교체 이력이며, 아래에서 비교 번호와 정면·후면 표를 말하는 부분은 이전 동작의 기록이다.
+**기사는 오른손 직검으로 어깨 위에서 한 번 내려베는 기본 공격을 사용한다.** 인게임 동작 13개는 2026-12-28에 [참고 GIF를 옮겨 모두 새로 만들었다](animation/knight-ingame/README.md). 영상을 대조한 [이전 동작](animation/knight-diagonal/README.md)은 교체 이력이며, 아래에서 비교 번호와 정면·후면 표를 말하는 부분은 이전 동작의 기록이다.
 
 애니메이션을 시작하거나 재개할 때는 [작업 명세](animation-workflow.md)를 먼저 읽는다. 이 문서는 현재 쓰는 파일과 과거에 놓친 문제를 찾는 데 쓴다. [아트 제작 기록](art.md)에는 교체 전 시안과 중간 버전도 남아 있다. [매뉴얼](../MANUAL.md#unreal-클라이언트)에는 실행과 재생성 명령이 있다.
+
+기사 동작을 고칠 때는 [참고 GIF와 프레임별 분석](animation/knight-reference/README.md)을 함께 본다. 인게임 동작 13개의 옆모습과 정면이 있다.
 
 ## 다음 작업을 시작할 때
 
@@ -42,7 +44,7 @@
 
 ### 현재 기사 기본 공격의 기준
 
-- [최종본](../client-unreal/Content/Characters/Knight/knight_Anim_Armature_Attack.uasset)은 오른손으로 검을 들고 왼손으로 목표를 겨눈다. 검을 오른쪽에서 어깨 뒤로 들어 오른발을 앞으로 딛고 왼쪽 아래로 한 번 벤 뒤 낮게 거둔다. 원본은 [attack.py](../art/models/knight_tripo/attack.py)의 표다. [엘든 링 직검 첫 타](animation/knight-diagonal/README.md), [이전 ROM 양손 공격](animation/knight-attack/progress.md), [리니지W 가로베기](animation/knight-sweep/README.md)는 교체 이력이다.
+- [최종본](../client-unreal/Content/Characters/Knight/knight_Anim_Armature_Attack.uasset)은 오른손으로 검을 들고 왼손으로 목표를 겨눈다. 검을 오른쪽에서 어깨 뒤로 들어 왼발을 앞으로 딛고 왼쪽 아래로 한 번 벤 뒤 낮게 거둔다. 원본은 [attack.py](../art/models/knight_tripo/attack.py)의 표다. [엘든 링 직검 첫 타](animation/knight-diagonal/README.md), [이전 ROM 양손 공격](animation/knight-attack/progress.md), [리니지W 가로베기](animation/knight-sweep/README.md)는 교체 이력이다.
 - (이전 동작) [엘든 링 직검 첫 타](animation/knight-diagonal/README.md)에서 준비와 다음 공격의 경계를 포함해 정면 86장, 후면 69장을 봤다. 첫 타만 정면 F32~74, 후면 B14~56을 비교 0~42번에 대응시켰다. 43~60번은 자체 복귀다. 두 촬영은 약 한 장의 시차가 있을 수 있다.
 - 1초 동작에서 [게임 판정](../data/Classes.xlsx)은 0.43초다. 이때 검이 정면을 지나며 검끝이 가장 빠르다. 금빛 잔상은 0.4~0.5초에 생성해 약 0.583초에 끝난다. 이 수치와 파지 조건은 기사 `Attack` 전용이다.
 - (이전 동작) 사용자가 채택한 뒤에도 [정면](animation/knight-diagonal/front/iterations.csv) 26번의 오른손이 높고 몸에 가깝다. [후면](animation/knight-diagonal/back/iterations.csv) 26번은 검끝이 더 일찍 안으로 돌아온다. 제동할 때 뒷다리 길이도 다르게 보인다. 구도를 바꿔 다시 작업하면 이 구간부터 전신으로 확인한다.

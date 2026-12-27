@@ -859,9 +859,9 @@ namespace MmoMapDecoration
 
 		const FScatterMix& MixOf(int32 ZoneKind)
 		{
-			static const FScatterMix Wild = { 0.105, { { 16, 26 }, { 0, 31 }, { 1, 12 }, { 2, 12 }, { 3, 4 }, { 4, 2 }, { 5, 5 }, { 6, 4 }, { 7, 3 }, { 8, 5 }, { 9, 4 }, { 10, 1 }, { 11, 1.5 }, { 12, 0.8 }, { 13, 4 } } };
+			static const FScatterMix Wild = { 0.075, { { 16, 26 }, { 3, 4 }, { 4, 2 }, { 5, 5 }, { 6, 4 }, { 7, 3 }, { 8, 5 }, { 9, 4 }, { 10, 1 }, { 11, 1.5 }, { 12, 0.8 }, { 13, 4 } } };
 			static const FScatterMix TownMix = { 0.34, { { 16, 48 }, { 2, 29 }, { 3, 15 }, { 4, 16 }, { 5, 21 }, { 7, 11 }, { 9, 7 }, { 13, 8 } } };
-			static const FScatterMix GatheringMix = { 0.15, { { 16, 13 }, { 0, 17 }, { 1, 10 }, { 2, 10 }, { 3, 14 }, { 4, 8 }, { 5, 4 }, { 6, 4 }, { 8, 3 }, { 10, 4 }, { 13, 2 }, { 15, 8 } } };
+			static const FScatterMix GatheringMix = { 0.09, { { 16, 13 }, { 3, 14 }, { 4, 8 }, { 5, 4 }, { 6, 4 }, { 8, 3 }, { 10, 4 }, { 13, 2 }, { 15, 8 } } };
 			static const FScatterMix BossMix = { 0.04, { { 14, 45 }, { 13, 40 }, { 2, 15 } } };
 			return ZoneKind == Town ? TownMix : ZoneKind == Gathering ? GatheringMix : ZoneKind == Boss ? BossMix : Wild;
 		}
@@ -911,7 +911,7 @@ namespace MmoMapDecoration
 				}
 				else if (Spot.Dirt > .24 && Spot.Dirt < .62 && Roll < .46)
 				{
-					Mesh = Roll < .05 ? SmallRock : Roll < .14 ? 13 : Roll < .32 ? 2 : 0;
+					Mesh = Roll < .05 ? SmallRock : Roll < .14 ? 13 : FirstTurf + (Roll < .32 ? 5 : 2);
 					Size *= Mesh == SmallRock ? .52 : 1.;
 				}
 				if (Mesh == INDEX_NONE)
@@ -923,7 +923,10 @@ namespace MmoMapDecoration
 			}
 		}
 
-		/** 풀밭에는 2 m마다 풀 조각을, 풀과 길이 만나는 띠에는 잔돌을 깐다. 길과 NPC 자리는 비운다. */
+		/**
+		 * 풀밭에는 2 m마다 잔디 조각을 빈틈없이 심고, 풀과 길이 만나는 띠에는 잔돌을 깐다. 길에 닿은 잎은 셰이더(M_Turf)가 땅속으로 숨기므로 띠까지 심는다.
+		 * 바람결 구릉도 같은 잔디로 덮는다. NPC 자리는 비운다.
+		 */
 		void Carpet(TArray<TArray<FTransform>>& Instances, const FGround& Ground, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
 		{
 			constexpr int32 Pitch = 2;
@@ -934,30 +937,12 @@ namespace MmoMapDecoration
 					const double PX = X + Pitch * Hash01(X, Z, 201);
 					const double PZ = Z + Pitch * Hash01(X, Z, 202);
 					const int32 CX = FMath::FloorToInt(PX), CZ = FMath::FloorToInt(PZ);
-					if (!Layout.IsOpen(CX, CZ) || Layout.BattleAt(CX, CZ) > 0)
+					const int32 Battle = Layout.BattleAt(CX, CZ);
+					if (!Layout.IsOpen(CX, CZ) || Battle > 1)
 					{
 						continue;
 					}
-					const FWeights Weights = Ground.At(PX, PZ);
-					const int32 Zone = Layout.KindAt(CX, CZ);
-					const bool bMeadow = Weights.Dirt < .34 && Weights.Cobble < .12 && Weights.Scorched < .2;
-					const double Thick = SmoothStep(.28, .66, Fbm(X, Z, 9., 211));
-					int32 Mesh = INDEX_NONE;
-					if (bMeadow && Hash01(X, Z, 203) < (.42 + .58 * Thick) * (1. - .55 * Weights.Forest))
-					{
-						const bool bDry = Hash01(X, Z, 204) < .05 + .25 * SmoothStep(.55, .8, Fbm(X, Z, 21., 212));
-						Mesh = FirstTurf + (bDry ? 2 : Thick > .5 ? 0 : 1);
-						// 키 큰 풀과 넓은 잎은 몇 미터짜리 무더기로 모아 빈 풀밭과 번갈아 나오게 한다.
-						if (Zone != Town && Hash01(X, Z, 241) < .74 * SmoothStep(.45, .60, Fbm(X, Z, 11., 242)))
-						{
-							Mesh = FirstTurf + (Fbm(X, Z, 7., 243) > .54 ? 6 : 5);
-						}
-					}
-					else if (!bMeadow && Weights.Cobble < .5 && Hash01(X, Z, 205) < (Zone == Town ? .08 : .20))
-					{
-						Mesh = FirstTurf + 3 + (Hash01(X, Z, 206) < .6 ? 1 : 0);
-					}
-					bool bClear = Mesh != INDEX_NONE;
+					bool bClear = true;
 					for (const FIntPoint& Npc : Layout.Npcs)
 					{
 						bClear = bClear && (FMath::Abs(Npc.X - CX) > 2 || FMath::Abs(Npc.Y - CZ) > 2);
@@ -966,11 +951,37 @@ namespace MmoMapDecoration
 					{
 						continue;
 					}
-					const double Scale = FMath::Lerp(ScatterMeshes[Mesh].MinScale, ScatterMeshes[Mesh].MaxScale, Hash01(X, Z, 207)) * (Zone == Town ? .7 : 1.);
-					const FVector Foot(PZ * 100., PX * 100., Terrain.HeightAt(PZ * 100., PX * 100.));
+					// 구릉의 길은 그 구역의 지도에만 있어 여기서는 모두 풀밭으로 본다.
+					const FWeights Weights = Battle ? FWeights() : Ground.At(PX, PZ);
+					const int32 Zone = Layout.KindAt(CX, CZ);
+					const FVector Foot(PZ * 100., PX * 100., FMath::Max(Terrain.HeightAt(PZ * 100., PX * 100.), Battle ? 1. : -UE_BIG_NUMBER));
 					const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, Terrain.NormalAt(Foot.X, Foot.Y));
-					Instances[Mesh].Emplace(Tilt * FQuat(FVector::UpVector, Hash01(X, Z, 208) * 2. * UE_PI), Foot, FVector(Scale));
-					if (Zone != Town && Zone != Boss)
+					const auto Put = [&](int32 Offset, uint32 Salt)
+					{
+						const FScatterMesh& Mesh = ScatterMeshes[FirstTurf + Offset];
+						const double Scale = FMath::Lerp(Mesh.MinScale, Mesh.MaxScale, Hash01(X, Z, Salt)) * (Zone == Town ? .7 : 1.);
+						Instances[FirstTurf + Offset].Emplace(Tilt * FQuat(FVector::UpVector, Hash01(X, Z, Salt + 1) * 2. * UE_PI), Foot, FVector(Scale));
+					};
+					const bool bMeadow = Weights.Dirt < .34 && Weights.Cobble < .12 && Weights.Scorched < .2;
+					if (!bMeadow && Weights.Cobble < .5 && Hash01(X, Z, 205) < (Zone == Town ? .08 : .20))
+					{
+						Put(3 + (Hash01(X, Z, 206) < .6 ? 1 : 0), 207);
+					}
+					else if (Weights.Dirt < .62 && Weights.Cobble < .24 && Weights.Scorched < .3 && Hash01(X, Z, 203) < 1. - .72 * Weights.Forest)
+					{
+						const bool bDry = Hash01(X, Z, 204) < .02 + .16 * SmoothStep(.55, .8, Fbm(X, Z, 21., 212));
+						Put(bDry ? 2 : Fbm(X, Z, 9., 211) > .47 ? 0 : 1, 207);
+						// 키 큰 풀과 넓은 잎은 몇 미터짜리 무더기로 모아 고른 잔디와 번갈아 솟게 한다.
+						if (bMeadow && Zone != Town && Hash01(X, Z, 241) < .46 * SmoothStep(.48, .62, Fbm(X, Z, 11., 242)))
+						{
+							Put(Fbm(X, Z, 7., 243) > .54 ? 6 : 5, 244);
+						}
+					}
+					else
+					{
+						continue;
+					}
+					if (!Battle && Zone != Town && Zone != Boss)
 					{
 						Verge(Instances, Ground, Layout, Terrain, X, Z);
 					}
@@ -1128,7 +1139,7 @@ namespace MmoMapDecoration
 							{
 								continue;
 							}
-							const int32 Detail = I == 0 ? 16 : (Hash01(X, Z, Salt + 2) < .33 ? 13 : 2);
+							const int32 Detail = I == 0 ? 16 : Hash01(X, Z, Salt + 2) < .33 ? 13 : FirstTurf + 6;
 							const double Size = .46 + .51 * Hash01(X, Z, Salt + 3);
 							const FVector Bottom(SZ * 100., SX * 100., Terrain.HeightAt(SZ * 100., SX * 100.) - 1.5);
 							Instances[Detail].Emplace(FRotator(0., FMath::RadiansToDegrees(Angle), 0.), Bottom, FVector(Size));
@@ -1676,6 +1687,25 @@ namespace MmoMapDecoration
 		UE_LOG(LogMmoMapDecoration, Display, TEXT("Built the terrain: %d x %d points every %d m, %d chunks, steepest walkable slope %.1f degrees."), Count, Count, Spacing,
 			ChunksPerSide * ChunksPerSide, Steepest);
 		return Terrain;
+	}
+
+	bool RefreshFoliage(UWorld& World, const FMmoFieldLayout& Layout)
+	{
+		TActorIterator<AMmoTerrain> Terrain(&World);
+		if (!Terrain)
+		{
+			UE_LOG(LogMmoMapDecoration, Error, TEXT("The Field level has no terrain."));
+			return false;
+		}
+		TArray<FTreeSpot> Trees;
+		for (TActorIterator<AMmoMapObject> It(&World); It; ++It)
+		{
+			if (It->Kind().MeshKey == TEXT("tree"))
+			{
+				Trees.Add({ It->GetActorLocation().Y / 100., It->GetActorLocation().X / 100. });
+			}
+		}
+		return Scatter(World, FGround(World, Layout, Trees), Layout, **Terrain) && FEditorFileUtils::SaveLevel(World.PersistentLevel);
 	}
 
 	bool Decorate(UWorld& World, const FMmoFieldLayout& Layout, const TArray<FTreeSpot>& Trees, AMmoTerrain& Terrain)

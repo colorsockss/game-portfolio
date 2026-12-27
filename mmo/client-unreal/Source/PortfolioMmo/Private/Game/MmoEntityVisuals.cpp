@@ -75,3 +75,8 @@ int32 UMmoEntityVisuals::ArcherKey()
 {
 	return portfolio::mmo::CHARACTER_CLASS_ARCHER;
 }
+
+float UMmoEntityVisuals::WalkSpeed(int32 ClassKey)
+{
+	return ClassKey == KnightKey() ? 130.f : 200.f;
+}

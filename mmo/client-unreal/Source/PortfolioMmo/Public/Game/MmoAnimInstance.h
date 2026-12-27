@@ -41,8 +41,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Mmo")
 	float StrideRate = 1.f;
 
-	/** 현재 동작을 끊고 재생한다. 진입 보폭을 직접 담은 동작은 지정한 초까지 이동 중에도 온몸으로 재생한다. */
-	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f);
+	/** 현재 동작을 끊고 From초부터 재생한다. 진입 보폭을 직접 담은 동작은 EntrySeconds까지 이동 중에도 온몸으로 재생한다. */
+	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f, float From = 0.f);
 
 	/** 범위기의 적중은 전용 클립의 중간이다. 남은 시간에 따라 준비 자세부터 한 번만 튼다. */
 	void PrepareAreaStrike(UAnimSequenceBase* Sequence, float Remaining);

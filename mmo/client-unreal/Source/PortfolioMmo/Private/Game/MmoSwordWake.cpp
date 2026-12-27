@@ -30,21 +30,22 @@ void UMmoSwordWake::BeginSwing(UAnimSequenceBase* Sequence, uint32 SkillId)
 	// 기본 공격은 준비가 끝난 뒤 오른손 내려베기 한 번만 따라간다. 검을 거두기 전에 궤적을 고정한다.
 	if (!bSlashing)
 	{
-		Start = 12.f / 30.f;
+		Start = 11.f / 30.f;
 		TraceEnd = 15.f / 30.f;
 		End = 17.5f / 30.f;
 	}
 	else if (SkillId == 104)
 	{
 		// 한 바퀴를 도는 내내 따라간다.
-		Start = 5.5f / 30.f;
-		TraceEnd = End = 22.f / 30.f;
+		Start = 6.5f / 30.f;
+		TraceEnd = End = 24.f / 30.f;
 	}
 	else
 	{
 		// 101 베기, 102 강타, 105 절단: 0.28초에 맞는 한 번의 휘두름이다. 멈춰 버티는 동안 궤적만 흐려진다.
-		Start = 5.5f / 30.f;
-		TraceEnd = (SkillId == 102 ? 10.f : 11.5f) / 30.f;
+		// 절단은 왼쪽에서 오른쪽 뒤까지 넓게 훑어 먼저 시작하고 늦게 끝난다.
+		Start = (SkillId == 105 ? 6.f : 6.5f) / 30.f;
+		TraceEnd = (SkillId == 102 ? 10.f : SkillId == 105 ? 12.f : 11.5f) / 30.f;
 		End = 16.5f / 30.f;
 	}
 	SetComponentTickEnabled(true);

@@ -220,7 +220,7 @@ def make(i):
         raise ValueError(f"Unknown battle zone {i}")
     dirt = contact(i)
     if i == 7:
-        dirt *= .59
+        dirt *= .22
     shade *= 1 - dirt*(.76 + grain*.3)
     if i == 2:
         shade *= .86 + .31*noise(rng, 25)
@@ -228,7 +228,8 @@ def make(i):
         shade *= .94 + .16*noise(rng, 33)
         glow += .085
     dy, dx = np.gradient(height)
-    normal = np.stack((-dx, dy, np.full_like(dx, .28)), axis=-1)
+    # 눈은 높이가 실제 치수라 한 픽셀의 폭으로 나눈다.
+    normal = np.stack((-dx, dy, np.full_like(dx, 60/size if i == 7 else .28)), axis=-1)
     normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
     orm = np.stack((clip(.98 + height*.72 - dirt*.44), rough, metal, glow), axis=-1)
     if i in (1, 3, 4, 5, 9, 10):

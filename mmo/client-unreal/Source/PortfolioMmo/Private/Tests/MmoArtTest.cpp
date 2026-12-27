@@ -14,6 +14,7 @@
 #include "Engine/Texture2D.h"
 #include "Game/MmoCues.h"
 #include "Game/MmoArrowFlight.h"
+#include "Game/MmoStrikes.h"
 #include "Game/MmoEntityVisuals.h"
 #include "Game/MmoFieldLayout.h"
 #include "Game/MmoMapObject.h"
@@ -192,6 +193,11 @@ bool FMmoRunBlendTest::RunTest(const FString& Parameters)
 		}
 		TestTrue(FString::Printf(TEXT("%s eases the transition to and from a run"), Class), Move->bTargetWeightInterpolationEaseInOut);
 		TestEqual(FString::Printf(TEXT("%s sample weight speed"), Class), Move->TargetWeightInterpolationSpeedPerSec, 7.f);
+		const int32 Key = FCString::Strcmp(Class, TEXT("Knight")) == 0 ? UMmoEntityVisuals::KnightKey() : UMmoEntityVisuals::MageKey();
+		TestTrue(FString::Printf(TEXT("%s walk sample matches the walking speed"), Class), Move->GetBlendSamples().ContainsByPredicate([&](const FBlendSample& Sample)
+		{
+			return FMath::IsNearlyEqual(Sample.SampleValue.X, UMmoEntityVisuals::WalkSpeed(Key), .1);
+		}));
 	}
 	return true;
 }
@@ -1101,6 +1107,23 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoStrikesTest, "Mmo.Art.Strikes", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMmoStrikesTest::RunTest(const FString& Parameters)
+{
+	using namespace MmoStrikes;
+	// 스킬은 0초에 시작해 .28초에 맞고, 기사의 평타는 시작하고 .43초 뒤에 맞는다.
+	const double Busy = .28 + FollowThrough;
+	TestTrue(TEXT("An idle body swings at once"), Order(5., 0., 0., 5.43, false) == EJoin::Now);
+	TestTrue(TEXT("A swing waits for the skill to land"), Order(.1, .28, Busy, .53, false) == EJoin::Wait);
+	TestTrue(TEXT("A swing with no room left is not drawn"), Order(.01, .28, Busy, .44, false) == EJoin::Skip);
+	TestTrue(TEXT("A swing follows a landed skill"), Order(Busy, .28, Busy, Busy + .43, false) == EJoin::Now);
+	TestTrue(TEXT("A skill waits for a swing about to land"), Order(.35, .43, .43 + FollowThrough, .63, true) == EJoin::Wait);
+	TestTrue(TEXT("A skill that lands first cuts the swing"), Order(.05, .43, .43 + FollowThrough, .33, true) == EJoin::Now);
+	TestTrue(TEXT("A skill is always drawn"), Order(.2, .43, .43 + FollowThrough, .48, true) == EJoin::Now);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoQuakeTest, "Mmo.Art.Quake", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 bool FMmoQuakeTest::RunTest(const FString& Parameters)
@@ -1301,6 +1324,11 @@ bool FMmoPlayerVfxTest::RunTest(const FString& Parameters)
 			}
 		}
 	}
+	// 냉기는 한 번에 솟아 멈췄다가 깨진다. 얼음은 층의 크기로 자라지 않고, 깨지는 충격과 냉기는 얼음이 서 있는 동안 늦게 온다.
+	const TArray<FMmoFxLayer>& Frost = Cues->Find(EMmoCue::SkillHit, 0, 204)->Layers;
+	const FMmoFxLayer* Spikes = Frost.FindByPredicate([](const FMmoFxLayer& Layer) { return Layer.Material.GetAssetName() == TEXT("M_VfxIce"); });
+	TestTrue(TEXT("Frost springs up at once"), Spikes && Spikes->Delay == 0.f && Spikes->StartScale == Spikes->EndScale);
+	TestTrue(TEXT("Frost holds and then shatters"), Spikes && Frost.ContainsByPredicate([Spikes](const FMmoFxLayer& Layer) { return Layer.Delay >= .5f && Layer.Delay < Spikes->Duration; }));
 	return true;
 }
 
@@ -1410,6 +1438,24 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("One burst per hit"), Count, 1);
 	}
 	TestEqual(TEXT("Distinct player hit colors"), Colors.Num(), 3);
+
+	// 칼과 발톱만 벤 자국을 남긴다. 둔기, 화살, 마법은 평타와 치명타 모두 다른 모양이다.
+	const int32 Monster = UMmoEntityVisuals::MonsterKind();
+	for (const auto& [Kind, Key, bCuts] : TArray<TTuple<int32, int32, bool>>{ { Player, UMmoEntityVisuals::KnightKey(), true }, { Player, UMmoEntityVisuals::ArcherKey(), false },
+		{ Player, UMmoEntityVisuals::MageKey(), false }, { Monster, 8, true }, { Monster, 5, true }, { Monster, 9, false }, { Monster, 6, false }, { Monster, 23, false } })
+	{
+		for (const EMmoCue Cue : { EMmoCue::Hit, EMmoCue::Critical })
+		{
+			const FMmoCueRow* Blow = Cues->Find(Cue, Kind, Key);
+			const bool bFound = Blow && Blow->Layers.ContainsByPredicate([](const FMmoFxLayer& Layer)
+			{
+				const FString Look = Layer.Material.ToSoftObjectPath().GetAssetName();
+				return Look == TEXT("M_VfxFlash") || Look == TEXT("M_VfxSlash");
+			});
+			TestEqual(*FString::Printf(TEXT("Attacker %d:%d leaves a cut"), Kind, Key), bFound, bCuts);
+			TestTrue(TEXT("Every blow is heard"), Blow && !Blow->Sound.IsNull());
+		}
+	}
 
 	const int32 Summon = UMmoEntityVisuals::SummonKind();
 	const FMmoCueRow* Spirit = Cues->Find(EMmoCue::Hit, Summon, 12);

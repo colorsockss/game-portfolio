@@ -381,6 +381,8 @@ namespace PortfolioMmo.Server.Tests
                     (SkillKind.AreaDamage, SkillCenter.Self, EffectKind.Slow), (SkillKind.SingleDamage, SkillCenter.Target, null), (SkillKind.Summon, SkillCenter.Self, null),
                 },
                 mage.Select(skill => (skill.Kind, skill.Center, Effect(skill))));
+            // 클라이언트는 이 줄(5)의 감속을 덩굴이 아니라 서리로 그린다(MmoEntitySubsystem의 FrostSlow).
+            Assert.Equal(new[] { 204u }, data.Skills.Rows.Where(skill => skill.Effect == 5).Select(skill => skill.Id));
             Assert.Equal(new uint[] { 1, 5, 10, 14, 17, 20 }, knight.Select(skill => skill.Level));
             Assert.Equal(new uint[] { 1, 5, 10, 14, 17, 20 }, mage.Select(skill => skill.Level));
             Assert.Equal(new uint[] { 1500, 1000, 2000, 2000 }, data.Skills.Rows.Where(skill => skill.CastMs > 0).Select(skill => skill.CastMs));

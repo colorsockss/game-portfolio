@@ -70,9 +70,18 @@ struct FMmoEntityView
 
 	FMmoConditionMark Snare;
 	FMmoConditionMark Stars;
+	/** 냉기에 느려진 동안 몸에 앉은 서리(0–1). */
+	float Frost = 0.f;
 	/** 별빛 관통을 준비하는 동안만 들고 있는 두 고리. 발사 뒤에는 이펙트의 수명만 남는다. */
 	TWeakObjectPtr<AMmoFxActor> StarLens;
 	TOptional<FMmoArrowEcho> ArrowEcho;
+
+	/** 트는 공격·스킬이 맞는 때와 덮어도 되는 때(초), 그때까지 기다리는 다음 동작(스킬 0이면 평타)의 시작·맞는 때. */
+	double StrikeAt = 0.0;
+	double BusyUntil = 0.0;
+	TOptional<uint32> NextStrike;
+	double NextStart = 0.0;
+	double NextStrikeAt = 0.0;
 
 	/** 동작 동안 대상 쪽으로 돌려 그린다: 대상(0이면 없음)과 끝나는 때(초). */
 	uint32 FaceTarget = 0;
@@ -185,7 +194,13 @@ private:
 	void ShowEntity(uint32 Id, AActor& Actor, const portfolio::mmo::EntityEnter& Info);
 
 	/** 모습을 입힌 개체에 표현 줄의 동작(공격, 피격)을 튼다. */
-	void PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FMmoEntityVisual::* Action, uint32 SkillId = 0);
+	void PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FMmoEntityVisual::* Action, uint32 SkillId = 0, float From = 0.f);
+
+	/** 평타(0)나 시전 없는 스킬의 동작을 튼다. 앞의 동작이 아직 맞지 않았으면 그 뒤에 이어 튼다(MmoStrikes). */
+	void PlayStrike(uint32 Id, uint32 SkillId, double HitSeconds);
+
+	/** 평타면 공격 동작을, 스킬이면 전용 동작이나 공통 동작을 From초부터 튼다. */
+	void PlayBlow(uint32 Id, uint32 SkillId, float From);
 
 	/** 발사체(되풀이하는 이펙트)와 대상의 원, 때가 된 스킬의 맞는 연출을 그린다. */
 	void DrawCombat(const MmoWorld::FWorldState& World, MmoWorld::FCombatState& Combat);
@@ -193,11 +208,17 @@ private:
 	/** 가까운 일반 몬스터의 표시 간격을 정한다. */
 	void SpaceMonsters(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, uint32 Target, double Now);
 
+	void DrawConditions(uint32 Id, FMmoEntityView& View, const portfolio::mmo::EntityEnter& Info, const MmoData::FGameData& Data, double ServerTick);
+	/** 냉기에 느려진 몸에 서리를 입히고 걷는다. SecondsLeft는 감속이 남은 시간(0이면 걷힘). */
+	void DrawFrost(FMmoEntityView& View, double SecondsLeft);
+
+	/** 몸에 덮는 섬광과 서리의 재질. 처음 쓸 때 만들고, 연출 표가 아직 없으면 nullptr. */
+	UMaterialInstanceDynamic* BodyOverlay(FMmoEntityView& View);
+
 	/**
 	 * 펫(96): 나와 있는 펫이 0이 아닌 플레이어마다 펫 액터를 두고 MmoWorld::NextPetPosition의 자리에 놓는다. 내 펫은 줍는 거리 안의
 	 * 주울 수 있는 드롭 쪽을 향한다. 그래픽 품질 낮음에서는 남의 펫을 그리지 않는다. 충돌이 없어 누를 수 없다.
 	 */
-	void DrawConditions(uint32 Id, FMmoEntityView& View, const portfolio::mmo::EntityEnter& Info, const MmoData::FGameData& Data, double ServerTick);
 	void DrawPets(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, double ServerTick, float DeltaTime);
 
 	/** 개발용(104): -MmoFxPreview=101,202,…면 스킬마다 차례로 그 연출(시전, 쓰기, 맞기)만 내 캐릭터 앞에서 튼다(전투 없이 확인). */
@@ -342,7 +363,7 @@ private:
 	FRotator FacingOf(uint32 Caster, uint32 Target) const;
 
 	/** Attacker가 Target(Actor)을 때린 자리. 공격자 쪽 몸의 표면이다. */
-	FVector ImpactOf(uint32 Attacker, uint32 Target, const AActor& Actor) const;
+	FVector ImpactOf(uint32 Attacker, uint32 Target, AActor& Actor) const;
 
 	/** 스킬이 맞는 연출. 한 대상을 맞히는 스킬은 섬광과 불꽃을 맞은 자리로 옮긴다. */
 	void PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor);

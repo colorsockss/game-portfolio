@@ -47,6 +47,9 @@ namespace MmoMapDecoration
 	/** 땅의 마스크와 바닥·땅의 머티리얼, 풀과 덤불(땅 높이에 놓음)을 다시 만든다. 실패하면 까닭을 남기고 false. */
 	bool Decorate(UWorld& World, const FMmoFieldLayout& Layout, const TArray<FTreeSpot>& Trees, AMmoTerrain& Terrain);
 
+	/** 저장한 배치와 땅은 그대로 두고 풀과 덤불만 다시 심어 필드 맵을 저장한다. */
+	bool RefreshFoliage(UWorld& World, const FMmoFieldLayout& Layout);
+
 	/** 기존 필드의 전체 가림과 길 자국을 보존하고 광장 주변의 접점만 갱신한다. */
 	bool RefreshTownContacts(UWorld& World, const FMmoFieldLayout& Layout);
 

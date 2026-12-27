@@ -390,6 +390,7 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		Tag.SetVitals(Hp, Mp, Id == World.SelfId(), Id == Session->Combat().Target(), DeltaTime);
 		// 상태 이상은 효과 목록에서, 진행 바는 진행 중인 일에서 그린다(끝나는 틱이 지난 것은 월드가 이미 뺐다).
 		FString Status;
+		bool bSlowed = false;
 		for (const portfolio::mmo::EffectState& Effect : Info.effects())
 		{
 			const portfolio::mmo::data::EffectsRow* Row = Session->Data().Effect(Effect.effect_id());
@@ -397,8 +398,10 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 			{
 				Status += TEXT("[") + MmoText::Get(this, TEXT("effect.stun")).ToString() + TEXT("]");
 			}
-			else if (Row && Row->kind() == portfolio::mmo::data::EFFECT_KIND_SLOW)
+			else if (Row && Row->kind() == portfolio::mmo::data::EFFECT_KIND_SLOW && !bSlowed)
 			{
+				// 냉기의 감속과 다른 감속이 함께 걸려도 한 번만 쓴다.
+				bSlowed = true;
 				Status += TEXT("[") + MmoText::Get(this, TEXT("effect.slow")).ToString() + TEXT("]");
 			}
 		}

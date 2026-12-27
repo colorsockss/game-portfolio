@@ -146,7 +146,7 @@ namespace
 				UE_LOG(LogMmoCreateCharacterAssets, Error, TEXT("Missing walk cycle for %s"), Creature.Name);
 				return false;
 			}
-			BlendSpace->AddSample(Walk, FVector(Creature.MoveSpeed / 3.f, 0.0, 0.0));
+			BlendSpace->AddSample(Walk, FVector(UMmoEntityVisuals::WalkSpeed(Creature.Keys[0]), 0.0, 0.0));
 		}
 		BlendSpace->AddSample(Move, FVector(Creature.MoveSpeed, 0.0, 0.0));
 		BlendSpace->ValidateSampleData();

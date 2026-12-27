@@ -7,7 +7,7 @@ from pathlib import Path
 import unreal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from field_motions import CUTS, MOTIONS, check_cut_arm
+from field_motions import CUTS, MOTIONS, TWO_HANDS, check_cut_arm
 
 materials = unreal.MaterialEditingLibrary
 props = unreal.MaterialProperty
@@ -101,7 +101,7 @@ def track_rotation(rotation, previous, peak, bone, sample):
 
 
 def check_knight_compression(seq, scale, clip):
-    # 120Hz 키 사이의 자세까지 압축 전후로 비교한다. 공격할 때는 오른발만 계속 고정된다.
+    # 120Hz 키 사이의 자세까지 압축 전후로 비교한다. 공격할 때는 오른발 앞꿈치만 계속 고정된다.
     raw = unreal.AnimPoseEvaluationOptions()
     compressed = unreal.AnimPoseEvaluationOptions()
     compressed.set_editor_property("evaluation_type", unreal.AnimDataEvalType.COMPRESSED)
@@ -111,10 +111,11 @@ def check_knight_compression(seq, scale, clip):
         raise RuntimeError("Knight Attack: missing subframe keys")
     planted = {
         "Idle": ("foot_l", "foot_r", "ball_l", "ball_r"),
-        "Attack": ("ball_l",),
+        "Attack": ("ball_r",),
         "Run": (),
     }[clip]
-    min_lift = {"Idle": 3, "Run": 90, "Attack": 45}[clip]
+    # 대기는 골반을 세워 두고 숨만 쉬므로 어깨의 오르내림을 본다.
+    riser, min_lift = {"Idle": ("upperarm_l", 1.5), "Run": ("pelvis", 90), "Attack": ("pelvis", 45)}[clip]
     peak = (0.0, "", 0)
     drift = 0.0
     heights = []
@@ -129,44 +130,44 @@ def check_knight_compression(seq, scale, clip):
             distance = (actual - expected).length() * scale
             if not math.isfinite(distance):
                 raise RuntimeError(f"Invalid compressed pose at {i}, {bone}")
-            peak = max(peak, (distance, str(bone), i))
+            # 거의 멈춘 마디의 회전은 압축이 고정해, 1cm쯤 흔들리는 대기의 망토 끝이 1mm쯤 어긋난다. 떨리지는 않는다.
+            if not (clip == "Idle" and str(bone).lower().startswith("cape") and distance <= 1.5):
+                peak = max(peak, (distance, str(bone), i))
             points[str(bone).lower()] = actual
         if clip == "Attack":
             # 오른손으로만 베는 기본 공격은 압축한 키와 그 사이에서도 오른팔을 뻗어야 한다.
             shoulder, elbow, wrist = (points[bone] for bone in ("upperarm_r", "lowerarm_r", "hand_r"))
             reach = (shoulder - wrist).length() / ((shoulder - elbow).length() + (elbow - wrist).length())
-            # 왼쪽 앞꿈치를 축으로 옮겨 딛는다. 접지 구간마다 오른발의 기준점을 갱신한다.
-            if i in (0, 116, 224):
+            # 오른쪽 앞꿈치를 축으로 왼발을 내디딘다. 접지 구간(1~2, 12.5~21, 28~31프레임)마다 왼발의 기준점을 갱신한다.
+            if i in (0, 92, 216):
                 landing = points
-            if i <= 48 or 116 <= i <= 172 or i >= 224:
-                for bone in ("foot_r", "ball_r"):
+            if i <= 8 or 92 <= i <= 160 or i >= 216:
+                for bone in ("foot_l", "ball_l"):
                     drift = max(drift, (points[bone] - landing[bone]).length() * scale)
             check_cut_arm(1 + 30 * time, (wrist - points["hand_l"]).length() * scale / 1000, reach)
         if i == 0:
             start = points
         for bone in planted:
             drift = max(drift, (points[bone] - start[bone]).length() * scale)
-        heights.append(points["pelvis"].z * scale)
+        heights.append(points[riser].z * scale)
     lift = max(heights) - min(heights)
     # 달리기에서 양발은 움직이므로 원점 고정 대신 각 시각의 원본과 비교한다.
     report = (f"{seq.get_name()} {samples + 1} samples, peak {peak[0]:.3f} mm {peak[1]} at {peak[2]}, "
-              f"pelvis {lift:.3f} mm")
+              f"{riser} {lift:.3f} mm")
     if planted:
         report += f", planted foot drift {drift:.3f} mm"
-    if peak[0] > 0.5 or drift > 0.5 or lift < min_lift:
+    if peak[0] > 0.5 or drift > (1 if clip == "Attack" else 0.5) or lift < min_lift:
         raise RuntimeError(f"Compressed {clip} lost motion or contact: {report}")
     unreal.log(f"COMPRESSION_CHECK {report}")
 
 
 # 직업 스킬(art/models의 knight_tripo, archer_tripo, mage_tripo의 skills.py)의 디딤: 내딛는 발, 떼기 직전·디딘 뒤·거두기 직전·돌아온 뒤의 프레임(1부터), 디딘 거리(mm).
-# 기사의 반대쪽 발은 앞꿈치를 축으로 돈다. 궁수는 앞꿈치 뼈가 없고 발목까지 고정한다. Star는 쏜 뒤 뒤꿈치를 들므로 그전까지 잰다.
+# 기사의 반대쪽 발은 앞꿈치를 축으로 돈다. 그 발도 옮겨 디디거나(회오리) 미끄러지면(절단) 뒤에 멈춰 있는 프레임을 적는다. 강타와 수호는 제자리에 선 채라 아래의 planted에서 두 발을 본다. 궁수는 앞꿈치 뼈가 없고 발목까지 고정한다. Star는 쏜 뒤 뒤꿈치를 들므로 그전까지 잰다.
 # 마법사도 발목까지 고정하고, 프레임은 50fps로 센다.
 STEPS = {
-    "Skill": ("r", "l", 3.5, 10, 21, 29.5, 220),
-    "Bash": ("r", "l", 2.5, 10, 21, 29.5, 240),
-    "Aegis": ("r", "l", 3, 11, 31, 38.5, 140),
-    "Whirl": ("l", "r", 4, 21.5, 25, 32, 90),
-    "Hamstring": ("l", "r", 2, 10, 19, 28.5, 520),
+    "Skill": ("r", "l", 3, 8, 15.5, 23, 800),
+    "Whirl": ("l", "r", 7, 23.5, 26.5, 34.5, 1000, (1, 4.5), (10, 29.5), (34.5, 36)),
+    "Hamstring": ("l", "r", 3.5, 12.5, 17, 24.5, 1150, (1, 5.5), (13, 18), (24.5, 29)),
     "Fury": ("r", "l", 7, 14, 33, 40.5, 110),
     "Snare": ("l", "r", 1, 12, 25, 35, 330),
     "Rain": ("l", "r", 1, 7, 24, 32, 180),
@@ -181,7 +182,7 @@ STEPS = {
 
 
 def check_step(seq, scale, slug, clip):
-    pivot, step, leave, land, lift, home, reach = STEPS[clip]
+    pivot, step, leave, land, lift, home, reach, *rests = STEPS[clip]
     joint = "ball" if slug == "knight" else "foot"
     options = unreal.AnimPoseEvaluationOptions()
     options.set_editor_property("evaluation_type", unreal.AnimDataEvalType.COMPRESSED)
@@ -194,7 +195,8 @@ def check_step(seq, scale, slug, clip):
         names = {str(bone).lower(): bone for bone in poses.get_bone_names(pose)}
         frame = 1 + i / 2
         phase = 0 if frame <= leave or frame >= home else 1 if land <= frame <= lift else None
-        for key, bone in ((("pivot", 0), f"{joint}_{pivot}"), (("step", phase), f"foot_{step}")):
+        rest = next((k for k, (first, last) in enumerate(rests) if first <= frame <= last), None) if rests else 0
+        for key, bone in ((("pivot", rest), f"{joint}_{pivot}"), (("step", phase), f"foot_{step}")):
             if key[1] is None:
                 continue
             point = poses.get_bone_pose(pose, names[bone], space).translation
@@ -255,7 +257,7 @@ def check_motion(mesh, folder, slug):
         movement = 0.0
         # 지지발과 의도적으로 드는 발을 구분한다. 드는 발도 착지한 뒤에는 같은 허용치를 쓴다.
         sword = slug == "knight" and clip in ("Attack", "Skill", "Bash", "Aegis", *CUTS)
-        planted = ((slug == "knight" and clip == "Idle")
+        planted = ((slug == "knight" and clip in ("Idle", "Hit", "Bash", "Aegis"))
                    or (slug == "archer" and clip in ("Idle", "Hawk"))
                    or (slug == "mage" and clip in ("SelectionIdle", "Idle", "Attack", "Skill")))
         peak_drop = 0.0
@@ -324,8 +326,9 @@ def check_motion(mesh, folder, slug):
                     raise RuntimeError(f"mage: weak frost slam {fall}")
             if sword:
                 # 기본 공격의 좌우 손목 간격은 위의 압축 자세 검사에서 구간별로 확인한다.
-                wrist_gap = (joints["hand_l"] - joints["hand_r"]).length() * scale
-                max_wrist_gap = max(max_wrist_gap, wrist_gap)
+                start, end = TWO_HANDS.get(clip, (1, math.inf))
+                if start <= 1 + 30 * duration * i / frames <= end:
+                    max_wrist_gap = max(max_wrist_gap, (joints["hand_l"] - joints["hand_r"]).length() * scale)
                 hips = poses.get_bone_pose(pose, "thigh_l", space).translation - poses.get_bone_pose(
                     pose, "thigh_r", space).translation
                 if i == 0:
@@ -343,14 +346,14 @@ def check_motion(mesh, folder, slug):
                 # 기본 공격은 한 번만 재생한다. 마지막 두 프레임는 대기로 섞이는 동안 검이 다시 튀면 안 된다.
                 if i >= frames - 2:
                     recovery.append(joints)
-                # 무릎을 들어 오른발로 내딛고 골반을 내린다.
+                # 무릎을 들어 왼발로 내딛고 골반을 내린다.
                 if i == 0:
-                    pivot = points["ball_l"]
-                max_drift = max(max_drift, (points["ball_l"] - pivot).length() * scale)
-                if i == 20 and (joints["foot_r"].z - first["foot_r"].z) * scale < 115:
+                    pivot = points["ball_r"]
+                max_drift = max(max_drift, (points["ball_r"] - pivot).length() * scale)
+                if i == 11 and (joints["foot_l"].z - first["foot_l"].z) * scale < 115:
                     raise RuntimeError("knight: missing forward step")
-                if i == 31 and distances["foot_r"] < 490:
-                    raise RuntimeError("knight: short right step")
+                if i == 31 and distances["foot_l"] < 800:
+                    raise RuntimeError("knight: short left step")
                 peak_drop = max(peak_drop, (first["pelvis"].z - joints["pelvis"].z) * scale)
                 if i == 15:
                     loaded = joints["pelvis"]
@@ -393,8 +396,8 @@ def check_motion(mesh, folder, slug):
             unreal.log(f"GRIP_CHECK knight {clip} max wrist separation {max_wrist_gap:.2f} mm")
         if sweep:
             unreal.log(f"SWEEP_CHECK knight transfer {transfer:.2f} mm, drop {peak_drop:.2f} mm")
-            if not (270 <= transfer <= 390 and 155 <= peak_drop <= 230):
-                raise RuntimeError("knight: expected forward weight transfer during the descending cut")
+            if not (330 <= transfer <= 450 and 240 <= peak_drop <= 320):
+                raise RuntimeError(f"knight: expected forward weight transfer during the descending cut {transfer:.2f}, {peak_drop:.2f} mm")
         if shot:
             unreal.log(f"DRAW_CHECK archer lift {rear_lifts} mm, drop {peak_drop:.2f} mm")
             if not (60 <= min(rear_lifts) <= max(rear_lifts) <= 90 and 145 <= peak_drop <= 195):

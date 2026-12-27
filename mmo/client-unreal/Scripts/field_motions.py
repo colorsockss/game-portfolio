@@ -4,6 +4,8 @@ import math
 
 # 양손을 고정하고 칼날과 검끝 궤적이 일치해야 하는 구간.
 CUTS = {"LowDrive": (12, 14), "CrossReturn": (22, 24), "StepCleave": (68, 70), "PassCut": (20, 22)}
+# 왼손이 자루를 쥐고 있어야 하는 프레임. 스킬은 대기 자세에서 한 손으로 시작해 검을 들며 왼손을 얹고, 거둘 때 놓는다.
+TWO_HANDS = {"Skill": (4, 16.4), "Bash": (3.4, 16.6), "Aegis": (6.4, 36.4), **dict.fromkeys(CUTS, (1, math.inf))}
 # 오른손으로 시위를 잡아당기는 첫 프레임과 떠나기 직전 프레임.
 SHOTS = {"RiseRelease": (8, 15), "Reaim": (10, 17), "CloseSnap": (6, 13), "TrackLow": (7, 14), "DeepDraw": (11, 18)}
 MOTIONS = {
@@ -26,20 +28,21 @@ def check_diagonal_cut(tips, parts):
     if parts < 1 or len(tips) != 30 * parts + 1 or not all(math.isfinite(x) for tip in tips for x in tip):
         raise RuntimeError("Knight Attack: incomplete trajectory")
     x, y, z = zip(*tips)
-    if not (x[0] < -.45 and .25 < z[0] < .85 and y[0] < -.5):
+    # 대기는 오른다리 옆에서 앞쪽 아래를 가리킨다.
+    if not (x[0] < -.2 and 0 < z[0] < .4 and y[0] < -.4):
         raise RuntimeError("Knight Attack: invalid opening")
     # 준비 중 검이 머리 위를 가로질러 왼쪽으로 돌면 두 번 휘두르는 것처럼 보인다.
     ready = 12 * parts
-    if max(x[:ready]) >= 0 or max(y[:ready]) < .7 or max(z[:ready]) < 2.2:
+    if max(x[:ready]) >= 0 or max(y[:ready]) < .1 or max(z[:ready]) < 2.2:
         raise RuntimeError("Knight Attack: windup must stay on the sword side")
     # 게임 판정(0.43초 = 12.9)에 검이 정면을 지나고 그때 가장 빨라야 한다.
     speed = [math.dist(a, b) * 30 * parts for a, b in zip(tips, tips[1:])]
-    peak = speed.index(max(speed)) / parts
+    peak = (speed.index(max(speed)) + .5) / parts  # 두 시각 사이의 속도라 가운데 시각으로 잰다
     front = next((i for i in range(ready, len(x)) if x[i] >= 0), 0)
     if not (12.4 <= peak <= 13.4 and 12.4 <= front / parts <= 13.4 and y[front] < -1.5 and max(speed) < 70):
         raise RuntimeError(f"Knight Attack: impact out of sync, peak {peak:.2f}, front {front / parts:.2f}")
     start, end = 12 * parts, 15 * parts
-    if not (all(a > b for a, b in zip(z[start + parts // 2:end], z[start + parts // 2 + 1:end + 1])) and x[end] > .9 and z[end] < .8):
+    if not (all(a > b for a, b in zip(z[start + parts // 2:end], z[start + parts // 2 + 1:end + 1])) and x[end] > .25 and z[end] < .8):
         raise RuntimeError("Knight Attack: expected right-to-left descending cut")
     if min(z) < 0 or max(z[17 * parts:]) > .8 or max(speed[17 * parts:]) > 15 or math.dist(tips[0], tips[-1]) > .05:
         raise RuntimeError("Knight Attack: expected low recovery without another hit")

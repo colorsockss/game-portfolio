@@ -1,5 +1,7 @@
 # 기사 달리기 · 몸을 낮추고 검을 겨눈 돌진
 
+> 2026-12-28에 [참고 GIF로 새로 만든 동작](../knight-ingame/README.md)으로 교체했다. 아래의 "현재"는 교체 전 동작이고 스크립트의 표도 지금과 다르다.
+
 2026-12-22. [연속 화면으로 다듬은 이전 달리기](../knight-run/progress.md)의 자세를 바탕으로 두고 가슴, 팔, 망토의 움직임을 더한 현재 달리기다. 바탕은 `art/models/knight_tripo/run_base.blend`의 `Run`이고, 더하는 움직임은 [run.py](../../../art/models/knight_tripo/run.py)의 값이다. 실행하면 `SolarKnight_Animated.blend`의 `Run`을 새로 굽는다.
 
 - **바탕에서 그대로 둔 것**: 다리, 골반, 머리가 향하는 방향, 깊게 숙인 상체, 옆구리에 낮게 겨눈 검, 앞으로 뻗어 균형을 잡는 왼손, 한 걸음 2.5m의 긴 보폭, 50프레임에 두 주기.

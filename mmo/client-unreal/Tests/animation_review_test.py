@@ -18,7 +18,7 @@ from field_motions import (check_basic_sweep, check_cut_arm, check_diagonal_cut,
 
 class AnimationReviewTest(unittest.TestCase):
     def test_one_handed_cut_keeps_the_off_hand_free_and_strikes_once(self):
-        folder = CLIENT.parent / "docs/animation/knight-cut"
+        folder = CLIENT.parent / "docs/animation/knight-ingame"
         with (folder / "playback.csv").open(encoding="utf-8-sig", newline="") as f:
             samples = list(csv.DictReader(f))
         tips = []

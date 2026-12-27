@@ -1,5 +1,6 @@
-# 초원에 촘촘히 까는 풀밭 조각과 길가의 잔돌 무더기. 색은 땅 텍스처(art/ground/source/bake.py)의 풀잎과 같은 팔레트다.
-#   정점 색: RGB는 선형 색의 제곱근(어두운 색의 단계를 아낌), A는 바람에 흔들리는 정도. UV의 U는 풀 0, 돌 1.
+# 잔디밭의 풀잎 조각과 길가의 잔돌 무더기. 잔디의 색은 셰이더(Scripts/Lawn.ush)가 땅과 함께 정하고, 여기서는 잎의 모양과 그 색에 곱하는 값만 만든다.
+#   정점 색: 풀은 RGB가 곱하는 값/4의 제곱근, A가 뿌리에서 잰 높이(m). 돌은 RGB가 선형 색의 제곱근이고 A는 0.
+#   UV: U는 풀이면 잎마다 다른 0~.9이고 돌이면 1, V는 뿌리 0에서 잎 끝 1.
 #
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python mmo/art/models/field/turf/build.py
 import os
@@ -9,12 +10,13 @@ import bpy
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GREEN = [([.052, .084, .018], 36), ([.078, .108, .026], 30), ([.034, .062, .018], 20), ([.150, .140, .044], 10), ([.225, .175, .070], 4)]
-DRY = [([.230, .178, .070], 34), ([.170, .138, .050], 30), ([.290, .215, .092], 16), ([.090, .105, .030], 20)]
+# 잔디 색에 곱하는 값과 그 무게. 마른 풀은 붉은색을 올려 짚빛을 낸다.
+LAWN = [([1., 1., 1.], 60), ([1.25, 1.10, .95], 22), ([.72, .80, .95], 14), ([2.6, 1.35, 1.5], 4)]
+STRAW = [([3.0, 1.45, 1.7], 40), ([1.9, 1.20, 1.3], 34), ([1., 1., 1.], 26)]
 
 
-def export(name, vertices, faces, colors, stone):
-    """colors: 정점마다 RGBA(선형)."""
+def export(name, vertices, faces, colors, uvs, stone):
+    """colors: 정점마다 RGBA."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(v) for v in vertices], [], [tuple(int(i) for i in f) for f in faces])
@@ -23,8 +25,8 @@ def export(name, vertices, faces, colors, stone):
     uv = mesh.uv_layers.new(name="UVMap")
     for loop in mesh.loops:
         c = colors[loop.vertex_index]
-        layer.data[loop.index].color = (*np.sqrt(np.clip(c[:3], 0, 1)), c[3])
-        uv.data[loop.index].uv = (1. if stone else 0., float(c[3]))
+        layer.data[loop.index].color = c
+        uv.data[loop.index].uv = tuple(map(float, uvs[loop.vertex_index]))
     o = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(o)
     o.select_set(True)
@@ -35,30 +37,42 @@ def export(name, vertices, faces, colors, stone):
     print(f"[turf] {name}: {len(faces)} triangles")
 
 
-def turf(name, seed, tufts, palette, length, width, radius):
+def turf(name, seed, tufts, blades, palette, length, width, radius, cover=0):
+    """tufts 무더기에 잎을 blades장씩. 잎은 세 마디로 휘고, 사이에는 삼각형 한 장짜리 잔풀 cover장이 땅을 덮는다."""
     rng = np.random.default_rng(seed)
-    v, f, c = [], [], []
+    v, f, c, t = [], [], [], []
     rgb, weight = np.array([p[0] for p in palette]), np.array([p[1] for p in palette], float)
-    for _ in range(tufts):
-        r, a = radius * np.sqrt(rng.random()), rng.random() * 2 * np.pi
-        root, vigor = np.array([r * np.cos(a), r * np.sin(a)]), rng.uniform(.6, 1.15) * (1 - .35 * (r / radius) ** 2)
-        common = rng.choice(len(palette), p=weight / weight.sum())
-        for _ in range(rng.integers(6, 10)):
-            turn = rng.random() * 2 * np.pi
-            along, side = np.array([np.cos(turn), np.sin(turn)]), np.array([-np.sin(turn), np.cos(turn)])
-            span, wide = rng.uniform(*length) * vigor, rng.uniform(*width)
-            pitch, bend = rng.uniform(1.05, 1.45), rng.uniform(.35, .95)
-            kind = common if rng.random() < .7 else rng.choice(len(palette), p=weight / weight.sum())
-            tone = rgb[kind] * rng.uniform(.78, 1.25)
-            at, z, base = root + along * rng.uniform(.005, .05), -.02, len(v)
-            for taper, ramp, sway in ((1., .42, .0), (.78, .92, .35), (0., 1.45, 1.)):
-                for s in ((.5, -.5) if taper else (0,)):
-                    v.append([*(at + side * wide * taper * s), z])
-                    c.append([*(tone * ramp), sway])
-                at, z = at + along * span * .5 * np.cos(pitch), z + span * .5 * np.sin(pitch)
+
+    def blade(root, span, wide, pitch, bend, rings):
+        turn = rng.random() * 2 * np.pi
+        along, side = np.array([np.cos(turn), np.sin(turn)]), np.array([-np.sin(turn), np.cos(turn)])
+        tone, own = rgb[rng.choice(len(palette), p=weight / weight.sum())] * rng.uniform(.86, 1.16), rng.random() * .9
+        at, z, base, last = root + along * rng.uniform(.0, .03), 0., len(v), len(rings) - 1
+        for k, (taper, height) in enumerate(rings):
+            for s in ((.5, -.5) if taper else (0,)):
+                v.append([*(at + side * wide * taper * s), z - .02 * (k == 0)])
+                c.append([*np.sqrt(np.clip(tone / 4, 0, 1)), z])
+                t.append([own, height])
+            if k < last:
+                step = span * (rings[k + 1][1] - height)
+                at, z = at + along * step * np.cos(pitch), z + step * np.sin(pitch)
                 pitch -= bend
-            f += [[base, base + 1, base + 3], [base, base + 3, base + 2], [base + 2, base + 3, base + 4]]
-    export(name, v, f, c, False)
+        for k in range(last - 1):
+            f.extend([[base + 2 * k, base + 2 * k + 1, base + 2 * k + 3], [base + 2 * k, base + 2 * k + 3, base + 2 * k + 2]])
+        f.append([base + 2 * last - 2, base + 2 * last - 1, base + 2 * last])
+
+    def spot():
+        r, a = radius * np.sqrt(rng.random()), rng.random() * 2 * np.pi
+        return np.array([r * np.cos(a), r * np.sin(a)])
+
+    for _ in range(tufts):
+        root, vigor = spot(), rng.uniform(.72, 1.12)
+        for _ in range(blades):
+            blade(root + rng.normal(0, .055, 2), rng.uniform(*length) * vigor, rng.uniform(*width), rng.uniform(1.12, 1.48), rng.uniform(.30, .85),
+                  ((1., 0.), (.80, .5), (0., 1.)))
+    for _ in range(cover):
+        blade(spot(), length[0] * rng.uniform(.55, .95), width[1] * rng.uniform(.9, 1.3), rng.uniform(.95, 1.4), 0., ((1., 0.), (0., 1.)))
+    export(name, v, f, c, t, False)
 
 
 def rubble(name, seed, count, radius, lo, hi):
@@ -83,19 +97,18 @@ def rubble(name, seed, count, radius, lo, hi):
         base = len(v)
         for p in bm.verts:
             v.append([p.co.x + r * np.cos(a), p.co.y + r * np.sin(a), p.co.z + size * .16])
-            c.append([*(tone * (.55 + .5 * np.clip(p.co.z / size + .5, 0, 1))), 0.])
+            c.append([*np.sqrt(tone * (.55 + .5 * np.clip(p.co.z / size + .5, 0, 1))), 0.])
         f += [[base + q.index for q in face.verts] for face in bm.faces]
         bm.free()
-    export(name, v, f, c, True)
+    export(name, v, f, c, [[1., 0.]] * len(v), True)
 
 
-turf("SM_Turf1", 11, 30, GREEN, (.20, .40), (.017, .030), 1.35)
-turf("SM_Turf2", 12, 22, GREEN, (.16, .32), (.016, .028), 1.2)
-turf("SM_Turf3", 13, 17, DRY, (.26, .48), (.013, .024), 1.0)
-# 풀밭 위로 솟는 키 큰 풀과 넓은 잎. 낮은 햇빛에 그림자를 드리워 평평한 초원에 높낮이를 만든다.
-TALL = [([.060, .088, .020], 34), ([.092, .112, .030], 28), ([.036, .060, .018], 18), ([.205, .165, .064], 20)]
-BROAD = [([.030, .062, .020], 46), ([.046, .082, .022], 36), ([.085, .100, .030], 18)]
-turf("SM_Turf4", 14, 13, TALL, (.55, 1.0), (.020, .034), .62)
-turf("SM_Turf5", 15, 8, BROAD, (.30, .58), (.042, .074), .42)
+# 잔디밭의 두 조각. 잎이 정강이보다 낮아 발밑의 표시와 전리품을 가리지 않는다.
+turf("SM_Turf1", 11, 25, 6, LAWN, (.24, .40), (.036, .058), 1.42, 80)
+turf("SM_Turf2", 12, 23, 6, LAWN, (.20, .34), (.036, .058), 1.42, 90)
+turf("SM_Turf3", 13, 17, 6, STRAW, (.26, .46), (.022, .038), 1.30, 80)
+# 잔디 위로 솟는 키 큰 풀과 넓은 잎. 낮은 햇빛에 그림자를 드리워 평평한 초원에 높낮이를 만든다.
+turf("SM_Turf4", 14, 13, 7, [([1.05, 1., 1.], 50), ([1.5, 1.15, 1.1], 28), ([2.7, 1.35, 1.6], 22)], (.50, .88), (.026, .042), .62)
+turf("SM_Turf5", 15, 8, 7, [([.62, .74, .95], 50), ([.95, .98, 1.], 50)], (.28, .52), (.050, .085), .42)
 rubble("SM_Rubble1", 21, 9, .75, .035, .15)
 rubble("SM_Rubble2", 22, 13, 1.05, .025, .09)

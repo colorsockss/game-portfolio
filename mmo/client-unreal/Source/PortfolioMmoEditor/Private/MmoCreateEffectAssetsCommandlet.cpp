@@ -16,6 +16,9 @@
 #include "Materials/MaterialExpressionDepthFade.h"
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Misc/FileHelper.h"
+#include "Materials/MaterialExpressionPreSkinnedLocalBounds.h"
+#include "Materials/MaterialExpressionPreSkinnedNormal.h"
+#include "Materials/MaterialExpressionPreSkinnedPosition.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
@@ -437,7 +440,23 @@ namespace
 
 		auto* Shape = NewObject<UMaterialExpressionCustom>(Material);
 		Shape->OutputType = CMOT_Float4;
-		Shape->Code = Code + TEXT("\nreturn float4(gleam, intensity);");
+		// 냉기에 느려진 몸의 서리(Frost 0–1). 자세를 잡기 전의 자리로 무늬를 붙여 움직여도 미끄러지지 않는다. 발에서 위로 번지고 위를 본 면과 윤곽에 두껍다.
+		Shape->Code = Code + TEXT("\nif (Frost <= 0.) return float4(gleam, intensity);\n"
+			"float3 P = (Rest.xyz-Low)/max(Tall.z,1e-3), W = normalize(N), B = pow(abs(normalize(RestN.xyz)),4.); B /= dot(B,1.);\n"
+			// 세 방향에서 입혀 비스듬한 면에서도 무늬가 늘어나지 않는다.
+			"float3 wide = Texture2DSample(Noise,NoiseSampler,P.yz*1.2).rgb*B.x+Texture2DSample(Noise,NoiseSampler,P.xz*1.2+.2).rgb*B.y+Texture2DSample(Noise,NoiseSampler,P.xy*1.2+.4).rgb*B.z;\n"
+			"float3 fine = Texture2DSample(Noise,NoiseSampler,P.yz*5.3).rgb*B.x+Texture2DSample(Noise,NoiseSampler,P.xz*5.3+.2).rgb*B.y+Texture2DSample(Noise,NoiseSampler,P.xy*5.3+.4).rgb*B.z;\n"
+			// 노이즈는 선형값이라 가운데가 0.2다. 제곱근을 취해 0.45로 옮긴다.
+			"float n = sqrt(wide.r)-.45, m = sqrt(fine.g)-.45, g = sqrt(fine.b)-.44;\n"
+			"float lit = saturate(dot(W,float3(-.45,-.42,.79))*.6+.4);\n"
+			"float cover = Frost*(1.28-.95*saturate(P.z)+.50*saturate(W.z)+.40*rim)-.95+.9*n+1.1*m+.9*g;\n"
+			"float rime = (.70+.22*saturate(.5+2.2*g+1.6*m))*smoothstep(0.,.42,cover);\n"
+			"float3 ice = float3(.70,.92,1.06)*(.16+.86*lit*lit)*(1.+1.5*g+.9*m);\n"
+			// 서리가 앉지 않은 곳도 핏기가 가신다.
+			"float chill = .26*Frost, veil = rime+chill*(1.-rime);\n"
+			"ice = (ice*rime+float3(.07,.17,.25)*(.3+lit)*chill*(1.-rime))/max(veil,.001);\n"
+			"float all = veil+intensity*(1.-veil);\n"
+			"return float4((gleam*intensity+ice*veil*(1.-intensity))/max(all,.001),all);");
 		Shape->Inputs.Empty();
 		Material->GetExpressionCollection().AddExpression(Shape);
 		const auto Input = [&](const TCHAR* Name, UMaterialExpression* Source)
@@ -453,6 +472,33 @@ namespace
 		Input(TEXT("Flash"), Opacity);
 		Input(TEXT("N"), NewObject<UMaterialExpressionVertexNormalWS>(Material));
 		Input(TEXT("V"), NewObject<UMaterialExpressionCameraVectorWS>(Material));
+		auto* Frost = NewObject<UMaterialExpressionScalarParameter>(Material);
+		Frost->ParameterName = TEXT("Frost");
+		Frost->DefaultValue = 0.f;
+		Input(TEXT("Frost"), Frost);
+		auto* Rest = NewObject<UMaterialExpressionVertexInterpolator>(Material);
+		auto* Skinless = NewObject<UMaterialExpressionPreSkinnedPosition>(Material);
+		Rest->Input.Connect(0, Skinless);
+		Material->GetExpressionCollection().AddExpression(Skinless);
+		Input(TEXT("Rest"), Rest);
+		auto* RestNormal = NewObject<UMaterialExpressionVertexInterpolator>(Material);
+		auto* SkinlessNormal = NewObject<UMaterialExpressionPreSkinnedNormal>(Material);
+		RestNormal->Input.Connect(0, SkinlessNormal);
+		Material->GetExpressionCollection().AddExpression(SkinlessNormal);
+		Input(TEXT("RestN"), RestNormal);
+		// 자세를 잡기 전의 크기: 출력 1은 전체 크기, 2는 가장 낮은 모서리다.
+		auto* Box = NewObject<UMaterialExpressionPreSkinnedLocalBounds>(Material);
+		for (const auto& [Name, Output] : { TPair<const TCHAR*, int32>(TEXT("Tall"), 1), TPair<const TCHAR*, int32>(TEXT("Low"), 2) })
+		{
+			auto& Pin = Shape->Inputs.AddDefaulted_GetRef();
+			Pin.InputName = Name;
+			Pin.Input.Connect(Output, Box);
+		}
+		Material->GetExpressionCollection().AddExpression(Box);
+		auto* Noise = NewObject<UMaterialExpressionTextureObjectParameter>(Material);
+		Noise->ParameterName = TEXT("Noise");
+		Noise->Texture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Effects/Textures/noise.noise"));
+		Input(TEXT("Noise"), Noise);
 		const auto Channel = [&](bool bAlpha)
 		{
 			auto* Mask = NewObject<UMaterialExpressionComponentMask>(Material);

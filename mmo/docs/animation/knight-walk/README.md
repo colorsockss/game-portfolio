@@ -1,5 +1,7 @@
 # 기사 걷기 · 뒤꿈치부터 디디는 2m/s 걸음
 
+> 2026-12-28에 [참고 GIF로 새로 만든 동작](../knight-ingame/README.md)으로 교체했다. 아래의 "현재"는 교체 전 동작이고 스크립트의 표도 지금과 다르다.
+
 2026-12-22. 영상 프레임을 옮기지 않고 걸음 주기의 표로 만든 현재 걷기다. 원본은 [walk.py](../../../art/models/knight_tripo/walk.py)의 표이고, 실행하면 `SolarKnight_Animated.blend`의 `Walk`를 새로 굽는다. 공격과 함께 쓰는 계산은 [motion.py](../../../art/models/knight_tripo/motion.py)에 있다. 왼쪽 Shift를 누르고 이동할 때와 감속으로 느려졌을 때 재생한다.
 
 | | 종전 | 현재 |

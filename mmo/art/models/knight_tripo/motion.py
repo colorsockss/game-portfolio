@@ -123,15 +123,17 @@ def leg(side, hip, ankle, pole):
     return knee, aim(unit(shin - thigh), unit(knee - hip)), aim(unit(foot - shin), unit(ankle - knee))
 
 
-def swing_cape(anchor, facing, lean, joints, parts, wind=0, low=(8, 2, 0, -4), laps=2, floor=None):
-    """어깨에 매달린 망토 네 마디를 중력, 공기 저항, 천의 뻣뻣함으로 흔든다. low는 몸을 뚫지 않게 막는 마디별 최소 각도(도).
-    floor: 밑단이 내려갈 수 있는 가장 낮은 높이(m). 낮게 앉으면 바닥에 닿는 만큼 뒤로 퍼진다."""
+def swing_cape(anchor, facing, lean, joints, parts, wind=0, low=(8, 2, 0, -4), high=(42, 58, 66, 70), drape=(1, 1, .9, .7), laps=2, floor=None):
+    """어깨에 매달린 망토 네 마디를 중력, 공기 저항, 천의 뻣뻣함으로 흔든다. low와 high는 마디마다 뒤로 들리는 가장 작은 각도와 큰 각도(도)다. low는 망토가 몸을 뚫지 않게 막는다.
+    drape: 상체를 숙인 각도를 마디마다 따라가는 비율. 다리를 뒤로 뻗지 않고 웅크리면 아래 마디는 곧게 드리운다.
+    floor: 밑단이 내려갈 수 있는 가장 낮은 높이(m). 시각마다 다르면 배열로 준다. 낮게 앉으면 바닥에 닿는 만큼 뒤로 퍼진다."""
     n = len(anchor)
     lengths = np.linalg.norm(np.diff(joints, axis=0), axis=-1)
     shape = unit(np.diff(joints, axis=0))
-    back_limit = np.radians(list(zip(low, (42, 58, 66, 70))))  # 마디마다 뒤로 들리는 범위
+    back_limit = np.radians(list(zip(low, high)))
     side_limit = np.radians((9, 16, 22, 27))
     sub = 8
+    floor = None if floor is None else np.broadcast_to(floor, (n,))
     dt = 1 / (30 * parts * sub)
     out = np.empty((n, 5, 3))
     now, speed = joints.copy(), np.zeros((5, 3))
@@ -153,14 +155,15 @@ def swing_cape(anchor, facing, lean, joints, parts, wind=0, low=(8, 2, 0, -4), l
                         x_, y_, z_ = frame.T @ (free[m + 1] - moved[m])
                         down = max(math.hypot(y_, z_), 1e-6)
                         # 상체를 숙이면 엉덩이와 뒷다리가 뒤로 나온 만큼 자락도 물러난다.
-                        least = back_limit[m][0] + math.radians(max(0, lean[i])) * (1, 1, .9, .7)[m]
+                        least = back_limit[m][0] + math.radians(max(0, lean[i])) * drape[m]
                         lift = np.clip(math.atan2(y_, -z_), least, max(least, back_limit[m][1])) + math.radians(spread) * (.3, .7, 1, 1.2)[m]
                         tilt = side_limit[m] * math.tanh(math.atan2(x_, down) / side_limit[m])
                         d = np.array((math.sin(tilt), math.cos(tilt) * math.sin(lift), -math.cos(tilt) * math.cos(lift)))
                         moved[m + 1] = moved[m] + frame @ d * lengths[m]
-                    if floor is None or moved[4][2] >= floor:
+                    if floor is None or moved[4][2] >= floor[i]:
                         break
-                speed = (moved - now) / dt
+                # 바닥에 끌리는 동안은 멈춘 것으로 본다. 들어 올린 거리를 속도로 넘기면 자락이 바닥에서 튄다.
+                speed = (moved - now) / dt * (spread == 0)
                 now = moved
             out[f] = now
     return unit(np.diff(out, axis=1)), shape

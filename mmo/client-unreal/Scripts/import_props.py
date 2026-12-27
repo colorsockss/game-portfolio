@@ -1599,7 +1599,7 @@ def frontier():
 
 # 구운 땅의 이름: (한 장이 덮는 m, 색의 평균 밝기). bake.py가 내는 값과 같다.
 GROUND_SCALE = {"grass": (7.74, .086), "forest": (7.74, .054), "dirt": (4.32, .107), "scorched": (6., .068),
-                "rock": (5., .154), "sand": (6., .254), "snow": (7., .645)}
+                "rock": (5., .154), "sand": (6., .254), "snow": (7., .829)}
 # 전투 구역의 번호: (바탕이 되는 땅, 섞이는 땅).
 ZONE_LAYERS = {1: ("grass", "dirt"), 2: ("forest", "dirt"), 3: ("dirt", "rock"), 4: ("sand", "rock"), 5: ("rock", "forest"),
                6: ("rock", "forest"), 7: ("snow", "rock"), 8: ("sand", "rock"), 9: ("rock", "scorched"), 10: ("rock", "scorched")}
@@ -1798,7 +1798,8 @@ return smoothstep(.62,.30,Wear+(Surface.y-.8)*.5)*reach*smoothstep(1.,4.,Bank);
 """, Region=(mode, ""), Wear=(stain, ""), Surface=(surface, ""), Bank=(margin, ""))
             pigment = code(-40, -790, types.CMOT_FLOAT3,
                            "half MeanA = " + means[0] + ";\nhalf MeanB = " + means[1] + ";\n"
-                           + Path(__file__).with_name("ZoneGround.ush").read_text(encoding="utf-8") + soil_tint + """
+                           + Path(__file__).with_name("ZoneGround.ush").read_text(encoding="utf-8").replace(
+                               '#include "Lawn.ush"\n', Path(__file__).with_name("Lawn.ush").read_text(encoding="utf-8")) + soil_tint + """
     c = lerp(c, SoilTint*clamp(.82*Relief+.22*Wear,.4,1.6), erosion);
 }
 // 마른 모래만 볕에 데운다. 물과 젖은 가장자리는 차갑게 남겨 물가의 색을 가른다.
@@ -1806,7 +1807,8 @@ if (Region == 4.) c *= lerp(half3(1.30,1.06,.80),1.,smoothstep(.42,.52,Packed.b)
 return saturate(c);
 """, Region=(mode, ""), Bank=(margin, ""), GrainA=(nodes["GrainA"], "RGB"), GrainB=(nodes["GrainB"], "RGB"),
                             Tint=(nodes["BaseColor"], "RGB"), Layer=(layer, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""),
-                            Wear=(stain, ""), Current=(water, ""), Reflection=(fen, ""), Damp=(damp, ""), Surface=(surface, ""))
+                            Wear=(stain, ""), Current=(water, ""), Reflection=(fen, ""), Damp=(damp, ""), Surface=(surface, ""),
+                            WorldPos=(node(unreal.MaterialExpressionWorldPosition, -1550, -500), ""), TexNoise=(fringe, ""))
             output(pigment, "", prop.MP_BASE_COLOR)
             for channel, target, shader in (
                     ("G", prop.MP_ROUGHNESS, """
@@ -1835,7 +1837,7 @@ half Wet = FlowAmount * smoothstep(.492,.539,Depth);
 // 포장된 바닥은 줄눈을 깊게 판다.
 half Cut = Region == 5. || Region == 6. || Region >= 8. ? 2.1 : 1.3;
 half2 slope = Bump.xy * lerp(Cut,.32,Wet) + Current.xy*Wet;
-return normalize(half3(slope + Surface.zw*Layer.y*lerp(Region == 5. ? .55 : Region == 7. ? 1.7 : Region == 2. ? 1.6 : 1.05,.5,Damp) + Slag.xy, Bump.z));
+return normalize(half3(slope + Surface.zw*Layer.y*lerp(Region == 5. ? .55 : Region == 7. ? 1. : Region == 2. ? 1.6 : 1.05,.5,Damp) + Slag.xy, Bump.z));
 """, Bump=(nodes["Normal"], "RGB"), Depth=(nodes["ORM"], "B"), Current=(water, ""),
                           Surface=(surface, ""), Layer=(layer, ""), Damp=(damp, ""), Region=(mode, ""), FlowAmount=(flow, ""), Slag=(foundry, ""))
             output(normal, "", prop.MP_NORMAL)
@@ -1854,12 +1856,12 @@ if (Biome == 3. || Biome == 7.) radiance = 0.;
 if (Biome == 5.) radiance = Tint * max(LightMask-.095,0.) * .62;
 if (Biome == 7.) {
     // 볕을 받은 눈 알갱이가 보는 방향에 따라 하나씩 반짝인다.
-    float2 g = p*21.; float2 cell = floor(g);
+    float2 g = p*13.; float2 cell = floor(g);
     float h = frac(sin(dot(cell,float2(127.1,311.7)))*43758.5453);
     float2 o = frac(g)-.5;
     float wink = pow(.5+.5*sin(h*412.+t*(.6+h)+dot(Eye.xy,float2(160.,120.))),16.);
     float white = smoothstep(.34,.58,dot(Tint,.333))*(1.-smoothstep(.03,.12,Tint.b-Tint.r));
-    radiance = step(.93,frac(h*37.))*exp2(-22.*dot(o,o))*wink*white*float3(1.7,2.1,2.8);
+    radiance = step(.90,frac(h*37.))*exp2(-15.*dot(o,o))*wink*white*float3(3.4,3.9,4.6);
 }
 // 왕릉은 모래를 나타내는 알파를 제외하고 금박이 남은 곳만 희미하게 빛난다.
 if (Biome == 8.) radiance = Tint * DepthMask * .21;

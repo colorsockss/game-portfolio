@@ -10,10 +10,10 @@ namespace MmoMeshBuilder
 {
 	/**
 	 * 점(cm)과 UV(점마다 하나), 삼각형(점 번호 셋씩. 위에서 볼 때 시계 방향이 앞면)으로 PackageName(/Game/…)의 메시를 새로 만들어 저장한다.
-	 * Normals가 있으면 조각 경계에서도 같은 법선을 쓴다. 비어 있으면 메시에서 계산한다. bCollision이면 삼각형 그대로를 충돌로 쓴다(땅). 실패하면 nullptr.
+	 * Normals가 있으면 조각 경계에서도 같은 법선을 쓴다. 비어 있으면 메시에서 계산한다. Colors가 있으면 그 값이 셰이더의 정점 색으로 그대로 간다. bCollision이면 삼각형 그대로를 충돌로 쓴다(땅). 실패하면 nullptr.
 	 */
 	UStaticMesh* Create(const FString& PackageName, const TArray<FVector3f>& Positions, const TArray<FVector2f>& UVs, const TArray<int32>& Triangles,
-		UMaterialInterface* Material, bool bCollision, TConstArrayView<FVector3f> Normals = {});
+		UMaterialInterface* Material, bool bCollision, TConstArrayView<FVector3f> Normals = {}, TConstArrayView<FColor> Colors = {});
 
 	/**
 	 * Source의 LOD 0에서 Keep이 고른 삼각형(재질 슬롯, 중심 cm, 첫 점의 UV를 받음)만 담은 메시를 새로 만들어 저장한다. 점의 자리와 재질은 원본 그대로다.

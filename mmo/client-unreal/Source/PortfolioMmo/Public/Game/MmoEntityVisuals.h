@@ -161,4 +161,6 @@ public:
 	static int32 KnightKey();
 	static int32 MageKey();
 	static int32 ArcherKey();
+	/** 직업의 걷는 빠르기(언리얼 단위/초). 이동 블렌드의 걷기 표본과 이동 컴포넌트가 함께 읽어 발이 미끄러지지 않는다. 기사는 근엄하게 천천히 걷는다. */
+	static float WalkSpeed(int32 ClassKey);
 };

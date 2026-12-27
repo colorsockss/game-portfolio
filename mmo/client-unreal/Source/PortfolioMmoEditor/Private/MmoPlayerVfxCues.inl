@@ -1,11 +1,16 @@
 // 스킬마다의 조합. 시각은 동작에 맞춘다: 기사는 0.28초에 베고, 궁수는 0.5초에 놓고, 마법사는 0.56초에 내지르거나 시전이 끝날 때 터뜨린다.
 // SkillCast는 동작의 시작(시전이 있으면 시전의 끝)에 시전자에게서, SkillHit는 맞는 순간 대상에서 난다. X는 시전자가 대상을 보는 쪽이다.
 
+FMmoCueRow* RowOf(UMmoCues& Cues, EMmoCue Cue, int32 Kind, int32 Key)
+{
+	return Cues.Rows.FindByPredicate([&](const FMmoCueRow& Item) { return Item.Cue == Cue && Item.Kind == Kind && Item.Key == Key; });
+}
+
 /** 한 줄의 겹과 빛을 새로 쓴다. 소리는 남기고 옛 파티클은 뺀다. */
-void SetVfx(UMmoCues& Cues, EMmoCue Cue, int32 Kind, int32 Key, std::initializer_list<FVfx> Layers, const FLinearColor& Color = FLinearColor::Black,
+void SetVfx(UMmoCues& Cues, EMmoCue Cue, int32 Kind, int32 Key, const TArray<FVfx>& Layers, const FLinearColor& Color = FLinearColor::Black,
 	float Intensity = 0.f, float Radius = 5.f, float Duration = .5f, float Delay = 0.f, float Shake = 0.f)
 {
-	FMmoCueRow* Row = Cues.Rows.FindByPredicate([&](const FMmoCueRow& Item) { return Item.Cue == Cue && Item.Kind == Kind && Item.Key == Key; });
+	FMmoCueRow* Row = RowOf(Cues, Cue, Kind, Key);
 	if (!Row)
 	{
 		// 전용 줄이 없던 스킬은 공용 줄의 소리로 들렸다.
@@ -53,6 +58,51 @@ namespace VfxColor
 	const FLinearColor SpiritGlow(1.5f, 2.6f, 4.1f);
 }
 
+/** 때리는 방식. 맞은 자리의 모양을 정한다. */
+enum class EBlow { Cut, Bite, Blunt, Pierce, Magic };
+
+/** 평타와 치명타가 맞은 자리의 겹. Size 1이 평타이고 첫 겹이 섬광이다. */
+TArray<FVfx> Blow(const FVfxKit& Kit, EBlow Kind, const FLinearColor& Color, const FLinearColor& Second, double Size)
+{
+	using namespace VfxColor;
+	// 고리는 화살이 옆으로 날아도 선으로 눕지 않게 앞으로 기울인다.
+	const auto Ring = [&](double Width, double Ahead, float Delay)
+	{
+		return Kit.Layer(TEXT("Plane"), TEXT("Shock"), Color, .3f, FVector(Width, Width, 1.), FVector(Width * 1.2, Width * 1.2, 1.)).Turn(58., 0., 0.).At(FVector(Ahead, 0., 0.)).Late(Delay);
+	};
+	// 초승달은 원점에서 앞으로 부푼다. 중심을 때리는 쪽으로 반지름만큼 물려야 날이 맞은 겉면을 지나고 등 뒤로 감기지 않는다.
+	const auto Mark = [&](const FLinearColor& Tone, double Width, double Roll, float Duration, double From, double To)
+	{
+		return Kit.Slash(Tone, Width * Size, Roll, Duration).At(FVector(-44. * Width * Size, 0., From * Size), FVector(-44. * Width * Size, 0., To * Size));
+	};
+	switch (Kind)
+	{
+	case EBlow::Cut:
+		// 무기는 모두 어깨 위에서 가파르게 내려온다.
+		return { Kit.Flash(Color, 1.1 * Size, .15f), Mark(Color, 2., -62., .24f, 0., 0.), Mark(Second, 1.7, -62., .26f, -5., -5.).Late(.02f),
+			Kit.Dots(TEXT("Spray"), Color, .5 * Size, .34f) };
+	case EBlow::Bite:
+		// 위턱과 아래턱이 맞물린다. 이빨이 닿은 두 줄만 남기고 칼의 섬광은 쓰지 않는다.
+		return { Kit.Flare(Color, .8 * Size, .13f), Mark(Color, 1.1, 0., .22f, 30., 5.), Mark(Color, 1., 0., .22f, -30., -5.),
+			Mark(Second, .8, 0., .24f, 22., 3.).Late(.02f), Mark(Second, .75, 0., .24f, -22., -3.).Late(.02f),
+			Kit.Dots(TEXT("Spray"), Second, .42 * Size, .34f) };
+	case EBlow::Blunt:
+		return { Kit.Flash(Color, 1.6 * Size, .28f, TEXT("Smash")), Kit.Dots(TEXT("Burst"), Color, .5 * Size, .36f),
+			Kit.Dots(TEXT("Shard"), Dust, .5 * Size, .5f).At(FVector(0., 0., 30.)), Kit.Dots(TEXT("Dust"), Dust * .7f, .6 * Size, .6f).At(FVector(0., 0., 25.)) };
+	case EBlow::Pierce:
+		return { Ring(1.3 * Size, 0., 0.f), Ring(.8 * Size, 35. * Size, .05f), Kit.Dots(TEXT("Spray"), Color, .75 * Size, .36f),
+			Kit.Dots(TEXT("Spray"), Second, .4 * Size, .3f).Turn(0., 180., 0.) };
+	default:
+		return { Kit.Flash(Color, 1.6 * Size, .3f, TEXT("Swirl")), Kit.Strands(TEXT("Lightning"), Color, .5 * Size, .3f), Kit.Dots(TEXT("Burst"), Second, .6 * Size, .45f) };
+	}
+}
+
+/** 몬스터의 무기와 몸에 맞는 방식. 적지 않은 종은 들이받거나 뭉툭한 무기로 친다. */
+const TPair<int32, EBlow> MonsterBlows[] = {
+	{ 4, EBlow::Cut }, { 8, EBlow::Cut }, { 14, EBlow::Cut }, { 16, EBlow::Cut }, { 20, EBlow::Cut }, { 27, EBlow::Cut }, { 31, EBlow::Cut },
+	{ 5, EBlow::Bite }, { 24, EBlow::Bite }, { 25, EBlow::Bite }, { 30, EBlow::Bite }, { 32, EBlow::Bite },
+	{ 6, EBlow::Pierce }, { 22, EBlow::Magic }, { 23, EBlow::Magic }, { 0, EBlow::Blunt } };
+
 /** 몬스터의 평타와 보스 901의 내려찍기. 붉은색은 맞는 쪽이 나라는 신호로 남긴다. */
 void ComposeMonsters(UMmoCues& Cues, const FVfxKit& Kit)
 {
@@ -61,21 +111,21 @@ void ComposeMonsters(UMmoCues& Cues, const FVfxKit& Kit)
 	// 앞 단계에서 만든 튀는 파편과 갈라진 자국은 새 겹 뒤에 그대로 붙인다.
 	const auto Rebuild = [&Cues](EMmoCue Cue, int32 Kind, int32 Key, const TCHAR* Kept, TFunctionRef<void()> Compose)
 	{
-		const auto Match = [&](const FMmoCueRow& Item) { return Item.Cue == Cue && Item.Kind == Kind && Item.Key == Key; };
-		const FMmoCueRow* Old = Cues.Rows.FindByPredicate(Match);
+		const FMmoCueRow* Old = RowOf(Cues, Cue, Kind, Key);
 		TArray<FMmoFxLayer> Layers = Old ? Old->Layers : TArray<FMmoFxLayer>();
 		Layers.RemoveAll([Kept](const FMmoFxLayer& Layer) { return Layer.Mesh.ToSoftObjectPath().GetAssetName() != Kept; });
 		Compose();
-		Cues.Rows.FindByPredicate(Match)->Layers.Append(Layers);
+		RowOf(Cues, Cue, Kind, Key)->Layers.Append(Layers);
 	};
-	Rebuild(EMmoCue::Hit, Monster, 0, TEXT("SM_HitSplinters"), [&] { SetVfx(Cues, EMmoCue::Hit, Monster, 0, {
-		Kit.Flare(Fire, 1.15, .15f),
-		// 발톱 자국 셋. 같은 쪽으로 조금씩 늦게 지나간다.
-		Kit.Slash(Fire, 1.8, -40., .22f).At(FVector(0., 0., 14.)),
-		Kit.Slash(Crimson, 1.55, -40., .24f).At(FVector(0., 0., 0.)).Late(.02f),
-		Kit.Slash(Crimson, 1.3, -40., .26f).At(FVector(0., 0., -13.)).Late(.04f),
-		Kit.Dots(TEXT("Spray"), Fire, .42, .34f),
-		Kit.Dots(TEXT("Burst"), Fire, .62, .4f) }, Fire, 5.f, 3.f, .18f); });
+	const TArray<FMmoFxLayer> Chips = Cues.Find(EMmoCue::Hit, Monster, 0)->Layers.FilterByPredicate([](const FMmoFxLayer& Layer) { return Layer.Mesh.ToSoftObjectPath().GetAssetName() == TEXT("SM_HitSplinters"); });
+	for (const auto& [Key, Kind] : MonsterBlows)
+	{
+		SetVfx(Cues, EMmoCue::Hit, Monster, Key, Blow(Kit, Kind, Fire, Crimson, 1.), Fire, 5.f, 3.f, .18f);
+		if (Kind != EBlow::Magic)
+		{
+			RowOf(Cues, EMmoCue::Hit, Monster, Key)->Layers.Append(Chips);
+		}
+	}
 
 	// 레벨 업: 발밑의 해 문장에서 빛기둥이 솟고 금빛이 몸을 감아 오른다. 부활: 하얀 빛이 내려와 날개를 편다.
 	const TCHAR* Sun = TEXT("Seal_knight");
@@ -110,22 +160,25 @@ void ComposeMonsters(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Dust"), Dust * .7f, 1.7, 1.4f) }, Spirit, 24.f, 10.f, .7f, 0.f, 22.f); });
 }
 
-/** 치명타: 평타의 섬광을 두 배로 키우고 불티와 충격파를 더한다. 평타의 연출을 대신하므로 소리도 평타의 것을 쓴다. 몬스터의 치명타(키 0)는 맞는 내 캐릭터를 가리지 않게 작다. */
+/** 치명타: 평타와 같은 모양을 두 배로 키우고 불티와 충격파를 더한다. 평타의 연출을 대신하므로 소리도 평타의 것을 쓴다. 몬스터의 치명타는 맞는 내 캐릭터를 가리지 않게 작다. */
 void ComposeCriticals(UMmoCues& Cues, const FVfxKit& Kit)
 {
 	using namespace VfxColor;
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
-	const TTuple<int32, int32, FLinearColor> Attackers[] = { { Player, UMmoEntityVisuals::KnightKey(), Gold }, { Player, UMmoEntityVisuals::ArcherKey(), Jade },
-		{ Player, UMmoEntityVisuals::MageKey(), Arcane }, { UMmoEntityVisuals::SummonKind(), 0, Spirit }, { 0, 0, Fire } };
-	for (const auto& [Kind, Key, Color] : Attackers)
+	const auto Set = [&](int32 Kind, int32 Key, TArray<FVfx> Layers, const FLinearColor& Color)
 	{
-		SetVfx(Cues, EMmoCue::Critical, Kind, Key, {
-			Kit.Flash(Color, Kind ? 3.6 : 2.2, .24f),
-			Kit.Dots(TEXT("Burst"), Color, 1.4, .55f),
-			Kit.Dots(TEXT("Spray"), Color, .9, .45f),
-			Kit.Ground(TEXT("Shock"), Color, 5., 5.6, .45f) }, Color, 20.f, 6.5f, .3f);
-		const auto Sound = Cues.Find(EMmoCue::Hit, Kind, Key)->Sound;
-		Cues.Rows.FindByPredicate([&](const FMmoCueRow& Row) { return Row.Cue == EMmoCue::Critical && Row.Kind == Kind && Row.Key == Key; })->Sound = Sound;
+		Layers.Append({ Kit.Dots(TEXT("Burst"), Color, 1.4, .55f), Kit.Ground(TEXT("Shock"), Color, 5., 5.6, .45f) });
+		SetVfx(Cues, EMmoCue::Critical, Kind, Key, Layers, Color, 20.f, 6.5f, .3f);
+		RowOf(Cues, EMmoCue::Critical, Kind, Key)->Sound = Cues.Find(EMmoCue::Hit, Kind, Key)->Sound;
+	};
+	Set(Player, UMmoEntityVisuals::KnightKey(), { Kit.Flash(Gold, 3.6, .24f), Kit.Dots(TEXT("Spray"), Gold, .9, .45f) }, Gold);
+	Set(Player, UMmoEntityVisuals::ArcherKey(), Blow(Kit, EBlow::Pierce, Jade, Leaf, 1.9), Jade);
+	Set(Player, UMmoEntityVisuals::MageKey(), Blow(Kit, EBlow::Magic, Arcane, Moon, 1.9), Arcane);
+	Set(UMmoEntityVisuals::SummonKind(), 0, Blow(Kit, EBlow::Magic, Spirit, Spirit, 1.9), Spirit);
+	Set(0, 0, Blow(Kit, EBlow::Blunt, Fire, Crimson, 1.3), Fire);
+	for (const auto& [Key, Kind] : MonsterBlows)
+	{
+		Set(UMmoEntityVisuals::MonsterKind(), Key, Blow(Kit, Kind, Fire, Crimson, 1.3), Fire);
 	}
 }
 
@@ -141,12 +194,12 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Burst"), Gold, .75, .42f),
 		Kit.Ground(TEXT("Shock"), Gold * .5f, 2.6, 3., .38f) }, Gold, 12.f, 4.5f, .2f);
 
-	// 101 베기: 어깨 위에서 비스듬히 내려긋는 큰 초승달과, 그 자리에서 앞으로 날아가는 두 번째 날.
+	// 101 베기: 오른쪽 어깨 위에서 왼쪽 아래로 54도로 내려긋는 칼의 길에 초승달을 맞추고, 그 자리에서 두 번째 날을 앞으로 날린다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 101, {
 		Kit.Dots(TEXT("Gather"), Gold, .8, .24f).At(FVector(10., 45., 60.)),
-		Kit.Slash(Gold, 5.4, -24., .40f).At(FVector(20., 0., 10.)).Late(.19f),
-		Kit.Slash(Crimson, 4.5, -34., .36f).At(FVector(30., 0., 14.)).Late(.23f),
-		Kit.Slash(Gold * .8f, 4.2, -20., .44f).At(FVector(60., 0., 0.), FVector(400., 0., 0.)).Late(.27f),
+		Kit.Slash(Gold, 5.4, -54., .40f).At(FVector(20., 0., 10.)).Late(.19f),
+		Kit.Slash(Crimson, 4.5, -58., .36f).At(FVector(30., 0., 14.)).Late(.23f),
+		Kit.Slash(Gold * .8f, 4.2, -50., .44f).At(FVector(60., 0., 0.), FVector(400., 0., 0.)).Late(.27f),
 		Kit.Dots(TEXT("Spray"), Gold, .8, .5f).At(FVector(60., 0., 0.)).Late(.27f) }, Gold, 9.f, 6.f, .45f, .19f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 101, {
 		Kit.Flare(Gold, 3., .26f),
@@ -170,7 +223,7 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Ember"), Gold, 1.3, 1.8f).Late(.1f),
 		Kit.Dots(TEXT("Dust"), Dust, 1.6, 1.3f) }, Gold, 22.f, 8.f, .6f, 0.f, 15.f);
 
-	// 103 수호: 발을 구르는 순간(0.3초) 문장이 켜지고 벌집 결계가 아래에서 위로 닫힌다.
+	// 103 수호: 검을 얼굴 앞에 세우는 순간(0.3초) 문장이 켜지고 벌집 결계가 아래에서 위로 닫힌다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 103, {
 		Kit.Ground(Seal, Azure, 5.6, 6., 1.9f).Fade(.05f, .5f).Late(.12f),
 		Kit.Layer(TEXT("Sphere"), TEXT("Dome"), Azure, 1.65f, FVector(3.3), FVector(3.6)).At(FVector(0., 0., -40.)).Fade(.02f, .5f).Late(.3f),
@@ -180,25 +233,25 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Rise"), Gold, 1.15, 1.6f).Late(.3f),
 		Kit.Strands(TEXT("Helix"), Azure, 1.2, 1.2f).Late(.3f) }, Azure, 15.f, 8.f, 1.6f, .28f, 6.f);
 
-	// 104 회오리: 높이가 다른 세 날과 바람 띠가 한 바퀴를 함께 돈다. 바깥 날이 판정 반지름 4 m다.
+	// 104 회오리: 높이가 다른 세 날과 바람 띠가 기사와 함께 오른쪽으로 한 바퀴를 돈다. 바깥 날이 판정 반지름 4 m다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 104, {
-		Kit.Strands(TEXT("Vortex"), Gold, 1.9, .85f).Late(.12f),
-		Kit.Slash(Gold, 5.2, 7., .5f).Turn(0., 60., 7.).Spin(-620.f).Late(.18f),
+		Kit.Strands(TEXT("Vortex"), Gold, 1.9, .85f).Late(.12f).Mirror(),
+		Kit.Slash(Gold, 5.2, 7., .5f).Turn(0., 60., 7.).Spin(-620.f).Late(.18f).Mirror(),
 		Kit.Dots(TEXT("Dust"), Dust, 1.9, .95f).Late(.2f) });
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 104, {
-		Kit.Slash(Gold, 8., 0., .55f).At(FVector(0., 0., -30.)).Spin(-560.f),
-		Kit.Slash(Crimson, 7.4, 0., .52f).Turn(0., 180., -5.).At(FVector(0., 0., -10.)).Spin(-560.f).Late(.03f),
-		Kit.Slash(Gold, 6., 0., .46f).Turn(0., 90., 8.).At(FVector(0., 0., 26.)).Spin(-640.f).Late(.08f),
+		Kit.Slash(Gold, 8., 0., .55f).At(FVector(0., 0., -30.)).Spin(-560.f).Mirror(),
+		Kit.Slash(Crimson, 7.4, 0., .52f).Turn(0., 180., -5.).At(FVector(0., 0., -10.)).Spin(-560.f).Late(.03f).Mirror(),
+		Kit.Slash(Gold, 6., 0., .46f).Turn(0., 90., 8.).At(FVector(0., 0., 26.)).Spin(-640.f).Late(.08f).Mirror(),
 		Kit.Ground(TEXT("Shock"), Gold, 8.4, 9., .62f),
 		Kit.Ground(TEXT("Scorch"), Crimson * .6f, 7.4, 8., 1.2f).Fade(.05f, .7f),
 		Kit.Dots(TEXT("Burst"), Gold, 1.9, .7f).At(FVector(0., 0., -40.)),
 		Kit.Dots(TEXT("Ember"), Gold, 1.7, 1.5f).Late(.1f),
 		Kit.Strands(TEXT("Helix"), Gold, 1.7, .8f) }, Gold, 16.f, 9.f, .6f, 0.f, 9.f);
 
-	// 105 절단: 다리 높이를 낮게 훑는 붉은 날. 땅에 벤 자국이 남는다.
+	// 105 절단: 다리 높이를 왼쪽에서 오른쪽으로 낮게 훑는 붉은 날. 땅에 벤 자국이 남는다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 105, {
-		Kit.Slash(Blood, 6., 0., .42f).At(FVector(20., 0., -58.)).Late(.19f),
-		Kit.Slash(Crimson, 4.8, -5., .36f).At(FVector(40., 0., -46.)).Late(.23f),
+		Kit.Slash(Blood, 6., 0., .42f).At(FVector(20., 0., -58.)).Late(.19f).Mirror(),
+		Kit.Slash(Crimson, 4.8, -5., .36f).At(FVector(40., 0., -46.)).Late(.23f).Mirror(),
 		Kit.Dots(TEXT("Spray"), Blood, .8, .5f).At(FVector(70., 0., -60.)).Late(.25f),
 		Kit.Dots(TEXT("Dust"), Dust * .8f, 1.1, .7f).At(FVector(80., 0., 0.)).Late(.22f) }, Blood, 9.f, 6.f, .4f, .19f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 105, {
@@ -232,10 +285,9 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 	// 활은 가슴에서 앞으로 60 cm쯤이고 활줄을 놓는 때는 0.5초다.
 	const FVector Bow(70., 0., 35.);
 
-	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::ArcherKey(), {
-		Kit.Flash(Jade, 1.9, .16f),
-		Kit.Dots(TEXT("Burst"), Jade, .7, .4f),
-		Kit.Dots(TEXT("Leaf"), Leaf * .4f, .55, .6f) }, Jade, 11.f, 4.5f, .2f);
+	TArray<FVfx> Pierce = Blow(Kit, EBlow::Pierce, Jade, Leaf, 1.);
+	Pierce.Add(Kit.Dots(TEXT("Leaf"), Leaf * .4f, .55, .6f));
+	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::ArcherKey(), Pierce, Jade, 11.f, 4.5f, .2f);
 	SetVfx(Cues, EMmoCue::Projectile, Player, UMmoEntityVisuals::ArcherKey(), {
 		Kit.Layer(TEXT("Strands"), TEXT("Comet"), Jade, 1.f, FVector(1.), FVector(1.)) });
 
@@ -335,10 +387,7 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	const TCHAR* Seal = TEXT("Seal_mage");
 
-	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::MageKey(), {
-		Kit.Flash(Arcane, 1.9, .16f),
-		Kit.Dots(TEXT("Burst"), Arcane, .8, .45f),
-		Kit.Strands(TEXT("Lightning"), Arcane, .55, .3f) }, Arcane, 12.f, 4.5f, .2f);
+	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::MageKey(), Blow(Kit, EBlow::Magic, Arcane, Moon, 1.), Arcane, 12.f, 4.5f, .2f);
 	SetVfx(Cues, EMmoCue::Projectile, Player, UMmoEntityVisuals::MageKey(), {
 		Kit.Layer(TEXT("Strands"), TEXT("Comet"), Arcane, 1.f, FVector(1.15), FVector(1.15)) });
 	// 지팡이의 수정에 모이는 빛. 주문마다 색이 다르다.
@@ -412,20 +461,21 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Ground(TEXT("Shock"), Life, 6., 6.6, .7f),
 		Kit.Halo(Life, 3., .35f) }, Life, 15.f, 7.f, 1.6f);
 
-	// 204 냉기: 땅을 찍는 0.56초에 얼음 기둥이 반지름 5 m로 솟는다.
+	// 204 냉기: 땅을 찍는 0.56초에 얼음 가시가 반지름 5 m로 한 번에 솟고, 0.75초를 멈췄다가 한꺼번에 깨진다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 204, {
 		Kit.Ground(Seal, Ice, 3.4, 4.6, .8f).Fade(.06f, .25f),
 		Kit.Dots(TEXT("Gather"), Ice, 1.2, .56f).At(FVector(25., 20., 70.)),
 		Kit.Strands(TEXT("Vortex"), Ice, 1., .7f) }, Ice, 7.f, 6.f, .7f);
+	const FLinearColor Mist(.75f, .95f, 1.15f), Snow(1.9f, 2.1f, 2.3f);
+	constexpr float Break = .75f;
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 204, {
-		Kit.Layer(TEXT("Crystals"), TEXT("Ice"), Ice, 1.5f, FVector(7., 7., .3), FVector(9.2, 9.2, 9.)).At(FVector(0., 0., -100.)).Fade(.01f, .45f),
-		Kit.Ground(TEXT("Cracks"), Ice, 10., 10., 2.1f).Fade(.01f, .9f),
-		Kit.Ground(TEXT("Scorch"), Ice * .7f, 9.6, 10., 2.3f).Fade(.05f, 1.f),
-		Kit.Ground(TEXT("Shock"), Ice, 11., 11.8, .75f),
-		Kit.Dots(TEXT("Shard"), Ice * .8f, 2.1, 1.f),
-		Kit.Dots(TEXT("Dust"), FLinearColor(.75f, .95f, 1.15f), 2.5, 1.3f),
-		Kit.Dots(TEXT("Rise"), Ice, 2.3, 1.8f),
-		Kit.Halo(Ice, 4.4, .3f).At(FVector(20., 0., -50.)) }, Ice, 20.f, 11.f, .9f, 0.f, 12.f);
+		Kit.Layer(TEXT("Crystals"), TEXT("Ice"), Snow, 1.3f, FVector(10.), FVector(10.)).At(FVector(0., 0., -100.)).Fade(0.f, 0.f),
+		Kit.Ground(TEXT("Frost"), Snow, 10.6, 10.8, 1.9f).Fade(0.f, .8f),
+		Kit.Ground(TEXT("Shock"), Ice, 11., 11.8, .45f),
+		Kit.Dots(TEXT("Dust"), Mist, 2.3, .7f),
+		Kit.Halo(Ice, 4.4, .2f).At(FVector(20., 0., -50.)),
+		Kit.Ground(TEXT("Shock"), Snow, 11., 12.6, .4f).Late(Break),
+		Kit.Dots(TEXT("Dust"), Mist * 1.3f, 3.2, 1.1f).Late(Break) }, Ice, 20.f, 11.f, .9f, 0.f, 12.f);
 
 	// 205 화염구: 시전 2초 동안 불이 몰려들고, 던진 불덩이가 대상에게서 부풀어 터진다.
 	SetVfx(Cues, EMmoCue::SkillCharge, 0, 205, {

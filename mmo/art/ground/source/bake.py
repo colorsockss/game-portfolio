@@ -251,19 +251,15 @@ def sand(rng):
 
 
 def snow(rng):
+    """갓 쌓인 가루눈의 결. 둔덕과 물결은 60 m 지도가 맡고 여기에는 알갱이와 엷은 뭉침만 둔다."""
     size = 7.
-    drift = fbm(rng, 120, 5, .5)
-    wave = ripples(rng, (3, 11), .80, .45) * step(fbm(rng, 140, 2), .1, 1.4)
-    crust = fbm(rng, 30, 4)
-    broken = step(crust, .55, .72)
-    height = drift * .052 + wave * .016 + broken * .012 + fbm(rng, 5, 4) * .0024
-    # 바람에 드러난 얼음 알갱이.
-    ident = stamp_stones(rng, height, 700, .008, .05, size, .5)
-    stone = ident > 0
-    color = mix(np.array([.50, .56, .64]), np.array([.80, .82, .84]), step(drift * .5 + (wave - .4) + .4 * broken, -.9, 1.1))
-    color = np.where(stone[..., None], np.array([.62, .71, .80]), color * (1 + .035 * noise(rng, .9))[..., None])
-    sx, sy = slopes(blur(height, 1.), size)
-    write("snow", color, np.clip(np.where(stone, .3, .62 - .22 * broken) + .04 * noise(rng, 1.), .2, .9), sx, sy, occlusion(height, size, .5))
+    powder = fbm(rng, 14, 4, .55)
+    clump = step(fbm(rng, 5, 3), .3, 1.6)
+    height = powder * .0042 + clump * .0030 + noise(rng, 1.1) * .0009
+    color = mix(np.array([.70, .755, .83]), np.array([.86, .875, .90]), step(powder * .8 + clump * .5, -1.8, 1.2))
+    color *= (1 + .035 * noise(rng, .8))[..., None]
+    sx, sy = slopes(blur(height, .8), size)
+    write("snow", color, np.clip(.78 + .05 * noise(rng, 1.), .5, .95), sx, sy, occlusion(height, size, .35))
 
 
 # ── 메시를 위에서 찍는 면 ───────────────────────────────────

@@ -10,12 +10,17 @@ from mathutils.bvhtree import BVHTree
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from field_motions import CUTS, MOTIONS, SHOTS, check_cut_arm, check_diagonal_cut, check_gauntlet_stretch
+from field_motions import CUTS, MOTIONS, SHOTS, TWO_HANDS, check_cut_arm, check_diagonal_cut, check_gauntlet_stretch
 
 
 # 기사 스킬에서 칼날이 진행 방향을 봐야 하는 프레임. 한 손 동작은 기본 공격과 같은 장착점을 쓴다.
 SKILL_CUTS = {"Skill": (8, 11), "Bash": (8, 10), "Whirl": (8, 19), "Hamstring": (8, 11)}
-TWO_HANDS = ("Skill", "Bash", "Aegis", *CUTS)
+# 벤 자세나 막는 자세로 멈춰 있는 프레임
+HOLDS = {"Skill": (12.5, 15), "Bash": (14, 15.5), "Aegis": (14, 32), "Fury": (16, 31)}
+# 칼을 들 때 자루를 손바닥과 직각으로 고쳐 쥐는 동작
+REGRIPS = {"Attack", "Skill", "Bash", "Aegis", "Whirl", "Hamstring", "Fury"}
+# 죽음은 9프레임에 검을 놓치고, 22프레임부터 검이 바닥에 멈춰 있다.
+LET_GO, LAID = 9, 22
 # 마법사의 스킬에서 지팡이를 감아쥐거나 밀어 쥐는 손이다. 이 손만 지팡이에 닿을 수 있다.
 STAFF_HANDS = {"Bolt": "lr", "Frost": "lr", "Meteor": "r", "Heal": "r", "Pyro": "r", "Spirit": "r"}
 
@@ -40,6 +45,18 @@ def check_sword_entry(entries):
         print(f"[export] Knight {source} to Attack: peak vertical blade component {peak:.3f}")
 
 
+def check_guard(tips):
+    """대기의 검끝에서 멀리 떨어진 자세로 시작하거나 끝나면, 0.1초 동안 섞일 때 검이 베는 것보다 빠르게 튄다."""
+    home = tips["Idle"][0]
+    for action, (first, last) in tips.items():
+        # 연무장에서만 쓰는 연속 검격은 두 손 자세로 시작하고, 쓰러지면 돌아오지 않는다.
+        if action in MOTIONS["knight"] or action in ("Run", "Walk", "SelectionIdle"):
+            continue
+        gap = max((tip - home).length for tip in ((first,) if action == "Death" else (first, last)))
+        if not math.isfinite(gap) or gap > .5:
+            raise RuntimeError(f"Knight {action}: sword starts or ends {gap:.2f} m away from Idle")
+
+
 def check_blade(action, samples, first, last, parts):
     """타격 순간 검끝이 칼날 대신 검의 넓은 면으로 상대를 미는지 검사한다."""
     dense = np.asarray(samples)
@@ -57,14 +74,19 @@ def check_blade(action, samples, first, last, parts):
     tip = points[:, 3]
     if action in SKILL_CUTS and np.max(np.linalg.norm(np.diff(tip, axis=0), axis=1)) >= 1.52:
         raise RuntimeError(f"Knight {action}: the wake would break where the tip jumps")
+    # 검을 들어 올릴 때가 벨 때보다 빠르면 칼이 튀어 오르는 것처럼 보인다.
+    speed = np.linalg.norm(np.diff(dense[:, 3], axis=0), axis=1) * parts
+    lift, cut = speed[:(first - 3) * parts].max(), speed[(first - 2) * parts:(last + 1) * parts].max()
+    if action not in CUTS and not lift < 1.1 * cut:
+        raise RuntimeError(f"Knight {action}: sword rises at {lift:.2f} m per frame but cuts at {cut:.2f}")
     # 스킬은 0.28초(9.4프레임)에 맞는다. 설명에 맞는 궤적인지 앞뒤의 검끝으로 잰다. 앞은 -Y, 왼쪽은 +X다.
     if action == "Skill" and not (tip[5, 2] > 1.95 and tip[5, 0] < -.5 and tip[9, 1] < -1.4 and tip[12, 2] < .75 and tip[12, 0] > .6):
         raise RuntimeError("Knight Skill: expected a full cut from the right shoulder to the lower left")
     if action == "Bash" and not (tip[5, 2] > 2.1 and tip[9, 1] < -1.4 and tip[11, 2] < .65
-                                 and np.all(np.diff(tip[6:11, 2]) < 0) and np.ptp(tip[4:19, 0]) < .3):
+                                 and np.all(np.diff(tip[7:11, 2]) < 0) and np.ptp(tip[6:19, 0]) < .3):
         raise RuntimeError("Knight Bash: expected a straight overhead smash")
-    if action == "Hamstring" and not (tip[window, 2].max() < .75 and tip[11, 0] - tip[7, 0] > 1.8):
-        raise RuntimeError("Knight Hamstring: expected a wide cut at leg height")
+    if action == "Hamstring" and not (tip[window, 2].max() < .75 and tip[7, 0] - tip[11, 0] > 1.8):
+        raise RuntimeError("Knight Hamstring: expected a wide cut at leg height from his left to his right")
     check_edge(action, points, window)
 
 
@@ -111,6 +133,52 @@ def grip_center(pose, side, scale):
     return hand.head * scale + rotation @ Vector((-.0039, -.0627, -.1134) if side == "r" else (-.0061, -.0097, -.1031))
 
 
+def check_palm(pose, side, label):
+    """팔꿈치가 굽는 면에서 집게손가락 쪽이 돌아간 각도를 잰다. 0도에서 엄지가 위를 보고, 90도를 넘으면 손의 안팎이 뒤집힌 것이다."""
+    wrist, elbow = pose["hand_" + side].head, pose["lowerarm_" + side].head
+    forearm = (wrist - elbow).normalized()
+    index, pinky = ((pose.get(finger + "_" + side) or pose[finger + "_01_" + side]).head for finger in ("index", "pinky"))
+    upper, across = (v - forearm * v.dot(forearm) for v in (pose["upperarm_" + side].head - elbow, index - pinky))
+    turn = math.degrees(upper.angle(across))
+    if not math.isfinite(turn) or turn > 90:
+        raise RuntimeError(f"{label}: hand {side} is turned inside out by {turn:.0f} deg")
+
+
+def check_cock(action, wrists, hit):
+    """칼을 들 때 손목을 젖혀 칼을 뒤로 넘기는지 본다. 칼이 팔뚝과 한 줄이면 팔에 붙은 막대처럼 보인다.
+    wrists: 1/4프레임마다의 (아래팔과 칼이 이루는 각도, 손목이 엄지 쪽으로 꺾인 각도, 팔꿈치가 굽은 각도)."""
+    lay, side, _ = max(wrists[4:(hit - 2) * 4])
+    print(f"[export] Knight {action}: sword laid back {lay:.0f} deg from the forearm, wrist {side:.0f} deg")
+    if not (lay > 50 and side > -25):
+        raise RuntimeError(f"Knight {action}: the wrist does not cock on the raise ({lay:.0f} deg from the forearm, wrist {side:.0f} deg)")
+
+
+def check_elbow(action, wrists, first, last):
+    """칼을 들 때 팔꿈치가 굽고 벨 때 펴지는지 본다. 손목만 맞추면 뻗은 팔로 들어 올려 접은 팔로 벤다. wrists는 check_cock과 같다."""
+    raised = max(flex for *_, flex in wrists[4:(first - 2) * 4])
+    after = max(flex for *_, flex in wrists[(last - 1) * 4:(last + 5) * 4])
+    print(f"[export] Knight {action}: elbow {raised:.0f} deg on the raise, {after:.0f} deg after the hit")
+    if not (raised > 50 and after < 80):
+        raise RuntimeError(f"Knight {action}: the arm must bend on the raise and extend into the cut ({raised:.0f} -> {after:.0f} deg)")
+
+
+def check_steady(action, tips):
+    """멈춰 있는 동안 검끝이 프레임마다 떨지 않는지 본다."""
+    shake = np.linalg.norm(np.diff(tips, axis=0), axis=1).max()
+    print(f"[export] Knight {action}: tip moves {shake * 100:.1f} cm per frame while holding")
+    if not shake < .015:
+        raise RuntimeError(f"Knight {action}: the sword shakes {shake * 100:.1f} cm per frame while holding, limit 1.5")
+
+
+def check_laid(blades):
+    """놓친 검이 바닥에 누워 움직이지 않는지 본다. blades는 1/4프레임마다의 칼날 뿌리와 끝이다."""
+    blades = np.asarray(blades)
+    slide, high = np.linalg.norm(blades - blades[-1], axis=-1).max(), blades[..., 2].max()
+    print(f"[export] Knight Death: dropped sword slides {slide * 1000:.1f} mm, {high * 100:.0f} cm high")
+    if not (slide < .01 and high < .12):
+        raise RuntimeError(f"Knight Death: the dropped sword must lie still on the ground ({slide * 1000:.1f} mm, {high * 100:.0f} cm)")
+
+
 def check_regrip(pose, weapon, scale, label):
     # 자루를 고쳐 쥐는 동안에도 자루는 손바닥 중심을 지나야 한다. 한 손의 비스듬한 파지는 7.6mm 떨어져 있다.
     along = Vector(weapon[61] - weapon[60]).normalized()
@@ -132,10 +200,15 @@ def check_staff_slide(pose, weapon, home, label):
         raise RuntimeError(f"{label}: staff is {gap * 1000:.1f} mm off the palm")
 
 
-def check_two_hands(pose, weapon, scale, label):
-    # 두 손이 자루를 따라 10.5cm 떨어진다.
+def check_two_hands(pose, weapon, scale, label, pommel):
+    # 두 손이 자루를 따라 10.5cm 떨어진다. 한 손의 비스듬한 파지는 손바닥 중심이 자루에서 벗어나 있으므로 자루 위의 자리로 잰다.
     front, rear = grip_center(pose, "r", scale), grip_center(pose, "l", scale)
-    axis = Vector(weapon[61] - weapon[60]).normalized()
+    if pommel:
+        # 검을 한 손으로 쥔 채 왼손을 얹으면 굵은 자루 끝을 감싼다. 손바닥이 그만큼 비켜 있다.
+        hand = pose["hand_l"]
+        rear += hand.matrix.to_quaternion() @ hand.bone.matrix_local.to_quaternion().inverted() @ Vector((-.012, 0, 0))
+    root, axis = Vector(weapon[60]), Vector(weapon[61] - weapon[60]).normalized()
+    front = root + axis * (front - root).dot(axis)
     error = (front - rear - .105 * axis).length
     if not math.isfinite(error) or error > .005:
         raise RuntimeError(f"{label}: two-hand grip error {error * 1000:.2f} mm")
@@ -273,6 +346,7 @@ def check_motion(name, rig, body, gear):
             rest_rotation[bone] = rig.data.bones[bone].matrix_local.to_quaternion().inverted()
     grips = {}
     entries = {"Idle": [], "Run": [], "Attack": []}
+    tips = {}
     edges = np.array([e.vertices[:] for e in body.data.edges]).T
     rest = np.array([v.co[:] for v in body.data.vertices]) * scale
     lengths = np.linalg.norm(rest[edges[0]] - rest[edges[1]], axis=1)
@@ -316,7 +390,7 @@ def check_motion(name, rig, body, gear):
             raise RuntimeError("Missing bow or nocked arrow geometry")
 
     for action in bpy.data.actions:
-        speed = {"Walk": 2, "Run": 6}.get(action.name)
+        speed = {"Walk": 1.3 if name == "Knight" else 2, "Run": 6}.get(action.name)
         shooting = name == "Archer" and action.name in ("Attack", "Skill", "Rain", "Snare", "Silence", "Star", *SHOTS)
         # 단상에서는 검과 지팡이를 등에 멘다. 호흡 중에도 등뼈에 대한 장착 위치와 각도를 유지한다.
         on_back = name in ("Knight", "Mage") and action.name == "SelectionIdle"
@@ -328,6 +402,9 @@ def check_motion(name, rig, body, gear):
         blade_samples = []
         hip_angles = []
         grip_error = 0.0
+        wrists = []
+        still = []
+        laid = []
         previous_arm = {}
         max_bend = 0.0
         # 기본 공격은 120Hz로 굽는 키의 중간에서도 두 손의 간격과 검날, 충돌을 확인한다.
@@ -367,15 +444,22 @@ def check_motion(name, rig, body, gear):
                     if not math.isfinite(bend) or bend > 35:
                         raise RuntimeError(f"{label}: excessive wrist bend {side} {bend:.2f} deg")
                     max_bend = max(max_bend, bend)
+            # 쓰러지며 휘저은 팔은 빼고, 연무장에서만 쓰는 동작은 재지 않는다.
+            if name == "Knight" and action.name not in ("Death", *MOTIONS["knight"]):
+                check_palm(pose, "r", label)
             if name in ("Archer", "Knight") or on_back:
                 relative = pose[mount].matrix.inverted() @ pose[socket].matrix
                 if on_back and pose[socket].head.y <= pose[mount].head.y:
                     raise RuntimeError(f"{label}: expected weapon behind torso")
                 # 양손 검격은 칼날을 잡는 각도가 다르다. 나머지 동작은 공통 장착점을 유지한다.
-                grip = grips.setdefault(action.name if on_back or (name == "Knight" and action.name in TWO_HANDS) else None, relative)
-                # 분노는 도중에 자루를 고쳐 쥐므로 처음과 끝만 공통 장착점과 맞춘다. 사이는 check_regrip이 본다.
-                turning = name == "Knight" and action.name == "Fury" and 0 < step < parts * (int(action.frame_range.y) - 1)
-                if not turning and ((grip.translation - relative.translation).length * scale > .0005 or abs(
+                turned = name == "Knight" and action.name in CUTS
+                grip = grips.setdefault(action.name if on_back or turned else None, relative)
+                # 자루를 고쳐 쥐는 동작은 처음과 끝만 공통 장착점과 맞춘다. 사이는 check_regrip이 본다.
+                turning = name == "Knight" and action.name in REGRIPS and 0 < step < parts * (int(action.frame_range.y) - 1)
+                fallen = name == "Knight" and action.name == "Death" and 1 + step / parts >= LET_GO
+                if fallen and 1 + step / parts >= LAID:
+                    laid.append(positions(gear)[[60, 61]])
+                if not turning and not fallen and ((grip.translation - relative.translation).length * scale > .0005 or abs(
                         grip.to_quaternion().dot(relative.to_quaternion())) < .99999):
                     raise RuntimeError(f"{label}: weapon moved relative to {mount}")
                 if shooting and draw_start <= 1 + step / parts <= release:
@@ -390,17 +474,29 @@ def check_motion(name, rig, body, gear):
                 for side, (start, end, baseline) in gloves.items():
                     extension = np.linalg.norm(xyz[start] - xyz[end], axis=1) - baseline
                     check_gauntlet_stretch(extension.max(), f"{label} {side}")
-            if name == "Knight" and action.name == "Fury":
+            if name == "Knight" and action.name in REGRIPS:
                 check_regrip(pose, weapon, scale, label)
-            if name == "Knight" and action.name in TWO_HANDS:
-                error, _ = check_two_hands(pose, weapon, scale, label)
+            held = TWO_HANDS.get(action.name) if name == "Knight" else None
+            if held and held[0] <= 1 + step / parts <= held[1]:
+                error, _ = check_two_hands(pose, weapon, scale, label, action.name not in CUTS)
                 grip_error = max(grip_error, error)
+            if name == "Knight" and action.name in HOLDS and step % parts == 0 and HOLDS[action.name][0] <= 1 + step / parts <= HOLDS[action.name][1]:
+                still.append(weapon[61])
+            if name == "Knight" and step in (0, parts * (int(action.frame_range.y) - 1)):
+                tips.setdefault(action.name, []).append(Vector(weapon[61]))
             if action.name in strikes:
                 frame = 1 + step / parts
                 if action.name == "Attack":
                     a, b, c = (pose[bone].head for bone in ("upperarm_r", "lowerarm_r", "hand_r"))
                     check_cut_arm(frame, (c - pose["hand_l"].head).length * scale,
                                   (a - c).length / ((a - b).length + (b - c).length))
+                if action.name in REGRIPS and step % (parts // 4) == 0:
+                    elbow, wrist, palm, index, pinky = (pose[bone].head for bone in ("lowerarm_r", "hand_r", "middle_01_r", "index_01_r", "pinky_01_r"))
+                    forearm, across, thumb = wrist - elbow, palm - wrist, index - pinky
+                    thumb -= across * (thumb.dot(across) / across.length_squared)
+                    wrists.append((math.degrees(forearm.angle(Vector(weapon[61] - weapon[60]))),
+                                   math.degrees(math.atan2(-forearm.dot(thumb.normalized()), forearm.dot(across.normalized()))),
+                                   math.degrees(forearm.angle(elbow - pose["upperarm_r"].head))))
                 # 태양검의 두 번째 단면 양 끝과 검신의 뿌리, 검끝 순서다.
                 blade_samples.append(weapon[[12, 19, 60, 61]])
                 hips = pose["thigh_l"].head - pose["thigh_r"].head
@@ -452,15 +548,27 @@ def check_motion(name, rig, body, gear):
                     drift.append(np.median(np.abs(delta)) * 1000)
             previous = xyz
         check_posture(name, action.name, posture)
+        if laid:
+            check_laid(laid)
+        if still:
+            check_steady(action.name, still)
         if action.name == "Run":
             check_push_off(name, contacts, leg_angles)
         if blade_samples:
             if action.name == "Attack":
                 print(f"[export] Knight Attack: max wrist bend {max_bend:.2f} deg")
             check_blade(action.name, blade_samples, *strikes[action.name], parts)
-            sweep = math.degrees(np.ptp(np.unwrap(hip_angles)))
+            if wrists:
+                check_cock(action.name, wrists, strikes[action.name][0])
+                # 회오리와 절단은 팔을 접어 들지 않고 옆으로 뻗어 벤다.
+                if action.name in ("Attack", "Skill", "Bash"):
+                    check_elbow(action.name, wrists, *strikes[action.name])
+            turned = np.unwrap(hip_angles)
+            sweep = math.degrees(np.ptp(turned))
             # 회오리는 골반까지 한 바퀴를 돈다. 나머지는 하체를 남긴다.
             low, high = (355, 420) if action.name == "Whirl" else (0, 100)
+            if action.name == "Whirl" and math.degrees(turned[-1] - turned[0]) > -355:
+                raise RuntimeError("Knight Whirl: expected one full turn to his right")
             if not low <= sweep <= high:
                 raise RuntimeError(f"Knight {action.name}: excessive hip rotation {sweep:.1f} deg")
             print(f"[export] Knight {action.name}: hip range {sweep:.1f} deg, grip error {grip_error * 1000:.2f} mm")
@@ -476,6 +584,7 @@ def check_motion(name, rig, body, gear):
 
     if name == "Knight":
         check_sword_entry(entries)
+        check_guard(tips)
 
 
 def export(name):

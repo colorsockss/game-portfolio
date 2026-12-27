@@ -240,6 +240,28 @@ def check_town_ground():
     unreal.log("[ground] Verified the baked town ground, 2 textures at 8192")
 
 
+def check_turf():
+    """풀잎이 바람과 발에 움직이는 재질을 쓰고, 땅과 같은 풀색의 노이즈와 구역 마스크를 읽는지 검사한다."""
+    root = "/Game/Environment/Turf/"
+    turf = unreal.load_asset(root + "M_Turf")
+    library = unreal.MaterialEditingLibrary
+    if (not turf or turf.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE
+            or not turf.get_editor_property("used_with_instanced_static_meshes")
+            or not library.get_material_property_input_node(turf, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)):
+        raise RuntimeError("Missing grass shading or motion")
+    refs = {str(ref) for ref in unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies(
+        root + "M_Turf", unreal.AssetRegistryDependencyOptions(include_hard_package_references=True)) or []}
+    missing = {"/Game/Environment/Ground/noise", "/Game/Environment/T_GroundMask", "/Game/Environment/T_GroundOcclusion",
+               "/Game/Environment/Battles/MPC_FieldTouch"} - refs
+    if missing:
+        raise RuntimeError(f"Missing grass inputs: {missing}")
+    for index in range(1, 6):
+        mesh = unreal.load_asset(f"{root}SM_Turf{index}")
+        if not mesh or mesh.get_num_triangles(0) > 600 or mesh.get_material(0) != turf:
+            raise RuntimeError(f"Invalid grass mesh: SM_Turf{index}")
+    unreal.log("[turf] Verified the grass shader and 5 blade meshes")
+
+
 def check_field_props(actors):
     """필드에 빠진 메시가 없는지, 새 소품이 실제로 배치되어 각자의 PBR 맵을 쓰는지 검사한다."""
     root = "/Game/Environment/Tripo"
@@ -769,6 +791,9 @@ def check_battle_markers():
                     or "Flash" not in map(str, library.get_scalar_parameter_names(marker))
                     or library.get_material_default_scalar_parameter_value(marker, "Flash") != 0.):
                 raise RuntimeError(f"Invalid initial hit flash on {name}")
+            if not silhouette and ("Frost" not in map(str, library.get_scalar_parameter_names(marker))
+                                   or library.get_material_default_scalar_parameter_value(marker, "Frost") != 0.):
+                raise RuntimeError(f"Invalid initial frost on {name}")
             mask = library.get_material_property_input_node(marker, unreal.MaterialProperty.MP_OPACITY)
             common = Path(__file__).with_name("HitGleam.ush").read_text(encoding="utf-8").strip()
             if not any(isinstance(node, unreal.MaterialExpressionCustom)
@@ -804,5 +829,6 @@ def check_battle_markers():
 
 check_terrain()
 check_town_ground()
+check_turf()
 check_knight()
 check_battle_markers()

@@ -18,6 +18,7 @@
 #include "Game/MmoCrowdSpacing.h"
 #include "Game/MmoSwordWake.h"
 #include "Game/MmoArrowFlight.h"
+#include "Game/MmoStrikes.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -59,8 +60,22 @@ namespace
 		return Peak * static_cast<float>(FMath::Clamp(SecondsLeft / HitFlashSeconds, 0., 1.));
 	}
 
+	/** 냉기가 거는 감속(Effects의 줄)과 그 서리가 몸에 앉고 떨어지는 시간(초). */
+	constexpr uint32 FrostSlow = 5;
+	constexpr float FrostRiseSeconds = 0.12f;
+	constexpr float FrostMeltSeconds = 0.35f;
+
 	/** 연출을 트는 높이(언리얼 단위): 가슴(1 m). */
 	const FVector Chest(0.0, 0.0, 100.0);
+
+	/** 회오리가 한 바퀴를 도는 시간(초). */
+	constexpr float WhirlSeconds = 24.f / 30.f;
+
+	/** 동작을 다른 평타로 덮어도 되는 때(초). */
+	double BusyAfter(uint32 SkillId, double Start, double Strike)
+	{
+		return SkillId == 104 ? Start + WhirlSeconds : Strike + MmoStrikes::FollowThrough;
+	}
 
 	bool IsPlayerMage(const FMmoEntityVisual* Look)
 	{
@@ -388,7 +403,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
-		if (Found->second.Info.effects_size() || Pair.Value.Snare.EndTick || Pair.Value.Stars.EndTick)
+		if (Found->second.Info.effects_size() || Pair.Value.Snare.EndTick || Pair.Value.Stars.EndTick || Pair.Value.Frost > 0.f)
 		{
 			DrawConditions(Id, Pair.Value, Found->second.Info, Session->Data(), ServerTick);
 		}
@@ -415,7 +430,9 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		}
 		if (Event.Kind == MmoWorld::ECombatEventKind::Swing)
 		{
-			PlayAction(Event.Attacker, &FMmoEntityVisual::Attack);
+			const auto Attacker = World.Entities().find(Event.Attacker);
+			const auto Attack = Attacker != World.Entities().end() ? MmoWorld::FCombatState::AttackOf(Attacker->second.Info, Session->Data()) : std::nullopt;
+			PlayStrike(Event.Attacker, 0, Attack ? Attack->HitDelayMs / 1000. : 0.);
 			FaceTarget(Event.Attacker, Event.Target, Now);
 		}
 		else if (Event.Kind == MmoWorld::ECombatEventKind::Skill)
@@ -438,7 +455,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			{
 				Self->Shake();
 			}
-			if (const AActor* Target = FindActor(Event.Target))
+			if (AActor* Target = FindActor(Event.Target))
 			{
 				const FVector Impact = ImpactOf(Event.Attacker, Event.Target, *Target);
 				if (AMmoFxActor* Shape = Cues().Play(Event.bCritical ? EMmoCue::Critical : EMmoCue::Hit, CueKey(Event.Attacker).Key, CueKey(Event.Attacker).Value, Impact, FacingOf(Event.Attacker, Event.Target)))
@@ -740,9 +757,9 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 			Overlay = OccludedPlayer;
 			Overlay->SetScalarParameterValue(TEXT("Flash"), View->FlashUntil.IsSet() ? FlashOpacity(View->FlashUntil.GetValue() - Now, View->FlashPeak) : 0.f);
 		}
-		else if (View->FlashUntil.IsSet() && Body->IsVisible())
+		else if ((View->FlashUntil.IsSet() || View->Frost > 0.f) && Body->IsVisible())
 		{
-			// 피격이 끝나기 전에 가림에서 벗어나면 남은 시간만 일반 섬광으로 그린다.
+			// 피격이 끝나기 전에 가림에서 벗어나면 남은 시간만 일반 섬광으로 그린다. 서리도 이 재질에 있다.
 			Overlay = View->FlashMaterial;
 		}
 		if (Body->GetOverlayMaterial() != Overlay)
@@ -1057,6 +1074,7 @@ void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const 
 	const MmoData::FGameData& Data, double ServerTick)
 {
 	uint32 Slow = 0, Stun = 0;
+	uint32 SlowEffect = 0;
 	if (!Info.dead() && !View.Actor->IsHidden())
 	{
 		for (const portfolio::mmo::EffectState& Effect : Info.effects())
@@ -1066,7 +1084,12 @@ void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const 
 			{
 				if (Row->kind() == portfolio::mmo::data::EFFECT_KIND_SLOW)
 				{
-					Slow = FMath::Max(Slow, Effect.end_tick());
+					// 감속이 겹치면 번호가 큰 것만 보인다: 냉기의 서리가 다른 감속(2)의 덩굴을 이긴다.
+					if (Effect.effect_id() > SlowEffect)
+					{
+						Slow = Effect.end_tick();
+						SlowEffect = Effect.effect_id();
+					}
 				}
 				else if (Row->kind() == portfolio::mmo::data::EFFECT_KIND_STUN)
 				{
@@ -1108,8 +1131,35 @@ void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const 
 			}
 		}
 	};
-	Mark(View.Snare, Slow, EMmoCue::Snared);
+	const bool bFrost = SlowEffect == FrostSlow;
+	Mark(View.Snare, bFrost ? 0 : Slow, EMmoCue::Snared);
 	Mark(View.Stars, Stun, EMmoCue::Dazed);
+	DrawFrost(View, bFrost ? (Slow - ServerTick) / MmoWorld::Units::TicksPerSecond : 0.);
+}
+
+void UMmoEntitySubsystem::DrawFrost(FMmoEntityView& View, double SecondsLeft)
+{
+	const float Before = View.Frost, Step = GetWorld()->GetDeltaSeconds();
+	View.Frost = SecondsLeft > FrostMeltSeconds ? FMath::Min(Before + Step / FrostRiseSeconds, 1.f) : FMath::Max(Before - Step / FrostMeltSeconds, 0.f);
+	if (View.Frost == Before || !BodyOverlay(View))
+	{
+		return;
+	}
+	View.FlashMaterial->SetScalarParameterValue(TEXT("Frost"), View.Frost);
+	// 오버레이 슬롯이 하나라 피격 섬광과 같은 재질에 싣는다. 내 캐릭터의 슬롯은 이 뒤에 Tick이 가림 윤곽과 함께 정한다.
+	if (!View.FlashUntil.IsSet())
+	{
+		ComponentsOf(*View.Actor).Key->SetOverlayMaterial(View.Frost > 0.f ? View.FlashMaterial : nullptr);
+	}
+}
+
+UMaterialInstanceDynamic* UMmoEntitySubsystem::BodyOverlay(FMmoEntityView& View)
+{
+	if (UMaterialInterface* Base = View.FlashMaterial ? nullptr : Cues().HitFlashMaterial())
+	{
+		View.FlashMaterial = UMaterialInstanceDynamic::Create(Base, this);
+	}
+	return View.FlashMaterial;
 }
 
 void FMmoConditionMark::Clear()
@@ -1153,10 +1203,13 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 	}
 	FaceTarget(Event.Attacker, Event.Target, FPlatformTime::Seconds());
 	const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Event.Skill);
-	if (!TrySkillMotion(Event.Attacker, Event.Skill, Skill && Skill->cast_ms() > 0))
+	if (Skill && Skill->cast_ms() == 0)
 	{
-		const FMmoEntityVisual* Row = LookOf(Event.Attacker);
-		PlayAction(Event.Attacker, Row && !Row->Skill.IsNull() ? &FMmoEntityVisual::Skill : &FMmoEntityVisual::Attack, Event.Skill);
+		PlayStrike(Event.Attacker, Event.Skill, Skill->hit_delay_ms() > 0 ? Skill->hit_delay_ms() / 1000. : MmoStrikes::Gesture);
+	}
+	else if (!TrySkillMotion(Event.Attacker, Event.Skill, Skill != nullptr))
+	{
+		PlayBlow(Event.Attacker, Event.Skill, 0.f);
 	}
 
 	EndCharge(Event.Attacker);
@@ -1177,17 +1230,31 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 	PendingHits.Add({ FPlatformTime::Seconds() + Skill->hit_delay_ms() / 1000.0, Event.Skill, Anchor, Event.Attacker });
 }
 
-FVector UMmoEntitySubsystem::ImpactOf(uint32 Attacker, uint32 Target, const AActor& Actor) const
+FVector UMmoEntitySubsystem::ImpactOf(uint32 Attacker, uint32 Target, AActor& Actor) const
 {
-	// 큰 몸의 중심에 파묻히지 않도록 공격자가 있는 쪽 표면으로 타격점을 당긴다.
-	// 한가운데보다 25 cm 위에 둔다. 내려다보는 화면이라 낮은 몸은 한가운데가 발밑처럼 보인다. 큰 몸은 검과 화살(땅에서 1 m)이 닿는 높이를 넘지 않는다.
+	// 큰 몸의 중심에 파묻히지 않도록 공격자가 있는 쪽 표면으로 타격점을 당긴다. 네발짐승은 키보다 몸이 길어 머리까지 나온다.
+	// 한가운데보다 25 cm 위에 둔다. 내려다보는 화면이라 낮은 몸은 한가운데가 발밑처럼 보인다. 큰 몸은 검과 화살(땅에서 1 m)이 닿는 높이를, 낮은 공격자는 제 키를 넘지 않는다.
 	const double Height = BodyHeight(Target);
-	return ChestOf(Actor) + FVector(0., 0., FMath::Min(Height * .53 + 25., 150.) - Chest.Z) - FacingOf(Attacker, Target).Vector() * FMath::Min(Height * .22, 110.);
+	const FVector Facing = FacingOf(Attacker, Target).Vector();
+	double Reach = Height * .22;
+	const FMmoEntityVisual* Row = LookOf(Target);
+	if (const USkeletalMesh* Mesh = Row ? Row->Mesh.Get() : nullptr)
+	{
+		// 메시는 +Y가 얼굴이다.
+		const FBoxSphereBounds Bounds = Mesh->GetImportedBounds();
+		const FVector Side = -ComponentsOf(Actor).Key->GetComponentQuat().UnrotateVector(Facing);
+		if (Side.Y > .5)
+		{
+			Reach = FMath::Max(Reach, (Bounds.Origin.Y + Bounds.BoxExtent.Y) * Row->Scale * .8 * Side.Y);
+		}
+	}
+	const double Top = FMath::Min(Height * .53 + 25., FMath::Min(150., BodyHeight(Attacker) * .85));
+	return ChestOf(Actor) + FVector(0., 0., Top - Chest.Z) - Facing * FMath::Min(Reach, 110.);
 }
 
 void UMmoEntitySubsystem::PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor)
 {
-	const AActor* At = FindActor(Anchor);
+	AActor* At = FindActor(Anchor);
 	if (!At)
 	{
 		return;
@@ -1297,7 +1364,7 @@ void UMmoEntitySubsystem::DrawFacingAndFlashes(double Now, float DeltaTime, cons
 			if (Left <= 0.0)
 			{
 				const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
-				if (Mesh->GetOverlayMaterial() == View.FlashMaterial)
+				if (Mesh->GetOverlayMaterial() == View.FlashMaterial && View.Frost <= 0.f)
 				{
 					Mesh->SetOverlayMaterial(nullptr);
 				}
@@ -1339,15 +1406,10 @@ void UMmoEntitySubsystem::FlashHit(uint32 Id, double Now, float Peak)
 {
 	FMmoEntityView* View = Views.Find(Id);
 	AActor* Actor = View ? View->Actor.Get() : nullptr;
-	UMaterialInterface* Base = Actor ? Cues().HitFlashMaterial() : nullptr;
-	if (!Base)
-	{
-		return;
-	}
-	TObjectPtr<UMaterialInstanceDynamic>& Material = View->FlashMaterial;
+	UMaterialInstanceDynamic* Material = Actor ? BodyOverlay(*View) : nullptr;
 	if (!Material)
 	{
-		Material = UMaterialInstanceDynamic::Create(Base, this);
+		return;
 	}
 	Material->SetScalarParameterValue(TEXT("Flash"), Peak);
 	View->FlashPeak = Peak;
@@ -1569,13 +1631,49 @@ void UMmoEntitySubsystem::StopAction(uint32 Id)
 		View->CastEnd.Reset();
 	}
 	EndCharge(Id);
+	if (FMmoEntityView* View = Views.Find(Id))
+	{
+		View->BusyUntil = 0.;
+		View->NextStrike.Reset();
+	}
 	if (AActor* Actor = FindActor(Id); Actor && LookOf(Id))
 	{
 		MmoCharacterLook::StopAction(*ComponentsOf(*Actor).Key);
 	}
 }
 
-void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FMmoEntityVisual::* Action, uint32 SkillId)
+void UMmoEntitySubsystem::PlayBlow(uint32 Id, uint32 SkillId, float From)
+{
+	const FMmoEntityVisual* Row = LookOf(Id);
+	const bool bSkill = SkillId != 0 && Row && (!Row->Skill.IsNull() || Row->SkillMotions.Contains(SkillId));
+	PlayAction(Id, bSkill ? &FMmoEntityVisual::Skill : &FMmoEntityVisual::Attack, SkillId, From);
+}
+
+void UMmoEntitySubsystem::PlayStrike(uint32 Id, uint32 SkillId, double HitSeconds)
+{
+	FMmoEntityView* View = Views.Find(Id);
+	if (!View)
+	{
+		return;
+	}
+	const double Now = FPlatformTime::Seconds();
+	const MmoStrikes::EJoin Join = MmoStrikes::Order(Now, View->StrikeAt, View->BusyUntil, Now + HitSeconds, SkillId != 0);
+	if (Join == MmoStrikes::EJoin::Wait)
+	{
+		View->NextStrike = SkillId;
+		View->NextStart = Now;
+		View->NextStrikeAt = Now + HitSeconds;
+	}
+	else if (Join == MmoStrikes::EJoin::Now)
+	{
+		View->NextStrike.Reset();
+		View->StrikeAt = Now + HitSeconds;
+		View->BusyUntil = BusyAfter(SkillId, Now, View->StrikeAt);
+		PlayBlow(Id, SkillId, 0.f);
+	}
+}
+
+void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FMmoEntityVisual::* Action, uint32 SkillId, float From)
 {
 	const FMmoEntityVisual* Row = LookOf(Id);
 	AActor* Actor = FindActor(Id);
@@ -1629,7 +1727,7 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 			}
 		}
 		// 회오리는 골반부터 돈다. 움직이는 중에 상체만 틀면 돌지 않으므로 한 바퀴를 도는 동안은 온몸으로 튼다.
-		MmoCharacterLook::PlayAction(Mesh, Sequence, false, SkillId == 104 ? 20.f / 30.f : 0.f);
+		MmoCharacterLook::PlayAction(Mesh, Sequence, false, SkillId == 104 ? WhirlSeconds : 0.f, From);
 		if (Sequence && Action == &FMmoEntityVisual::Skill && SkillId == 301)
 		{
 			if (FMmoEntityView* View = Views.Find(Id))
@@ -1876,6 +1974,19 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		}
 	}
 	Retire(LineEffects, Flying);
+
+	// 앞의 동작이 맞을 때까지 기다린 공격과 스킬을 지난 만큼 건너뛰어 튼다. 맞는 때는 그대로다.
+	for (auto& [Id, View] : Views)
+	{
+		if (View.NextStrike.IsSet() && Now >= View.BusyUntil)
+		{
+			const uint32 Skill = View.NextStrike.GetValue();
+			View.NextStrike.Reset();
+			View.StrikeAt = View.NextStrikeAt;
+			View.BusyUntil = BusyAfter(Skill, View.NextStart, View.StrikeAt);
+			PlayBlow(Id, Skill, static_cast<float>(Now - View.NextStart));
+		}
+	}
 
 	// 때가 된 스킬의 맞는 연출을 튼다(그 자리의 개체가 나갔으면 버림).
 	for (int32 Index = PendingHits.Num() - 1; Index >= 0; --Index)

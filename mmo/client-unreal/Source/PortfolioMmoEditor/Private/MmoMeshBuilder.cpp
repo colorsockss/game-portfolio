@@ -47,9 +47,10 @@ namespace
 }
 
 UStaticMesh* MmoMeshBuilder::Create(const FString& PackageName, const TArray<FVector3f>& Positions, const TArray<FVector2f>& UVs, const TArray<int32>& Triangles,
-	UMaterialInterface* Material, bool bCollision, TConstArrayView<FVector3f> Normals)
+	UMaterialInterface* Material, bool bCollision, TConstArrayView<FVector3f> Normals, TConstArrayView<FColor> Colors)
 {
 	check(Normals.IsEmpty() || Normals.Num() == Positions.Num());
+	check(Colors.IsEmpty() || Colors.Num() == Positions.Num());
 	check(Positions.Num() == UVs.Num() && Triangles.Num() % 3 == 0);
 	UStaticMesh* Mesh = Open(PackageName);
 
@@ -72,6 +73,11 @@ UStaticMesh* MmoMeshBuilder::Create(const FString& PackageName, const TArray<FVe
 		if (!Normals.IsEmpty())
 		{
 			Attributes.GetVertexInstanceNormals()[Instance] = Normals[Index];
+		}
+		if (!Colors.IsEmpty())
+		{
+			// 메시를 만들 때 sRGB로 바뀌므로 미리 풀어 둔다.
+			Attributes.GetVertexInstanceColors()[Instance] = FVector4f(FLinearColor(Colors[Index]));
 		}
 		Instances.Add(Instance);
 	}

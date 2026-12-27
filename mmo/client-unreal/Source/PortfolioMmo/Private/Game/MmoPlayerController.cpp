@@ -16,6 +16,7 @@
 #include "DrawDebugHelpers.h"
 #include "Game/MmoEntityActor.h"
 #include "Game/MmoEntitySubsystem.h"
+#include "Game/MmoEntityVisuals.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/PlatformTime.h"
 #include "InputAction.h"
@@ -367,10 +368,12 @@ void AMmoPlayerController::PlayerTick(float DeltaTime)
 	if (UCharacterMovementComponent* Movement = GetPawn<ACharacter>() ? GetPawn<ACharacter>()->GetCharacterMovement() : nullptr)
 	{
 		const uint32 Slow = Session().World().SelfEffect(Session().Data(), portfolio::mmo::data::EFFECT_KIND_SLOW, FPlatformTime::Seconds()).value_or(0);
-		// 이동 블렌드의 걷기 표본은 달리기 속도의 1/3이다. 감속 중에는 서버의 상한도 지킨다.
+		// 걷기는 이동 블렌드의 걷기 표본과 같은 빠르기다. 감속 중에는 서버의 상한도 지킨다.
 		constexpr double RunSpeed = MmoWorld::Units::MaxSpeedMetersPerSecond * 100.0;
 		const double Limit = RunSpeed * (100 - FMath::Min<uint32>(Slow, 100)) / 100.0;
-		Movement->MaxWalkSpeed = bWalking ? FMath::Min(RunSpeed / 3.0, Limit) : Limit;
+		const MmoWorld::FEntity* Me = Session().World().SelfEntity();
+		const double WalkSpeed = UMmoEntityVisuals::WalkSpeed(Me ? static_cast<int32>(Me->Info.character_class()) : 0);
+		Movement->MaxWalkSpeed = bWalking ? FMath::Min(WalkSpeed, Limit) : Limit;
 	}
 
 	// 개발용: -MmoAttack이면 걷기가 끝난 뒤 대상이 없을 때마다 가장 가까운 적에게 공격하러 간다(키 입력 없이 전투를 확인).

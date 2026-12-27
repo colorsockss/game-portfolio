@@ -1,66 +1,111 @@
-"""기사 달리기(Run, 6m/s): 몸을 낮추고 검을 겨눈 채 돌진하는 자세(run_base.blend)에 가슴, 팔, 망토의 움직임을 더한다.
+"""기사 달리기(Run, 6m/s)를 걸음 주기의 표로 만든다. 각도는 도, 시각은 왼발이 닿는 순간을 0으로 둔 주기(0~1)다.
 
   Blender -b SolarKnight_Animated.blend --python run.py            # 결과를 같은 파일에 저장한다
   Blender -b SolarKnight_Animated.blend --python run.py -- <경로>  # 다른 파일에 저장한다
 
-다리와 골반, 머리는 바탕 그대로다. 각도는 도, 시각은 왼발이 닿는 순간을 0으로 둔 주기(0~1)이며 두 주기가 한 묶음이다.
+참고 GIF(docs/animation/knight-reference의 Run)처럼 몸을 앞으로 숙이고 뒷다리를 끝까지 편다. 디딜 때 가라앉고 뜰 때 올라오며, 어깨가 크게 돌고 두 팔이 다리와 반대로 오간다.
+디딘 발은 땅과 같은 속도로 물러난다. 뜬 다리는 허벅지와 무릎의 각도로 정한다. 두 다리는 반 주기 어긋난 같은 움직임이다.
 """
 import sys
 from pathlib import Path
 
-import bpy
 import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
-from motion import CAPE, FINGERS, SCALE, finish, first_pose, left_fist, rest, rig, turn, unit, rotvec, waves
+from motion import SHIN, THIGH, Foot, cycle, finish, first_pose, hang_cape, head, place, stand, turn, waves
+from swing import settle_arm
 
+SPEED = 6.0
 FRAMES, CYCLES, PARTS = 50, 2, 4
 F = np.arange(FRAMES * PARTS + 1) / PARTS + 1
 T = (F - 1) / FRAMES * CYCLES
+STRIDE = SPEED * FRAMES / 30 / CYCLES
+OFF = .20  # 앞꿈치가 떨어지는 때
+REACH = .36  # 닿는 순간 발목이 고관절보다 앞선 거리(m)
+WIDTH, TOE_OUT = .082, 5
+
+# 발의 기울기(+ = 뒤꿈치를 듦)와 앞꿈치 마디가 땅에 남는 비율
+PITCH = {0: -4, .04: 0, .09: 0, .13: 12, .165: 38, .20: 66, .28: 92, .40: 104, .50: 104, .60: 74, .70: 34, .79: 4, .87: -14, .94: -12}
+TOE = {0: 0, .09: 1, .20: 1, .33: 0}
+HIP = {0: .846, .07: .816, .13: .828, .20: .873, .33: .918, .44: .890}  # 고관절의 높이(m). 걸음마다 되풀이한다.
+# 뜬 다리: 허벅지가 앞으로 나간 각도와 무릎이 굽은 각도. 디딘 동안은 땅에 붙은 발에서 거꾸로 푼다.
+LIFT = {.24: -37, .28: -34, .34: -24, .44: 0, .54: 33, .62: 60, .70: 79, .77: 82, .85: 68, .93: 46}
+BEND = {.24: 17, .28: 30, .34: 58, .44: 98, .54: 116, .62: 110, .70: 95, .77: 78, .85: 52, .93: 34}
+
+# 어깨에서 손목까지: (바깥, 앞, 위) m
+SWORD = {0: (.15, .00, -.440), .14: (.155, -.12, -.415), .29: (.155, -.25, -.345), .38: (.155, -.27, -.335), .50: (.155, -.18, -.395), .64: (.15, -.06, -.435), .79: (.13, .10, -.425), .87: (.125, .125, -.415), .94: (.13, .07, -.43)}
+BLADE = {0: -40, .14: -46, .30: -50, .42: -50, .56: -44, .70: -34, .82: -27, .90: -30}  # 앞에서 아래로 내린 각도
+FIST = {0: (.09, -.20, -.36), .10: (.06, .01, -.43), .19: (.03, .17, -.31), .29: (.01, .26, -.13), .38: (.00, .27, -.09), .46: (.01, .23, -.19), .56: (.05, .10, -.40), .66: (.08, -.05, -.44), .79: (.10, -.21, -.36), .90: (.10, -.25, -.33)}
+
 wave = waves(T)
+start = first_pose("Idle")
+at = start[2]
+flat = lambda table, t: np.stack([cycle({k: v[i] for k, v in table.items()}, t) for i in range(3)], -1)
 
-CHEST = wave(5, .78)  # 왼팔이 뒤로 갈 때 왼쪽 어깨도 뒤로 돈다(+ = 왼쪽 어깨가 뒤).
-LEFT = wave(17, .30)  # 왼팔을 앞(+)뒤로 더 흔드는 각도
-LEFT_ELBOW = wave(12, .72, 1, 6)  # 뒤로 갈 때 팔꿈치를 더 굽힌다.
-RIGHT = wave(5, .80)  # 검을 든 팔은 작게 흔들어 검의 무게가 보이게 한다.
-FIST = .35  # 왼손을 말아 쥐는 정도
-# 망토 마디마다 위아래(걸음마다 한 번)와 좌우(한 주기에 한 번)로 물결치는 각도와, 다음 마디로 넘어가는 늦음
-LIFT, SWAY, LAG = (2, 5, 9, 13), (1, 3, 5, 7), .085
+# ---- 몸통: 등뼈를 앞으로 숙인 채 그 축으로 비튼다. 골반은 앞으로 나간 다리를, 가슴은 앞으로 나간 팔을 따라 돈다. ----
+R, P = {}, {}
+bob = wave(1, .08, 2)  # 디딜 때 몸이 조금 더 접힌다
+twist = lambda lean, yaw, roll=0: turn(0 * T, lean) @ turn(yaw, 0 * T, roll)
+R["pelvis"] = twist(25 + 1.5 * bob, wave(-10, .93), wave(3.5, .10))
+R["Abdomen"] = twist(34 + 2 * bob, wave(3, .9))
+R["spine_03"] = twist(42 + 2.5 * bob, wave(17, .88), wave(-3, .10))
+R["neck_01"] = twist(27 + 1.5 * bob, wave(6, .9))
+R["head"] = twist(5 + bob, wave(1.5, .9))
+hips = (head("thigh_l") + head("thigh_r")) / 2 - head("pelvis")
+P["pelvis"] = np.stack([0 * T, 0 * T + at["pelvis"][1] + .13, cycle({k / 1: v for k, v in {**HIP, **{k + .5: v for k, v in HIP.items()}}.items()}, T)], -1) - np.einsum("nij,j->ni", R["pelvis"], hips) * (1, 0, 1)
 
-clip = "Run"
-grip = first_pose("Idle")[0]
-with bpy.data.libraries.load(str(Path(__file__).with_name("run_base.blend"))) as (_, into):
-    into.actions = [clip]
-base = into.actions[0]
-start = first_pose(base.name)
-moving = [b.name for b in rig.data.bones if b.parent and not b.name.startswith((*FINGERS, "Weapon"))]
-R, pelvis = {name: np.empty((len(F), 3, 3)) for name in moving}, np.empty((len(F), 3))
-for n, f in enumerate(F):
-    bpy.context.scene.frame_set(int(f), subframe=f % 1)
-    for name in moving:
-        R[name][n] = np.array(rig.pose.bones[name].matrix.to_3x3().normalized()) @ rest(name).T
-    pelvis[n] = np.array(rig.pose.bones["pelvis"].head) * SCALE
-for name, fist in left_fist(grip).items():
-    start[0][name] = start[0][name].to_quaternion().slerp(fist, FIST).to_matrix().to_4x4()
+# ---- 다리 ----
+ankle, feet = {}, {}
+for side, sign, shift in (("l", 1, 0), ("r", -1, .5)):
+    t = (T - shift) % 1
+    t[np.isclose(t, 1)] = 0
+    feet[side] = foot = Foot(side, TOE_OUT)
+    R["foot_" + side], R["ball_" + side], _, low = foot.pose(cycle(PITCH, t), cycle(TOE, t))
+    # 디딘 발목의 자리를 고관절 기준의 두 각도로 바꿔, 뜬 다리의 표와 한 곡선으로 잇는다.
+    grid = np.arange(0, 1, 1 / (FRAMES / CYCLES * PARTS))
+    down = grid[grid <= OFF + 1e-6]
+    _, _, roll, under = foot.pose(cycle(PITCH, down), cycle(TOE, down))
+    ahead = REACH + roll - roll[0] - STRIDE * down
+    deep = cycle({**HIP, **{k + .5: v for k, v in HIP.items()}}, down) - (.001 - under)
+    span = np.hypot(ahead, deep)
+    print(f"[run {side}] reach {(span / (THIGH + SHIN)).min():.3f}..{(span / (THIGH + SHIN)).max():.3f}")
+    inner = np.arccos(np.clip((THIGH ** 2 + span ** 2 - SHIN ** 2) / (2 * THIGH * span), -1, 1))
+    knee = np.degrees(np.pi - np.arccos(np.clip((THIGH ** 2 + SHIN ** 2 - span ** 2) / (2 * THIGH * SHIN), -1, 1)))
+    thigh = np.degrees(np.arctan2(ahead, deep) + inner)
+    lift = np.radians(cycle({**dict(zip(down, thigh)), **LIFT}, t))
+    shin = lift - np.radians(cycle({**dict(zip(down, knee)), **BEND}, t))
+    hip = P["pelvis"] + np.einsum("nij,j->ni", R["pelvis"], head("thigh_" + side) - head("pelvis"))
+    free = np.where(t > OFF, np.sin(np.pi * np.clip((t - OFF) / (1 - OFF), 0, 1)) ** 2, 0)
+    y = hip[:, 1] - THIGH * np.sin(lift) - SHIN * np.sin(shin)
+    z = hip[:, 2] - THIGH * np.cos(lift) - SHIN * np.cos(shin)
+    planted = t <= OFF + 1e-6
+    centre = at["pelvis"][1] + .13
+    path = centre - (REACH + np.interp(t, down, roll - roll[0]) - STRIDE * t)
+    # 닿아 있는 동안은 골반의 비틀림과 상관없이 땅에 붙인다.
+    ease = np.clip(np.minimum((t - OFF) / .10, (1 - t) / .10), 0, 1)
+    ease = np.where(planted, 0, ease * ease * (3 - 2 * ease))
+    y0 = centre - THIGH * np.sin(lift) - SHIN * np.sin(shin)
+    ankle[side] = np.stack([sign * (WIDTH + .025 * free), np.where(planted, path, y0 + (y - y0) * ease), np.where(planted, .001 - low, z)], -1)
+    ankle[side][:, 2] = np.maximum(ankle[side][:, 2], .001 - low)
+stand(R, P, ankle, feet)
 
-# 가슴이 돌면 팔과 망토가 함께 돌고, 허리는 절반만 돈다. 머리는 앞을 본다.
-R["Abdomen"] = turn(CHEST / 2) @ R["Abdomen"]
-for name in ("spine_03", *CAPE, *(part + side for part in ("clavicle_", "upperarm_", "lowerarm_", "hand_") for side in "lr")):
-    R[name] = turn(CHEST) @ R[name]
-for side, reach, flex in (("l", LEFT, LEFT_ELBOW), ("r", RIGHT, 0 * T)):
-    upper, lower, hand = (part + side for part in ("upperarm_", "lowerarm_", "hand_"))
-    # 팔은 숙인 가슴의 좌우 축으로 흔들고, 팔꿈치는 위팔과 아래팔이 이루는 면 안에서 굽힌다.
-    swing = rotvec(-np.radians(reach)[:, None] * (turn(CHEST) @ (1, 0, 0)))
-    along = lambda name: unit(R[name] @ rest(name)[:, 1])
-    bend = rotvec(np.radians(flex)[:, None] * unit(np.cross(along(upper), along(lower))))
-    R[lower], R[hand] = swing @ bend @ R[lower], swing @ bend @ R[hand]
-    R[upper] = swing @ R[upper]
-for m, name in enumerate(CAPE):
-    lift = wave(LIFT[m], .1 + LAG * m, 2) + wave(LIFT[m] * .3, .3 + LAG * m, 3)
-    R[name] = turn(wave(SWAY[m], .2 + 1.5 * LAG * m), lift) @ R[name]
-for name in moving:
+# ---- 두 팔 ----
+for side, sign, table, pole in (("r", -1, SWORD, (-.55, .75, -.1)), ("l", 1, FIST, (.45, .75, -.35))):
+    pull = np.array(flat(table, T)[:, 1] - .0) * 22  # 손이 앞으로 갈 때 어깨도 따라 나간다
+    R["clavicle_" + side] = R["spine_03"] @ turn(sign * -pull)
+    place(R, P, "clavicle_" + side)
+    place(R, P, "upperarm_" + side)
+    wrist = P["upperarm_" + side] + flat(table, T) * (sign, -1, 1)
+    if side == "r":
+        tilt = np.radians(cycle(BLADE, T))
+        settle_arm(R, P, start, side, wrist, pole, np.stack([0 * T - .09, -np.cos(tilt), np.sin(tilt)], -1), (1, 0, 0))
+    else:
+        settle_arm(R, P, start, side, wrist, pole)
+
+hang_cape(R, P, start, turn(.35 * wave(17, .92)), 0 * T + 8, PARTS, wind=SPEED * 1.25, low=(44, 54, 60, 63), laps=4)
+for name in R:
     R[name][-1] = R[name][0]
-
-bpy.data.actions.remove(base)
-finish(clip, R, pelvis, start, F)
+finish("Run", R, P["pelvis"], start, F)
+top = P["head"][:, 2]
+print("[run] stride", STRIDE, "head bob", round(np.ptp(top) * 1000), "mm, off centre", round(np.abs(P["head"][:, 0]).max() * 1000), "mm")

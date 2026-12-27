@@ -126,7 +126,7 @@ half Verge = HasVerge * smoothstep(.13,.59,Land.b + Jag*1.42 + (Big.g-.48)*.31) 
 Verge *= 1. - smoothstep(.485,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
 half GravelEdge = smoothstep(.32,.71,Gravel.b*.52+Grain.r*.48);
 half Scattered = smoothstep(.16,.76,.54*Drift.r+.28*Grain.r+.18*GravelEdge+.48*(Big.b-.48));
-half Snow = HasVerge > 0. && Biome == 7. ? smoothstep(.39,.69,Land.b+.84*Jag+.27*(Big.r-.46)) : 0.;
+half Snow = HasVerge > 0. && Biome == 7. ? smoothstep(.17,.33,Land.b+.84*Jag+.27*(Big.r-.46)) : 0.;
 half AshWeight = HasVerge > 0. && (Biome == 9. || Biome == 10.) ? 1. : 0.;
 half Wear = Drift.g*.51 + Grain.b*.23 + Gravel.b*.14 + Big.b*.12;
 half Trample = smoothstep(.52,.79,Wear) * (1. - Cobble) * (1. - Scorch);
@@ -209,6 +209,7 @@ float LocalAO = Texture2DSampleGrad(TexOcclusion, TexOcclusionSampler, ContactUV
 return (1. - LocalAO) * NearTown;
 """
 ZONE_SOIL = Path(__file__).with_name("ZoneSoil.ush").read_text(encoding="utf-8")
+LAWN = Path(__file__).with_name("Lawn.ush").read_text(encoding="utf-8")
 # 표면(GROUND_SURFACE)과 같은 노드에서 이어 계산한다. 공통 계산을 채널마다 되풀이하면 땅이 휴대폰 GPU 시간의 3분의 1을 쓴다.
 GROUND_CODE = """
 {
@@ -227,11 +228,14 @@ bool HasTurf = Cobble < 1. || Moss > 0.;
 // 2% 아래로 비치는 흙은 색 한 단계에도 못 미친다.
 bool HasSoil = Dirt * (1.-Cobble) + Traffic + Medallion + Verge > 0. || Bare > .02;
 half3 Grass = 0., ForestFloor = 0.;
-[branch] if (HasTurf) {
-Grass = lerp(Texture2DSampleGrad(TexGrass, TexGrassSampler, UV, Ux, Uy).rgb, Texture2DSampleGrad(TexGrass, TexGrassSampler, Turned, Tx, Ty).rgb, .17+.61*Cover);
-Grass *= lerp(.80,1.12,Big.g) * half3(.40,1.12,.90);
-// 넓은 초지의 일부는 마른 풀빛으로 물들인다.
-Grass = lerp(Grass, dot(Grass, half3(.3,.59,.11)) * half3(1.55,1.14,.52), smoothstep(.55,.85,Big.b) * .14);
+[branch] if (HasTurf || Biome == 1.) {
+// 풀의 색은 그 위에 심은 풀잎(M_Turf)과 같은 식에서 나온다. 텍스처는 잎 사이의 명암만 준다.
+float2 LawnAt = Meters;
+half3 LawnWide = Big;
+half LawnHill = HasVerge > 0. && Biome == 1. ? smoothstep(.40,.72,Land.b) : 0.;
+half LawnFrost = HasVerge > 0. && Biome == 7. ? smoothstep(.0,.34,Land.b) : 0.;
+""" + LAWN + """
+Grass = Lawn * clamp(dot(Texture2DSampleGrad(TexGrass, TexGrassSampler, UV, Ux, Uy).rgb, half3(3.6,7.1,1.3)), .3, 1.9) * .82;
 }
 [branch] if (HasTurf || HasSoil) ForestFloor = Texture2DSampleGrad(TexForest, TexForestSampler, UV * .62, Ux*.62, Uy*.62).rgb * lerp(.80, 1.22, Big.g);
 half3 DirtColor = 0.;
@@ -270,17 +274,12 @@ CobbleColor /= 1. + 2.8*max(dot(CobbleColor,half3(.3,.59,.11))-.10,0.);
 }
 half3 Color = 0.;
 [branch] if (Cobble < 1.) {
-// 한 타일의 명암이 줄지어 보이지 않도록 넓은 초지 분포에 마른 풀과 잔풀의 결을 섞는다.
-half Meadow = lerp(Drift.r, Drift.g, smoothstep(.22,.71,Big.b));
-half DryGrass = Meadow*.42 + Big.b*.21 + dot(Grain.gb,half2(.13,.14)) + Gravel.r*.10;
-// 몇 미터짜리 얼룩은 색조로만 나눈다. 밝기까지 갈라지면 톤 커브의 발끝에서 검은 때처럼 뭉친다.
-Grass *= lerp(half3(.66,.96,1.00),half3(1.00,1.08,.80),smoothstep(.32,.70,DryGrass));
+// 풀이 성긴 자리에는 풀뿌리의 흙이 조금 비친다.
 half Worn = smoothstep(.54,.77,Big.r * .34 + Grain.b * .39 + Fleck.r * .27);
-Grass = lerp(Grass, ForestFloor * half3(1.02,.92,.78), Worn*.26);
+Grass = lerp(Grass, ForestFloor * half3(1.02,.92,.78), Worn*.18);
 // 나무 아래는 덩어리진 그늘에 이끼와 마른 잎의 밝은 부분을 남긴다.
 half Patches = smoothstep(.42, .73, Grain.r * .52 + Fleck.g * .48);
 ForestFloor *= lerp(half3(.69,.75,.86), half3(1.22,1.08,.88), Patches);
-Grass *= lerp(half3(.95,.98,.96),half3(1.06,1.03,.93),smoothstep(.3,.66,Drift.b));
 ForestFloor *= lerp(half3(.52,.62,.65),half3(1.07,.96,.89),Patina);
 Color = lerp(Grass, ForestFloor, Forest);
 Color = lerp(Color, DirtColor, Dirt) * (1.-.18*VergeGravel);
@@ -315,12 +314,13 @@ Color = lerp(Color, half3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
 }
 // 노면의 밝기 분포는 아래에 남겨 둔다. 눈과 잔해, 젖은 흙은 넓이와 입자가 다르다.
 [branch] if (Verge > 0.) {
+    half3 Turfed = Grass;
 """ + ZONE_SOIL + """
     half3 Parent = lerp(DirtColor,ScorchColor*1.36,AshWeight*.53);
     half Lum = dot(Parent,half3(.24,.64,.12));
     half SoilDetail = lerp(clamp(.53+Lum*3.7,.66,1.44),.98,Snow*.78);
-    half CoverAmount = (Biome==1. ? .58 : .96) * (1.-.42*Cobble);
-    Color = lerp(Color, SoilTint*SoilDetail*(.77+.34*Grain.g+.14*GravelEdge),Verge*CoverAmount);
+    half CoverAmount = (Biome==1. ? (1.-Dirt) : .96) * (1.-.42*Cobble);
+    Color = lerp(Color, SoilTint*SoilDetail*lerp(.77+.34*Grain.g+.14*GravelEdge,.98,Snow),Verge*CoverAmount);
 }
 Pigment = Color * lerp(.74,1.,MaterialData.w) * (1. - .52 * Contact);
 }
@@ -382,9 +382,10 @@ half Occluded = Land.r;
 Occluded *= 1. - smoothstep(.495,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
 [branch] if (Verge > 0.) {
 half4 BorderData = lerp(Soil, Ash, AshWeight);
-BorderData.xy = lerp(BorderData.xy,.5,Snow*.72);
+BorderData.xy = lerp(BorderData.xy,.5,Snow*.92);
+BorderData.w = lerp(BorderData.w,1.,Snow);
 BorderData.z = lerp(BorderData.z, Biome == 6. ? .44 : .81,.58);
-MaterialData = lerp(MaterialData,BorderData,Verge*(1.-.64*Cobble)*.8);
+MaterialData = lerp(MaterialData,BorderData,Verge*(1.-.64*Cobble)*lerp(.8,1.,Snow));
 }
 MaterialData.w *= 1. - Occluded;
 MaterialData.w *= 1. - Contact;

@@ -63,7 +63,19 @@ def cracks(x, z):
         jag(px,pz,rng.random()*math.tau,rng.uniform(.5,2.4),rng.uniform(.009,.027))
     return lines
 
+def wave(rng, a, b, pitch):
+    """a, b(m) 좌표에서 칸이 pitch(m)인 부드러운 노이즈(-1~1). 바람에 맞춰 돌리거나 늘인 좌표로도 읽는다."""
+    grid = rng.random((64, 64), dtype='f')*2.-1.
+    a, b = a/pitch[0]+97.3, b/pitch[1]+61.7
+    i, j = np.floor(a).astype(int), np.floor(b).astype(int)
+    s, t = a-i, b-j
+    s, t = s*s*s*(s*(s*6.-15.)+10.), t*t*t*(t*(t*6.-15.)+10.)
+    at = lambda di, dj: grid[(j+dj)%64, (i+di)%64]
+    return (at(0,0)*(1.-s)+at(1,0)*s)*(1.-t) + (at(0,1)*(1.-s)+at(1,1)*s)*t
+
+
 def snow(x, z, detail, clouds, lumps, grain):
+    """바람이 쌓은 새눈. 색은 거의 흰색으로 두고, 눈답게 보이는 둔덕과 결은 높이(m)에서 나온 법선이 만든다."""
     thaw, trees = floor_masks(x,z)
     # 눌린 얼음 사이로 새눈이 남고 보행이 잦은 중심에서만 얼음 결이 비친다.
     cross = x - approach(z)
@@ -73,60 +85,39 @@ def snow(x, z, detail, clouds, lumps, grain):
     ice = smooth(.13,.57,.52*clouds+.33*lumps+.085*grain+.34*packed)*walk
     dark = smooth(.36,.94,thaw+.48*lumps+.12*detail)*smooth(0.,.32,thaw)
     fissure = cracks(x,z)*ice
-    # 넓게 쌓인 새눈 사이에 바람이 드러낸 단단한 층과 짧은 초승달 모양의 턱을 남긴다.
-    lee = np.zeros_like(x)
-    scour = np.zeros_like(x)
-    axis = x[0]
-    rng = random.Random(8412)
-    exposure = smooth(-.30, .34, -.69*clouds + .38*lumps + .16*grain)
-    for _ in range(535):
-        cx, cz = rng.uniform(-31,31), rng.uniform(-31,31)
-        angle = .52 + .44*math.sin(cz*.36+cx*.18) + rng.uniform(-.43,.43)
-        nx, nz = math.cos(angle), math.sin(angle)
-        span = rng.uniform(.63,2.46)
-        width = span*rng.uniform(.19,.58)
-        bend = rng.uniform(.24,1.83)
-        lean = rng.uniform(-.53,.53)
-        reach = span + width*(1.48+bend+abs(lean)) + .18
-        ix = slice(*axis.searchsorted([cx-reach,cx+reach]))
-        iz = slice(*axis.searchsorted([-cz-reach,-cz+reach]))
-        px, pz = x[iz,ix]-cx, z[iz,ix]-cz
-        t = (px*nx+pz*nz)/span
-        q = (pz*nx-px*nz + .16*lumps[iz,ix] + .022*grain[iz,ix])/width - bend*t*t - lean*t
-        cap = smooth(1.,.21,abs(t)) * (1.-.96*walk[iz,ix]) * rng.uniform(.39,1.)
-        cap *= .24 + .76*exposure[iz,ix]
-        # 1차 미분이 이어지는 완만한 바람받이와 반대편의 작은 그늘을 따로 굽는다.
-        ridge = smooth(-1.53,-.18,q) * smooth(.21,-.12,q)
-        edge = smooth(-.06,.22,q) * smooth(.93,.21,q)
-        lee[iz,ix] = np.maximum(lee[iz,ix], cap*ridge)
-        scour[iz,ix] = np.maximum(scour[iz,ix], cap*edge)
-    crust = smooth(.04,.29, exposure*.34 - .41*lumps + .11*grain - .14) * (1.-walk)
-    fleck = smooth(.34,.64, grain*.73 + detail*.105 + .22*lumps) * crust
 
-    # 길가의 거친 서리와 매끈한 속얼음은 작은 법선과 거칠기까지 다르게 굽는다.
+    # 바람을 따라 s, 가로질러 t. 물결은 바람받이가 길고 완만하며 반대편이 짧다.
+    rng = np.random.default_rng(8412)
+    s, t = x*math.cos(.52)+z*math.sin(.52), z*math.cos(.52)-x*math.sin(.52)
+    bend = wave(rng,s,t,(5.5,3.6))
+    def crest(length, wander, sharp):
+        f = s/length + wander*bend + .35*wave(rng,s,t,(length*2.1,length*3.4))
+        f -= np.floor(f)
+        up = np.where(f < sharp, f/sharp, (1.-f)/(1.-sharp))
+        return up*up*(3.-2.*up)
+    swell = .62*wave(rng,s,t,(7.4,5.2)) + .38*wave(rng,s,t,(3.1,2.3))
+    dune = crest(4.6,.6,.64)*smooth(-.45,.40,wave(rng,s,t,(5.3,3.1)))
+    ripple = crest(1.12,1.7,.66)*smooth(.0,.55,wave(rng,s,t,(2.6,1.7)))*smooth(.75,.2,walk)
+    soft = wave(rng,s,t,(.72,.46))
+    height = .34*swell + .21*dune + .030*ripple + .020*soft
+    # 길은 밟혀 낮고 고르다. 화로 옆은 녹아 가라앉고, 전나무 밑동에는 눈이 덜 쌓여 우묵하다.
+    height = height*(1.-.72*walk)*(1.-.5*ice) - .055*walk - .05*dark - .06*trees - .012*fissure
+    hollow = smooth(.04,-.22,.34*swell + .17*(dune-.5))
+
     color = np.empty((*x.shape,3),dtype='f')
-    color[:] = (201,222,246)
+    color[:] = (240,244,250)
 
     def wash(rgb, amount):
         color[:] += (np.array(rgb,dtype='f')-color)*amount[:,:,None]
 
-    wash((245,249,255),smooth(-.45,.34,.63*clouds+.43*lumps+.59*lee))
-    wash((175,203,231),.34*crust)
-    wash((151,187,222),np.maximum(.52*scour,.43*trees))
-    wash((244,251,255),.85*fleck)
-    wash((127,162,194),.53*walk + .27*packed)
+    wash((222,232,245),.75*hollow)
+    wash((206,220,236),.55*walk+.25*packed)
+    wash((214,226,241),.35*trees)
     wash((65,131,163),.87*ice)
-    wash((97,99,112),.41*dark)
+    wash((104,101,104),.62*dark)
     wash((211,242,255),.92*fissure)
-    # 빙판 주변의 미세한 얼음 조각과 흩어진 자갈.
-    grit = smooth(.19,.94,detail*.31+grain+.32*lumps)*smooth(.2,.57,walk+.73*thaw+.36*trees)
-    chips = smooth(.44,.96,grain-.39*detail)*walk
-    wash((71,83,100),grit*.67)
-    wash((222,238,244),chips*.87)
-    height = .035*lumps + .017*grain + .011*detail + .134*lee - .042*scour + .048*fleck - .063*crust
-    height = height*(1.-.69*ice) - .078*walk - .054*fissure + .068*grit + .074*chips
-    shade = .941 + clouds*.068 + lumps*.054 + detail*.037 + .085*lee - .079*scour - .081*trees + .058*fleck
-    rough = .816 + grain*.107 - .123*crust + .082*lee - walk*.118 - ice*.402 + .154*fissure - dark*.259
+    shade = 1. + .012*grain
+    rough = .80 + .05*grain - .14*walk - .40*ice + .15*fissure - .26*dark
     print(f"Snow compacted={(packed>.45).mean():.3f} ice={(ice>.33).mean():.3f} thaw={(dark>.4).mean():.3f}", flush=True)
     return color, height, shade, np.clip(rough,.236,.99)
 

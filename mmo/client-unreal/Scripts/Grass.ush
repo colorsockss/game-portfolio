@@ -1,0 +1,18 @@
+// 풀잎의 움직임(정점). 뿌리는 땅에 있고 끝으로 갈수록 크게 휜다. 받는 것: Tip(뿌리 0, 끝 1), Tall(뿌리에서 잰 높이, cm), Kind(잎마다 다른 0~.9. 돌은 1).
+if (Kind > .95) return 0.;
+float2 Field = WorldPos.xy*.01;
+// 바람은 넓은 물결로 들판을 지나가고, 그 위에서 잎마다 조금씩 떤다.
+float2 Blow = float2(.86,.51);
+float Gust = smoothstep(.36,.62, Texture2DSampleLevel(TexNoise, TexNoiseSampler, Field/33. - Blow*T*.075, 2.).r);
+float Flutter = sin(T*3.1 + Kind*41. + dot(Field, float2(1.1,.7)));
+float Lean = Tip*(.08 + .46*Gust + .06*Flutter);
+float3 Move = float3(Blow*Lean, -.45*Lean*Lean)*Tall;
+// 내 캐릭터와 고른 대상의 발밑에서는 바깥으로 눕는다(MPC_FieldTouch).
+float2 A = WorldPos.xy-Player.xy, B = WorldPos.xy-Foe.xy;
+float NearA = (1.-smoothstep(26.,96.,length(A)))*Player.z, NearB = (1.-smoothstep(26.,96.,length(B)))*Foe.z;
+float2 Away = NearA > NearB ? A : B;
+float Press = max(NearA, NearB);
+Move += float3(Away*rsqrt(dot(Away,Away)+400.)*.62, -.60)*Tall*Press;
+// 길과 맨흙, 돌바닥에 닿는 잎은 땅속으로 가라앉힌다. 가장자리로 갈수록 풀이 짧아진다.
+Move.z -= (1.-Keep)*(18.+Tall);
+return Move;

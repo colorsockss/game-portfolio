@@ -2906,7 +2906,8 @@ namespace
 			Items.Add({ Book + 300, TEXT("item_skillbook_archer") });
 		}
 		TArray<TPair<int32, FString>> Skills;
-		TArray<TPair<int32, FString>> Effects;
+		// 냉기의 감속(5)은 다른 감속(2)과 같은 그림이다.
+		TArray<TPair<int32, FString>> Effects = { { 5, TEXT("effect_2") } };
 		TArray<FString> Files;
 		IFileManager::Get().FindFiles(Files, *(FPaths::ProjectDir() / TEXT("../art/icons/*.png")), true, false);
 		for (const FString& File : Files)

@@ -40,12 +40,13 @@
 | 용광로 | 검은 돌과 주홍 쇳물 |
 | 성좌궁 | 남색과 금 |
 
-색은 여섯 곳에서 정합니다. 마을의 포석과 초원의 풀은 `create_content.py`의 `CobbleColor`와 풀 메시(`import_turf.py`), 지붕·나무·벚꽃·눈 덮인 전나무는 `import_props.py`의 재질입니다. 전투 구역의 바닥은 구역의 60 m 지도와 `ZoneGround.ush`의 `Hue`·`Theme`, 경계의 흙은 `ZoneSoil.ush`, 빛과 색 보정은 `MmoBattleLighting.cpp`의 표, 안개와 빛줄기는 `MmoMapCommandlets.cpp`의 `AddMist`입니다.
+색은 여섯 곳에서 정합니다. 마을의 포석은 `create_content.py`의 `CobbleColor`, 초원과 구릉의 풀은 땅과 풀잎이 함께 읽는 `Lawn.ush`, 지붕·나무·벚꽃·눈 덮인 전나무는 `import_props.py`의 재질입니다. 전투 구역의 바닥은 구역의 60 m 지도와 `ZoneGround.ush`의 `Hue`·`Theme`, 경계의 흙은 `ZoneSoil.ush`, 빛과 색 보정은 `MmoBattleLighting.cpp`의 표, 안개와 빛줄기는 `MmoMapCommandlets.cpp`의 `AddMist`입니다.
 
 ## 바꾼 것
 
 - **땅**: 여덟 벌의 결을 실제 요철에서 구워(`art/ground/source/bake.py`) 공용 지면과 전투 구역 열 곳이 함께 씁니다. 구역의 60 m 지도는 배치와 색조만 정하고(`ZoneGround.ush`), 결은 두 겹의 구운 땅이 채웁니다. 낮은 틈은 젖어 어둡고 매끈합니다.
-- **풀밭**: 초원에는 풀 메시를 촘촘히 깔고 길가에는 잔돌을 놓습니다(`art/models/field/turf/build.py`, `MmoMapDecoration.cpp`의 `Carpet`, `Verge`, `Litter`).
+- **풀밭**: 초원과 바람결 구릉의 풀은 잔디 셰이더로 그립니다(2026-12-28). 풀잎(`M_Turf`, `import_turf.py`)과 그 사이의 땅(`M_Ground`, `M_BattleGround`)이 같은 자리에서 `Lawn.ush`의 같은 색을 읽어, 땅에 그린 풀과 세운 풀이 갈라지지 않습니다. 풀잎은 뿌리가 어둡고 끝이 밝으며, `Grass.ush`가 정점 단계에서 돌풍의 물결과 잎마다의 떨림을 더하고 캐릭터와 표적 둘레에서는 바깥으로 눕힙니다. 흙길과 구역의 경계에서는 풀잎이 땅속으로 가라앉아 사라집니다. 낮은 잔디 위에 키 큰 풀과 넓은 잎을 몇 미터짜리 무더기로 섞고 길가에는 잔돌을 놓습니다(`art/models/field/turf/build.py`, `MmoMapDecoration.cpp`의 `Carpet`, `Verge`, `Litter`).
+- **눈**: 서리늑대 관문의 눈은 부서진 석고처럼 보이던 잔금과 덩어리를 지우고, 바람에 쓸린 큰 둔덕과 고운 가루로 다시 구웠습니다(2026-12-28. `rime.py`의 `snow`, `bake.py`의 `snow`). 볕을 받은 면은 거의 희고 파인 곳과 그늘만 푸릅니다. 눈결정은 드문드문 반짝입니다. 구역 밖의 풀은 서리가 앉은 색을 거쳐 눈으로 이어집니다(`Lawn.ush`의 `LawnFrost`, `ZoneSoil.ush`). 자동 노출이 흰 땅을 회색으로 누르는 만큼 구역의 노출을 올립니다(`MmoBattleLighting.cpp`).
 - **소품과 캐릭터의 재질**: 틈의 때, 아래쪽의 습기, 모서리의 닳음을 더하고, 허옇게 뜨던 밝은 돌과 천을 눌렀습니다(`import_props.py`, `create_entity_materials.py`의 `pale`).
 - **라이팅**: 해와 하늘빛의 색 차이를 벌리고 구역마다 색조 표를 다시 잡았습니다(`field_light.py`, `MmoBattleLighting.cpp`). 등불, 화로, 창, 수정에는 작은 점광원을 놓고 용광로의 쇳물은 바닥을 비춥니다(`MmoMapCommandlets.cpp`의 `AddPropLight`, `AddFurnaceGlow`).
 - **공기**: 불꽃, 불티, 반딧불이, 안개, 빛줄기를 구역마다 다른 색으로 놓습니다(`AddAmbient`, `AddMist`). 카메라에서 64 m 밖은 그리지 않습니다.
@@ -72,10 +73,10 @@
 아래의 앞 단계는 뒤 단계가 읽는 에셋을 만듭니다. 명령의 전체 모양은 [MANUAL](../MANUAL.md)의 명령 표에 있습니다.
 
 1. `art/ground/source/bake.py`(Blender) → `create_content.py`. 땅의 텍스처와 재질만 바꿨으면 `MMO_GROUND_ONLY=1`을 붙여 레벨을 지우지 않습니다.
-2. `import_turf.py`. `create_content.py`가 만든 땅을 읽습니다.
+2. `import_turf.py`. `create_content.py`가 만든 땅을 읽습니다. 풀잎의 재질만 바꿨으면 `MMO_TURF_SHADER=1`을 붙입니다. `Lawn.ush`를 고쳤으면 1과 2에 더해 3의 `shader`까지 돌려야 세 재질의 풀색이 같습니다.
 3. `import_props.py`. 재질만 바꿨으면 `MMO_TRIPO_PROPS_ONLY`에 `shader`(전투 지면), `weather`(전투 소품), `rock_shader`, `frontier_shader`(마을과 식물) 가운데 하나를 줍니다.
 4. `MmoCreateEffectAssets`. 맵의 불꽃과 안개도 여기서 만든 재질을 쓰므로 맵보다 먼저 돌립니다.
-5. `MmoBuildMap -AllowCommandletRendering`. 색조와 해만 바꿨으면 `field_light.py` 뒤에 `MmoBuildMap -LightingOnly -nullrhi`면 됩니다.
+5. `MmoBuildMap -AllowCommandletRendering`. 색조와 해만 바꿨으면 `field_light.py` 뒤에 `MmoBuildMap -LightingOnly -nullrhi`, 흩은 풀과 돌만 바꿨으면 `MmoBuildMap -FoliageOnly`면 됩니다. 공용 땅이 바뀌었으면 `MmoBuildMap -TownGroundOnly -AllowCommandletRendering`으로 휴대폰의 마을 땅도 굽습니다.
 6. `MmoBuildMap -ChartOnly -AllowCommandletRendering`. 지면이 바뀌면 지도 그림도 다시 굽습니다.
 
 재질을 다시 만든 뒤 첫 실행에서는 셰이더를 준비하느라 이펙트가 빠질 수 있습니다. 확인할 때는 한 번 띄웠다가 다시 띄웁니다.
@@ -85,4 +86,5 @@
 - 풍경의 채도를 카메라의 색 보정으로 빼지 않습니다. 붉은 이펙트까지 살구색으로 바랩니다. 재질과 구역의 색조 표에서 조절합니다.
 - 밝은 이펙트의 밝기를 고르게 올리지 않습니다. 톤 커브가 흰색으로 빼서 색이 사라집니다. 짙은 몸에 가는 심만 뜨겁게 둡니다.
 - 값을 하나 바꿔도 마을과 전투 구역을 모두 봅니다. 한 구역에 맞춘 값이 설원이나 용광로를 태우기 쉽습니다.
+- 격자 노이즈의 문턱으로 풀색을 가르면 곧은 경계가 드러납니다. 축을 돌리고 크게 휜 좌표로 읽습니다(`Lawn.ush`).
 - `fluid_blast`의 그림은 칸의 3분의 1만 차지합니다. 판을 원하는 크기의 세 배로 둡니다.

@@ -924,6 +924,12 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		const auto Map = FMmoFieldLayout::Load();
 		return World && Map && MmoMapDecoration::RefreshTerrain(*World, *Map) ? 0 : 1;
 	}
+	if (FParse::Param(*Params, TEXT("FoliageOnly")))
+	{
+		UWorld* World = LoadField();
+		const auto Map = FMmoFieldLayout::Load();
+		return World && Map && MmoMapDecoration::RefreshFoliage(*World, *Map) ? 0 : 1;
+	}
 	if (FParse::Param(*Params, TEXT("ZoneSoilOnly")))
 	{
 		const auto Map = FMmoFieldLayout::Load();
