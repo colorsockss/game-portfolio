@@ -444,6 +444,9 @@ def check_motion(name, rig, body, gear):
                     if not math.isfinite(bend) or bend > 35:
                         raise RuntimeError(f"{label}: excessive wrist bend {side} {bend:.2f} deg")
                     max_bend = max(max_bend, bend)
+            if name != "Knight" and action.name == "SelectionIdle":
+                for side in "lr":
+                    check_palm(pose, side, label)
             # 쓰러지며 휘저은 팔은 빼고, 연무장에서만 쓰는 동작은 재지 않는다.
             if name == "Knight" and action.name not in ("Death", *MOTIONS["knight"]):
                 check_palm(pose, "r", label)
@@ -451,8 +454,8 @@ def check_motion(name, rig, body, gear):
                 relative = pose[mount].matrix.inverted() @ pose[socket].matrix
                 if on_back and pose[socket].head.y <= pose[mount].head.y:
                     raise RuntimeError(f"{label}: expected weapon behind torso")
-                # 양손 검격은 칼날을 잡는 각도가 다르다. 나머지 동작은 공통 장착점을 유지한다.
-                turned = name == "Knight" and action.name in CUTS
+                # 양손 검격은 칼날을 잡는 각도가 다르고, 궁수의 선택 대기는 활자루를 주먹 안에서 돌려 쥔다. 나머지 동작은 공통 장착점을 유지한다.
+                turned = (name == "Knight" and action.name in CUTS) or (name, action.name) == ("Archer", "SelectionIdle")
                 grip = grips.setdefault(action.name if on_back or turned else None, relative)
                 # 자루를 고쳐 쥐는 동작은 처음과 끝만 공통 장착점과 맞춘다. 사이는 check_regrip이 본다.
                 turning = name == "Knight" and action.name in REGRIPS and 0 < step < parts * (int(action.frame_range.y) - 1)
@@ -462,6 +465,8 @@ def check_motion(name, rig, body, gear):
                 if not turning and not fallen and ((grip.translation - relative.translation).length * scale > .0005 or abs(
                         grip.to_quaternion().dot(relative.to_quaternion())) < .99999):
                     raise RuntimeError(f"{label}: weapon moved relative to {mount}")
+                if name == "Archer" and (grips.setdefault(None, relative).translation - relative.translation).length > .0005:
+                    raise RuntimeError(f"{label}: bow handle left the fist")
                 if shooting and draw_start <= 1 + step / parts <= release:
                     # 중지가 시위를 거는 첫 관절을 잰다.
                     gap = (pose["middle_tip_r"].head - pose["string"].head).length
@@ -587,6 +592,20 @@ def check_motion(name, rig, body, gear):
         check_guard(tips)
 
 
+def shrink_head(body):
+    """궁수의 머리와 머리카락을 목 위의 한 점을 기준으로 줄여 묶은 머리까지 8등신으로 맞춘다. 뼈와 원본 파일은 그대로 둔다."""
+    names = {g.index: g.name for g in body.vertex_groups}
+    pivot = Vector((0, -.02, 1.52))
+    for vertex in body.data.vertices:
+        # 등으로 늘어뜨린 머리는 아래로 갈수록 덜 줄여 끝의 자리를 지킨다.
+        t = min(max((vertex.co.z - 1.20) / .35, 0), 1)
+        weight = sum(g.weight for g in vertex.groups if names[g.group] in ("head", "hair")) * t * t * (3 - 2 * t)
+        vertex.co += (vertex.co - pivot) * weight * (.87 - 1)
+    top = max(v.co.z for v in body.data.vertices)
+    if not 1.75 < top < 1.78:
+        raise RuntimeError(f"Unexpected archer height: {top:.3f} m")
+
+
 def export(name):
     slug = name.lower()
     art = Path(__file__).resolve().parents[2] / "art"
@@ -602,7 +621,6 @@ def export(name):
     for mesh in meshes:
         if any(not 1 <= len(v.groups) <= 4 or abs(sum(g.weight for g in v.groups) - 1) > 1e-5 for v in mesh.data.vertices):
             raise RuntimeError("Invalid skin weights")
-    check_motion(name, rig, body, next(mesh for mesh in meshes if mesh != body))
     actions = {"Idle", "Run", "Walk", "Attack", "Skill", "Hit", "Cast", "Death", "Gather", "SelectionIdle"}
     if name == "Archer":
         actions.update({"Snare", "Hawk", "Rain", "Silence", "Star"})
@@ -624,6 +642,9 @@ def export(name):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from wardrobe import bake
     bake(slug, body, out / "textures")
+    if name == "Archer":
+        shrink_head(body)
+    check_motion(name, rig, body, next(mesh for mesh in meshes if mesh != body))
     # 기사는 리타기팅 때 단위 높이로 이미 환산했다. 나머지는 같은 기준 높이로 뼈, 본체, 장비, 동작의 이동량을 함께 환산한다.
     height = 1.0 if name == "Knight" else 1.8
     scale = Matrix.Scale(1 / height, 4)

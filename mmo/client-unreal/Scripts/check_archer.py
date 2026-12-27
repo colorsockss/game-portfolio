@@ -73,7 +73,7 @@ def check_clip(clip, millimeters_per_unit):
 
 mesh = unreal.load_asset("/Game/Characters/Archer/archer")
 socket, _ = mesh.find_socket_and_index("ArrowPoint")
-# 표현 표를 만들 때와 같이 바인드 자세의 높이를 1.8 m에 맞춘다.
-millimeters_per_unit = 1800.0 / (mesh.get_bounds().box_extent.z * 2.0)
+# 표현 표의 Scale(1.8)과 같다. 머리를 줄여 키가 1.8 m보다 작으므로 메시의 높이로 셈하지 않는다.
+millimeters_per_unit = 18.0
 for name in ("SelectionIdle", "Idle", "Run", "Walk", "Hit", "Death", "Gather", "Cast", "Attack", "Skill", "Snare", "Hawk", "Rain", "Silence", "Star", *SHOTS):
     check_clip(name, millimeters_per_unit)

@@ -1,0 +1,14 @@
+video,start_s,end_s,samples,point,range_x_px,range_y_px,range_x_mm,range_y_mm,period_frames,note
+ie4KvrqSeaE,45.0,55.0,300,chest,,4.7,,11,70,활을 든 선택 화면. 1 px를 약 2.3 mm로 환산
+ie4KvrqSeaE,45.0,55.0,300,belt,,1.4,,3,70,
+ie4KvrqSeaE,45.0,55.0,300,eye,1.1,1.35,3,3,70,
+ie4KvrqSeaE,45.0,55.0,300,shoulder,,4.0,,9,70,
+ie4KvrqSeaE,45.0,55.0,300,cuff_l,2.7,4.3,6,10,70,
+ie4KvrqSeaE,45.0,55.0,300,hand_l,4.3,4.0,10,9,70,
+ie4KvrqSeaE,45.0,55.0,300,bow_rear_tip,5.7,15.0,13,35,70,앞쪽 끝과 반대로 오르내림
+ie4KvrqSeaE,45.0,55.0,300,bow_front_tip,10.0,15.8,24,36,70,
+q00rWt90mZg,39.3,41.6,70,mouth,0.8,1.8,,,68,맨손. 42.2초부터 화면 효과가 겹쳐 뺌
+q00rWt90mZg,39.3,41.6,70,shoulder_l,,4.2,,,70,
+Uc0pFgje1E4,68.6,71.0,72,chest,1.1,3.1,,,72,맨손. 한 주기만 보여 처음 자리로 돌아온 시각으로 잼
+Uc0pFgje1E4,68.6,71.0,72,belt,0.9,1.0,,,72,
+Uc0pFgje1E4,68.6,71.0,72,cuff_r,1.8,2.8,,,72,

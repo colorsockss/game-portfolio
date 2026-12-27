@@ -220,7 +220,7 @@ def check_motion(mesh, folder, slug):
         clips.extend(["Bolt", "Meteor", "Heal", "Frost", "Pyro", "Spirit"])
     clips.extend(MOTIONS[slug])
     options = unreal.AnimPoseEvaluationOptions()
-    scale = 1800 / (2 * mesh.get_bounds().box_extent.z)
+    scale = 18.0  # 표현 표의 Scale(1.8). 궁수는 머리를 줄여 메시의 높이가 1.8 m가 아니다.
     feet = ("foot_l", "foot_r")
     tracked = ("pelvis", "head", "hand_l", "hand_r", *feet)
     for clip in clips:
