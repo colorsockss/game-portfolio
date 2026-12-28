@@ -27,10 +27,10 @@ def apply(sun, sky_light, fog, post):
 
     settings = post.get_editor_property("settings")
     for name, value in (
-        # 풍경은 문턱 아래에 두고 그보다 밝은 이펙트와 불빛만 번지게 한다.
-        ("bloom_intensity", 5.0),
+        # 풍경은 문턱 아래에 두고 그보다 밝은 이펙트와 불빛만 번지게 한다. 세기가 1을 크게 넘으면 섬광이 흰 안개로 번져 이펙트의 모양을 덮는다.
+        ("bloom_intensity", 0.9),
         ("bloom_threshold", 2.2),
-        ("bloom_size_scale", 1.5),
+        ("bloom_size_scale", 1.0),
         ("vignette_intensity", 0.74),
         ("scene_fringe_intensity", 0.22),
         ("chromatic_aberration_start_offset", 0.78),

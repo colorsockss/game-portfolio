@@ -160,7 +160,7 @@ void ComposeMonsters(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Dust"), Dust * .7f, 1.7, 1.4f) }, Spirit, 24.f, 10.f, .7f, 0.f, 22.f); });
 }
 
-/** 치명타: 평타와 같은 모양을 두 배로 키우고 불티와 충격파를 더한다. 평타의 연출을 대신하므로 소리도 평타의 것을 쓴다. 몬스터의 치명타는 맞는 내 캐릭터를 가리지 않게 작다. */
+/** 치명타: 무기가 때리는 모양을 두 배로 키우고 불티와 충격파를 더한다. 평타의 연출을 대신하므로 소리도 평타의 것을 쓴다. 몬스터의 치명타는 맞는 내 캐릭터를 가리지 않게 작다. */
 void ComposeCriticals(UMmoCues& Cues, const FVfxKit& Kit)
 {
 	using namespace VfxColor;
@@ -171,7 +171,8 @@ void ComposeCriticals(UMmoCues& Cues, const FVfxKit& Kit)
 		SetVfx(Cues, EMmoCue::Critical, Kind, Key, Layers, Color, 20.f, 6.5f, .3f);
 		RowOf(Cues, EMmoCue::Critical, Kind, Key)->Sound = Cues.Find(EMmoCue::Hit, Kind, Key)->Sound;
 	};
-	Set(Player, UMmoEntityVisuals::KnightKey(), { Kit.Flash(Gold, 3.6, .24f), Kit.Dots(TEXT("Spray"), Gold, .9, .45f) }, Gold);
+	// 별 하나를 키우면 흰 마름모가 대상을 덮는다. 칼의 길을 따라 깊게 갈라진 자국과 그 끝으로 쏟아지는 불티로 무게를 준다.
+	Set(Player, UMmoEntityVisuals::KnightKey(), Blow(Kit, EBlow::Cut, Gold, Star, 1.9), Gold);
 	Set(Player, UMmoEntityVisuals::ArcherKey(), Blow(Kit, EBlow::Pierce, Jade, Leaf, 1.9), Jade);
 	Set(Player, UMmoEntityVisuals::MageKey(), Blow(Kit, EBlow::Magic, Arcane, Moon, 1.9), Arcane);
 	Set(UMmoEntityVisuals::SummonKind(), 0, Blow(Kit, EBlow::Magic, Spirit, Spirit, 1.9), Spirit);
@@ -190,7 +191,10 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 	const FVector Feet(0., 0., -94.);
 
 	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::KnightKey(), {
-		Kit.Flash(Gold, 1.9, .16f),
+		// 별빛은 맞은 점만 밝히고, 칼이 지나간 자국이 맞은 겉면에 남는다.
+		Kit.Flash(Gold, 1.3, .15f),
+		Kit.Slash(Star, 1.8, -62., .20f).At(FVector(-79., 0., 0.)),
+		Kit.Slash(Gold, 2.1, -62., .26f).At(FVector(-92., 0., -4.)).Late(.02f),
 		Kit.Dots(TEXT("Burst"), Gold, .75, .42f),
 		Kit.Ground(TEXT("Shock"), Gold * .5f, 2.6, 3., .38f) }, Gold, 12.f, 4.5f, .2f);
 
@@ -459,7 +463,7 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Dots(TEXT("Rise"), Star, 1.1, 1.8f),
 		Kit.Dots(TEXT("Leaf"), Leaf * .45f, 1., 1.6f),
 		Kit.Ground(TEXT("Shock"), Life, 6., 6.6, .7f),
-		Kit.Halo(Life, 3., .35f) }, Life, 15.f, 7.f, 1.6f);
+		Kit.Halo(Life, 3., .35f) }, Life, 8.f, 7.f, 1.6f);
 
 	// 204 냉기: 땅을 찍는 0.56초에 얼음 가시가 반지름 5 m로 한 번에 솟고, 0.75초를 멈췄다가 한꺼번에 깨진다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 204, {

@@ -1647,6 +1647,8 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	}
 	USoundClass* Effects = CreateSimple<USoundClass>(TEXT("SC_Effects"));
 	USoundClass* Music = CreateSimple<USoundClass>(TEXT("SC_Music"));
+	// 효과음은 짧으므로 미리 올려 둔다. 처음 틀 때 읽기 시작하면 불러오는 중에 누른 버튼 소리가 1.5초 늦는다. 긴 배경 음악은 흘려 읽는다.
+	Effects->Properties.LoadingBehavior = ESoundWaveLoadingBehavior::RetainOnLoad;
 	USoundAttenuation* Attenuation = CreateSimple<USoundAttenuation>(TEXT("SA_Effects"));
 	// 4 m 안은 그대로, 그 밖은 40 m까지 줄어든다(카메라 거리 13–36 m).
 	Attenuation->Attenuation.AttenuationShapeExtents = FVector(400.0, 0.0, 0.0);
