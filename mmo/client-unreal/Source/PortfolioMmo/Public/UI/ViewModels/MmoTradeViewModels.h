@@ -264,6 +264,8 @@ public:
 	bool bActWaiting = false;
 
 private:
+	/** 끊긴 뒤 다시 들어왔을 때 남은 개수를 버리는지 본다. */
+	friend class FMmoTradeViewModelTest;
 
 	/** 제작법마다 하나. Recipes는 이 가운데 거르고 남은 것이다. */
 	UPROPERTY()

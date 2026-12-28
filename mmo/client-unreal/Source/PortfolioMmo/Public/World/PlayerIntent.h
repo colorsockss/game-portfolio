@@ -101,6 +101,9 @@ namespace MmoWorld
 		 */
 		void Engage(const FWorldState& World, FCombatState& Combat, const FParty* Party);
 
+		/** 서버가 공격을 거절했다: 공격하러 가던 일을 그만둔다(그대로 두면 거절을 끝없이 되풀이함). 진행 중인 일 때문이면 이어 간다. */
+		void Refuse(portfolio::mmo::FailReason Reason);
+
 		/** 개체에게 상호작용하러 간다(길은 다음 Update가 찾음). 하던 일과 누른 스킬을 버린다. */
 		void Interact(const FInteractTarget& Target, FCombatState& Combat);
 

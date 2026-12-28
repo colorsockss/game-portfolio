@@ -1,5 +1,6 @@
 #include "UI/ViewModels/MmoPartyViewModel.h"
 
+#include "Game/MmoPlayerController.h"
 #include "Net/MmoSession.h"
 #include "Screen/HudViews.h"
 #include "UI/MmoText.h"
@@ -21,9 +22,10 @@ void UMmoPartyMemberViewModel::Target()
 	UMmoSession& Net = Session();
 	if (EntityId != 0 && Net.Party().IsTargetable(Net.World(), EntityId))
 	{
-		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(EntityId, Net.World()))
+		// 컨트롤러로 골라야 몬스터를 치러 가던 일이 끝난다. 모델의 대상만 바꾸면 그 일이 파티원에게 이어진다.
+		if (AMmoPlayerController* Player = Controller())
 		{
-			Net.Send(*Stop);
+			Player->PickTarget(EntityId);
 		}
 	}
 }

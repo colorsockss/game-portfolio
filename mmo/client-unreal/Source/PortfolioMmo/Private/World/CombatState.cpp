@@ -36,7 +36,7 @@ namespace MmoWorld
 		return Stop;
 	}
 
-	std::optional<portfolio::mmo::Packet> FCombatState::StartAttack(const FWorldState& World)
+	std::optional<portfolio::mmo::Packet> FCombatState::StartAttack(const FWorldState& World, double NowSeconds)
 	{
 		// 죽음은 월드 모델의 내 상태 하나로 본다(죽은 채 넘겨받은 것도 거기 있음. 116).
 		if (TargetId == 0 || bAttacking || World.SelfState().bDead)
@@ -46,9 +46,13 @@ namespace MmoWorld
 		const uint32_t SelfId = World.SelfId();
 
 		bAttacking = true;
-		bPredicted = true;
 		Self = SelfId;
-		Events.push_back({ ECombatEventKind::Swing, SelfId, TargetId, 0, false, true });
+		// 간격이 남았으면 서버도 그만큼 기다렸다 친다. 미리 휘두르면 헛동작이 되고 진짜 타격에는 동작이 없다.
+		bPredicted = NowSeconds >= NextSwingSeconds;
+		if (bPredicted)
+		{
+			Events.push_back({ ECombatEventKind::Swing, SelfId, TargetId, 0, false, true });
+		}
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_attack_start()->set_target_id(TargetId);
 		return Packet;
@@ -103,6 +107,10 @@ namespace MmoWorld
 
 			const auto Attacker = World.Entities().find(Swing.attacker_id());
 			const std::optional<FAttack> Attack = Attacker != World.Entities().end() ? AttackOf(Attacker->second.Info, Data) : std::nullopt;
+			if (Attack && Swing.attacker_id() == Me)
+			{
+				NextSwingSeconds = NowSeconds + Attack->IntervalMs / 1000.0;
+			}
 			if (Attack && Attack->ProjectileSpeed > 0)
 			{
 				FProjectile Projectile;
@@ -133,12 +141,22 @@ namespace MmoWorld
 				bPredicted = false;
 				TargetId = 0;
 				Pending = 0;
+				DropAwaiting(Me);
 			}
 			else if (Packet.died().id() == TargetId)
 			{
 				Release(Stop, World);
 			}
 			break;
+		case portfolio::mmo::Packet::kEffectApplied:
+		{
+			const portfolio::mmo::data::EffectsRow* Effect = Data.Effect(Packet.effect_applied().effect().effect_id());
+			if (Packet.effect_applied().id() == Me && Effect && Effect->kind() == portfolio::mmo::data::EFFECT_KIND_STUN)
+			{
+				DropAwaiting(Me);
+			}
+			break;
+		}
 		case portfolio::mmo::Packet::kRevived:
 			Events.push_back({ ECombatEventKind::Revive, 0, Packet.revived().id(), 0, false, Packet.revived().id() == Me });
 			break;
@@ -188,11 +206,9 @@ namespace MmoWorld
 				bAttacking = false;
 				bPredicted = false;
 			}
-			else if (Packet.action_failed().request() == portfolio::mmo::REQUEST_KIND_SKILL && Awaiting != 0)
+			else if (Packet.action_failed().request() == portfolio::mmo::REQUEST_KIND_SKILL)
 			{
-				SkillCooldowns.Revert();
-				Events.push_back({ ECombatEventKind::Interrupt, 0, Me, 0, false, true });
-				Awaiting = 0;
+				DropAwaiting(Me);
 			}
 			break;
 		case portfolio::mmo::Packet::kSkillUsed:
@@ -313,9 +329,13 @@ namespace MmoWorld
 		TargetId = 0;
 		bAttacking = false;
 		bPredicted = false;
+		NextSwingSeconds = 0;
 		Pending = 0;
 		Awaiting = 0;
 		bHoldMove = false;
+		// 켜 둔 강제 공격이 다음 캐릭터에게 넘어가면 모르고 다른 플레이어를 때린다.
+		bForceAttack = false;
+		bForceNotice = false;
 		SkillCooldowns.Reset();
 		Events.clear();
 		Notices.clear();
@@ -337,6 +357,27 @@ namespace MmoWorld
 	{
 		return Skill.kind() == portfolio::mmo::data::SKILL_KIND_SINGLE_DAMAGE || Skill.kind() == portfolio::mmo::data::SKILL_KIND_DEBUFF
 			|| (Skill.kind() == portfolio::mmo::data::SKILL_KIND_AREA_DAMAGE && Skill.center() == portfolio::mmo::data::SKILL_CENTER_TARGET);
+	}
+
+	uint32_t FCombatState::EffectAnchor(const portfolio::mmo::data::SkillsRow& Skill, uint32_t Caster, uint32_t Target, const FWorldState& World, const FParty& Party)
+	{
+		if (TargetsOther(Skill) || Caster == 0)
+		{
+			return Target;
+		}
+		const bool bSupport = Skill.kind() == portfolio::mmo::data::SKILL_KIND_HEAL || Skill.kind() == portfolio::mmo::data::SKILL_KIND_BUFF;
+		// 내가 미리 시작한 사건에는 고른 대상이 그대로 실려 몬스터일 수 있다. 남의 것은 서버가 실제로 받은 쪽을 싣는다.
+		return bSupport && Target != 0 && (Caster != World.SelfId() || Party.IsTargetable(World, Target)) ? Target : Caster;
+	}
+
+	void FCombatState::DropAwaiting(uint32_t Me)
+	{
+		if (Awaiting != 0)
+		{
+			SkillCooldowns.Revert();
+			Events.push_back({ ECombatEventKind::Interrupt, 0, Me, 0, false, true });
+			Awaiting = 0;
+		}
 	}
 
 	bool FCombatState::Launches(const portfolio::mmo::data::SkillsRow& Skill)
@@ -540,14 +581,14 @@ namespace MmoWorld
 		{
 			if (const portfolio::mmo::data::ClassesRow* Row = Data.Class(Info.character_class()))
 			{
-				return FAttack{ Row->attack_range(), Row->hit_delay_ms(), Row->has_projectile_speed() ? Row->projectile_speed() : 0 };
+				return FAttack{ Row->attack_range(), Row->hit_delay_ms(), Row->has_projectile_speed() ? Row->projectile_speed() : 0, Row->attack_interval_ms() };
 			}
 		}
 		else if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER || Info.kind() == portfolio::mmo::ENTITY_KIND_SUMMON)
 		{
 			if (const portfolio::mmo::data::MonstersRow* Row = Data.Monster(Info.template_id()))
 			{
-				return FAttack{ Row->attack_range(), Row->hit_delay_ms(), Row->has_projectile_speed() ? Row->projectile_speed() : 0 };
+				return FAttack{ Row->attack_range(), Row->hit_delay_ms(), Row->has_projectile_speed() ? Row->projectile_speed() : 0, Row->attack_interval_ms() };
 			}
 		}
 		return std::nullopt;

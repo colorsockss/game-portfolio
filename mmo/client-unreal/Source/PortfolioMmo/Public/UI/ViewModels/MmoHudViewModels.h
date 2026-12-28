@@ -106,6 +106,7 @@ public:
 private:
 
 	uint32 ShownTarget = MAX_uint32;
+	uint32 ShownTargetLevel = 0;
 	uint64 ShownTargetHp = MAX_uint64;
 	uint32 ShownBoss = MAX_uint32;
 	uint64 ShownBossHp = MAX_uint64;

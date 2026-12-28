@@ -23,6 +23,9 @@ public:
 	AMmoEntityActor();
 	void FitLootPick();
 
+	/** 쓰러진 몸은 누르기를 통과시켜, 시체에 가려진 땅과 다른 몬스터를 누를 수 있게 한다. */
+	void SetPickable(bool bPickable);
+
 	/** 전리품이 풀밭에 묻히지 않게 등급의 색으로 반짝이게 한다. bBeam이면 멀리서도 보이는 가는 빛기둥도 세운다. */
 	void Gleam(const FLinearColor& Color, bool bBeam);
 

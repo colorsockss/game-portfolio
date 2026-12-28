@@ -351,6 +351,13 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("a pick that leaves the list is replaced"), Consumable.Num(), 1);
 	TestTrue(TEXT("the new pick is another recipe"), Consumable != Weapon);
 
+	// 여러 개를 만들던 중에 끊겼다가 다시 들어오면 남은 개수를 버린다.
+	Craft->Remaining = 3;
+	portfolio::mmo::Packet Entered;
+	Entered.mutable_enter_world_result()->set_result(portfolio::mmo::ENTER_WORLD_RESULT_CODE_OK);
+	Craft->HandlePacket(Entered);
+	TestEqual(TEXT("re-entering the world drops the rest of a craft batch"), Craft->Remaining, 0);
+
 	Game->Shutdown();
 	GEngine->DestroyWorldContext(World);
 	World->DestroyWorld(false);

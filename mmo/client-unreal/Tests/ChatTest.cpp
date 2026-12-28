@@ -69,6 +69,21 @@ namespace
 		Expect(Log.Lines().size() == 3 && Log.Lines()[1].Sender == "hero9" && Log.Lines()[2].Kind == MmoWorld::EChatKind::World, "every chat is a line");
 	}
 
+	/** 내가 보낸 줄인지는 들어올 때 정해져 캐릭터를 바꿔도 그대로다. */
+	void MyLinesStayMineAfterSwitching()
+	{
+		MmoWorld::FWorldState World;
+		Packet Entered;
+		Entered.mutable_enter_world_result()->set_self_id(7);
+		World.Apply(Entered, 0);
+		MmoWorld::FChatLog Log;
+		Log.Apply(Received(portfolio::mmo::CHAT_CHANNEL_WHISPER, 7, "보냄"), World);
+		Entered.mutable_enter_world_result()->set_self_id(8);
+		World.Apply(Entered, 0);
+		Log.Apply(Received(portfolio::mmo::CHAT_CHANNEL_WHISPER, 7, "받음"), World);
+		Expect(Log.Lines()[0].bMine && !Log.Lines()[1].bMine, "a sent whisper stays mine after switching characters");
+	}
+
 	/** 100줄을 넘으면 가장 오래된 줄부터 버리고, 시스템 줄도 들어간다. */
 	void TheRingDropsTheOldestLine()
 	{
@@ -93,6 +108,13 @@ namespace
 		Expect(MmoWorld::TrimUtf8("a가", 2) == "a", "a cut after one byte of a syllable drops it");
 		const auto Long = MmoWorld::ChatInputPacket(std::string(61 * 3, 'x').replace(0, 3, "가"), portfolio::mmo::CHAT_CHANNEL_NEARBY, "", 180);
 		Expect(Long && Long->chat().text().size() == 180, "the input is trimmed to the limit");
+		std::string Name;
+		for (int Index = 0; Index < 100; ++Index)
+		{
+			Name += "가";
+		}
+		const auto Whisper = MmoWorld::ChatInputPacket(std::string(400, 'x'), portfolio::mmo::CHAT_CHANNEL_WHISPER, Name, 180);
+		Expect(Whisper && Whisper->ByteSizeLong() <= 256 && Whisper->chat().to().size() == 39, "a long recipient stays within the packet limit");
 	}
 }
 
@@ -100,6 +122,7 @@ int main()
 {
 	SlashInputsBecomeDevCommands();
 	BubblesNeedASeenNearbySender();
+	MyLinesStayMineAfterSwitching();
 	TheRingDropsTheOldestLine();
 	TrimmingKeepsWholeCharacters();
 	if (Failures > 0)

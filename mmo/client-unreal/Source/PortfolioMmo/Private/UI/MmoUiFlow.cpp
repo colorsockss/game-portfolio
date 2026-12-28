@@ -22,6 +22,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/MmoConnection.h"
 #include "Net/MmoSession.h"
+#include "RenderingThread.h"
 #include "UI/MmoButtonWidget.h"
 #include "UI/MmoCharacterSelectWidget.h"
 #include "UI/MmoChatWidget.h"
@@ -53,7 +54,7 @@ void UMmoUiFlow::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		UMmoGameUserSettings::Get().SetQualityLevel(FMath::Clamp(Quality, 0, 2));
 	}
-	// 기기에 남긴 설정의 엔진 쪽(프레임 상한, scalability 단계, 카메라 흔들림)을 시작할 때 적용한다(77. 소리는 월드에 들어갈 때).
+	// 기기에 남긴 설정의 엔진 쪽(프레임 상한, scalability 단계, 카메라 흔들림)을 시작할 때 적용한다(77. 소리는 월드가 생기는 HandleRootCreated에서).
 	UMmoGameUserSettings::Get().ApplyMmo(nullptr);
 	if (FSlateApplication::IsInitialized())
 	{
@@ -110,6 +111,8 @@ void UMmoUiFlow::Deinitialize()
 
 void UMmoUiFlow::HandleRootCreated()
 {
+	// 로그인과 캐릭터 화면의 소리도 기기에 남긴 크기로 낸다.
+	UMmoGameUserSettings::Get().ApplyMmo(GetLocalPlayer()->GetWorld());
 	// 이름표와 피해 숫자는 화면들 아래, 월드 위에 그린다.
 	NameTags = CastChecked<UMmoNameTagLayer>(Ui->GetRoot()->AddBelowScreens(UMmoNameTagLayer::StaticClass()));
 	// 컨트롤러가 처음 생기면 로그인 화면을 연다.
@@ -193,9 +196,10 @@ bool UMmoUiFlow::HandleBack(std::optional<UiCore::FScreenId> Target)
 	switch (MmoScreen::BackOf(Ui->Screens(), Net.Combat().Target() != 0))
 	{
 	case MmoScreen::EBack::ReleaseTarget:
-		if (const std::optional<portfolio::mmo::Packet> Stop = Net.Combat().SetTarget(0, Net.World()))
+		// 손으로 푼 것이라 다가가던 스킬도 거두고 자동 사냥도 잠깐 멈춘다.
+		if (AMmoPlayerController* Player = Cast<AMmoPlayerController>(PlayerController()))
 		{
-			Net.Send(*Stop);
+			Player->PickTarget(0);
 		}
 		break;
 	case MmoScreen::EBack::OpenSettings:
@@ -347,7 +351,7 @@ void UMmoUiFlow::TickLoading(float DeltaTime)
 	if (bFieldReady && !bFieldStreamed)
 	{
 		// 패키지는 흐린 텍스처부터 올리므로 화면에 필요한 것이 다 올라올 때까지 기다린다. 한 번 되면 걷히는 도중에 되돌리지 않는다.
-		bFieldStreamed = IStreamingManager::Get().StreamAllResources(.005f) == 0;
+		bFieldStreamed = TexturesStreamed();
 	}
 	const double Opacity = Transition.Advance(DeltaTime, bScreenReady, bFieldReady && bFieldStreamed);
 	if (Transition.Active())
@@ -460,6 +464,18 @@ void UMmoUiFlow::ConfirmCharacterSelect()
 	Confirm(MmoText::Get(GetLocalPlayer(), TEXT("settings.characterSelectQuestion")), [this] { ReturnToCharacterSelect(); });
 }
 
+bool UMmoUiFlow::TexturesStreamed()
+{
+	FStreamingManagerCollection& All = IStreamingManager::Get();
+	if (!All.IsRenderAssetStreamingEnabled(EStreamableRenderAssetType::None))
+	{
+		return true;
+	}
+	FlushRenderingCommands();
+	All.UpdateResourceStreaming(0.f, true);
+	return All.GetRenderAssetStreamingManager().BlockTillAllRequestsFinished(.005f, true) == 0;
+}
+
 void UMmoUiFlow::QuitGame()
 {
 	Confirm(MmoText::Get(GetLocalPlayer(), TEXT("settings.quitQuestion")), [this]
@@ -547,6 +563,10 @@ void UMmoUiFlow::HandlePacket(const portfolio::mmo::Packet& Packet)
 		}
 		Ui->Close(EScreen::CharacterCreate);
 		Ui->Close(EScreen::CharacterSelect);
+		// 끊기기 전의 창을 정리한다. 죽은 채 끊기면 서버가 마을에서 되살려 보내고(Revived는 오지 않음), 아직 죽어 있으면 뒤따르는
+		// EntitiesEnter가 사망 화면을 다시 연다. 창고의 내용은 연 연결에만 온다.
+		Ui->Close(EScreen::Death);
+		Ui->Close(EScreen::Storage);
 		Ui->Open(EScreen::Hud);
 		PreloadWorldAssets();
 		// 기기에 남긴 설정(소리의 두 크기, 이펙트 상한 등)을 이 월드의 연출에 적용한다(77).
@@ -679,7 +699,7 @@ void UMmoUiFlow::HandleClosed(const FString& Reason)
 void UMmoUiFlow::HandleReconnecting(bool bReconnecting)
 {
 	// 다시 붙는 동안에는 시도마다 다시 띄워(1–30초 간격) 알림이 사라지지 않게 한다.
-	if (Ui->IsOpen(EScreen::Hud))
+	if (Ui->IsOpen(EScreen::Hud) || Ui->IsOpen(EScreen::CharacterSelect))
 	{
 		ShowNotice(MmoText::Get(GetLocalPlayer(), bReconnecting ? TEXT("connection.reconnecting") : TEXT("connection.reconnected")));
 	}

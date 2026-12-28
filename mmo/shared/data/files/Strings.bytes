@@ -1072,8 +1072,8 @@ guide.move이동Move
 ?
 
 guide.walk걷기 · 대상 고르기Walk · Pick a target
-4
-guide.camera카메라 돌리기Turn the camera
+-
+guide.camera화면 당기고 밀기Zoom
 7
 guide.nearest가까운 적 고르기Nearest enemy
 G
@@ -1083,14 +1083,12 @@ G
 ,
 guide.leftClick왼쪽 클릭
 Left click
-/
-guide.rightDrag오른쪽 끌기
-Right drag
+)
+guide.wheel마우스 휠Mouse wheel
 "
 	guide.tap화면 누르기Tap
-!
-
-guide.drag화면 끌기Drag
+-
+guide.pinch두 손가락 벌리기Pinch
 $
 
 guide.belt

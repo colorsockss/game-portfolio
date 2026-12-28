@@ -116,6 +116,11 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 
 FReply UMmoMapWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
+	// 터치는 왼쪽 버튼으로 온다.
+	if (InMouseEvent.GetEffectingButton() != EKeys::LeftMouseButton)
+	{
+		return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+	}
 	UMmoSession* Session = GetGameInstance()->GetSubsystem<UMmoSession>();
 	const MmoWorld::FFieldMap* Field = Session->Field();
 	const APawn* Self = GetOwningPlayerPawn();

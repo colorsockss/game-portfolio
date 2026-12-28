@@ -33,6 +33,11 @@ AMmoEntityActor::AMmoEntityActor()
 	MmoCharacterLook::SetUpPlaceholder(*Placeholder, FVector(0.0, 0.0, 90.0));
 }
 
+void AMmoEntityActor::SetPickable(bool bPickable)
+{
+	Pick->SetCollisionEnabled(bPickable ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+}
+
 void AMmoEntityActor::FitLootPick()
 {
 	// 낮은 전리품의 선택 영역이 뒤쪽 캐릭터나 이웃 주머니의 중심까지 덮지 않게 한다.

@@ -256,7 +256,8 @@ void UMmoCraftViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 			}
 		}
 	}
-	else if ((Packet.body_case() == portfolio::mmo::Packet::kProgressCancelled && Packet.progress_cancelled().id() == Session().World().SelfId())
+	else if (Packet.body_case() == portfolio::mmo::Packet::kEnterWorldResult // 다시 접속하면 만들던 묶음은 끝났다.
+		|| (Packet.body_case() == portfolio::mmo::Packet::kProgressCancelled && Packet.progress_cancelled().id() == Session().World().SelfId())
 		|| (Packet.body_case() == portfolio::mmo::Packet::kRequestResult && IsWaitingFor(Packet.request_result().request_id())
 			&& Packet.request_result().result() != portfolio::mmo::FAIL_REASON_NONE))
 	{

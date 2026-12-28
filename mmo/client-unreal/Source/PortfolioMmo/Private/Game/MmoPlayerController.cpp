@@ -431,7 +431,13 @@ bool AMmoPlayerController::WalkToQuestGoal()
 		return false;
 	}
 	// 눌러서 이동(88)과 같다: 대상에게 가던 것과 상호작용을 그만두고 걷는다.
-	return WalkTo(MmoCoordinates::ToWorld(Goal->X, Goal->Z));
+	const bool bWalking = WalkTo(MmoCoordinates::ToWorld(Goal->X, Goal->Z));
+	if (bWalking && AutoHunt.IsOn())
+	{
+		// 켠 채로 두면 길에서 만난 몬스터를 치느라 목표에 가지 못한다.
+		SetAutoHunt(false);
+	}
+	return bWalking;
 }
 
 bool AMmoPlayerController::WalkTo(const FVector& Ground)
@@ -543,6 +549,7 @@ void AMmoPlayerController::UseQuickslot(int32 Index)
 	{
 		if (const std::optional<uint32_t> ItemSlot = Session().Inventory().FirstSlotOf(Slot.id()))
 		{
+			PrepareUse(Slot.id());
 			Session().Send(Session().Inventory().UseItem(*ItemSlot));
 		}
 		return;
@@ -565,6 +572,12 @@ void AMmoPlayerController::SelectTarget(uint32 Id)
 	{
 		Session().Send(*Stop);
 	}
+}
+
+void AMmoPlayerController::PickTarget(uint32 Id)
+{
+	NoteManual();
+	SelectTarget(Id);
 }
 
 void AMmoPlayerController::Engage()
@@ -601,7 +614,6 @@ void AMmoPlayerController::TargetNearest()
 
 void AMmoPlayerController::HandleClick()
 {
-	NoteManual();
 	// 터치 기기에서는 탭이 누르기다(UpdateTouchCamera). 이동은 조이스틱만 쓴다.
 	FVector2D Mouse;
 	if (!UMmoButtonWidget::IsTouchDevice() && GetMousePosition(Mouse.X, Mouse.Y))
@@ -612,6 +624,7 @@ void AMmoPlayerController::HandleClick()
 
 void AMmoPlayerController::PressAt(const FVector2D& ScreenPosition, bool bWalk)
 {
+	NoteManual();
 	// 창이 열린 동안은 손 조작을 막는다.
 	if (!May(MmoWorld::EControl::Target))
 	{
@@ -706,9 +719,8 @@ void AMmoPlayerController::Interact()
 	}
 }
 
-void AMmoPlayerController::Act(const MmoWorld::FInteractTarget& Target)
+void AMmoPlayerController::StandStill()
 {
-	UE_LOG(LogMmoNet, Display, TEXT("Interact with %u (kind %d)"), Target.Id, static_cast<int32>(Target.Kind));
 	// 그 자리에 바로 서고(감속으로 미끄러지면 다음 Move가 시작한 자리를 벗어나 서버가 채집을 취소함), 선 자리를 행동보다 먼저 보낸다
 	// (다음 이동 틱을 기다리면 서버가 한 틱 전 자리로 거리를 보고 "사거리 밖"으로 답함). 둘 다 47에서 봄.
 	if (APawn* Self = GetPawn())
@@ -717,6 +729,8 @@ void AMmoPlayerController::Act(const MmoWorld::FInteractTarget& Target)
 		{
 			Movement->StopMovementImmediately();
 		}
+		// 이번 프레임에 길을 따라 이미 넣은 입력도 버린다. 남기면 한 걸음 더 가서 서버가 취소한다.
+		Self->ConsumeMovementInputVector();
 		const FVector Location = Self->GetActorLocation();
 		portfolio::mmo::Packet Move;
 		if (MoveSender.Flush(MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location), MmoCoordinates::ToYaw(Self->GetActorRotation()), false, Session().World().Ack(), *Move.mutable_move()))
@@ -724,6 +738,22 @@ void AMmoPlayerController::Act(const MmoWorld::FInteractTarget& Target)
 			Session().Send(Move);
 		}
 	}
+}
+
+void AMmoPlayerController::PrepareUse(uint32 ItemId)
+{
+	const portfolio::mmo::data::ItemsRow* Item = Session().Data().Item(ItemId);
+	if (Item && Item->use_ms() > 0)
+	{
+		Intent.Stop(Session().Combat());
+		StandStill();
+	}
+}
+
+void AMmoPlayerController::Act(const MmoWorld::FInteractTarget& Target)
+{
+	UE_LOG(LogMmoNet, Display, TEXT("Interact with %u (kind %d)"), Target.Id, static_cast<int32>(Target.Kind));
+	StandStill();
 	if (Target.Kind == MmoWorld::EInteractKind::PickUp)
 	{
 		// 실패(남의 것, 이미 없음, 가득)는 인벤토리 모델이 사건으로 쌓고 HUD가 띄운다.
@@ -920,6 +950,10 @@ void AMmoPlayerController::HandlePacket(const portfolio::mmo::Packet& Packet)
 			SetAutoHunt(false);
 		}
 	}
+	if (Packet.body_case() == portfolio::mmo::Packet::kActionFailed && Packet.action_failed().request() == portfolio::mmo::REQUEST_KIND_ATTACK)
+	{
+		Intent.Refuse(Packet.action_failed().reason());
+	}
 	if (Packet.body_case() != portfolio::mmo::Packet::kPositionReset)
 	{
 		return;
@@ -929,6 +963,12 @@ void AMmoPlayerController::HandlePacket(const portfolio::mmo::Packet& Packet)
 		const portfolio::mmo::PositionReset& Reset = Packet.position_reset();
 		UE_LOG(LogMmoNet, Display, TEXT("PositionReset to (%d, %d), ack %u"), Reset.x(), Reset.z(), Reset.ack());
 		Self->Teleport(MmoCoordinates::ToWorld(Reset.x(), Reset.z()));
+		// 귀환처럼 사냥하던 자리에서 멀리 옮겨지면 끈다. 켠 채로 두면 둘레에 후보가 없어 켜진 표시만 남는다.
+		const MmoWorld::FPoint Origin = AutoHunt.Origin();
+		if (AutoHunt.IsOn() && FVector2D::Distance(FVector2D(Reset.x(), Reset.z()), FVector2D(Origin.X, Origin.Z)) > Session().Data().Constants.auto_hunt_range() * MmoWorld::Units::PerMeter)
+		{
+			SetAutoHunt(false);
+		}
 	}
 }
 

@@ -206,7 +206,7 @@ namespace
 		Expect(!Apply(World, Combat, Info, Died(5, 0)).has_value() && Combat.Target() == 0, "a dead target is released without a stop when not attacking");
 
 		Combat.SetTarget(6, World);
-		Combat.StartAttack(World);
+		Combat.StartAttack(World, 0);
 		portfolio::mmo::Packet Leave;
 		Leave.mutable_entities_leave()->add_ids(6);
 		const std::optional<portfolio::mmo::Packet> Stop = Apply(World, Combat, Info, Leave);
@@ -215,7 +215,7 @@ namespace
 		Apply(World, Combat, Info, Enter(7, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
 		Apply(World, Combat, Info, Enter(8, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
 		Combat.SetTarget(7, World);
-		Combat.StartAttack(World);
+		Combat.StartAttack(World, 0);
 		const std::optional<portfolio::mmo::Packet> Switched = Combat.SetTarget(8, World);
 		Expect(Switched && Switched->has_attack_stop() && Combat.Target() == 8, "switching targets while attacking sends AttackStop");
 		Expect(!Combat.SetTarget(0, World).has_value(), "releasing without attacking sends nothing");
@@ -231,9 +231,9 @@ namespace
 		Apply(World, Combat, Info, Entered(1));
 		Apply(World, Combat, Info, Enter(5, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
 		Combat.SetTarget(5, World);
-		const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(World);
+		const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(World, 0);
 		Expect(Start && Start->attack_start().target_id() == 5 && Combat.IsPredicted(), "AttackStart predicts the first swing");
-		Expect(!Combat.StartAttack(World).has_value(), "starting again while attacking sends nothing");
+		Expect(!Combat.StartAttack(World, 0).has_value(), "starting again while attacking sends nothing");
 		Apply(World, Combat, Info, Swing(1, 5));
 		Apply(World, Combat, Info, Swing(1, 5));
 		std::vector<MmoWorld::FCombatEvent> Events = Combat.TakeEvents();
@@ -246,12 +246,39 @@ namespace
 		Expect(Combat.IsAttacking(), "another request's failure leaves the attack");
 
 		Combat.StopAttack();
-		Combat.StartAttack(World);
+		Combat.StartAttack(World, 0);
 		portfolio::mmo::Packet Failed;
 		Failed.mutable_action_failed()->set_reason(portfolio::mmo::FAIL_REASON_INVALID_TARGET);
 		Failed.mutable_action_failed()->set_request(portfolio::mmo::REQUEST_KIND_ATTACK);
 		Apply(World, Combat, Info, Failed);
 		Expect(!Combat.IsAttacking() && !Combat.IsPredicted(), "the attack's failure clears the prediction and the attacking mark");
+	}
+
+	/** 지난 공격의 간격(1.5초)이 남은 채 다음 대상을 치면 미리 휘두르지 않고, 늦게 온 AttackSwing에서 동작을 시작한다. 간격이 지났으면 다시 미리 시작한다. */
+	void SwingsAreNotPredictedBeforeTheInterval()
+	{
+		MmoData::FGameData Info = Data();
+		Info.Classes.mutable_rows(1)->set_attack_interval_ms(1500);
+		MmoWorld::FWorldState World;
+		FCombatState Combat;
+		Apply(World, Combat, Info, Entered(1));
+		Apply(World, Combat, Info, Enter(1, portfolio::mmo::ENTITY_KIND_PLAYER, 0, 0, 1));
+		Apply(World, Combat, Info, Enter(5, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
+		Apply(World, Combat, Info, Enter(6, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
+		Combat.SetTarget(5, World);
+		Combat.StartAttack(World, 10);
+		Apply(World, Combat, Info, Swing(1, 5), 10);
+		Combat.SetTarget(6, World);
+		Combat.TakeEvents();
+
+		Expect(Combat.StartAttack(World, 10.5).has_value() && Combat.TakeEvents().empty() && !Combat.IsPredicted(), "a start within the interval is sent without a swing");
+		Apply(World, Combat, Info, Swing(1, 6), 11.5);
+		const std::vector<MmoWorld::FCombatEvent> Late = Combat.TakeEvents();
+		Expect(Late.size() == 1 && Late[0].Kind == MmoWorld::ECombatEventKind::Swing && Late[0].Target == 6, "the swing plays when AttackSwing comes");
+
+		Combat.StopAttack();
+		Combat.StartAttack(World, 13);
+		Expect(Combat.TakeEvents().size() == 1 && Combat.IsPredicted(), "after the interval the swing is predicted again");
 	}
 
 	/** 발사체는 AttackSwing에서 타격까지의 시간(0.3초) 뒤에 공격자의 자리에서 나가 대상 쪽으로 속도대로 가고, 닿으면 지워진다. 근접 공격은 발사체가 없다. */
@@ -419,14 +446,14 @@ namespace
 		Apply(World, Combat, Info, Enter(1, portfolio::mmo::ENTITY_KIND_PLAYER, 0, 0));
 		Apply(World, Combat, Info, Enter(5, portfolio::mmo::ENTITY_KIND_MONSTER, 64, 0, 1));
 		Combat.SetTarget(5, World);
-		Combat.StartAttack(World);
+		Combat.StartAttack(World, 0);
 		Combat.TakeEvents();
 
 		const std::optional<portfolio::mmo::Packet> Stop = Apply(World, Combat, Info, Died(1, 5));
 		Expect(!Stop.has_value() && Combat.Target() == 0 && !Combat.IsAttacking(), "my death releases the target without AttackStop");
 		Expect(World.SelfState().bDead && World.Entities().at(1).Info.dead(), "my death is kept");
 		Combat.SetTarget(5, World);
-		Expect(!Combat.StartAttack(World).has_value(), "no attack while dead");
+		Expect(!Combat.StartAttack(World, 0).has_value(), "no attack while dead");
 
 		portfolio::mmo::Packet Revived;
 		Revived.mutable_revived()->set_id(1);
@@ -434,7 +461,7 @@ namespace
 		Revived.mutable_revived()->set_max_hp(150);
 		Apply(World, Combat, Info, Revived);
 		Expect(!World.SelfState().bDead && !World.Entities().at(1).Info.dead() && World.Entities().at(1).Info.hp() == 45, "Revived stands the entity up with its hp");
-		Expect(Combat.StartAttack(World).has_value(), "attacks are made again after reviving");
+		Expect(Combat.StartAttack(World, 0).has_value(), "attacks are made again after reviving");
 		const std::vector<MmoWorld::FCombatEvent> Events = Combat.TakeEvents();
 		Expect(Events.size() >= 2 && Events[0].Kind == ECombatEventKind::Death && Events[1].Kind == ECombatEventKind::Revive, "death and revive come out as events");
 	}
@@ -446,6 +473,7 @@ int main()
 	NearestEnemyIsALivingMonster();
 	TargetsAreReleasedOnDeathAndLeave();
 	TheFirstSwingIsPredictedOnce();
+	SwingsAreNotPredictedBeforeTheInterval();
 	ProjectilesLaunchAfterTheHitDelay();
 	ProjectilesStartWhereTheShooterIsDrawn();
 	ApproachStopsWhereTheStrikeIsAllowed();

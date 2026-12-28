@@ -93,6 +93,12 @@ public:
 	/** 확인 팝업을 거쳐 캐릭터 선택으로 돌아간다(설정 창. 77). */
 	void ConfirmCharacterSelect();
 
+	/**
+	 * 화면에 필요한 텍스처와 메시가 다 올라왔는지 5ms까지 기다려 본다. 화면을 가린 동안 매 프레임 부른다.
+	 * IStreamingManager의 StreamAllResources는 읽던 소리까지 취소한다. 취소된 소리는 끝까지 나지 않고, 에디터 빌드는 종료하다 죽는다.
+	 */
+	static bool TexturesStreamed();
+
 	/** 확인 팝업을 거쳐 게임을 끝낸다(설정 창의 게임 종료. 77). 월드 안이면 로그아웃을 마친 뒤 끝낸다. */
 	void QuitGame();
 

@@ -340,7 +340,7 @@ namespace
 		Expect(Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_SLOW, 0).value_or(0) == 50, "my slow is 50%");
 		Expect(!Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_SLOW, 3), "the slow ends at its end tick");
 
-		Scene.Combat.StartAttack(Scene.World);
+		Scene.Combat.StartAttack(Scene.World, 0);
 		Scene.Apply(Effect(Me, 1, Start + 40));
 		Expect(Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_STUN, 0).has_value(), "I am stunned");
 		Expect(Scene.Combat.PressSkill(104, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_STUNNED, "a stunned player cannot press skills");
@@ -407,6 +407,8 @@ namespace
 		Expect(Scene.Combat.MayAttack(Scene.World, Other) && !Scene.Combat.TakeForceNotice(), "force allows attacking a player");
 		const MmoWorld::FSkillFire Hit = Scene.Fire(101, Map);
 		Expect(Hit.Packets.size() == 1 && Hit.Packets[0].use_skill().target_id() == Other && Hit.Packets[0].use_skill().force_attack(), "the skill carries the force flag");
+		Scene.Combat.Reset();
+		Expect(!Scene.Combat.IsForceAttack() && !Scene.Combat.MayAttack(Scene.World, Other), "force does not carry over to the next character");
 	}
 
 	/**
@@ -460,6 +462,50 @@ namespace
 		Expect(!AfterDeath && Scene.Combat.Target() == 0, "my death releases the target without AttackStop");
 	}
 
+	/** 서버는 발동하기 전에 죽거나 기절한 시전자의 스킬을 답 없이 버린다. 기다리던 답을 접어야 되살아난 뒤에 다시 쓸 수 있다. */
+	void AnUnansweredSkillEndsWithDeathOrStun()
+	{
+		const MmoWorld::FFieldMap Map = Field(32);
+		FScene Dying;
+		Dying.Fire(101, Map);
+		Expect(Dying.Combat.IsSkillBusy(), "the skill waits for its answer");
+		Packet Died;
+		Died.mutable_died()->set_id(Me);
+		Dying.Apply(Died);
+		Packet Revived;
+		Revived.mutable_revived()->set_id(Me);
+		Revived.mutable_revived()->set_hp(100);
+		Dying.Apply(Revived);
+		Dying.Combat.SetTarget(Monster, Dying.World);
+		Expect(!Dying.Combat.IsSkillBusy() && Dying.Combat.PressSkill(101, Dying.World, Dying.GameData, 0) == portfolio::mmo::FAIL_REASON_NONE, "skills work again after reviving");
+
+		FScene Stunned;
+		Stunned.Fire(101, Map);
+		Stunned.Apply(Effect(Monster, 1, Start + 20));
+		Expect(Stunned.Combat.IsSkillBusy(), "another's stun keeps my request");
+		Stunned.Apply(Effect(Me, 1, Start + 20));
+		Expect(!Stunned.Combat.IsSkillBusy() && Stunned.Combat.PressSkill(101, Stunned.World, Stunned.GameData, 2) == portfolio::mmo::FAIL_REASON_NONE, "skills work again after the stun");
+	}
+
+	/** 파티원에게 쓴 회복은 그 파티원에게, 그 자리에서 쓰는 스킬은 시전자에게 연출을 둔다. */
+	void HealsShowOnTheHealedMember()
+	{
+		FScene Scene(5);
+		Scene.Apply(Enter(3, portfolio::mmo::ENTITY_KIND_PLAYER, M, 0));
+		MmoWorld::FParty Party;
+		Packet State;
+		State.mutable_party_state()->set_party_id(1);
+		State.mutable_party_state()->set_leader_id(Me);
+		State.mutable_party_state()->add_members()->set_id(Me);
+		State.mutable_party_state()->add_members()->set_id(3);
+		Party.Apply(State);
+		const portfolio::mmo::data::SkillsRow& Heal = *Scene.GameData.Skill(203);
+		Expect(FCombatState::EffectAnchor(Heal, Me, 3, Scene.World, Party) == 3, "my heal on a member shows on the member");
+		Expect(FCombatState::EffectAnchor(Heal, 3, Me, Scene.World, Party) == Me, "a member's heal on me shows on me");
+		Expect(FCombatState::EffectAnchor(Heal, Me, Monster, Scene.World, Party) == Me, "my heal with a monster selected stays on me");
+		Expect(FCombatState::EffectAnchor(*Scene.GameData.Skill(101), Me, Monster, Scene.World, Party) == Monster, "a strike shows on its target");
+	}
+
 	/** 죽은 채 넘겨받은 내 개체(46): EntityEnter가 죽었다고 오면 내 상태가 죽음이 되고 사망 화면의 사건이 한 번 나며, 공격과 스킬을 보내지 않는다. */
 	void ADeadTakeOverStartsDead()
 	{
@@ -468,7 +514,7 @@ namespace
 		Dead.mutable_entities_enter()->mutable_entities(0)->set_dead(true);
 		Scene.Apply(Dead);
 		Expect(Scene.World.SelfState().bDead && Scene.World.TakeDiedOnEnter() && !Scene.World.TakeDiedOnEnter(), "a dead self entity starts the death screen once");
-		Expect(!Scene.Combat.StartAttack(Scene.World) && Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_DEAD, "a dead takeover sends no requests");
+		Expect(!Scene.Combat.StartAttack(Scene.World, 0) && Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_DEAD, "a dead takeover sends no requests");
 	}
 
 	/** 이동 입력을 쥔 채 시전 시간이 있는 스킬을 보내면 세우고 밀린 위치를 먼저 보내며, 쥐고 있던 입력은 한 번 놓을 때까지 막는다. */
@@ -762,6 +808,8 @@ int main(int ArgumentCount, char** Arguments)
 	MySlowAndStunAreAnswered();
 	TargetSkillsApproachAndSelfSkillsFireInPlace();
 	PlayersNeedForceAttack();
+	AnUnansweredSkillEndsWithDeathOrStun();
+	HealsShowOnTheHealedMember();
 	ADeadTakeOverStartsDead();
 	SummonsChangeTargetingAndStops();
 	CastsStopAndIgnoreTheHeldMove();

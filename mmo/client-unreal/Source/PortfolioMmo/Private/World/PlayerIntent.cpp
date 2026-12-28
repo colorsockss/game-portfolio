@@ -61,6 +61,14 @@ namespace MmoWorld
 		Become(Combat.Target() != 0 && Combat.MayAttack(World, Combat.Target(), Party) ? EIntent::Engage : EIntent::None);
 	}
 
+	void FPlayerIntent::Refuse(portfolio::mmo::FailReason Reason)
+	{
+		if (Current == EIntent::Engage && Reason != portfolio::mmo::FAIL_REASON_BUSY)
+		{
+			Become(EIntent::None);
+		}
+	}
+
 	void FPlayerIntent::Interact(const FInteractTarget& Target, FCombatState& Combat)
 	{
 		Stop(Combat);
@@ -202,7 +210,8 @@ namespace MmoWorld
 		if (FCombatState::CanStrikeFrom(Frame.Field, Frame.X, Frame.Z, Enemy, Attack->RangeMeters))
 		{
 			Follower.Start({});
-			if (!Combat.IsAttacking() && !Frame.bStunned)
+			// 시전이나 귀환이 진행 중이면 서버가 거절하므로 끝난 뒤에 친다.
+			if (!Combat.IsAttacking() && !Frame.bStunned && !Me->Info.has_progress())
 			{
 				// 밀린 위치를 먼저 보내 서버가 지금 자리에서 사거리와 선을 보게 한다. 길을 버리고 서서 치므로 움직이는 중 표시는 끈다.
 				portfolio::mmo::Packet Move;
@@ -210,7 +219,7 @@ namespace MmoWorld
 				{
 					Step.Packets.push_back(Move);
 				}
-				if (const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(Frame.World))
+				if (const std::optional<portfolio::mmo::Packet> Start = Combat.StartAttack(Frame.World, Frame.NowSeconds))
 				{
 					Step.Packets.push_back(*Start);
 				}

@@ -86,7 +86,7 @@ void UMmoAnimInstance::StopAction()
 
 namespace
 {
-	/** 쓰러진 자세로 멈추는 곳: 끝에서 이만큼 앞(초). 끝에 닿으면 몽타주가 끝나 이동 동작으로 돌아가므로 그 전에 멈춘다. */
+	/** 이미 쓰러진 채 들어온 몸이 시작하는 곳: 끝에서 이만큼 앞(초). */
 	constexpr float HoldBeforeEnd = 0.05f;
 }
 
@@ -97,6 +97,11 @@ void UMmoAnimInstance::PlayDeath(UAnimSequenceBase* Sequence, bool bAlreadyDown)
 		return;
 	}
 	DeathMontage = PlaySlotAnimationAsDynamicMontage(Sequence, SlotName, bAlreadyDown ? 0.0f : 0.1f, 0.0f);
+	if (FAnimMontageInstance* Playing = DeathMontage ? GetActiveInstanceForMontage(DeathMontage) : nullptr)
+	{
+		// 끝나면 마지막 자세로 멈춘다. 멀리 있는 몸은 애니메이션을 몇 프레임에 한 번만 갱신하므로 끝나기 직전에 직접 멈추려 하면 놓치고 일어선다.
+		Playing->bEnableAutoBlendOut = false;
+	}
 	if (DeathMontage && bAlreadyDown)
 	{
 		Montage_SetPosition(DeathMontage, DeathMontage->GetPlayLength() - HoldBeforeEnd);
@@ -131,10 +136,6 @@ void UMmoAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	else if (bCharging)
 	{
 		SetCharge(0.f);
-	}
-	if (DeathMontage && Montage_IsPlaying(DeathMontage) && Montage_GetPosition(DeathMontage) >= DeathMontage->GetPlayLength() - HoldBeforeEnd)
-	{
-		Montage_Pause(DeathMontage);
 	}
 	// 온몸으로 트는 동작 중에 움직이기 시작하면 다리가 미끄러지지 않게 같은 자리부터 상체 슬롯으로 넘긴다(한 그룹이라 온몸의 것은 섞여 꺼짐).
 	// 정지할 때는 더 낮은 기준으로 되돌려 보간 오차로 두 슬롯을 반복 전환하지 않는다.

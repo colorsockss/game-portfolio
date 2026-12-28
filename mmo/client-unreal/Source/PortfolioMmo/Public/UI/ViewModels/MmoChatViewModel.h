@@ -29,8 +29,8 @@ public:
 	/** 채널을 귓속말로 바꾼다(대상 정보창의 귓속말 버튼). */
 	void StartWhisper();
 
-	/** 입력한 줄을 지금 채널로 보낸다. /로 시작하는 줄은 개발 명령(68)이다. */
-	void Send(const FString& Text, const FString& To);
+	/** 입력한 줄을 지금 채널로 보낸다. /로 시작하는 줄은 개발 명령(68)이다. 다시 붙는 중이라 보낼 수 없으면 false. */
+	bool Send(const FString& Text, const FString& To);
 
 	/** Constants의 채팅 길이(UTF-8 바이트)를 넘는 글을 잘라 돌려준다. */
 	FString Trim(const FString& Text) const;

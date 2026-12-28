@@ -5,7 +5,6 @@
 
 #include "Components/TextBlock.h"
 #include "UI/MmoButtonWidget.h"
-#include "ContentStreaming.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Net/MmoSession.h"
@@ -357,7 +356,7 @@ void UMmoCharacterSelectWidget::RevealPreview()
 		PreviewCamera->ForEachComponent<UPrimitiveComponent>(false, Check);
 	}
 	// 메모리가 모자라 텍스처가 다 올라오지 못하는 기기에서도 3초 뒤에는 보인다.
-	if (!bReady || (FPlatformTime::Seconds() < PreviewDeadline && IStreamingManager::Get().StreamAllResources(.005f) > 0))
+	if (!bReady || (FPlatformTime::Seconds() < PreviewDeadline && !UMmoUiFlow::TexturesStreamed()))
 	{
 		return;
 	}

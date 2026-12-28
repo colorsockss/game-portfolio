@@ -125,9 +125,12 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 		}
 	}
 
-	if (Now.Target != ShownTarget || bLanguage)
+	// 대상이 플레이어면 고른 채로 레벨이 오를 수 있다.
+	const uint32 TargetLevel = Now.Target != 0 ? Entities.at(Now.Target).Info.level() : 0;
+	if (Now.Target != ShownTarget || TargetLevel != ShownTargetLevel || bLanguage)
 	{
 		ShownTarget = Now.Target;
+		ShownTargetLevel = TargetLevel;
 		ShownTargetHp = MAX_uint64;
 		// 귓속말·초대 버튼만 누를 수 있게 칸은 자식만 입력을 받는다(41).
 		UI_SET(TargetVisibility, Shown(Now.Target != 0, ESlateVisibility::SelfHitTestInvisible));

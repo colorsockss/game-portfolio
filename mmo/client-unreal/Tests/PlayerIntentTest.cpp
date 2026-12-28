@@ -125,6 +125,39 @@ namespace
 		Expect(Scene.Intent.IsIdle() && !Gone.Direction, "a target that left ends the intent and its path");
 	}
 
+	/** 서버가 공격을 거절하면 되풀이해 보내지 않고 그만둔다. 진행 중인 일(시전, 귀환) 때문이면 끝난 뒤에 이어 친다. */
+	void ARefusedAttackIsNotSentAgain()
+	{
+		const auto Fail = [](FScene& Scene, portfolio::mmo::FailReason Reason)
+		{
+			Packet Failed;
+			Failed.mutable_action_failed()->set_reason(Reason);
+			Failed.mutable_action_failed()->set_request(portfolio::mmo::REQUEST_KIND_ATTACK);
+			Scene.Combat.Apply(Failed, Scene.World, Scene.Info, 0);
+			Scene.Intent.Refuse(Reason);
+		};
+		FScene Scene;
+		Scene.Intent.SelectTarget(Monster, Scene.Combat, Scene.World);
+		Scene.Intent.Engage(Scene.World, Scene.Combat, nullptr);
+		Scene.Update(9, 0);
+		Fail(Scene, portfolio::mmo::FAIL_REASON_INVALID_TARGET);
+		Expect(Scene.Intent.IsIdle() && Scene.Update(9, 0).Packets.empty(), "a refused attack ends the intent");
+
+		Scene.Intent.Engage(Scene.World, Scene.Combat, nullptr);
+		Scene.Update(9, 0);
+		Packet Recall;
+		Recall.mutable_progress()->set_id(Me);
+		Recall.mutable_progress()->mutable_state()->set_kind(portfolio::mmo::PROGRESS_KIND_RECALL);
+		Scene.World.Apply(Recall, 0);
+		Fail(Scene, portfolio::mmo::FAIL_REASON_BUSY);
+		Expect(Scene.Intent.Kind() == EIntent::Engage && Scene.Update(9, 0).Packets.empty(), "it waits while something is in progress");
+		Packet Cancelled;
+		Cancelled.mutable_progress_cancelled()->set_id(Me);
+		Scene.World.Apply(Cancelled, 0);
+		const FIntentStep Again = Scene.Update(9, 0);
+		Expect(!Again.Packets.empty() && Again.Packets.back().body_case() == Packet::kAttackStart, "it attacks when the progress ends");
+	}
+
 	/** 상호작용하러 가면 거리 밖에서는 걷고, 거리 안에 서면 그 일을 한 번 부르고 끝난다. 기절하면 그만둔다. */
 	void InteractingWalksThenActsOnce()
 	{
@@ -190,6 +223,7 @@ namespace
 int main()
 {
 	EngagingWalksIntoRangeThenAttacksOnce();
+	ARefusedAttackIsNotSentAgain();
 	InteractingWalksThenActsOnce();
 	ANewIntentReplacesTheOldOne();
 	WithoutAPathTheGroundPressIsIgnoredAndAnApproachEnds();

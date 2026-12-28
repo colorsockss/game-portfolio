@@ -222,7 +222,7 @@ private:
 	void DrawPets(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, double ServerTick, float DeltaTime);
 
 	/** 개발용(104): -MmoFxPreview=101,202,…면 스킬마다 차례로 그 연출(시전, 쓰기, 맞기)만 내 캐릭터 앞에서 튼다(전투 없이 확인). */
-	void PreviewEffects(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, double Now);
+	void PreviewEffects(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data);
 
 	/** 보스의 예고된 범위(43): 바깥 원과, 피해를 주는 틱까지 차오르는 안쪽 원. 끝난 예고는 감춘다. */
 	void DrawWarnings(MmoWorld::FBossWatch& Watch, const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, double ServerTick);

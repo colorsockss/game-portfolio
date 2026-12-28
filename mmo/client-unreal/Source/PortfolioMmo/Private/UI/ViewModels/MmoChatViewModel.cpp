@@ -62,8 +62,6 @@ void UMmoChatViewModel::Refresh(UMmoSession& InSession)
 		return;
 	}
 	ShownRevision = Log.Revision();
-	const MmoWorld::FEntity* Self = InSession.World().SelfEntity();
-	const std::string MyName = Self ? Self->Info.name() : std::string();
 	Lines.Reset();
 	LineKinds.Reset();
 	for (const MmoWorld::FChatLine& Line : Log.Lines())
@@ -72,7 +70,7 @@ void UMmoChatViewModel::Refresh(UMmoSession& InSession)
 		const FString Body = UTF8_TO_TCHAR(Line.Text.c_str());
 		// 내가 보낸 귓속말은 받는 사람을, 나머지는 보낸 사람을 앞에 둔다.
 		Lines.Add(Line.Kind == MmoWorld::EChatKind::System ? MmoText::Format(&InSession, TEXT("chat.systemLine"), { Kind, Body })
-			: Line.Kind == MmoWorld::EChatKind::Whisper && Line.Sender == MyName ? MmoText::Format(&InSession, TEXT("chat.whisperTo"), { Kind, UTF8_TO_TCHAR(Line.To.c_str()), Body })
+			: Line.Kind == MmoWorld::EChatKind::Whisper && Line.bMine ? MmoText::Format(&InSession, TEXT("chat.whisperTo"), { Kind, UTF8_TO_TCHAR(Line.To.c_str()), Body })
 			: MmoText::Format(&InSession, TEXT("chat.line"), { Kind, UTF8_TO_TCHAR(Line.Sender.c_str()), Body }));
 		LineKinds.Add(static_cast<int32>(Line.Kind));
 	}
@@ -89,14 +87,19 @@ void UMmoChatViewModel::StartWhisper()
 	Channel = portfolio::mmo::CHAT_CHANNEL_WHISPER;
 }
 
-void UMmoChatViewModel::Send(const FString& Text, const FString& To)
+bool UMmoChatViewModel::Send(const FString& Text, const FString& To)
 {
 	UMmoSession& Net = Session();
+	if (Net.Phase() != MmoWorld::ESessionPhase::InWorld)
+	{
+		return false;
+	}
 	if (const std::optional<portfolio::mmo::Packet> Packet = MmoWorld::ChatInputPacket(TCHAR_TO_UTF8(*Text), static_cast<portfolio::mmo::ChatChannel>(Channel), TCHAR_TO_UTF8(*To),
 		Net.Data().Constants.chat_max_bytes()))
 	{
 		Net.Send(*Packet);
 	}
+	return true;
 }
 
 FString UMmoChatViewModel::Trim(const FString& Text) const

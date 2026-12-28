@@ -476,6 +476,10 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 				const FMmoEntityVisual* Row = LookOf(Event.Target);
 				const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
 				MmoCharacterLook::SetDead(*Mesh, *Placeholder, Row ? Row->Death.Get() : nullptr, bDead, false);
+				if (AMmoEntityActor* Other = Cast<AMmoEntityActor>(Actor))
+				{
+					Other->SetPickable(!bDead);
+				}
 				if (!bDead)
 				{
 					Cues().Play(EMmoCue::Revive, 0, 0, ChestOf(*Actor));
@@ -518,7 +522,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		GroundContacts->Flush();
 	}
 #if !UE_BUILD_SHIPPING
-	PreviewEffects(World, Session->Data(), Now);
+	PreviewEffects(World, Session->Data());
 #endif
 }
 
@@ -1225,8 +1229,9 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 		GatherLight(Event.Attacker, Skill->hit_delay_ms() * .001f);
 		return;
 	}
-	// 자기 중심의 범위와 그 자리에서 쓰는 스킬은 시전자에, 나머지는 대상에 둔다. 시전자를 받지 않았으면(0) 대상 쪽만.
-	const uint32 Anchor = !MmoWorld::FCombatState::TargetsOther(*Skill) && Event.Attacker != 0 ? Event.Attacker : Event.Target;
+	// 자기 중심의 범위와 그 자리에서 쓰는 스킬은 시전자에, 파티원에게 쓴 회복과 강화, 나머지는 대상에 둔다. 시전자를 받지 않았으면(0) 대상 쪽만.
+	const UMmoSession& Session = *GetWorld()->GetGameInstance()->GetSubsystem<UMmoSession>();
+	const uint32 Anchor = MmoWorld::FCombatState::EffectAnchor(*Skill, Event.Attacker, Event.Target, Session.World(), Session.Party());
 	PendingHits.Add({ FPlatformTime::Seconds() + Skill->hit_delay_ms() / 1000.0, Event.Skill, Anchor, Event.Attacker });
 }
 
@@ -1240,12 +1245,12 @@ FVector UMmoEntitySubsystem::ImpactOf(uint32 Attacker, uint32 Target, AActor& Ac
 	const FMmoEntityVisual* Row = LookOf(Target);
 	if (const USkeletalMesh* Mesh = Row ? Row->Mesh.Get() : nullptr)
 	{
-		// 메시는 +Y가 얼굴이다.
+		// 메시는 +Y가 얼굴이다. 앞으로 든 무기까지 상자에 들어 있어 앞뒤 가운데 짧은 쪽을 몸의 길이로 본다. 앞만 보면 기사의 타격점이 칼끝으로 밀려나 허공에서 터진다.
 		const FBoxSphereBounds Bounds = Mesh->GetImportedBounds();
 		const FVector Side = -ComponentsOf(Actor).Key->GetComponentQuat().UnrotateVector(Facing);
 		if (Side.Y > .5)
 		{
-			Reach = FMath::Max(Reach, (Bounds.Origin.Y + Bounds.BoxExtent.Y) * Row->Scale * .8 * Side.Y);
+			Reach = FMath::Max(Reach, (Bounds.BoxExtent.Y - FMath::Abs(Bounds.Origin.Y)) * Row->Scale * .8 * Side.Y);
 		}
 	}
 	const double Top = FMath::Min(Height * .53 + 25., FMath::Min(150., BodyHeight(Attacker) * .85));
@@ -1510,8 +1515,10 @@ void UMmoEntitySubsystem::StartCast(const MmoWorld::FCombatEvent& Event, const M
 	}
 }
 
-void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, double Now)
+void UMmoEntitySubsystem::PreviewEffects(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data)
 {
+	// 느린 화면(slomo)으로 살필 때 동작과 이펙트가 함께 느려지도록 게임의 시계를 쓴다.
+	const double Now = GetWorld()->GetTimeSeconds();
 	FString List;
 	const AActor* Self = FindActor(World.SelfId());
 	if (!Self || !MmoDev::List(TEXT("MmoFxPreview="), List))
@@ -2109,7 +2116,15 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 		Mesh->SetCustomPrimitiveDataFloat(MmoCharacterLook::HideVariationIndex, Shade);
 	}
 	const FMmoEntityVisual* Row = Visuals->Find(Info.kind(), KeyOf(Info));
-	// 움직이지 않는 개체(채집물, 바닥 아이템)는 스태틱 메시 하나다. 불러오는 동안은 종류의 자리 표시다.
+	// 불러오는 동안은 아무것도 그리지 않는다. 색 상자와 캡슐이 잠깐 비치면 고장으로 보인다. 도형은 그림이 없는 템플릿에만 쓴다.
+	const auto Stand = [this, Kind = Info.kind()](AActor& Body, bool bLoading)
+	{
+		const auto [Skin, Shape] = ComponentsOf(Body);
+		const FMmoPlaceholder* Look = Visuals->PlaceholderOf(Kind);
+		MmoCharacterLook::ShowPlaceholder(*Skin, *Shape, Look && !bLoading ? Look->Mesh.Get() : nullptr, Visuals->PlaceholderMaterial, Look ? Look->Color : FLinearColor::White,
+			Look ? Look->Scale : FVector(0.6, 0.6, 1.8));
+	};
+	// 움직이지 않는 개체(채집물, 바닥 아이템)는 스태틱 메시 하나다.
 	if (Row && !Row->Prop.IsNull())
 	{
 		if (UStaticMesh* Prop = Row->Prop.Get())
@@ -2117,18 +2132,22 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 			MmoCharacterLook::ApplyProp(*Mesh, *Placeholder, Prop, Row->Scale);
 			return;
 		}
-		const FMmoPlaceholder* Look = Visuals->PlaceholderOf(Info.kind());
-		MmoCharacterLook::ShowPlaceholder(*Mesh, *Placeholder, Look ? Look->Mesh.Get() : nullptr, Visuals->PlaceholderMaterial, Look ? Look->Color : FLinearColor::White,
-			Look ? Look->Scale : FVector(0.6, 0.6, 1.8));
+		Stand(Actor, true);
 		const TWeakObjectPtr<AActor> Requested(&Actor);
-		LoadLook(*Row, FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row]()
+		LoadLook(*Row, FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row, Stand]()
 		{
 			AActor* Current = FindActor(Id);
-			if (Requested.IsValid() && Current == Requested.Get() && Row->Prop.Get())
+			if (!Requested.IsValid() || Current != Requested.Get())
 			{
-				const auto [LoadedMesh, LoadedPlaceholder] = ComponentsOf(*Current);
-				MmoCharacterLook::ApplyProp(*LoadedMesh, *LoadedPlaceholder, Row->Prop.Get(), Row->Scale);
+				return;
 			}
+			if (!Row->Prop.Get())
+			{
+				Stand(*Current, false);
+				return;
+			}
+			const auto [LoadedMesh, LoadedPlaceholder] = ComponentsOf(*Current);
+			MmoCharacterLook::ApplyProp(*LoadedMesh, *LoadedPlaceholder, Row->Prop.Get(), Row->Scale);
 		}));
 		return;
 	}
@@ -2141,9 +2160,7 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 		return;
 	}
 
-	const FMmoPlaceholder* Look = Visuals->PlaceholderOf(Info.kind());
-	MmoCharacterLook::ShowPlaceholder(*Mesh, *Placeholder, Look ? Look->Mesh.Get() : nullptr, Visuals->PlaceholderMaterial, Look ? Look->Color : FLinearColor::White,
-		Look ? Look->Scale : FVector(0.6, 0.6, 1.8));
+	Stand(Actor, Row != nullptr);
 	ShowDeadIfDead(Id, *Mesh, *Placeholder, nullptr);
 	if (!Row)
 	{
@@ -2155,12 +2172,17 @@ void UMmoEntitySubsystem::ShowEntity(uint32 Id, AActor& Actor, const portfolio::
 	const double Started = FPlatformTime::Seconds();
 	LoadLook(
 		*Row,
-		FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row, Started]()
+		FStreamableDelegate::CreateWeakLambda(this, [this, Id, Requested, Row, Started, Stand]()
 		{
 			// 그동안 개체가 나갔거나 다시 들어와 다른 액터가 되었으면 버린다(새 액터는 자기 요청을 따로 했다).
 			AActor* Current = FindActor(Id);
-			if (!Requested.IsValid() || Current != Requested.Get() || !Row->Mesh.Get() || !Row->Animation.Get())
+			if (!Requested.IsValid() || Current != Requested.Get())
 			{
+				return;
+			}
+			if (!Row->Mesh.Get() || !Row->Animation.Get())
+			{
+				Stand(*Current, false);
 				return;
 			}
 
@@ -2180,6 +2202,10 @@ void UMmoEntitySubsystem::ShowDeadIfDead(uint32 Id, USkeletalMeshComponent& Mesh
 	if (Found != Entities.end() && Found->second.Info.dead())
 	{
 		MmoCharacterLook::SetDead(Mesh, Placeholder, Row ? Row->Death.Get() : nullptr, true, true);
+		if (AMmoEntityActor* Other = Cast<AMmoEntityActor>(Mesh.GetOwner()))
+		{
+			Other->SetPickable(false);
+		}
 	}
 }
 

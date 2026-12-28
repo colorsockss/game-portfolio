@@ -49,6 +49,8 @@ void UMmoLoginViewModel::LogIn(const FString& Id)
 
 void UMmoLoginViewModel::HandleConnected()
 {
+	// 서버가 내려가며 알린 까닭은 다시 붙으면 끝난 일이다. 남겨 두면 다음 끊김을 설명하지 않는다.
+	bExplained = false;
 	UI_SET_TEXT(Status, MmoText::Get(&Session(), TEXT("login.loggingIn")));
 }
 
@@ -145,6 +147,12 @@ void UMmoCharacterSelectViewModel::Enter()
 	UMmoSession& Net = Session();
 	if (bEntering || Selected == INDEX_NONE || Selected >= Net.Characters().characters_size())
 	{
+		return;
+	}
+	if (Net.Phase() != MmoWorld::ESessionPhase::Characters)
+	{
+		// 다시 붙는 중의 요청은 보내지지 않는다. 들어가는 중으로 두면 답 없이 잠긴다.
+		UI_SET_TEXT(Status, MmoText::Get(&Net, TEXT("connection.reconnecting")));
 		return;
 	}
 	bEntering = true;
@@ -252,6 +260,11 @@ void UMmoCharacterCreateViewModel::ToggleDemo()
 void UMmoCharacterCreateViewModel::Create(const FString& Name)
 {
 	UMmoSession& Net = Session();
+	if (Net.Phase() != MmoWorld::ESessionPhase::Characters)
+	{
+		UI_SET_TEXT(Status, MmoText::Get(&Net, TEXT("connection.reconnecting")));
+		return;
+	}
 	UI_SET(bCreateWaiting, true);
 	UI_SET_TEXT(Status, MmoText::Get(&Net, TEXT("create.creating")));
 	const auto Class = bArcherSelected ? portfolio::mmo::CHARACTER_CLASS_ARCHER
@@ -261,6 +274,13 @@ void UMmoCharacterCreateViewModel::Create(const FString& Name)
 
 void UMmoCharacterCreateViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 {
+	if (Packet.body_case() == portfolio::mmo::Packet::kLoginResult)
+	{
+		// 끊긴 동안의 요청은 답이 오지 않는다. 다시 붙으면 다시 누를 수 있게 한다.
+		UI_SET(bCreateWaiting, false);
+		UI_SET_TEXT(Status, FText::GetEmpty());
+		return;
+	}
 	if (!bCreateWaiting || Packet.body_case() != portfolio::mmo::Packet::kCreateCharacterResult)
 	{
 		return;

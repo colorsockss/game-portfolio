@@ -73,8 +73,10 @@ void UMmoChatWidget::ShowLines(UObject* Source, UE::FieldNotification::FFieldId 
 
 void UMmoChatWidget::Send()
 {
-	Chat->Send(InputBox->GetText().ToString(), ToBox->GetText().ToString());
-	InputBox->SetText(FText::GetEmpty());
+	if (Chat->Send(InputBox->GetText().ToString(), ToBox->GetText().ToString()))
+	{
+		InputBox->SetText(FText::GetEmpty());
+	}
 }
 
 void UMmoChatWidget::HandleCommitted(const FText& Text, ETextCommit::Type CommitMethod)

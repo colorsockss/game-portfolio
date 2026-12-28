@@ -13,6 +13,7 @@
 #include "Net/MmoConnection.h"
 #include "Net/MmoSettings.h"
 #include "HAL/IConsoleManager.h"
+#include "World/ChatLog.h"
 #include "World/DevCommand.h"
 
 void UMmoSession::Initialize(FSubsystemCollectionBase& Collection)
@@ -135,6 +136,9 @@ void UMmoSession::LogOut()
 	HandleClosed(LoggedOutReason);
 }
 
+/** ID와 이름을 싣는 바이트의 상한. 규칙(16자, 한글 12자)보다 길어 틀린 이름은 틀렸다는 답을 받고, 패킷 상한(256)은 넘지 않는다. */
+constexpr size_t LongestName = 64;
+
 void UMmoSession::CreateCharacter(const FString& Name, portfolio::mmo::CharacterClass Class, bool bDemo)
 {
 	if (Flow.Phase() != MmoWorld::ESessionPhase::Characters)
@@ -142,8 +146,7 @@ void UMmoSession::CreateCharacter(const FString& Name, portfolio::mmo::Character
 		return;
 	}
 	portfolio::mmo::Packet Packet;
-	const FTCHARToUTF8 Utf8(*Name);
-	Packet.mutable_create_character()->set_name(Utf8.Get(), Utf8.Length());
+	Packet.mutable_create_character()->set_name(MmoWorld::TrimUtf8(TCHAR_TO_UTF8(*Name), LongestName));
 	Packet.mutable_create_character()->set_character_class(Class);
 	Packet.mutable_create_character()->set_demo(bDemo);
 	Connection().Send(Packet);
@@ -155,6 +158,8 @@ void UMmoSession::EnterWorld(uint64 CharacterId)
 	if (Flow.EnterWorld(CharacterId))
 	{
 		LastCharacterId = CharacterId;
+		// 나온 뒤에 도착한 앞 월드의 패킷이 넣은 개체를 비운다.
+		State.Reset(false);
 		SendEnterWorld(CharacterId);
 	}
 }
@@ -236,8 +241,7 @@ void UMmoSession::HandleConnected()
 	portfolio::mmo::Packet Packet;
 	portfolio::mmo::Login* Login = Packet.mutable_login();
 	Login->set_protocol_version(portfolio::mmo::PROTOCOL_VERSION_CURRENT);
-	const FTCHARToUTF8 Utf8(*CurrentLoginId);
-	Login->set_login_id(Utf8.Get(), Utf8.Length());
+	Login->set_login_id(MmoWorld::TrimUtf8(TCHAR_TO_UTF8(*CurrentLoginId), LongestName));
 	Login->set_data_hash(GameData.Hash);
 	Connection().Send(Packet);
 	Flow.Connected();

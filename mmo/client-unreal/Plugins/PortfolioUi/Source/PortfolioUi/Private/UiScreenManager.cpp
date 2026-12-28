@@ -149,8 +149,14 @@ void UUiScreenManager::Open(FScreenId Screen, FOnShown OnShown)
 
 void UUiScreenManager::Close(FScreenId Screen)
 {
+	UUserWidget* Found = Widgets.FindRef(Screen.Value);
+	if (!Stack.IsOpen(Screen) && (!Found || !Found->GetParent()))
+	{
+		// 이미 닫힌 화면이다. 입력 모드를 다시 걸면 쓰고 있던 채팅의 포커스가 빠진다.
+		return;
+	}
 	Stack.Close(Screen);
-	if (UUserWidget* Found = Widgets.FindRef(Screen.Value))
+	if (Found)
 	{
 		Found->RemoveFromParent();
 	}

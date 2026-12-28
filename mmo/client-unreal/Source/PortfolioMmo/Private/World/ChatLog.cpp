@@ -39,7 +39,7 @@ namespace MmoWorld
 		{
 			Bubbles.push_back({ Chat.sender_id(), Chat.text() });
 		}
-		Push({ KindOf(Chat.channel()), Chat.sender_name(), Chat.to(), Chat.text() });
+		Push({ KindOf(Chat.channel()), Chat.sender_name(), Chat.to(), Chat.text(), Chat.sender_id() == World.SelfId() });
 	}
 
 	void FChatLog::AddSystem(std::string Text)
@@ -80,7 +80,8 @@ namespace MmoWorld
 		Chat->set_text(TrimUtf8(Text, MaxBytes));
 		if (Channel == portfolio::mmo::CHAT_CHANNEL_WHISPER)
 		{
-			Chat->set_to(To);
+			// 이름은 12자(36바이트)까지다. 한 글자를 남겨 두어 앞이 같은 다른 이름으로 바뀌지 않게 하고, 패킷이 상한을 넘어 끊기지 않게 한다.
+			Chat->set_to(TrimUtf8(To, 39));
 		}
 		return Packet;
 	}

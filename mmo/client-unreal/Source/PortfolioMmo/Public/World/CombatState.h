@@ -139,8 +139,8 @@ namespace MmoWorld
 		 */
 		std::optional<portfolio::mmo::Packet> SetTarget(uint32_t Id, const FWorldState& World);
 
-		/** 대상을 공격하기 시작한다(다가간 뒤, 밀린 위치를 보낸 뒤). 이미 공격 중이거나 내가 죽어 있으면 nullopt. 첫 공격이면 내 공격 동작을 미리 쌓는다. */
-		std::optional<portfolio::mmo::Packet> StartAttack(const FWorldState& World);
+		/** 대상을 공격하기 시작한다(다가간 뒤, 밀린 위치를 보낸 뒤). 이미 공격 중이거나 내가 죽어 있으면 nullopt. 지난 공격의 간격이 지났으면 내 공격 동작을 미리 쌓는다. */
+		std::optional<portfolio::mmo::Packet> StartAttack(const FWorldState& World, double NowSeconds);
 
 		/** 공격을 멈춘다. 공격 중이 아니었으면 nullopt. */
 		std::optional<portfolio::mmo::Packet> StopAttack();
@@ -176,6 +176,9 @@ namespace MmoWorld
 
 		/** 대상에게 쓰는 스킬인가(단일 피해, 상태 이상, 대상 중심의 범위 피해). 아니면 그 자리에서 쓴다(대상이 있어도 다가가지 않음). */
 		static bool TargetsOther(const portfolio::mmo::data::SkillsRow& Skill);
+
+		/** 스킬이 맞는 연출을 두는 개체: 대상에게 쓰는 스킬과 파티원에게 쓴 회복·강화는 대상, 그 자리에서 쓰는 스킬은 시전자. */
+		static uint32_t EffectAnchor(const portfolio::mmo::data::SkillsRow& Skill, uint32_t Caster, uint32_t Target, const FWorldState& World, const FParty& Party);
 
 		/** 서버가 옮기는 직선 발사체로 나가는 스킬인가(발사체의 속도가 있음, 83). 대상이 없어도 쓰고, 있으면 다른 대상 스킬처럼 다가간다. */
 		static bool Launches(const portfolio::mmo::data::SkillsRow& Skill);
@@ -225,16 +228,20 @@ namespace MmoWorld
 		/** (X, Z)에서 대상을 칠 수 있는가: 사거리 안이고 선이 트였으며, 대상이 몬스터면 내 자리가 안전 지대 밖이다(안에서는 CanAttack이 거짓). */
 		static bool CanStrikeFrom(const FFieldMap& Field, int32_t X, int32_t Z, const FEntity& Target, double RangeMeters);
 
-		/** 개체의 기본 공격(사거리 m, 타격까지의 시간 ms, 발사체 속도 m/s. 없으면 0). 플레이어는 Classes, 몬스터는 Monsters. 모르는 개체면 nullopt. */
+		/** 개체의 기본 공격(사거리 m, 타격까지의 시간 ms, 발사체 속도 m/s(없으면 0), 공격 간격 ms). 플레이어는 Classes, 몬스터는 Monsters. 모르는 개체면 nullopt. */
 		struct FAttack
 		{
 			double RangeMeters = 0;
 			uint32_t HitDelayMs = 0;
 			double ProjectileSpeed = 0;
+			uint32_t IntervalMs = 0;
 		};
 		static std::optional<FAttack> AttackOf(const portfolio::mmo::EntityEnter& Info, const MmoData::FGameData& Data);
 
 	private:
+		/** 답을 기다리던 스킬을 접는다. 서버는 발동하기 전에 죽거나 기절한 스킬을 답 없이 버린다. */
+		void DropAwaiting(uint32_t Me);
+
 		void Release(std::optional<portfolio::mmo::Packet>& Stop, const FWorldState& World);
 
 		/** PressSkill의 확인(보내기 전에 걸리는 이유). */
@@ -243,6 +250,8 @@ namespace MmoWorld
 		uint32_t TargetId = 0;
 		bool bAttacking = false;
 		bool bPredicted = false;
+		/** 서버가 내 다음 공격을 시작할 수 있는 때(내 시간, 초). 멈추거나 대상을 바꿔도 남는다. */
+		double NextSwingSeconds = 0;
 		uint32_t Self = 0;
 		/** 누른 스킬(0이면 없음)과, 보내고 답(SkillUsed, Progress, 실패)을 기다리는 스킬. */
 		uint32_t Pending = 0;

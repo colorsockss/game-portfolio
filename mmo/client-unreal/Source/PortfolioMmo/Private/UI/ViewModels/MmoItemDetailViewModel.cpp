@@ -3,6 +3,7 @@
 
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Game/MmoPlayerController.h"
 #include "Net/MmoSession.h"
 #include "Screen/ItemViews.h"
 #include "UI/MmoItemText.h"
@@ -115,6 +116,10 @@ void UMmoItemDetailViewModel::Use()
 			});
 		return;
 	}
+	if (AMmoPlayerController* Player = Controller())
+	{
+		Player->PrepareUse(ItemId);
+	}
 	if (Request([this](MmoWorld::FInventory& Bag) { return Bag.UseItem(SlotIndex); }))
 	{
 		ShowWaiting(EPending::Use);
@@ -133,16 +138,27 @@ void UMmoItemDetailViewModel::Drop()
 	const uint32 Count = Found->second.count();
 	const FText Question = MmoText::Format(&Net, TEXT("detail.dropQuestion"), { MmoText::Get(&Net, Item->name_key()).ToString() });
 	TWeakObjectPtr<UMmoItemDetailViewModel> Self(this);
-	Flow().Confirm(Question, [Self, Count]
+	// 묻는 동안 그 칸이 비고 다른 아이템이 들어올 수 있다. 물어본 아이템일 때만 버린다.
+	const auto SameItem = [Self, Asked = ItemId]
 	{
 		if (!Self.IsValid())
+		{
+			return false;
+		}
+		const auto& Slots = Self->Session().Inventory().Slots();
+		const auto Now = Slots.find(Self->SlotIndex);
+		return Self->ItemId == Asked && Now != Slots.end() && Now->second.item_id() == Asked;
+	};
+	Flow().Confirm(Question, [Self, Count, SameItem]
+	{
+		if (!SameItem())
 		{
 			return;
 		}
 		// 겹친 아이템이면 수량을 묻는다.
-		Self->AskCount(MmoText::Get(&Self->Session(), TEXT("detail.dropCount")), Count, [Self](uint32 Chosen)
+		Self->AskCount(MmoText::Get(&Self->Session(), TEXT("detail.dropCount")), Count, [Self, SameItem](uint32 Chosen)
 		{
-			if (Self->Request([&](MmoWorld::FInventory& Bag) { return Bag.DropItem(Self->SlotIndex, Chosen); }))
+			if (SameItem() && Self->Request([&](MmoWorld::FInventory& Bag) { return Bag.DropItem(Self->SlotIndex, Chosen); }))
 			{
 				Self->ShowWaiting(EPending::Drop);
 			}

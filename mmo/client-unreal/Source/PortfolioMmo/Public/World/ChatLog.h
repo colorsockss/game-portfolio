@@ -30,6 +30,9 @@ namespace MmoWorld
 		std::string Sender;
 		std::string To;
 		std::string Text;
+
+		/** 내가 보낸 줄. 캐릭터를 바꿔도 남는 기록이라 들어올 때 정한다. */
+		bool bMine = false;
 	};
 
 	/** 머리 위에 띄울 말풍선 하나(주변 채팅). */

@@ -13,7 +13,7 @@ const TArray<FMmoGuideCell>& UMmoGuideWidget::PointerCells()
 	static const TArray<FMmoGuideCell> Cells = {
 		{ TEXT("guide.move"), { EMmoAction::MoveForward, EMmoAction::MoveLeft, EMmoAction::MoveBack, EMmoAction::MoveRight }, TEXT(" ") },
 		{ TEXT("guide.walk"), {}, TEXT(""), nullptr, TEXT("guide.leftClick") },
-		{ TEXT("guide.camera"), {}, TEXT(""), nullptr, TEXT("guide.rightDrag") },
+		{ TEXT("guide.camera"), {}, TEXT(""), nullptr, TEXT("guide.wheel") },
 		{ TEXT("guide.nearest"), { EMmoAction::TargetNearest } },
 		{ TEXT("hud.attack"), { EMmoAction::Attack } },
 		{ TEXT("guide.interact"), { EMmoAction::Interact } },
@@ -38,7 +38,7 @@ const TArray<FMmoGuideCell>& UMmoGuideWidget::TouchCells()
 	static const TArray<FMmoGuideCell> Cells = {
 		Icon(TEXT("guide.move"), TEXT("/Game/UI/Art/T_JoystickThumb")),
 		Gesture(TEXT("guide.target"), TEXT("guide.tap")),
-		Gesture(TEXT("guide.camera"), TEXT("guide.drag")),
+		Gesture(TEXT("guide.camera"), TEXT("guide.pinch")),
 		Icon(TEXT("hud.attack"), TEXT("/Game/UI/Icons/action_attack")),
 		Icon(TEXT("guide.nearest"), TEXT("/Game/UI/Icons/action_target")),
 		Icon(TEXT("guide.interact"), TEXT("/Game/UI/Icons/action_interact")),

@@ -18,6 +18,7 @@ public class PortfolioMmo : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
+            "RenderCore",
             "DeveloperSettings",
             "InputCore",
             "EnhancedInput",
@@ -41,6 +42,12 @@ public class PortfolioMmo : ModuleRules
         // 파일 안의 정적 이름(schemas 등)이 같아 한 번역 단위에 둘이 들어가면 컴파일되지 않으므로 이 모듈은 유니티 빌드를 쓰지 않는다.
         bUseUnity = false;
         PublicSystemIncludePaths.Add(Path.GetFullPath(Path.Combine(ModuleDirectory, "../../../shared/data/generated")));
+
+        // Ctrl+클릭을 오른쪽 클릭으로 바꾸는 엔진 설정을 끈다(PortfolioMmo.cpp).
+        if (target.Platform == UnrealTargetPlatform.Mac)
+        {
+            PrivateDependencyModuleNames.Add("ApplicationCore");
+        }
 
         // Android의 GameActivity에 더하는 Java(PortfolioMmo_UPL.xml의 머리말).
         if (target.Platform == UnrealTargetPlatform.Android)

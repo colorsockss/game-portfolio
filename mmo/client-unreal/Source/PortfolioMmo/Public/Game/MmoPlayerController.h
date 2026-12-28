@@ -67,6 +67,12 @@ public:
 	/** Tab과 HUD의 대상 고르기 버튼: 가장 가까운 적(몬스터만)을 대상으로 잡는다. */
 	void TargetNearest();
 
+	/** 화면의 목록(파티 칸)에서 고른 개체를 대상으로 잡는다. 치러 가던 일은 끝난다. */
+	void PickTarget(uint32 Id);
+
+	/** 쓰는 데 시간이 걸리는 아이템(귀환)이면 걷던 것을 멈추고 그 자리에 선다. 걸으면 서버가 취소한다. */
+	void PrepareUse(uint32 ItemId);
+
 	/** 퀵슬롯의 칸(0부터)의 스킬을 누른다(1–8 키와 HUD의 칸). 쓸 수 없으면(쿨다운, 마나, 대상 없음 등) 아무것도 보내지 않는다. */
 	void UseQuickslot(int32 Index);
 
@@ -103,6 +109,9 @@ private:
 	 */
 	void PressAt(const FVector2D& ScreenPosition, bool bWalk);
 
+
+	/** 그 자리에 바로 서고, 선 자리를 서버에 알린다. */
+	void StandStill();
 
 	/** 상호작용의 일(줍기 33, 채집 47, 말하기 37이 넣음). 지금은 로그만 남긴다. */
 	void Act(const MmoWorld::FInteractTarget& Target);
