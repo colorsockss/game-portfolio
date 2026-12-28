@@ -13,6 +13,7 @@
 #include "Engine/SkeletalMeshSocket.h"
 #include "Engine/Texture2D.h"
 #include "Game/MmoCues.h"
+#include "Game/MmoEntityActor.h"
 #include "Game/MmoArrowFlight.h"
 #include "Game/MmoStrikes.h"
 #include "Game/MmoEntityVisuals.h"
@@ -269,6 +270,67 @@ bool FMmoStrideAfterSkillTest::RunTest(const FString& Parameters)
 		const TArray<float> Back = Strides();
 		TestTrue(TEXT("steps backwards while retreating"), FMath::Frac(After[0] - Back[0] + 1.f) < .5f && FMath::IsNearlyEqual(Back[0], Back[1], .001f));
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoCorpseTest, "Mmo.Art.Corpse", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMmoCorpseTest::RunTest(const FString& Parameters)
+{
+	// 멀리 있는 몸처럼 0.1초마다만 갱신해도 쓰러진 자세로 남고, 되살아나면 이동 동작으로 돌아간다.
+	const UMmoEntityVisuals* Visuals = LoadObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path);
+	const FMmoEntityVisual* Row = Visuals ? Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::KnightKey()) : nullptr;
+	if (!TestNotNull(TEXT("knight visuals"), Row))
+	{
+		return false;
+	}
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	ON_SCOPE_EXIT
+	{
+		World->DestroyWorld(false);
+	};
+	USkeletalMeshComponent* Body = NewObject<USkeletalMeshComponent>(World->SpawnActor<AActor>());
+	Body->SetSkeletalMesh(Row->Mesh.LoadSynchronous());
+	Body->SetAnimInstanceClass(Row->Animation.LoadSynchronous());
+	Body->RegisterComponentWithWorld(World);
+	UMmoAnimInstance* Motion = Cast<UMmoAnimInstance>(Body->GetAnimInstance());
+	UAnimSequence* Death = Row->Death.LoadSynchronous();
+	if (!TestNotNull(TEXT("player animation"), Motion) || !TestNotNull(TEXT("death motion"), Death))
+	{
+		return false;
+	}
+	const auto Head = [Body] { return Body->GetSocketTransform(TEXT("head"), RTS_Component).GetLocation().Z; };
+	const auto Advance = [Body](float Seconds)
+	{
+		for (float Left = Seconds; Left > 0.f; Left -= .1f)
+		{
+			Body->TickPose(.1f, false);
+			Body->RefreshBoneTransforms();
+		}
+	};
+	Advance(.2f);
+	const double Standing = Head();
+	for (const bool bAlreadyDown : { false, true })
+	{
+		Motion->PlayDeath(Death, bAlreadyDown);
+		Advance(Death->GetPlayLength() + 2.f);
+		TestTrue(TEXT("a corpse stays down between sparse updates"), Head() < Standing * .5);
+		Motion->StandUp();
+		Advance(1.f);
+		TestTrue(TEXT("a revived body stands up"), Head() > Standing * .9);
+	}
+	// 시체는 누르기를 통과시키고, 되살아나면 다시 눌린다.
+	AMmoEntityActor* Corpse = World->SpawnActor<AMmoEntityActor>();
+	const auto Pressed = [World]
+	{
+		FHitResult Hit;
+		return World->LineTraceSingleByChannel(Hit, FVector(500., 0., 90.), FVector(-500., 0., 90.), ECC_Visibility);
+	};
+	TestTrue(TEXT("a living body is pressed"), Pressed());
+	Corpse->SetPickable(false);
+	TestFalse(TEXT("a corpse lets presses through"), Pressed());
+	Corpse->SetPickable(true);
+	TestTrue(TEXT("a revived body is pressed again"), Pressed());
 	return true;
 }
 
@@ -1418,7 +1480,17 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 			{
 				return false;
 			}
-			TestTrue(TEXT("Critical flash is larger, brief and in the class color"), Critical->Layers[0].EndScale.X > 1.5 * Hit->Layers[0].EndScale.X &&
+			// 섬광 하나를 키우면 대상이 가려진다. 무게는 가장 넓은 겹의 크기로 본다.
+			const auto Reach = [](const FMmoCueRow& Row)
+			{
+				double Widest = 0.;
+				for (const FMmoFxLayer& Layer : Row.Layers)
+				{
+					Widest = FMath::Max(Widest, Layer.EndScale.X);
+				}
+				return Widest;
+			};
+			TestTrue(TEXT("Critical reaches farther with a brief flash in the class color"), Reach(*Critical) > 1.5 * Reach(*Hit) &&
 				Critical->Layers[0].Duration <= .3f && Critical->Layers[0].Color == Hit->Layers[0].Color);
 			TestTrue(TEXT("Critical keeps the hit sound"), !Critical->Sound.IsNull() && Critical->Sound == Hit->Sound);
 			continue;

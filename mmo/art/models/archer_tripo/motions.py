@@ -2,6 +2,7 @@
 
   Blender -b game/Archer_Game.blend --python motions.py            # 결과를 같은 파일에 저장한다
   Blender -b game/Archer_Game.blend --python motions.py -- <경로>  # 다른 파일에 저장한다
+  Blender -b game/Archer_Game.blend --python motions.py -- <경로> run  # 적은 동작만 다시 만든다
 
 각도는 도, 길이는 m, 앞은 -Y, 궁수의 왼쪽(활)은 +X다. 걷기와 달리기는 한 주기이며 0에서 왼발이 몸 아래에 있다.
 """
@@ -165,8 +166,10 @@ def attack():
     c.store("Attack")
 
 
+wanted = sys.argv[sys.argv.index("--") + 2:] if "--" in sys.argv else []
 for make in (idle, walk, run, attack):
-    make()
+    if not wanted or make.__name__ in wanted:
+        make()
 for action in base.values():
     bpy.data.actions.remove(action)
 save()

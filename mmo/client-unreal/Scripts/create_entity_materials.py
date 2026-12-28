@@ -126,10 +126,11 @@ pbr_orm.set_editor_property("texture", unreal.load_asset("/Engine/EngineMaterial
 painted = connect_markings(character_pbr, pbr_tinted, pbr_orm, pbr_color)
 painted = connect_blink(character_pbr, painted, pbr_color, pbr_orm)
 # 밝은 안료를 눌러 햇빛에서 형태의 음영이 남게 하고, 천·가죽·피부의 형광빛을 덜고, 틈과 주름의 때를 짙게 한다.
+raw = painted
 patina = materials.create_material_expression(character_pbr, unreal.MaterialExpressionCustom, 40, -200)
 patina.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 patina_pins = []
-for key in ("Paint", "Cavity", "Metal", "WorldN"):
+for key in ("Paint", "Cavity", "Metal", "WorldN", "Gleam"):
     pin = unreal.CustomInput()
     pin.set_editor_property("input_name", key)
     patina_pins.append(pin)
@@ -140,22 +141,28 @@ float peak = max(Paint.r,max(Paint.g,Paint.b)), chroma = (peak-min(Paint.r,min(P
 // 초록·청록이 가장 센 살갗만 더 누른다. 붉은 천과 가죽은 그대로다.
 float acid = (1.-Metal)*smoothstep(.25,.75,chroma)*smoothstep(.0,.14,Paint.g-Paint.r);
 float3 C = lerp(Paint, Y.xxx, .10*acid)*(1.-.42*acid);
-C *= lerp(1.04, .52, smoothstep(.10,.72,Y)*(1.-.35*Metal));
+// 살갗, 깃, 자수처럼 밝은 천은 땅의 돌보다 밝아지지 않게 누르고, 누른 만큼 색을 짙게 한다.
+float bright = smoothstep(.07,.46,Y)*(1.-.45*Metal);
+C = max(lerp(Y.xxx, C, 1.+.30*bright*(1.-Metal)), 0.) * lerp(1.04, .40, bright);
 // 색이 없는 밝은 겉(돌, 뼈, 흰 털)은 햇빛에서 하얗게 날아간다. 더 누르고 틈을 깊게 판다.
 float pale = (1.-Metal)*smoothstep(.22,.62,Y)*(1.-smoothstep(.12,.34,chroma));
-C *= lerp(1., .44, pale)*lerp(1., .35+.65*smoothstep(.45,1.,Cavity), pale);
+C *= lerp(1., .62, pale)*lerp(1., .35+.65*smoothstep(.45,1.,Cavity), pale);
 // 갑옷은 비추는 것이 색이다. 하늘을 비추는 면은 밝고 땅을 비추는 면은 어두워야 석고가 아니라 쇠로 보인다.
 float3 R = reflect(ResolvedView.ViewForward, WorldN);
 #if FEATURE_LEVEL > FEATURE_LEVEL_ES3_1
-C *= lerp(1., lerp(.18,1.10,smoothstep(-.24,.70,R.z)), Metal);
+C *= lerp(1., lerp(lerp(.18,.70,Gleam),1.10,smoothstep(-.24,.70,R.z)), Metal);
 #else
 // 휴대폰은 화면 가림이 약해 아래를 보는 면과 겨드랑이까지 하늘빛이 고르게 든다.
-C *= lerp(1., lerp(.10,.98,smoothstep(-.14,.80,R.z)), Metal) * lerp(.50,1.,smoothstep(-.62,.30,WorldN.z));
+C *= lerp(1., lerp(lerp(.10,.70,Gleam),.98,smoothstep(-.14,.80,R.z)), Metal) * lerp(lerp(.50,1.,Gleam),1.,smoothstep(-.62,.30,WorldN.z));
 #endif
 return C * lerp(float3(.42,.36,.33), float3(1.,1.,1.), smoothstep(.15,.92,Cavity));
 """)
 up = materials.create_material_expression(character_pbr, unreal.MaterialExpressionPixelNormalWS, -700, 1040)
-for source, channel, key in ((painted, "", "Paint"), (pbr_orm, "R", "Cavity"), (pbr_orm, "B", "Metal"), (up, "", "WorldN")):
+# 손에 쥔 칼은 날이 아래를 보아 늘 땅을 비춘다. 그대로 두면 게임 시점에서 검은 막대로 보이므로 무기 재질만 1로 켠다.
+gleam = materials.create_material_expression(character_pbr, unreal.MaterialExpressionScalarParameter, -720, 1460)
+gleam.set_editor_property("parameter_name", "Gleam")
+gleam.set_editor_property("default_value", 0.)
+for source, channel, key in ((painted, "", "Paint"), (pbr_orm, "R", "Cavity"), (pbr_orm, "B", "Metal"), (up, "", "WorldN"), (gleam, "", "Gleam")):
     if not materials.connect_material_expressions(source, channel, patina, key):
         raise RuntimeError(f"Missing patina input: {key}")
 painted = patina
@@ -183,23 +190,28 @@ hero.set_editor_property("default_value", 0.)
 edge.set_editor_property("code", """
 float sky = smoothstep(-.48,.66,WorldN.z);
 float3 pigment = sqrt(saturate(Paint));
-float3 steel = lerp(float3(.56,.76,1.),pigment,.24) * (1.2 - Roughness) * 1.25;
+// 검은 쇠는 빛을 덜 되비춘다. 은과 같은 세기로 두르면 모서리만 하얗게 떠 철사 뼈대처럼 보인다.
+float shine = lerp(.14,1.,smoothstep(.05,.30,max(Raw.r,max(Raw.g,Raw.b))));
+float3 steel = lerp(float3(.56,.76,1.),pigment,.24) * (1.2 - Roughness) * 1.25 * shine;
 // 천의 빛은 안료의 색을 지킨다. 제곱근을 채널마다 씌우면 진홍 망토가 분홍으로 뜬다.
 float3 dye = Paint/sqrt(max(Paint.r,max(Paint.g,Paint.b))+.03);
+// 윤곽의 빛은 어두운 천과 가죽을 땅에서 떼어 놓는 데만 쓴다. 흰 머리와 금자수에 같은 세기로 더하면 스스로 빛나 음영이 지워진다.
+dye *= lerp(1., .16, smoothstep(.018,.15,dot(Paint,float3(.2126,.7152,.0722))));
 float3 fiber = (.05 + .30*dye) * lerp(.64,1.,Roughness);
 float3 fill = lerp(fiber,steel,Metal) * (.34 + .66*sky);
 float aqua = smoothstep(.013,.125,min(Paint.g,Paint.b)-Paint.r*1.56);
 float3 facets = float3(.14,1.38,2.42) * (1.38*Paint.g+.39*Grazing+.18*sky);
 // 화면의 오른쪽 위 뒤에서 오는 찬 빛. 햇빛의 반대쪽 윤곽을 어두운 땅에서 떼어 놓는다.
 float kick = smoothstep(.30,.95,dot(WorldN,normalize(ResolvedView.ViewRight*.72+ResolvedView.ViewUp*.62+ResolvedView.ViewForward*.42)));
-fill += lerp(float3(.05,.07,.10)+.46*dye,float3(.55,.72,1.)*(1.25-Roughness),Metal)*kick*1.6;
+fill += lerp(float3(.05,.07,.10)+.46*dye,float3(.55,.72,1.)*(1.25-Roughness)*shine,Metal)*kick*1.6;
 float side = smoothstep(-.05,.95,dot(WorldN,normalize(ResolvedView.ViewRight*.86-ResolvedView.ViewForward*.16+float3(0.,0.,.42))));
 float3 lamp = Hero*side*lerp(.012+.74*dye,side*(.03+.55*pigment*pigment+.30*pigment)*(1.25-Roughness)*.80,Metal)*float3(.80,.90,1.04);
-return (fill * Grazing + Charge * aqua * facets + lamp) * Cavity;
+float3 edge = Gleam*Metal*pigment*Raw*(.34+.75*side+.80*kick)*(1.25-Roughness);
+return (fill * Grazing + Charge * aqua * facets + lamp + edge) * Cavity;
 """)
 edge.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 links = [("Grazing", fresnel, ""), ("Metal", pbr_orm, "B"), ("Roughness", pbr_orm, "G"), ("Cavity", pbr_orm, "R"),
-         ("Paint", painted, ""), ("WorldN", up, ""), ("Charge", charge, ""), ("Hero", hero, "")]
+         ("Paint", painted, ""), ("Raw", raw, ""), ("WorldN", up, ""), ("Charge", charge, ""), ("Hero", hero, ""), ("Gleam", gleam, "")]
 pins = []
 for key, _, _ in links:
     pin = unreal.CustomInput()
@@ -209,7 +221,7 @@ edge.set_editor_property("inputs", pins)
 for key, src, port in links:
     if not materials.connect_material_expressions(src, port, edge, key):
         raise RuntimeError(f"Missing edge lighting input: {key}")
-connect_embers(character_pbr, connect_jelly(character_pbr, edge, painted, up, fresnel), pbr_orm)
+connect_embers(character_pbr, connect_jelly(character_pbr, edge, painted, up, fresnel, pbr_orm), pbr_orm)
 fade(character_pbr, CHARACTER_FADE_INDEX)
 save(character_pbr)
 
@@ -281,13 +293,21 @@ for label, dest in [("", prop.MP_BASE_COLOR), *outputs]:
 fade(equipment, CHARACTER_FADE_INDEX)
 save(equipment)
 
-for hero in ("Knight", "Archer", "Mage"):
+# 기사의 검은 그림에서 만든 PBR 셋을 쓴다(import_characters.py).
+for hero in ("Archer", "Mage"):
     path = f"/Game/Characters/{hero}/MI_{hero}_Weapon"
     if assets.does_asset_exist(path):
         instance = unreal.load_asset(path)
         engrave(instance, hero)
         if not assets.save_loaded_asset(instance, only_if_is_dirty=False):
             raise RuntimeError(f"Could not save {path}")
+path = "/Game/Characters/Knight/MI_Knight_Weapon"
+if assets.does_asset_exist(path):
+    instance = unreal.load_asset(path)
+    materials.set_material_instance_scalar_parameter_value(instance, "Gleam", 1.)
+    materials.update_material_instance(instance)
+    if not assets.save_loaded_asset(instance, only_if_is_dirty=False):
+        raise RuntimeError(f"Could not save {path}")
 
 # 주민의 옷감, 가죽, 금속, 보석. 열 번호는 art/models/townsfolk/build.py에서 지정한다.
 folk = fresh("/Game/Characters/M_Townsfolk")

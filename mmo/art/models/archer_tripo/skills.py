@@ -14,6 +14,7 @@ from mathutils import Quaternion
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "knight_tripo"))
+from fall import fall
 from motion import FINGERS, Stance, between, first_pose, head, keyed, retime, rig, save, turn, unit
 
 ARM = float(np.linalg.norm(head("lowerarm_l") - head("upperarm_l")) + np.linalg.norm(head("hand_l") - head("lowerarm_l")))
@@ -257,7 +258,34 @@ def star():
     m.store()
 
 
-CLIPS = {"Skill": wind, "Hawk": hawk, "Snare": snare, "Rain": rain, "Silence": silence, "Star": star}
+def hit():
+    """피격(0.43초): 오른쪽 앞에서 맞아 오른어깨가 뒤로 밀리며 몸이 젖혀진다. 오른팔은 뒤로 튕기고 활을 든 왼팔이 앞을 막으며, 무릎으로 받아 웅크렸다가 일어선다."""
+    m = Clip("Hit", 14, {1: 1, 14: 1})
+    m.body(pelvis={1: STILL, 2.4: (.01, .04, -.03), 4: (.02, .08, -.09), 6.6: (.01, .03, -.13), 9: (0, .01, -.06), 12.6: STILL, 14: STILL},
+           hips={1: STILL, 2.4: (-7, -5, -1), 4: (-11, -8, -3), 6.6: (-4, 8, -1), 9: (-1, 5, 0), 12.6: STILL, 14: STILL},
+           waist={1: STILL, 2.4: (-14, -9, -3), 4: (-22, -14, -5), 6.6: (-6, 15, -2), 9: (-1, 9, 0), 12.6: STILL, 14: STILL},
+           chest={1: STILL, 2.4: (-25, -14, -5), 4: (-37, -21, -9), 6.6: (-9, 24, -3), 9: (-2, 14, 0), 12.6: STILL, 14: STILL},
+           neck={1: STILL, 2.4: (-4, 3, 0), 4: (-16, -15, -6), 5.4: (-12, -3, -4), 7: (-2, 16, -1), 9.4: (0, 8, 0), 12.6: STILL, 14: STILL},
+           face={1: STILL, 2.4: (4, 6, 2), 4: (-10, -12, -6), 5.4: (-6, 0, -3), 7: (0, 9, 0), 9.4: (0, 3, 0), 12.6: STILL, 14: STILL})
+    m.hang(hair={1: (0, 0), 2.6: (4, -22), 4.4: (-14, -14), 6.4: (-10, 14), 8.6: (0, 10), 11: (0, -4), 14: (0, 0)},
+           hem={1: 0, 3.4: 10, 5.5: 3, 7.5: -4, 10: 2, 14: 0})
+    m.stand(right={1: (0, 0, 0, 0, 0), 14: (0, 0, 0, 0, 0)}, left={1: (0, 0, 0, 0, 0), 4: (0, 0, 0, 0, 10), 7: (0, 0, 0, 0, 0), 14: (0, 0, 0, 0, 0)})
+    m.carry(on={1: 0, 3: 1, 8: 1, 13: 0, 14: 0},
+            aim={(1, 2): (10, -10, 30), 4: (22, 8, 10), 6.6: (20, -12, 26), 9: (14, -12, 32), 14: (10, -10, 30)},
+            left={1: (.10, -.28, -.22), 4: (.02, -.44, -.06), 6.6: (.06, -.36, -.20), 9: (.10, -.30, -.22), 14: (.10, -.28, -.22)},
+            right={1: (-.20, -.16, -.30), 4: (-.42, .06, -.08), 5.4: (-.34, -.12, -.10), 7: (-.10, -.32, -.18), 9: (-.12, -.26, -.27), 14: (-.20, -.16, -.30)},
+            fingers={1: (-.5, -.5, -.5), 4: (-.7, .1, .6), 7: (.75, -.5, .2), 14: (-.5, -.5, -.5)},
+            thumb={1: (.4, -.6, .6), 4: (.5, -.5, .7), 7: (.1, .1, 1), 14: (.4, -.6, .6)})
+    m.store()
+    m.open_hand(3.4, 7)
+
+
+def death():
+    """죽음(2.4초): 무릎을 꿇었다가 앞으로 무너진다. 활은 0.15초에 놓쳐 왼쪽 바닥에 눕는다."""
+    fall("archer", "Weapon_Bow", "l", 73, let_go=.06, landed=.25, lie=(.66, -.34), turned=20)
+
+
+CLIPS = {"Hit": hit, "Death": death, "Skill": wind, "Hawk": hawk, "Snare": snare, "Rain": rain, "Silence": silence, "Star": star}
 extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 for name in [n for n in extra if n in CLIPS] or CLIPS:
     CLIPS[name]()

@@ -228,6 +228,21 @@ def verify_trot(key, spec, legs, bones, points, weights, frames):
             raise ValueError(f"Overlapping soles: {key} {side} {gap.min()}")
 
 
+def skin(bones,weights,points,root,delta,poses):
+    """자세를 입힌 정점, 뼈의 시작점, 뼈의 회전."""
+    moved=np.zeros_like(points)
+    heads={"Root":Vector((0,0,0))}
+    rotations={"Root":Quaternion()}
+    for j,(name,(parent,head,tail,_)) in enumerate(bones.items()):
+        if parent is None:
+            continue
+        q=rotations[name]=poses.get(name,rotations[parent])
+        h=heads[name]=head+delta if name==root else heads[parent]+rotations[parent]@(head-bones[parent][1])
+        mask=weights[:,j]>0
+        moved[mask]+=weights[mask,j,None]*((points[mask]-np.array(head))@np.array(q.to_matrix()).T+np.array(h))
+    return moved,heads,rotations
+
+
 def animate(key,spec,arm,mesh,bones,legs,points,weights,scale,out):
     scene=bpy.context.scene
     rests={b.name:b.matrix_local.to_quaternion() for b in arm.data.bones}
@@ -240,6 +255,40 @@ def animate(key,spec,arm,mesh,bones,legs,points,weights,scale,out):
         # 기본 자세에서 발톱의 최저점은 여섯 다리가 서로 다르다.
         for _, _, foot, _, _ in legs:
             tips[foot] = points[weights[:,list(bones).index(foot)] > .2, 2].min()
+    # 바닥에 따로 얹는 부위: 몸통, 두 다리의 무릎 아래, 두 팔의 팔꿈치 아래.
+    parts={"Torso":("Pelvis","Spine","Head","Clavicle_L","Clavicle_R")}
+    if key in PEOPLE:
+        parts.update({leg[0]:leg[1:3] for leg in legs})
+        parts.update({"Arm"+side:("Forearm"+side,"Hand"+side) for _,side in SIDES})
+    parts={part:weights[:,[n for n,name in enumerate(bones) if name in names]].sum(1)>.5 for part,names in parts.items()}
+    weapon=np.array([v.co[:] for v in mesh.data.vertices[len(points):]])/scale
+    tilt=0.
+
+    def pose(clip,frame,count):
+        ground={}
+        def at():
+            return posture(key,bones,legs,clip,frame,count,spec["speed"]*100,scale,spec.get("stance"),tips,ground,tilt)
+        if clip=="Death" and key in PEOPLE:
+            # 몸통을 먼저 얹고 팔다리를 그 자세에 맞춘다. 팔다리는 올린 만큼 각도가 바뀌므로 몇 번 되풀이한다.
+            for names in (("Torso",),)+(tuple(parts),)*6:
+                moved,heads,rotations=skin(bones,weights,points,*at())
+                for part in names:
+                    low=moved[parts[part],2].min()
+                    if part=="Arm_R" and len(weapon):
+                        low=min(low,heads["Hand_R"].z-below(rotations))
+                    ground[part]=max(0.,ground.get(part,0.)-low)
+        return at()
+
+    def below(rotations):
+        # 손목에서 손에 든 무기의 가장 낮은 점까지의 깊이.
+        return -((weapon-np.array(bones["Hand_R"][1]))@np.array(rotations["Hand_R"].to_matrix()).T)[:,2].min()
+
+    if len(weapon) and key in PEOPLE:
+        # 자루의 양쪽 끝이 함께 바닥에 닿아 손이 가장 낮아지는 기울기를 찾는다.
+        depth={}
+        for tilt in np.radians(np.arange(-30,30.5,.5)):
+            depth[tilt]=below(skin(bones,weights,points,*posture(key,bones,legs,"Death",durations["Death"],durations["Death"],0.,scale,tilt=tilt))[2])
+        tilt=min(depth,key=depth.get)
     for clip,count in durations.items():
         action=bpy.data.actions.new(key+"_"+clip)
         action.use_fake_user=True
@@ -249,27 +298,19 @@ def animate(key,spec,arm,mesh,bones,legs,points,weights,scale,out):
         frames=[]
         scene.frame_start,scene.frame_end=1,count+1
         for frame in range(count+1):
-            root,delta,poses=posture(key,bones,legs,clip,frame,count,spec["speed"]*100,scale,spec.get("stance"),tips)
-            # 부모의 회전 변화량을 제외하고 바인드 축 기준으로 변환한다.
-            transformed=np.zeros_like(points)
-            heads={"Root":Vector((0,0,0))}
-            rotations={"Root":Quaternion()}
-            for j,(name,(parent,head,tail,_)) in enumerate(bones.items()):
+            root,delta,poses=pose(clip,frame,count)
+            transformed,_,rotations=skin(bones,weights,points,root,delta,poses)
+            for name,(parent,_,_,_) in bones.items():
                 if parent is None:
                     continue
-                q=poses.get(name,rotations[parent])
-                local=rests[name].inverted() @ rotations[parent].inverted() @ q @ rests[name]
+                # 부모의 회전 변화량을 제외하고 바인드 축 기준으로 변환한다.
+                local=rests[name].inverted() @ rotations[parent].inverted() @ rotations[name] @ rests[name]
                 if name in prev and local.dot(prev[name])<0:
                     local.negate()
                 prev[name]=local
                 pb=arm.pose.bones[name]
                 pb.rotation_quaternion=local
                 pb.keyframe_insert("rotation_quaternion",frame=1+frame,group=name)
-                rotations[name]=q
-                h=head+delta if name==root else heads[parent]+rotations[parent]@(head-bones[parent][1])
-                heads[name]=h
-                mask=weights[:,j]>0
-                transformed[mask]+=weights[mask,j,None]*((points[mask]-np.array(head))@np.array(q.to_matrix()).T+np.array(h))
             # 발 또는 쓰러질 때 먼저 닿는 갑주를 바닥에 맞춘다.
             correction=-transformed[:,2].min()
             delta.z+=correction

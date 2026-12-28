@@ -90,6 +90,8 @@ def finish(instance, name):
     materials.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*tints.get(name, (1., 1., 1.)), 1.))
     if (name == "Slime") != materials.get_material_instance_static_switch_parameter_value(instance, "Jelly"):
         materials.set_material_instance_static_switch_parameter_value(instance, "Jelly", name == "Slime")
+    materials.set_material_instance_scalar_parameter_value(instance, "SeamHeat", seams.get(name, 0.))
+    materials.set_material_instance_scalar_parameter_value(instance, "Gleam", 1. if name in fine_weapons else 0.)
     materials.update_material_instance(instance)
     save(instance)
 
@@ -219,25 +221,36 @@ def motion_clip(file, folder, skeleton, apply, samples=1):
     return clip
 
 
-def monster_motion(name, mesh, apply):
-    # 기존 스켈레톤, 블렌드 스페이스와 표현 표가 가리키는 두 클립만 교체한다.
+# 팩의 동작 대신 새로 만든 피격과 사망(cast/tripo/reaction.py). 해골과 슬라임의 피격은 팩에 없던 클립이다.
+reactions = {"Slime": ("Slime_Hit",), "Mushroom": ("HitRecieve",), "Boar": ("Idle_HitReact_Left",), "Wolf": ("Idle_HitReact_Left",),
+             "Goblin": ("RecieveHit", "Defeat"), "GoblinArcher": ("RecieveHit", "Defeat"),
+             "Orc": ("HitReact", "Death"), "Skeleton": ("Skeleton_Hit", "Skeleton_Death")}
+
+
+def monster_motion(name, mesh, apply, only=()):
+    # 기존 스켈레톤, 블렌드 스페이스와 표현 표가 가리키는 클립만 교체한다.
     source = art / "characters/cast" / name
     folder = f"/Game/Creatures/{name}"
     skeleton = mesh.get_editor_property("skeleton")
     files = list(source.glob("*_Anim_*.fbx"))
-    if len(files) != 2:
-        raise RuntimeError(f"Expected movement and attack for {name}")
+    react = {file for file in files if file.stem.endswith(tuple("_" + clip for clip in reactions[name]))}
+    if len(files) != 2 + len(reactions[name]) or len(react) != len(reactions[name]):
+        raise RuntimeError(f"Expected movement, attack and {reactions[name]} for {name}")
+    if only:
+        files = [file for file in files if file.stem.endswith(tuple("_" + clip for clip in only))]
+        if not files:
+            raise RuntimeError(f"No {only} for {name}")
     for file in files:
-        if not assets.does_asset_exist(f"{folder}/{file.stem}"):
+        if file not in react and not assets.does_asset_exist(f"{folder}/{file.stem}"):
             raise RuntimeError(f"Missing animation target: {file.stem}")
         walk = file.stem.endswith(("_Walk", "_Running"))
-        trail = trails.get(name) if not walk else None
+        trail = trails.get(name) if not walk and file not in react else None
         clip = motion_clip(file, folder, skeleton, apply, trail["samples"] if trail else 1)
         if trail:
             weapon_trail(name, clip, mesh, apply)
         if apply:
             continue
-        # 일반 공격은 0.30초, 걷기와 달리기는 한 주기의 시작과 끝을 확인한다.
+        # 일반 공격은 0.30초, 걷기와 달리기는 한 주기의 시작과 끝을 확인한다. 사망은 쓰러진 자세로 끝난다.
         options = unreal.AnimPoseEvaluationOptions()
         options.optional_skeletal_mesh = mesh
         options.should_retarget = True
@@ -248,12 +261,13 @@ def monster_motion(name, mesh, apply):
             pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(clip, i * clip.get_play_length() / frames, options)
             samples.append([pose.get_bone_pose(b, unreal.AnimPoseSpaces.WORLD).translation for b in joints])
         travel = [max((v - start).length() for v, start in zip(row, samples[0])) for row in samples]
-        if frames < 10 or max(travel) < 1 or travel[-1] > 1 or (not walk and travel[9] < 1):
+        fallen = file in react and "Hit" not in file.stem
+        if frames < 10 or max(travel) < 1 or fallen != (travel[-1] > 1) or (not walk and file not in react and travel[9] < 1):
             raise RuntimeError(f"Animation range mismatch: {file.stem} {travel}")
         unreal.log(f"[motion] {name} {file.stem} frames={frames} max={max(travel):.2f} contact={travel[9]:.2f} seam={travel[-1]:.3f}")
 
 
-def giant_motion(name, mesh, apply, *, quake_only=False):
+def giant_motion(name, mesh, apply, only=(), *, quake_only=False):
     skeleton = mesh.get_editor_property("skeleton")
     folder = f"/Game/Creatures/{name}"
     source = art / "characters/cast" / name
@@ -262,12 +276,12 @@ def giant_motion(name, mesh, apply, *, quake_only=False):
              for bone in ("Clavicle", "UpperArm", "Forearm", "Hand", "Thigh", "Shin", "Foot")}
     if not (limbs | {"Pelvis", "Spine", "Skull"}).issubset(bones):
         raise RuntimeError(f"Missing limb joints: {name} {bones}")
-    if apply and not quake_only:
+    if apply and not quake_only and not only:
         save(skeleton)
     actions = ["Idle", "Walk", "Bite_InPlace", "HitRecieve", "Death"]
     if name == "StoneGiant":
         actions.append("Quake")
-    for action in (["Quake"] if quake_only else actions):
+    for action in (only or (["Quake"] if quake_only else actions)):
         file, = source.glob(f"*_Anim_MonsterArmature_{action}.fbx")
         clip = motion_clip(file, folder, skeleton, apply, 2 if action == "Quake" else 1)
         if action == "Bite_InPlace":
@@ -460,7 +474,10 @@ embers = {name for name, meta in REGIONAL.items() if meta.get("ember")}
 # 같은 ORM 알파를 쓰는 무늬와 발광 효과는 모델마다 한 가지만 켠다.
 surface_switches = {"HideMarkings": {"Troll"}, "SporeCap": {"Mushroom"}, "ForgeEmbers": embers}
 # 다른 몬스터보다 밝고 선명하게 구운 색을 덜어 같은 세계의 톤에 맞춘다.
-tints = {"Slime": (.62, .66, .58), "Mushroom": (.74, .56, .50), "Cat": (.42, .44, .52)}
+tints = {"Slime": (.62, .66, .58), "Mushroom": (.74, .56, .50), "Cat": (.42, .44, .52),
+         "MireOracle": (.60, .84, .52), "GlacierYeti": (.92, .80, .74), "ZenithWarden": (1.02, .92, .66)}
+# 판 사이의 틈으로 새는 속불(SeamHeat). 이마등만 켜는 파쇄자는 넣지 않는다.
+seams = {"CinderGolem": 1., "SlagMastiff": .8}
 packed = set().union(*surface_switches.values())
 if not packed.issubset(coats) or len(packed) != sum(map(len,surface_switches.values())):
     raise ValueError("Expected disjoint packed coat maps")
@@ -576,7 +593,7 @@ if unknown:
 surface = os.environ.get("MMO_CAST_SURFACE", "")
 if surface:
     # 텍스처만 갱신할 때는 FBX, 골격과 동작을 다시 가져오지 않는다.
-    allowed = {"finish": sorted(tints), "town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons,
+    allowed = {"finish": sorted(set(tints) | set(seams) | set(weapons) | set(classic)), "town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons,
                "distance": roles}.get(surface)
     if not allowed or os.environ.get("MMO_CAST_VERIFY") == "1":
         raise RuntimeError(f"Invalid surface update: {surface}")
@@ -588,8 +605,24 @@ walk_only = os.environ.get("MMO_CAST_WALK_ONLY") == "1"
 if walk_only and (surface or not requested or not set(roles).issubset(REGIONAL)
                   or os.environ.get("MMO_CAST_VERIFY") == "1" or os.environ.get("MMO_CAST_MOTION_ONLY") == "1"):
     raise RuntimeError("Walk-only import requires explicit regional monsters")
+# 지역 몬스터의 동작만 다시 만들었을 때(rig/retake.py) 가져올 클립. 본체와 재질은 그대로 둔다.
+takes = [clip for clip in os.environ.get("MMO_CAST_CLIPS", "").split(",") if clip]
+if takes and (walk_only or surface or not requested or not set(roles).issubset(REGIONAL.keys() | STANDARD_MONSTERS | set(GIANTS))):
+    raise RuntimeError("Clip-only import requires explicit monsters")
 for role in roles:
-    if walk_only:
+    if takes:
+        mesh = unreal.load_asset(f"{root}/{role}/{role}")
+        if role in STANDARD_MONSTERS or role in GIANTS:
+            importer = giant_motion if role in GIANTS else monster_motion
+            importer(role, mesh, True, takes)
+            importer(role, mesh, False)
+            continue
+        for clip in takes:
+            motion = motion_clip(art / "characters/cast" / role / f"{role}_Anim_Armature_{clip}.fbx", f"{root}/{role}", mesh.get_editor_property("skeleton"), True)
+            if clip == "Attack" and role in weapons:
+                weapon_trail(role, motion, mesh, True)
+        regional(role, False)
+    elif walk_only:
         folder = f"{root}/{role}"
         mesh = unreal.load_asset(f"{folder}/{role}")
         skeleton = mesh.get_editor_property("skeleton")
@@ -602,6 +635,9 @@ for role in roles:
         distant(unreal.load_asset(f"{root}/{role}/Familiar/{role}" if role in companions else f"{root}/{role}/{role}"), True)
     elif surface == "finish":
         finish(unreal.load_asset(f"{root}/{role}/MI_{role}"), role)
+        part = weapons[role]["name"] if role in weapons else manifest.get(role, {}).get("accessory")
+        if part:
+            finish(unreal.load_asset(f"{root}/{role}/MI_{part}"), part)
     elif surface == "regional":
         refresh_regional_orm(role)
         regional(role, False)

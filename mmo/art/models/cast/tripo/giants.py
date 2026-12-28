@@ -229,27 +229,6 @@ def pose(bones, rock, clip, t, duration):
             arms[s]=(-.069+.19*press-2.22*rise-1.08*hold+.082*recoil,
                      .065+.12*spread+.115*rise-.074*hold,.07-.49*rise-.16*hold,
                      -.065-.19*rise-.305*hold,-.126*hold,.136*rise+.131*hold)
-    elif clip=='HitRecieve':
-        w=smooth(t/.106)-smooth((t-.106)/(duration-.106))
-        dz=-.052*w
-        lean=-.25*w
-        twist=-.19*w
-        nod=-.11*w
-        for sign,s in SIDES:
-            arms[s]=(-.054-.35*w,.065+.19*w,.065-.16*w,-.065,0.,0.)
-    elif clip=='Death':
-        # 먼저 무릎이 접히고 어깨와 손이 뒤따라 바닥에 닿는다.
-        drop=smooth((t-.06)/.66)
-        fall=smooth((t-.32)/.69)
-        dz=-(.21 if rock else .117)*drop
-        dy=-.132*drop
-        lean=.98*fall
-        nod=-.25*fall
-        for sign,s in SIDES:
-            arms[s]=(-.054-(1.52 if rock else 1.571)*drop+.025*fall,.065+.362*drop,.065-.34*drop+.23*fall,-.065,0.,0.)
-        if not rock:
-            arms['_R']=(-.054-1.51*drop,.065+.54*drop,.065-.34*drop+.23*fall,
-                        -.065+.31*drop,1.03*drop,0.)
     # 발목 목표에 양쪽 다리가 모두 닿도록 골반 높이를 제한한다.
     move=Vector((dx,dy,dz))
     turn=pivot(hip,rotate(z=hipturn))
@@ -324,17 +303,19 @@ def build(role, game, arm, height):
     return animate(arm,rock,bones,height)
 
 
-def animate(arm,rock,bones,height,clips=None):
+def animate(arm,rock,bones,height,clips=None,body=None):
+    """body(reaction.Giant)를 주면 그 자세로 굽고, 아니면 이 파일의 pose로 굽는다."""
     scene=bpy.context.scene
     arm.animation_data_create()
     actions={}
-    for clip,count in clips or [('Idle',90),('Walk',30 if rock else 22),('Bite_InPlace',36 if rock else 28),('HitRecieve',13),('Death',37)]:
+    for clip,count in clips or [('Idle',90),('Walk',30 if rock else 22),('Bite_InPlace',36 if rock else 28)]:
         action=bpy.data.actions.new(clip)
         action.use_fake_user=True
         arm.animation_data.action=action
         prev={}
         for frame in range(count+1):
-            transforms=pose(bones,rock,clip,frame/FPS,count/FPS)
+            transforms=body.pose(clip,frame) if body else pose(bones,rock,clip,frame/FPS,count/FPS)
+            transforms={k:m.copy() for k,m in transforms.items()}
             for k,m in transforms.items():
                 m.translation*=height
             for k,(parent,_,_) in bones.items():

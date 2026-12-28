@@ -501,15 +501,15 @@ def load_base(path, clips):
     return dict(zip(clips, into.actions))
 
 
-def knight_run(T, mirror=False):
-    """기사 달리기를 한 주기(두 걸음)로 읽는다. 0에서 왼발 디딤의 가운데가 온다. mirror는 무기를 왼손에 드는 직업을 위해 좌우를 뒤집는다.
+def knight_clip(clip, at, mirror=False):
+    """기사 동작을 at의 프레임마다 읽는다. mirror는 무기를 왼손에 드는 직업을 위해 좌우를 뒤집는다.
 
     쉬는 자세에서 돈 월드 회전, 관절 위치, 밑창에서 땅까지의 높이, 쉬는 자세의 관절 위치를 낸다."""
-    scale, frames = 1.8, 25
+    scale = 1.8
     kinds = [getattr(bpy.data, k) for k in ("objects", "armatures", "meshes", "actions", "materials", "textures", "images", "node_groups", "shape_keys")]
     known = {i.as_pointer() for k in kinds for i in k}
     with bpy.data.libraries.load(str(Path(__file__).with_name("game") / "SolarKnight_Animated.blend")) as (_, into):
-        into.objects, into.actions = ["Armature", "knight"], ["Run"]
+        into.objects, into.actions = ["Armature", "knight"], [clip]
     (knight, body), action = into.objects, into.actions[0]
     scene = bpy.context.scene
     scene.collection.objects.link(knight)
@@ -519,19 +519,13 @@ def knight_run(T, mirror=False):
     names = [b.name for b in data if b.parent and not b.name.startswith((*FINGERS, "Weapon", "cape"))]
     home = {n: np.array(data[n].head_local) * scale for n in names}
     lie = {n: np.array(data[n].matrix_local.to_3x3()) for n in names}
-    count = 200
-    R, P = {n: np.empty((2, count, 3, 3)) for n in names}, {n: np.empty((2, count, 3)) for n in names}
-    for lap in range(2):
-        for i in range(count):
-            f = 1 + frames * (lap + i / count)
-            scene.frame_set(int(f), subframe=f % 1)
-            for n in names:
-                pose = knight.pose.bones[n]
-                R[n][lap, i] = np.array(pose.matrix.to_3x3().normalized()) @ lie[n].T
-                P[n][lap, i] = np.array(pose.head) * scale
-    # 두 주기의 가운데를 쓰면 한 주기만으로 이어진다.
-    R = {n: between(m[0], m[1], np.full(count, .5)) for n, m in R.items()}
-    P = {n: p.mean(0) for n, p in P.items()}
+    R, P = {n: np.empty((len(at), 3, 3)) for n in names}, {n: np.empty((len(at), 3)) for n in names}
+    for i, f in enumerate(at):
+        scene.frame_set(int(f), subframe=f % 1)
+        for n in names:
+            pose = knight.pose.bones[n]
+            R[n][i] = np.array(pose.matrix.to_3x3().normalized()) @ lie[n].T
+            P[n][i] = np.array(pose.head) * scale
     groups = {g.index: g.name for g in body.vertex_groups}
     owner = [groups[max(v.groups, key=lambda g: g.weight).group] for v in body.data.vertices]
     clear = {}
@@ -544,6 +538,17 @@ def knight_run(T, mirror=False):
         other = lambda n: n[:-1] + {"l": "r", "r": "l"}[n[-1]] if n.endswith(("_l", "_r")) else n
         R, P = {other(n): flip @ m @ flip for n, m in R.items()}, {other(n): p * (-1, 1, 1) for n, p in P.items()}
         home, clear = {other(n): p * (-1, 1, 1) for n, p in home.items()}, {other("_" + s)[1]: h for s, h in clear.items()}
+    return R, P, clear, home
+
+
+def knight_run(T, mirror=False):
+    """기사 달리기를 한 주기(두 걸음)로 읽는다. 0에서 왼발 디딤의 가운데가 온다. 내는 값은 knight_clip과 같다."""
+    count = 200
+    R, P, clear, home = knight_clip("Run", 1 + 25 * np.arange(2 * count) / count, mirror)
+    # 두 주기의 가운데를 쓰면 한 주기만으로 이어진다.
+    R = {n: between(m[:count], m[count:], np.full(count, .5)) for n, m in R.items()}
+    P = {n: (p[:count] + p[count:]) / 2 for n, p in P.items()}
+    clear = {s: (h[:count] + h[count:]) / 2 for s, h in clear.items()}
     angle = np.arange(count) / count * 2 * np.pi
     down = clear["l"] < .006
     middle = np.arctan2(np.sin(angle[down]).mean(), np.cos(angle[down]).mean()) / (2 * np.pi)

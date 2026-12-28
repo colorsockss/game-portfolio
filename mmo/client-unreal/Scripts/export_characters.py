@@ -19,8 +19,9 @@ SKILL_CUTS = {"Skill": (8, 11), "Bash": (8, 10), "Whirl": (8, 19), "Hamstring": 
 HOLDS = {"Skill": (12.5, 15), "Bash": (14, 15.5), "Aegis": (14, 32), "Fury": (16, 31)}
 # 칼을 들 때 자루를 손바닥과 직각으로 고쳐 쥐는 동작
 REGRIPS = {"Attack", "Skill", "Bash", "Aegis", "Whirl", "Hamstring", "Fury"}
-# 죽음은 9프레임에 검을 놓치고, 22프레임부터 검이 바닥에 멈춰 있다.
-LET_GO, LAID = 9, 22
+# 죽음에서 무기를 놓치는 프레임과, 놓친 무기가 바닥에 멈춰 있는 첫 프레임
+LET_GO, LAID = {"Knight": 9, "Mage": 8.25, "Archer": 5.5}, {"Knight": 22, "Mage": 42, "Archer": 25}
+FISTS = ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
 # 마법사의 스킬에서 지팡이를 감아쥐거나 밀어 쥐는 손이다. 이 손만 지팡이에 닿을 수 있다.
 STAFF_HANDS = {"Bolt": "lr", "Frost": "lr", "Meteor": "r", "Heal": "r", "Pyro": "r", "Spirit": "r"}
 
@@ -170,13 +171,13 @@ def check_steady(action, tips):
         raise RuntimeError(f"Knight {action}: the sword shakes {shake * 100:.1f} cm per frame while holding, limit 1.5")
 
 
-def check_laid(blades):
-    """놓친 검이 바닥에 누워 움직이지 않는지 본다. blades는 1/4프레임마다의 칼날 뿌리와 끝이다."""
+def check_laid(name, blades, limit):
+    """놓친 무기가 바닥에 누워 움직이지 않는지 본다. blades는 1/4프레임마다의 무기 위의 점들, limit은 누운 높이의 한계(m)다."""
     blades = np.asarray(blades)
     slide, high = np.linalg.norm(blades - blades[-1], axis=-1).max(), blades[..., 2].max()
-    print(f"[export] Knight Death: dropped sword slides {slide * 1000:.1f} mm, {high * 100:.0f} cm high")
-    if not (slide < .01 and high < .12):
-        raise RuntimeError(f"Knight Death: the dropped sword must lie still on the ground ({slide * 1000:.1f} mm, {high * 100:.0f} cm)")
+    print(f"[export] {name} Death: dropped weapon slides {slide * 1000:.1f} mm, {high * 100:.0f} cm high")
+    if not (slide < .01 and high < limit):
+        raise RuntimeError(f"{name} Death: the dropped weapon must lie still on the ground ({slide * 1000:.1f} mm, {high * 100:.0f} cm)")
 
 
 def check_regrip(pose, weapon, scale, label):
@@ -331,9 +332,9 @@ def check_motion(name, rig, body, gear):
         legs = [tuple(f.vertices) for f in body.data.polygons if mask.data[f.index].value == 2]
         if not robe or not legs:
             raise RuntimeError("Incomplete robe and leg faces")
-        fingers = ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
         joints = [dominant(body, i) for i in range(len(body.data.vertices))]
-        palms = {side: {f.index for f in body.data.polygons if any(joints[i].startswith(fingers) and joints[i].endswith(side) for i in f.vertices)} for side in "lr"}
+        hidden = [i for i, joint in enumerate(joints) if joint.startswith("hem_")]
+        palms = {side: {f.index for f in body.data.polygons if any(joints[i].startswith(FISTS) and joints[i].endswith(side) for i in f.vertices)} for side in "lr"}
 
     # 양쪽을 한 쌍씩 기록한다. 앞꿈치가 따로 있는 기사는 한쪽만 빠져도 검사를 통과할 수 없다.
     segments = ("calf", "foot", "ball") if name == "Knight" else ("calf", "foot")
@@ -362,8 +363,13 @@ def check_motion(name, rig, body, gear):
         span = np.ptp(depth)
         boots.append((sole, sole[depth < depth.min() + .39 * span], sole[depth > depth.max() - .39 * span]))
     soles = np.concatenate([boot[0] for boot in boots])
-    if strikes and len(gear.data.vertices) != 336:
-        raise RuntimeError("Verify the sword profile before exporting")
+    if strikes:
+        # 12·19는 양쪽 날, 60은 날의 뿌리, 61은 칼끝(art/models/knight_tripo/sword.py가 이 번호에 둔다).
+        left, right, root, tip = (gear.data.vertices[i].co for i in (12, 19, 60, 61))
+        spine = root + (tip - root) * ((left + right) / 2 - root).dot(tip - root) / (tip - root).length_squared
+        if (abs((tip - root).length - .42) > .001 or ((left + right) / 2 - spine).length > .001
+                or not .03 < (left - right).length < .07 or abs((left - right).normalized().dot((tip - root).normalized())) > .02):
+            raise RuntimeError("Verify the sword profile before exporting")
     if name == "Knight":
         # 장갑에만 더 짧은 허용치를 둔다. 망토가 펴지는 길이를 그대로 쓰면 손 변형을 놓친다.
         digits = ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
@@ -376,10 +382,11 @@ def check_motion(name, rig, body, gear):
                 raise RuntimeError(f"Knight: missing gauntlet edges {side}")
             gloves[side] = (edges[0, selected], edges[1, selected], lengths[selected])
     hand, socket = ("hand_l", "Weapon_L") if name == "Archer" else ("hand_r", "Weapon_R")
+    worn = gear.data.attributes.get("strap")  # 화살통의 어깨끈은 살에 닿는 것이 맞다(quiver.py).
+    strap = {face.index for face in gear.data.polygons if worn and worn.data[face.index].value}
     if name == "Archer":
-        fingers = ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
         draw_hand = {i for i in range(len(body.data.vertices))
-                     if (bone := dominant(body, i)).endswith("_r") and bone.startswith(fingers)}
+                     if (bone := dominant(body, i)).endswith("_r") and bone.startswith(FISTS)}
         touch = {face.index for face in body.data.polygons if all(i in draw_hand for i in face.vertices)}
         joints = [dominant(gear, i) for i in range(len(gear.data.vertices))]
         drawing = {face.index for face in gear.data.polygons
@@ -405,6 +412,7 @@ def check_motion(name, rig, body, gear):
         wrists = []
         still = []
         laid = []
+        dropped = [i for i in range(0, len(gear.data.vertices), 10) if dominant(gear, i).startswith("Weapon_")]
         previous_arm = {}
         max_bend = 0.0
         # 기본 공격은 120Hz로 굽는 키의 중간에서도 두 손의 간격과 검날, 충돌을 확인한다.
@@ -459,13 +467,11 @@ def check_motion(name, rig, body, gear):
                 grip = grips.setdefault(action.name if on_back or turned else None, relative)
                 # 자루를 고쳐 쥐는 동작은 처음과 끝만 공통 장착점과 맞춘다. 사이는 check_regrip이 본다.
                 turning = name == "Knight" and action.name in REGRIPS and 0 < step < parts * (int(action.frame_range.y) - 1)
-                fallen = name == "Knight" and action.name == "Death" and 1 + step / parts >= LET_GO
-                if fallen and 1 + step / parts >= LAID:
-                    laid.append(positions(gear)[[60, 61]])
+                fallen = action.name == "Death" and 1 + step / parts >= LET_GO[name]
                 if not turning and not fallen and ((grip.translation - relative.translation).length * scale > .0005 or abs(
                         grip.to_quaternion().dot(relative.to_quaternion())) < .99999):
                     raise RuntimeError(f"{label}: weapon moved relative to {mount}")
-                if name == "Archer" and (grips.setdefault(None, relative).translation - relative.translation).length > .0005:
+                if name == "Archer" and not fallen and (grips.setdefault(None, relative).translation - relative.translation).length > .0005:
                     raise RuntimeError(f"{label}: bow handle left the fist")
                 if shooting and draw_start <= 1 + step / parts <= release:
                     # 중지가 시위를 거는 첫 관절을 잰다.
@@ -474,6 +480,8 @@ def check_motion(name, rig, body, gear):
                         raise RuntimeError(f"{label}: draw hand is {gap * 1000:.2f} mm away from the string")
             xyz = positions(body)
             weapon = positions(gear)
+            if action.name == "Death" and 1 + step / parts >= LAID[name]:
+                laid.append(weapon[[60, 61]] if name == "Knight" else weapon[dropped])
             if name == "Knight" and action.name == "Attack":
                 check_arm_path(pose, scale, previous_arm, label)
                 for side, (start, end, baseline) in gloves.items():
@@ -506,7 +514,9 @@ def check_motion(name, rig, body, gear):
                 blade_samples.append(weapon[[12, 19, 60, 61]])
                 hips = pose["thigh_l"].head - pose["thigh_r"].head
                 hip_angles.append(math.atan2(hips.y, hips.x))
-            if min(xyz[:, 2].min(), weapon[:, 2].min()) < -0.002:
+            # 엎드린 로브의 앞자락은 땅에 묻는다(fall.py).
+            solid = np.delete(xyz, hidden, 0) if action.name == "Death" and name == "Mage" else xyz
+            if min(solid[:, 2].min(), weapon[:, 2].min()) < -0.002:
                 raise RuntimeError(f"{label}: below ground")
             if action.name == "Run":
                 contacts.append([[xyz[indices, 2].min() for indices in boot] for boot in boots])
@@ -521,7 +531,8 @@ def check_motion(name, rig, body, gear):
                     leg_angles.append(angles)
             if action.name == "Walk" and xyz[soles, 2].min() > .01:
                 raise RuntimeError(f"{label}: both feet off the ground during walk")
-            if name == "Mage":
+            # 무릎을 꿇으면 접히지 않는 로브의 앞트임으로 허벅지가 나온다.
+            if name == "Mage" and action.name != "Death":
                 if BVHTree.FromPolygons(xyz, robe).overlap(BVHTree.FromPolygons(xyz, legs)):
                     raise RuntimeError(f"{label}: robe intersects legs")
             if not step % parts:
@@ -534,12 +545,15 @@ def check_motion(name, rig, body, gear):
                 if shaft.overlap(BVHTree.FromPolygons(weapon, bow)):
                     raise RuntimeError(f"{label}: nocked arrow intersects bow")
             body_tree = BVHTree.FromObject(body, graph)
-            hits = body_tree.overlap(BVHTree.FromObject(gear, graph))
+            hits = [(i, j) for i, j in body_tree.overlap(BVHTree.FromObject(gear, graph)) if j not in strap]
             if shooting:
                 hits = [(i, j) for i, j in hits if i not in touch or j not in drawing]
             if name == "Mage" and action.name in STAFF_HANDS:
                 check_staff_slide(pose, weapon, grips.setdefault("staff", pose["hand_r"].matrix.inverted() @ pose["Weapon_R"].matrix), label)
                 hits = [(i, j) for i, j in hits if not any(i in palms[side] for side in STAFF_HANDS[action.name])]
+            if name != "Knight" and action.name == "Death" and 0 <= 1 + step / parts - LET_GO[name] <= .05 * fps:
+                # 놓는 0.05초 동안은 펴지는 손을 스치며 빠져나간다.
+                hits = [(i, j) for i, j in hits if not any(foot_groups[v].startswith((*FISTS, "lowerarm_")) for v in body.data.polygons[i].vertices)]
             if hits:
                 raise RuntimeError(f"{label}: {gear.name} intersects body at {hits[0]}")
             if speed is None or step % parts:
@@ -554,7 +568,7 @@ def check_motion(name, rig, body, gear):
             previous = xyz
         check_posture(name, action.name, posture)
         if laid:
-            check_laid(laid)
+            check_laid(name, laid, .12 if name == "Knight" else .3)
         if still:
             check_steady(action.name, still)
         if action.name == "Run":
@@ -629,7 +643,7 @@ def export(name):
     if name == "Mage":
         actions.update({"Bolt", "Frost", "Meteor", "Pyro", "Heal", "Spirit"})
     if name == "Knight":
-        if sum(len(mesh.data.loop_triangles) for mesh in meshes) != 7006 or len(rig.data.bones) != 57:
+        if sum(len(mesh.data.loop_triangles) for mesh in meshes) != 8114 or len(rig.data.bones) != 57:
             raise RuntimeError("Unexpected knight triangle or bone count")
         actions.remove("Cast")
         sys.path.insert(0, str(Path(__file__).resolve().parent))

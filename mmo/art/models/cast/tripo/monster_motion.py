@@ -1,5 +1,7 @@
 """게임용 메시의 대기 자세를 기준으로 몬스터 이동과 일반 공격을 굽는다."""
 import math
+from pathlib import Path
+import sys
 import bpy
 from mathutils import Matrix, Vector
 import archer
@@ -7,6 +9,9 @@ import skeleton_arm
 import relics
 import trails
 from giants import pivot, rotate, smooth, translate
+sys.path.append(str(Path(__file__).resolve().parents[2]/'field/reserve/rig'))
+from motion import flinch, pounce
+import reaction
 
 # 팩 파일 이름, 이동 클립, 공격 클립, 키(m), 이동 속도(m/s), 한 주기와 공격의 프레임 수.
 CLIPS = {
@@ -32,25 +37,16 @@ def strike(t, duration):
     return prepare-impact, impact-recover, smooth((t-.3)/.085)-recover
 
 
-def soft_body(slime, u, hit):
+def soft_body(slime, u):
     # 아래쪽은 접지를 유지하고 상단은 관성에 의해 뒤늦게 따라온다.
-    if hit:
-        wind, push, follow = hit
-        lift = 0.
-        bend = -.115*wind+.32*push+.019*follow
-        extension = -.119*wind+.23*push-.06*follow
-        reach = -.14*wind+(.77 if slime else .69)*push
-        sway = -.045*wind+.032*push
-    else:
-        angle = math.tau*u
-        air = max(0.,math.sin(math.pi*(u-.17)/.61))**2
-        lift = (.122 if slime else .168)*air
-        extension = .077*math.sin(angle-.55)-.053*math.cos(2*angle)
-        sway = .04*math.sin(angle)
-        bend = .035+.096*math.sin(angle-1.)
-        reach = .077*math.sin(angle-.72)
-    floor = translate((0,-reach*(.45 if hit else .18),lift))
-    m = {'Body': floor}
+    angle = math.tau*u
+    air = max(0.,math.sin(math.pi*(u-.17)/.61))**2
+    lift = (.122 if slime else .168)*air
+    extension = .077*math.sin(angle-.55)-.053*math.cos(2*angle)
+    sway = .04*math.sin(angle)
+    bend = .035+.096*math.sin(angle-1.)
+    reach = .077*math.sin(angle-.72)
+    m = {'Body': translate((0,-reach*.18,lift))}
     if slime:
         for k,f in [('Neck',.6),('Head',1.)]:
             m[k] = translate((sway*f,-reach*f,lift+extension*f)) @ pivot(V((0,0,.54)),rotate(.37*bend*f))
@@ -246,25 +242,29 @@ def humanoid(role, u, stride, hit, soles):
     return m
 
 
-def beast(wolf, u, stride, hit, soles):
+def beast(wolf, u, stride, soles):
     phase = math.tau*u
-    if hit:
-        w,h,f = hit
-        front = V((0,.061*w-(.316 if wolf else .235)*h,-.083*w-.035*h+.055*f))
-        rear = V((0,-.073*h,-.041*w-.055*h))
-        angle = -.05*w+.115*h-.124*f if wolf else .158*w-.42*h-.077*f
-        tail = .112*w-.07*h
-    else:
-        front = V((.018*math.sin(phase),0,-.06-.031*math.cos(2*phase-.42)))
-        rear = V((-.021*math.sin(phase),0,-(.034 if wolf else .058)-(.022 if wolf else .032)*math.cos(2*phase+.39)))
-        angle = .086*math.sin(phase*2-.74)
-        tail = .24*math.sin(phase-.48)
+    front = V((.018*math.sin(phase),0,-.06-.031*math.cos(2*phase-.42)))
+    rear = V((-.021*math.sin(phase),0,-(.034 if wolf else .058)-(.022 if wolf else .032)*math.cos(2*phase+.39)))
+    angle = .086*math.sin(phase*2-.74)
+    tail = .24*math.sin(phase-.48)
     m = {'Torso3':translate(front),'Back':translate(rear)}
     pivot_neck = V((0,-.302,.617))
     m['Neck2'] = translate(front)@pivot(pivot_neck,rotate(.54*angle))
     m['Head'] = translate(front)@pivot(pivot_neck,rotate(angle))
     for i in range(1,3 if wolf else 2):
-        m['Tail'+str(i)] = m['Back']@pivot(V((0,.428,.638)),rotate((.174 if wolf else .04)+(.102*math.sin(phase) if not hit else -.08*h),0,tail*i))
+        m['Tail'+str(i)] = m['Back']@pivot(V((0,.428,.638)),rotate((.174 if wolf else .04)+.102*math.sin(phase),0,tail*i))
+    offsets = {}
+    for sign,s in SIDES:
+        for part in ('Back','Front'):
+            # 대각선 발을 묶고 후지의 이탈을 약간 앞당긴다.
+            v = (u+(.5 if sign<0 else 0)+(.55 if part=='Back' else 0))%1.
+            travel,lift,_ = step(v,stride,.344 if wolf else .38)
+            offsets[part+s] = V((sign*.012*lift,travel,.146*lift))
+    return limbs(wolf,m,offsets,soles)
+
+
+def limbs(wolf, m, offsets, soles):
     for sign,s in SIDES:
         for hind in [False,True]:
             part = 'Back' if hind else 'Front'
@@ -273,26 +273,43 @@ def beast(wolf, u, stride, hit, soles):
             a = V((sign*x,y-(.093 if hind else 0),.556))
             b = V((sign*x,y+(-.048 if hind else .063),.271))
             c = V((sign*x,y,.061))
-            delta = rear if hind else front
-            if not hit:
-                # 대각선 발을 묶고 후지의 이탈을 약간 앞당긴다.
-                v = (u+(.5 if sign<0 else 0)+(.55 if hind else 0))%1.
-                travel,lift,_ = step(v,stride,.344 if wolf else .38)
-                offset = V((sign*.012*lift,travel,.146*lift))
-            else:
-                hop = math.sin(math.pi*min(1.,max(0.,(u-.13)/.226)))**2
-                offset = V((0,-(.032 if hind else .215)*h,0 if hind else .108*hop))
-            up,down = leg(a,b,c,translate(delta),offset,-1 if hind else 1,soles[part+s],True)
+            up,down = leg(a,b,c,m['Back' if hind else 'Torso3'],offsets[part+s],-1 if hind else 1,soles[part+s],True)
             m[part+'UpperLeg'+s],m[part+'LowerLeg'+s] = up,down
     return m
 
 
-def build(role, arm, game, height, coords):
-    # 소스 팩의 대기 자세와 게임용 메시의 바인딩을 유지한다.
+def gore(wolf, frame, frames, soles):
+    """늑대는 덮쳐 물어뜯고, 멧돼지는 엄니를 낮춰 들이받은 뒤 쳐올린다. 지역 몬스터의 네발짐승과 같은 동작표를 쓴다."""
+    return prowl(wolf,pounce('Rimefang' if wolf else 'SheafRavager',frame if frame<9 else 9+(frame-9)*16/(frames-9)),soles)
+
+
+def prowl(wolf, table, soles):
+    body,turns,feet = table
+    size = .0152  # 동작표는 몸길이가 100이고 여기서는 키가 1이다.
+    m = {}
+    m['Back'] = translate(body*size)@pivot(V((0,.3,.58)),turns['Pelvis'].to_matrix().to_4x4())
+    def joint(name, parent, at, turn):
+        m[name] = translate(m[parent]@V(at))@turns[turn].to_matrix().to_4x4()@translate(-V(at))
+    joint('Torso3','Back',(0,.08,.6),'Spine')
+    joint('Neck2','Torso3',(0,-.29,.62),'Neck')
+    joint('Head','Neck2',(0,-.43,.69),'Head')
+    joint('Tail1','Back',(0,.46,.7),'Tail')
+    if wolf:
+        joint('Tail2','Tail1',(0,.55,.66),'Tip')
+    offsets = {part+s:V((0,a,b))*size for s in ('.L','.R') for part,key in (('Front','UpperFront'),('Back','UpperHind'))
+               for a,b,_ in (feet[key+s.replace('.','_')],)}
+    return limbs(wolf,m,offsets,soles)
+
+
+def build(role, arm, game, height, coords, react=False):
+    # 소스 팩의 대기 자세와 게임용 메시의 바인딩을 유지한다. react면 이동과 공격 대신 피격과 사망을 굽는다.
     _,walk,attack,meters,speed,cycle,length = CLIPS[role]
     scene = bpy.context.scene
     world = arm.matrix_world.copy()
     basis = {b.name:world@b.matrix for b in arm.pose.bones}
+    body = None
+    if react and role in reaction.DEATHS:
+        body = reaction.Humanoid(role,game,next(o for o in bpy.data.objects if o.type=='MESH' and o!=game and o.find_armature()==arm),height)
     rest = {b.name:b.matrix_local.copy() for b in arm.data.bones}
     soles = {}
     if role in ('Skeleton','Wolf','Boar'):
@@ -314,7 +331,12 @@ def build(role, arm, game, height, coords):
     for action in list(bpy.data.actions):
         bpy.data.actions.remove(action)
     actions = {}
-    for name,frames in [(walk,cycle),(attack,length)]:
+    clips = [(walk,cycle),(attack,length)]
+    if react:
+        clips = [(reaction.HITS[role],reaction.HIT)]
+        if role in reaction.DEATHS:
+            clips.append((reaction.DEATHS[role],reaction.DEATH))
+    for name,frames in clips:
         action = bpy.data.actions.new(name)
         action.use_fake_user = True
         arm.animation_data_create().action = action
@@ -327,10 +349,16 @@ def build(role, arm, game, height, coords):
             u = frame/frames
             hit = strike(frame/FPS,frames/FPS) if name==attack else None
             distance = speed*cycle/(FPS*meters)
-            if role in ('Slime','Mushroom'):
-                transforms = soft_body(role=='Slime',u,hit)
+            if react:
+                transforms = (reaction.jolt(role=='Slime',frame) if role in ('Slime','Mushroom') else
+                              prowl(role=='Wolf',flinch('Rimefang' if role=='Wolf' else 'SheafRavager',frame),soles) if role in ('Wolf','Boar') else
+                              body.pose(name,frame))
+            elif role in ('Slime','Mushroom') and hit:
+                transforms = (reaction.leap if role=='Slime' else reaction.butt)(frame)
+            elif role in ('Slime','Mushroom'):
+                transforms = soft_body(role=='Slime',u)
             elif role in ('Wolf','Boar'):
-                transforms = beast(role=='Wolf',u,distance,hit,soles)
+                transforms = gore(role=='Wolf',frame,frames,soles) if hit else beast(role=='Wolf',u,distance,soles)
             else:
                 transforms = humanoid(role,u,distance,hit,soles)
             assert all(group.name in transforms for group in game.vertex_groups)

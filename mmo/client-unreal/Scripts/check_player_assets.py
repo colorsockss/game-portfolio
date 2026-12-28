@@ -16,7 +16,8 @@ poses = unreal.AnimPoseExtensions
 
 
 def check_materials(mesh, folder, slug):
-    expected = {"M_CharacterPBR", "M_Celestial"}
+    # 기사의 검은 본체처럼 PBR 지도 세 장을 쓰고, 활과 지팡이는 절차 재질을 쓴다.
+    expected = ["M_CharacterPBR", "M_CharacterPBR" if slug == "knight" else "M_Celestial"]
     for slot in mesh.get_editor_property("materials"):
         instance = slot.get_editor_property("material_interface")
         parent = instance.get_editor_property("parent")
@@ -35,11 +36,20 @@ def check_materials(mesh, folder, slug):
             orm = {"AMBIENT_OCCLUSION": "R", "ROUGHNESS": "G", "METALLIC": "B"}
             if name == "M_CharacterPBR" and channel in orm:
                 output = materials.get_material_property_input_node_output_name(parent, prop)
+                if channel == "ROUGHNESS":
+                    # 슬라임의 젖은 겉(Jelly)을 고르는 분기를 지난다. 플레이어는 꺼 두므로 False 쪽이 ORM이다.
+                    if (str(node.get_editor_property("parameter_name")) != "Jelly"
+                            or materials.get_material_instance_static_switch_parameter_value(instance, "Jelly")):
+                        raise RuntimeError(f"{slug}: incorrect roughness switch")
+                    names = list(map(str, materials.get_material_expression_input_names(node)))
+                    branch = names.index("False")
+                    switch, node = node, materials.get_inputs_for_material_expression(parent, node)[branch]
+                    output = materials.get_input_node_output_name_for_material_expression(switch, node)
                 if str(node.get_editor_property("parameter_name")) != "ORM" or str(output) != orm[channel]:
                     raise RuntimeError(f"{slug}: incorrect ORM binding on {channel}")
         if name == "M_Celestial":
             style = materials.get_material_instance_scalar_parameter_value(instance, "Engraving")
-            if style != {"knight": 0., "mage": 1., "archer": 2.}[slug]:
+            if style != {"mage": 1., "archer": 2.}[slug]:
                 raise RuntimeError(f"{slug}: incorrect weapon engraving")
             for channel, output in (("ROUGHNESS", "MicroRoughness"), ("METALLIC", "MetalAmount"),
                                     ("AMBIENT_OCCLUSION", "Occluded"), ("EMISSIVE_COLOR", "Radiance"),
@@ -56,16 +66,19 @@ def check_materials(mesh, folder, slug):
         normal = materials.get_material_property_input_node(parent, props.MP_NORMAL)
         if not normal or str(normal.get_editor_property("parameter_name")) != "Normal":
             raise RuntimeError(f"{slug}: missing normal map input")
+        weapon = instance.get_name().endswith("_Weapon")
+        if materials.get_material_instance_scalar_parameter_value(instance, "Gleam") != (1. if weapon else 0.):
+            raise RuntimeError(f"{slug}: incorrect weapon gleam")
         for param in ("BaseColor", "Normal", "ORM"):
             texture = materials.get_material_instance_texture_parameter_value(instance, param)
-            key = slug + "_" + param.lower()
+            key = ("Weapon_Sword" if weapon else slug) + "_" + param.lower()
             if not texture or texture.get_path_name() != f"{folder}/Textures/{key}.{key}":
                 raise RuntimeError(f"{slug}: incorrect texture for {param}")
             size = (texture.blueprint_get_size_x(), texture.blueprint_get_size_y())
             srgb = texture.get_editor_property("srgb")
             flip = texture.get_editor_property("flip_green_channel")
             compression = texture.get_editor_property("compression_settings")
-            if size != (2048, 2048) or srgb != (param == "BaseColor") or flip != (param == "Normal"):
+            if size != ((1024, 1024) if weapon else (2048, 2048)) or srgb != (param == "BaseColor") or flip != (param == "Normal"):
                 raise RuntimeError(f"{key}: invalid texture settings")
             if (compression == unreal.TextureCompressionSettings.TC_NORMALMAP) != (param == "Normal"):
                 raise RuntimeError(f"{key}: unexpected compression {compression}")
@@ -173,6 +186,8 @@ STEPS = {
     "Rain": ("l", "r", 1, 7, 24, 32, 180),
     "Silence": ("l", "r", 1, 9, 28, 38, 230),
     "Star": ("l", "r", 1, 10, 16, 40, 540),
+    # 마법사의 기본 공격. 내리꽂는 동안 오른발은 뒤꿈치를 들어 발목이 움직이므로 발바닥을 붙인 두 구간만 본다. 기사의 기본 공격은 따로 잰다.
+    "Attack": ("r", "l", 11, 20, 38, 54, 240, (1, 13), (50, 61)),
     "Bolt": ("r", "l", 17, 27, 43, 57, 330),
     "Meteor": ("r", "l", 60, 74, 92, 108, 330),
     "Heal": ("r", "l", 1, 17, 70, 86, 120),
@@ -250,7 +265,7 @@ def check_motion(mesh, folder, slug):
             raise RuntimeError(f"{slug}: empty clip {clip}")
         if slug == "knight" and clip in ("Idle", "Run", "Attack"):
             check_knight_compression(seq, scale, clip)
-        if (slug == "archer" and clip in ("Snare", "Rain", "Silence", "Star")) or (slug == "knight" and clip in STEPS) or (slug == "mage" and clip in STEPS and clip != "Skill"):
+        if (slug == "archer" and clip in ("Snare", "Rain", "Silence", "Star")) or (slug == "knight" and clip in STEPS and clip != "Attack") or (slug == "mage" and clip in STEPS and clip != "Skill"):
             check_step(seq, scale, slug, clip)
         first = None
         recovery = []
@@ -259,7 +274,7 @@ def check_motion(mesh, folder, slug):
         sword = slug == "knight" and clip in ("Attack", "Skill", "Bash", "Aegis", *CUTS)
         planted = ((slug == "knight" and clip in ("Idle", "Hit", "Bash", "Aegis"))
                    or (slug == "archer" and clip in ("Idle", "Hawk"))
-                   or (slug == "mage" and clip in ("SelectionIdle", "Idle", "Attack", "Skill")))
+                   or (slug == "mage" and clip in ("SelectionIdle", "Idle", "Skill")))
         peak_drop = 0.0
         frost = (slug, clip) == ("mage", "Frost")
         rear_contact = None

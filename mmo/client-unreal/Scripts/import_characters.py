@@ -13,6 +13,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mmo_surface import engrave, finish_surface, portrait_motion
+from player_compression import EXACT, compress
 
 # Android의 BC7 기본은 ASTC 6×6이다(DefaultEngine.ini의 DefaultASTCQualityBySizeHQ). 가장 크게 보이는 직업의 색과 ORM만 4×4로 둔다.
 PLAYER_QUALITY = unreal.TextureCompressionQuality.TCQ_HIGHEST
@@ -102,15 +103,17 @@ def load_set(slot_name, folder):
 
 def slot_material(class_name, folder, slot_name):
     """칸 이름이 텍스처의 이름이면 그 텍스처를 끼운 M_Character의 인스턴스, PBR 셋(<칸>_basecolor, _normal, _orm)이 있으면 M_CharacterPBR의
-    인스턴스, 무기면 M_Celestial의 인스턴스."""
+    인스턴스, PBR 셋이 없는 무기면 M_Celestial의 인스턴스."""
     pbr = os.path.join(ART, "textures", f"{slot_name}_basecolor.png")
-    if slot_name.startswith("Weapon_"):
-        # 게임이 무기 칸을 머티리얼 이름(Weapon)으로 찾는다(MmoCharacterLook::ShowWeapon).
+    # 게임이 무기 칸을 머티리얼 이름(Weapon)으로 찾는다(MmoCharacterLook::ShowWeapon).
+    weapon = slot_name.startswith("Weapon_")
+    if weapon and not os.path.isfile(pbr):
         created = instance(f"MI_{class_name}_Weapon", folder, EQUIPMENT)
         engrave(created, class_name)
     elif os.path.isfile(pbr):
-        created = instance(f"MI_{slot_name}", folder, CHARACTER_PBR)
+        created = instance(f"MI_{class_name}_Weapon" if weapon else f"MI_{slot_name}", folder, CHARACTER_PBR)
         portrait_motion(created, slot_name)
+        materials.set_material_instance_scalar_parameter_value(created, "Gleam", 1. if weapon else 0.)
         color, normal, orm = load_set(slot_name, folder)
         for parameter, texture in (("BaseColor", color), ("Normal", normal), ("ORM", orm)):
             # UE 5.8의 설정 함수는 성공해도 false를 돌려주므로 실제 연결을 읽는다.
@@ -175,19 +178,7 @@ for class_name, source_name in CLASSES.items():
         animation.set_editor_property("custom_sample_rate", 120)
     import_file(os.path.join(ART, f"{source_name}.fbx"), folder, options)
 
-    # 기사는 대기와 달리기의 골반 이동, 걷기·기본 공격·스킬·채집의 접지, 두 손의 파지, 죽을 때 바닥에 놓인 검을, 마법사는 스킬의 접지를 보존한다.
-    precise = {
-        "Knight": ("Idle", "Walk", "Run", "Attack", "Skill", "Bash", "Aegis", "Whirl", "Hamstring", "Fury", "Hit", "Gather", "Death"),
-        "Mage": ("Bolt", "Meteor", "Heal", "Frost", "Pyro", "Spirit"),
-    }.get(class_name, ())
-    for name in precise:
-        compression = unreal.load_asset("/Engine/Animation/DefaultRecorderBoneCompression")
-        sequence = unreal.load_asset(f"{folder}/{source_name}_Anim_Armature_{name}")
-        if not sequence or not compression:
-            raise RuntimeError(f"Missing {class_name} {name} or recorder bone compression settings")
-        sequence.set_editor_property("compression_error_threshold_scale", 18.0)
-        sequence.set_editor_property("bone_compression_settings", compression)
-        save(sequence)
+    compress(folder, EXACT.get(class_name, ()))
 
     mesh = unreal.load_asset(f"{folder}/{source_name}")
     slots = []

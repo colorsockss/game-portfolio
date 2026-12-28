@@ -188,7 +188,17 @@ SWINGS = {
 }
 
 
-def armed_pose(key, bones, poses, clip, frame, count, swing, breathe, hit, fall):
+def lay(key, along, shaft, tilt=0.):
+    """쓰러지는 손의 회전. 자루가 shaft를 향하고 손가락 쪽은 아래팔을 따른다. tilt만큼 자루 끝을 바닥으로 기울인다."""
+    z=V(shaft).normalized()
+    side=V((z.y,-z.x,0))
+    if side.length>.01:
+        z=Matrix.Rotation(-tilt,3,side.normalized())@z
+    y=(V(along)-z*z.dot(V(along))).normalized()
+    return (Matrix((y.cross(z),y,z)).transposed()@grip(key)[1].transposed()).to_quaternion()
+
+
+def armed_pose(key, bones, poses, clip, frame, count, swing, breathe, hit):
     """세 축이 함께 움직이게 한다. 베는 면의 접선이 날이고 반지름 방향이 자루다."""
     from motion import ease, rot, target
     heavy = key in ("MireOracle","GlacierYeti","CinderGolem","VeinBreaker")
@@ -223,9 +233,10 @@ def armed_pose(key, bones, poses, clip, frame, count, swing, breathe, hit, fall)
     ready = axes(d,z)
     ready = ready @ Matrix.Rotation(radians(-24 if blade else -15),3,'X')
     # 아래팔이 흔들리는 보폭은 장비의 길이에 따라 줄인다.
-    drift = rot(8*swing+1.8*breathe-11*hit,3*hit,-3*swing)
+    # 맞으면 무기를 든 팔이 바깥 위로 튕겨 나간다.
+    drift = rot(8*swing+1.8*breathe-38*hit,14*hit,-3*swing-34*hit)
     ready = drift.to_matrix() @ ready
-    guard = set_arm((-.58 if heavy else -.39,.04-.31*swing+.24*hit,-1),
+    guard = set_arm((-.58 if heavy else -.39,.04-.31*swing,-1) if not hit else V((-.58 if heavy else -.39,.04,-1)).lerp(V((-.9,.25,-.5)),hit),
                     drift@d,ready)
 
     def mix(a,b,t):
@@ -277,10 +288,6 @@ def armed_pose(key, bones, poses, clip, frame, count, swing, breathe, hit, fall)
         else:
             end=reach(-20,-62 if not blade else -73,finish)
             current=mix(end,guard,ease((frame-through)/(count-through)))
-    if fall:
-        # 쓰러질 때 무기와 손을 몸 바깥에 눕혀 자루가 지면을 밀지 않게 한다.
-        current=mix(guard,set_arm((-.8,-.16,-1),(-.8,-.1,-.85),
-                                  axes((-.71,0,-.72),(-.72,0,.71))),fall)
     for name,q in zip(("Arm_R","Forearm_R","Hand_R"),current):
         poses[name]=q
 

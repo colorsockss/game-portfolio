@@ -176,7 +176,7 @@ def export_tripo(role,folder):
         else:
             prefix="Cyclops" if role=="Troll" else "Yeti"
             attack="Bite_InPlace"
-            clips=("Idle","Walk",attack,"HitRecieve","Death")
+            clips=("Idle","Walk",attack)
         scene=bpy.context.scene
         bpy.context.view_layer.objects.active=arm
         game.select_set(False)
