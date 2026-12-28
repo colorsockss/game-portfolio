@@ -96,6 +96,28 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 하나뿐이던 대상을 죽인 몬스터는 대기로 남지 않고 복귀하며 체력을 채운다.
+        /// </summary>
+        [Fact]
+        public void KillingTheOnlyTargetSendsTheMonsterHome()
+        {
+            World world = CombatWorld(TestData.Draw(64), spawns: new[] { TestData.Spawn(1, 0, 0, 2) });
+            Monster monster = world.Monsters[0];
+            Session victim = Fighter(world, "hero_01", 11, 0);
+            victim.Player!.Hp = 1;
+            monster.Hp = 10;
+            monster.Damage.Add(victim.Player!.Id, 90);
+
+            StepUntil(world, () => victim.Player!.Dead, 200);
+            Assert.True(victim.Player!.Dead);
+            world.Step();
+            Assert.Equal(MonsterState.Return, monster.State);
+            StepUntil(world, () => monster.State == MonsterState.Idle, 200);
+            Assert.Equal(monster.Placed.X, monster.X);
+            Assert.True(monster.Hp > 10);
+        }
+
+        /// <summary>
         /// 죽은 몬스터는 3초 동안 쓰러진 채 남고(새로 보는 연결의 EntityEnter에 "죽었는지"가 실림) EntitiesLeave로 빠지며, 죽은 틱에서 다시 나오는 시간 뒤에
         /// 같은 번호로 놓인 점에 가득 찬 체력과 빈 피해 표로 나온다. 잡은 편이 기록된다.
         /// </summary>

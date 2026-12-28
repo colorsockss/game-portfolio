@@ -151,6 +151,24 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 쓰러진 동안에도 받은 초대에 답할 수 있다. 막으면 받은 사람의 창만 닫히고 초대는 만료까지 남는다.
+        /// </summary>
+        [Fact]
+        public void AnswersAnInviteWhileDead()
+        {
+            World world = PartyWorld();
+            Session a = Fighter(world, "hero_01", 2, 0);
+            Session b = Fighter(world, "hero_02", 4, 0);
+            Invite(world, a, b);
+            Take(b);
+            b.Player!.Hp = 0;
+            b.Player.Dead = true;
+            AnswerInvite(world, b, accept: true);
+            Assert.NotEqual(0u, b.Player.PartyId);
+            Assert.Equal(a.Player!.PartyId, b.Player.PartyId);
+        }
+
+        /// <summary>
         /// 경험치는 잡은 자리의 둘레 9칸 안의 살아 있는 파티원이 나눈다(밖의 파티원과 죽은 파티원은 받지도 세지도 않음). 2명이면 합이 +10%이고, 4명이면 +30%에 끝수를 버린다.
         /// </summary>
         [Fact]

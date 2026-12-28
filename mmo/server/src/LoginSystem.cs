@@ -50,7 +50,7 @@ namespace PortfolioMmo.Server
         /// <summary>
         /// 불러오는 중인 캐릭터 번호 → 결과를 받을 연결. 같은 캐릭터의 EnterWorld가 또 오면 읽기를 다시 넣지 않고 연결만 바꾼다.
         /// </summary>
-        private readonly Dictionary<long, Session> _loading = new Dictionary<long, Session>();
+        private readonly Dictionary<(long Id, string LoginId), Session> _loading = new Dictionary<(long Id, string LoginId), Session>();
 
         private readonly System.Func<uint> _tick;
 
@@ -185,11 +185,13 @@ namespace PortfolioMmo.Server
                 return;
             }
 
-            bool loading = _loading.ContainsKey(id);
-            _loading[id] = session;
+            // 계정마다 따로 읽는다. 남의 계정이 먼저 넣은 읽기를 같이 쓰면, 그 뒤에 넣은 저장보다 앞의 상태로 들어온다.
+            (long, string) key = (id, session.LoginId!);
+            bool loading = _loading.ContainsKey(key);
+            _loading[key] = session;
             if (!loading)
             {
-                _queue.Enqueue(new LoadJob(this, id) { Owner = session });
+                _queue.Enqueue(new LoadJob(this, id, session.LoginId!) { Owner = session });
             }
         }
 
@@ -197,9 +199,9 @@ namespace PortfolioMmo.Server
         /// 캐릭터를 읽었다(입력 차례). 기다리던 연결이 끊겼거나 이미 월드에 있으면 결과를 버린다. 이 계정의 캐릭터가 아니면 실패로 답한다.
         /// 읽은 체력이 0이면(죽은 채 빠짐) 마을의 부활 지점(무법자는 무법자의 부활 지점. 44)에서 부활할 때의 체력으로 시작하고 표시를 켠다(페널티는 죽을 때 이미 줬음).
         /// </summary>
-        private void Loaded(long id, CharacterRecord? character)
+        private void Loaded(long id, string loginId, CharacterRecord? character)
         {
-            if (!_loading.Remove(id, out Session? session) || session.IsClosing || (session.Player != null) || (session.LoginId == null))
+            if (!_loading.Remove((id, loginId), out Session? session) || session.IsClosing || (session.Player != null) || (session.LoginId == null))
             {
                 return;
             }
@@ -482,12 +484,14 @@ namespace PortfolioMmo.Server
         {
             private readonly LoginSystem _login;
             private readonly long _id;
+            private readonly string _loginId;
             private CharacterRecord? _character;
 
-            public LoadJob(LoginSystem login, long id)
+            public LoadJob(LoginSystem login, long id, string loginId)
             {
                 _login = login;
                 _id = id;
+                _loginId = loginId;
             }
 
             public override void Run(CharacterStore store)
@@ -497,7 +501,7 @@ namespace PortfolioMmo.Server
 
             public override void Complete()
             {
-                _login.Loaded(_id, Failure == null ? _character : null);
+                _login.Loaded(_id, _loginId, Failure == null ? _character : null);
             }
         }
 
@@ -517,6 +521,8 @@ namespace PortfolioMmo.Server
             session.Player = null;
             if (Lingering?.TryStay(player, _tick()) == true)
             {
+                // 이어서 읽는 캐릭터 목록에 방금의 레벨과 무기가 실린다.
+                _save.SaveNow(player);
                 return;
             }
 

@@ -117,6 +117,16 @@ namespace PortfolioMmo.Server.Tests
             Take(flooder);
             Use(world, flooder, SlotOf(flooder.Player!, 2001), 11);
             Assert.Equal(new[] { Result(11, FailReason.TooFast) }, Take(flooder));
+
+            // 요청 번호가 없는 요청도 답을 받아야 클라이언트의 스킬이 잠기지 않는다.
+            world.Receive(flooder, new Packet { UseSkill = new UseSkill { SkillId = 101 } });
+            world.Receive(flooder, new Packet { SetQuickslot = new SetQuickslot() });
+            world.Receive(flooder, new Packet { SetPetOut = new SetPetOut { Out = true } });
+            world.Receive(flooder, new Packet { Chat = new Chat { Channel = ChatChannel.Nearby, Text = "안녕" } });
+            world.Receive(flooder, new Packet { DevCommand = new DevCommand { Line = "gold 1" } });
+            Assert.Equal(
+                new[] { RequestKind.Skill, RequestKind.Quickslot, RequestKind.Pet, RequestKind.Chat, RequestKind.Chat }.Select(kind => FailedFor(FailReason.TooFast, kind)),
+                Take(flooder));
         }
 
         /// <summary>

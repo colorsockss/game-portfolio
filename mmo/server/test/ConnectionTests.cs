@@ -1,9 +1,14 @@
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
+using Google.Protobuf;
+using PortfolioMmo.Contract;
 using PortfolioMmo.Server;
 using Xunit;
 
@@ -62,6 +67,50 @@ namespace PortfolioMmo.Server.Tests
                 connection.Abort();
                 await connection.Closed.WaitAsync(s_timeout);
                 Assert.Equal(0, connection.HeldFrames);
+            }
+        }
+
+        /// <summary>
+        /// 읽지도 닫지도 않는 상대에게 보내다 닫기로 하면, 다 보내지 못해도 정한 시간 뒤에 닫히고 버퍼가 돌아온다.
+        /// </summary>
+        [Fact]
+        public async Task ClosingGivesUpOnAPeerThatStopsReading()
+        {
+            (Connection connection, TcpClient client) = await PairAsync();
+            using (client)
+            {
+                connection.Start(new ConcurrentQueue<Inbound>());
+                for (int i = 0; (i < 2000) && connection.TrySend(Frame(64 * 1024, 1)); i++)
+                {
+                }
+
+                connection.Close();
+                await connection.Closed.WaitAsync(2 * s_timeout);
+                Assert.Equal(0, connection.HeldFrames);
+            }
+        }
+
+        /// <summary>
+        /// 틱이 처리하지 않은 패킷이 상한을 넘으면 더 읽지 않고 그 연결을 끊게 알린다.
+        /// </summary>
+        [Fact]
+        public async Task AFloodStopsBeingRead()
+        {
+            (Connection connection, TcpClient client) = await PairAsync();
+            using (client)
+            {
+                var inbound = new ConcurrentQueue<Inbound>();
+                connection.Start(inbound);
+                using var pings = new MemoryStream();
+                for (int i = 0; i < 5000; i++)
+                {
+                    new Packet { Ping = new Ping() }.WriteDelimitedTo(pings);
+                }
+
+                await client.GetStream().WriteAsync(pings.ToArray()).AsTask().WaitAsync(s_timeout);
+                Assert.True(SpinWait.SpinUntil(() => inbound.LastOrDefault().Kind == InboundKind.Disconnected, s_timeout));
+                Assert.Equal((1024, 1), (inbound.Count(item => item.Kind == InboundKind.Received), inbound.Count(item => item.Kind == InboundKind.Flooded)));
+                connection.Abort();
             }
         }
 

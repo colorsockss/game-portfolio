@@ -117,7 +117,7 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 레벨을 바꾼다(레벨 업과 개발 명령). 바뀌었으면 능력치를 다시 구하고 체력과 마나를 가득 채운다.
+        /// 레벨을 바꾼다(레벨 업과 개발 명령). 바뀌었으면 능력치를 다시 구하고, 살아 있으면 체력과 마나를 가득 채운다.
         /// </summary>
         public void SetLevel(Player player, uint level)
         {
@@ -129,8 +129,12 @@ namespace PortfolioMmo.Server
             player.SetDisplayState(level, player.NameColor, player.WeaponItemId);
             player.DirtyFast = true;
             _stats.Recalculate(player);
-            player.Hp = player.MaxHp;
-            player.Mp = player.MaxMp;
+            // 같은 틱에 죽었으면 채우지 않는다. 죽은 채 나가면 체력으로 죽음을 알아본다(Loaded).
+            if (!player.Dead)
+            {
+                player.Hp = player.MaxHp;
+                player.Mp = player.MaxMp;
+            }
         }
 
         /// <summary>

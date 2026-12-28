@@ -171,6 +171,32 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 전투 중에 나가도(LeaveWorld, 재로그인) 캐릭터 목록에는 마지막 주기 저장이 아니라 방금의 레벨이 실린다.
+        /// </summary>
+        [Fact]
+        public void TheCharacterListShowsTheLevelOfALingeringCharacter()
+        {
+            World world = CombatWorld(TestData.Draw(64), spawns: new[] { TestData.Spawn(1, 30, 30, 2) });
+            Session leave = Fighter(world, "hero_01", 1, 0);
+            Session again = Fighter(world, "hero_02", 2, 0);
+            foreach (Session session in new[] { leave, again })
+            {
+                world.Growth.Gain(session.Player!, 100_000);
+                session.Player!.CombatEndTick = world.Tick + 100;
+            }
+
+            uint level = leave.Player!.Level;
+            Assert.True(level > 1);
+            world.Receive(leave, new Packet { LeaveWorld = new LeaveWorld() });
+            world.CompleteSaves();
+            Session newer = LogIn(world, "hero_02");
+            foreach (Session session in new[] { leave, newer })
+            {
+                Assert.Equal(level, session.Outbox.Last(packet => packet.CharacterList != null).CharacterList.Characters[0].Level);
+            }
+        }
+
+        /// <summary>
         /// 남아 있는 캐릭터로 다시 들어오면 저장소를 읽지 않고 같은 개체 번호, 체력, 마지막 저장 뒤에 얻은 아이템, 쿨다운, 선공 표시로 이어지고, 상태를 처음부터 다시 받는다
         /// (EnterWorldResult, 인벤토리, 성향, 내 개체와 주변 개체). 다른 연결은 들어옴과 나감을 받지 않고, 예약된 빼기는 버려진다.
         /// </summary>
@@ -188,10 +214,12 @@ namespace PortfolioMmo.Server.Tests
             player.AggressorEndTick = world.Tick + 300;
             uint cooldown = world.Tick + 500;
             player.SetCooldown(101, cooldown);
+            player.SetPotionCooldown(ItemUse.HealHp, cooldown + 1);
             world.Disconnect(leaver);
             world.Inventory.Add(player, 3001, 3, GainReason.Unspecified);
             world.Step();
             Take(watcher);
+            Assert.Equal(1, player.ViewPlayers);
 
             Session back = LogIn(world, "hero_01");
             Take(back);
@@ -207,9 +235,12 @@ namespace PortfolioMmo.Server.Tests
             Assert.Contains(resent, packet => packet.Inventory?.Slots.Any(slot => slot.ItemId == 3001) == true);
             Assert.Contains(resent, packet => packet.BodyCase == Packet.BodyOneofCase.Karma);
             Assert.Contains(resent, packet => packet.SelfVitals?.Hp == 77);
+            Assert.Contains(resent, packet => packet.Cooldowns?.Entries.Contains(new Cooldown { Potion = (uint)ItemUse.HealHp, EndTick = cooldown + 1 }) == true);
             Assert.Contains(resent, packet => packet.EntitiesEnter?.Entities.Any(entity => entity.Id == id) == true
                 && packet.EntitiesEnter.Entities.Any(entity => entity.Id == watcher.Player!.Id));
             Assert.DoesNotContain(Take(watcher), packet => packet.BodyCase is Packet.BodyOneofCase.EntitiesEnter or Packet.BodyOneofCase.EntitiesLeave);
+            // 받은 플레이어의 수를 두 번 세지 않는다(시야 인원 상한 55).
+            Assert.Equal(1, player.ViewPlayers);
 
             StepTo(world, player.AggressorEndTick + 5);
             Assert.Equal(2, world.PlayerCount);

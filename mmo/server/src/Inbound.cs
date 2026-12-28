@@ -23,6 +23,11 @@ namespace PortfolioMmo.Server
         Malformed,
 
         /// <summary>
+        /// 처리하지 못한 패킷이 상한을 넘었다. 더 읽지 않는다.
+        /// </summary>
+        Flooded,
+
+        /// <summary>
         /// 연결이 끊겼다.
         /// </summary>
         Disconnected,

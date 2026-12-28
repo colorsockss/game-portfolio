@@ -63,6 +63,20 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 죽은 틱에 레벨이 올라도 체력은 차지 않는다. 차면 죽은 채 나갔다가 죽은 자리에서 멀쩡히 다시 들어온다.
+        /// </summary>
+        [Fact]
+        public void LevellingUpWhileDeadKeepsTheDeath()
+        {
+            World world = GrowthWorld();
+            Player player = Fighter(world, "hero_01", 1, 0).Player!;
+            player.Hp = 0;
+            player.Dead = true;
+            world.Growth.Gain(player, 250);
+            Assert.Equal((3u, 0u, true), (player.Level, player.Hp, player.Dead));
+        }
+
+        /// <summary>
         /// 최대 레벨에서는 레벨과 경험치가 그대로이고 ExpGained를 보내지 않지만, 몬스터의 경험치를 받은 사건에는 든다. 넘어 최대 레벨에 닿으면 경험치는 0이다.
         /// </summary>
         [Fact]

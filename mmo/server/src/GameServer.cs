@@ -151,7 +151,7 @@ namespace PortfolioMmo.Server
 
         /// <summary>
         /// cancellationToken이 취소될 때까지 서버를 돌린다. 취소되면 모두에게 SERVER_SHUTDOWN을 보내고(빠지는 플레이어마다 사본을 넣음), 저장 스레드의 큐를
-        /// 한도(10초) 안에서 다 쓴 뒤 닫고 0을 낸다. 입력 밖의 차례에서 예외가 나거나 저장 스레드의 쓰기가 실패하면 틱을 멈추고 새 사본 없이 이미 큐에 든 묶음만
+        /// 한도(10초) 안에서 다 쓴 뒤 닫고 0을, 다 쓰지 못했으면 1을 낸다. 입력 밖의 차례에서 예외가 나거나 저장 스레드의 쓰기가 실패하면 틱을 멈추고 새 사본 없이 이미 큐에 든 묶음만
         /// 같은 한도 안에서 마저 쓴 뒤 1을 낸다(39. systemd가 다시 띄움).
         /// </summary>
         public async Task<int> RunAsync(CancellationToken cancellationToken)
@@ -195,7 +195,7 @@ namespace PortfolioMmo.Server
                 _world.Kick(connection.Session, KickReason.ServerShutdown);
             }
 
-            _world.SaveAll();
+            bool saved = _world.SaveAll() && !_world.SaveFailed;
 
             Task[] closed = _connections.Select(connection => connection.Closed).ToArray();
             Flush();
@@ -208,7 +208,7 @@ namespace PortfolioMmo.Server
                 // 닫지 않는 클라이언트는 더 기다리지 않는다.
             }
 
-            return 0;
+            return saved ? 0 : 1;
         }
 
         /// <summary>
@@ -284,10 +284,12 @@ namespace PortfolioMmo.Server
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                Socket socket;
+                Socket? socket = null;
+                Connection connection;
                 try
                 {
                     socket = await _listener.AcceptSocketAsync(cancellationToken);
+                    connection = new Connection(socket);
                 }
                 catch (OperationCanceledException)
                 {
@@ -295,13 +297,13 @@ namespace PortfolioMmo.Server
                 }
                 catch (SocketException exception)
                 {
-                    // 파일 핸들이 모자라는 등 잠깐의 실패로 받기를 멈추지 않는다.
+                    // 파일 핸들이 모자라거나 받자마자 끊긴 소켓 때문에 받기를 멈추지 않는다.
+                    socket?.Dispose();
                     Console.Error.WriteLine($"Accept failed: {exception.SocketErrorCode}");
                     await Task.Delay(100, CancellationToken.None);
                     continue;
                 }
 
-                var connection = new Connection(socket);
                 _inbound.Enqueue(new Inbound(connection, InboundKind.Connected));
                 connection.Start(_inbound);
             }
@@ -353,7 +355,8 @@ namespace PortfolioMmo.Server
         /// </summary>
         private void Drain(uint tick)
         {
-            while (_inbound.TryDequeue(out Inbound item))
+            // 시작할 때 있던 것까지만 꺼낸다. 꺼내는 동안 계속 들어와도 틱이 끝난다.
+            for (int left = _inbound.Count; (left > 0) && _inbound.TryDequeue(out Inbound item); left--)
             {
                 Session session = item.Connection.Session;
                 switch (item.Kind)
@@ -364,8 +367,12 @@ namespace PortfolioMmo.Server
                         _connections.Add(item.Connection);
                         break;
                     case InboundKind.Received:
+                        item.Connection.Handled();
                         session.LastReceivedTick = tick;
                         _world.Receive(session, item.Packet!);
+                        break;
+                    case InboundKind.Flooded:
+                        _world.Kick(session, KickReason.RateLimited);
                         break;
                     case InboundKind.Malformed:
                         _world.Kick(session, KickReason.MalformedPacket);

@@ -83,7 +83,7 @@ namespace PortfolioMmo.Server
         /// </summary>
         private static bool SingleTarget(SkillsRow skill)
         {
-            return skill.Kind is SkillKind.SingleDamage or SkillKind.Debuff;
+            return !Launches(skill) && (skill.Kind is SkillKind.SingleDamage or SkillKind.Debuff);
         }
 
         /// <summary>
@@ -116,6 +116,12 @@ namespace PortfolioMmo.Server
                 return Outcome.Fail(reason);
             }
 
+            if (Offensive(skill))
+            {
+                // 즉시 나가는 스킬도 요청을 받은 때부터다. 전투 차례까지 미루면 같은 틱에 이어 온 순간이동으로 치고 빠진다.
+                player.CombatEndTick = tick + _combatTicks;
+            }
+
             if (skill.CastMs == 0)
             {
                 Pay(player, skill, tick);
@@ -125,11 +131,6 @@ namespace PortfolioMmo.Server
             }
 
             _progress.Start(player, ProgressKind.Cast, skill.Id, targetId, tick + Units.TicksFromMilliseconds(skill.CastMs), request.ForceAttack);
-            if (Offensive(skill))
-            {
-                player.CombatEndTick = tick + _combatTicks;
-            }
-
             if (SingleTarget(skill) && (_entities.Find(targetId) is Creature target))
             {
                 _pk.Attacked(player, target, tick);

@@ -48,6 +48,34 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 죽은 동안과 기절한 동안에는 펫을 부르지도 넣지도 못하고 이유를 답한다. 퀵슬롯과 개발 명령은 그동안에도 받는다.
+        /// </summary>
+        [Fact]
+        public void DeadOrStunnedPlayersCannotCallOrPutAwayPets()
+        {
+            World world = PetWorld();
+            Session owner = Fighter(world, "hero_01", 1, 0);
+            Player player = owner.Player!;
+            GivePet(world, owner, 1);
+            Take(owner);
+
+            void Refused(FailReason reason)
+            {
+                world.Receive(owner, new Packet { SetPetOut = new SetPetOut { Out = false } });
+                world.Receive(owner, new Packet { SetQuickslot = new SetQuickslot { Index = 1 } });
+                world.Receive(owner, new Packet { DevCommand = new DevCommand { Line = "gold 1" } });
+                Assert.Equal(new[] { FailedFor(reason, RequestKind.Pet), DevFailed(FailReason.InvalidCommand) }, Take(owner));
+                Assert.True(player.PetOut);
+            }
+
+            world.Effects.Apply(player, TestData.Effects.Rows.Single(row => row.Id == 1), world.Tick);
+            Take(owner);
+            Refused(FailReason.Stunned);
+            player.Dead = true;
+            Refused(FailReason.Dead);
+        }
+
+        /// <summary>
         /// 나와 있는 펫은 줍는 거리 안의 내 드롭을 1초에 하나씩 가까운 것부터 줍고, 새로 얻은 것에 까닭 줍기로 실린다. 거리 밖·벽 너머·주인만 줍는 시간 안의 남의 드롭·
         /// 플레이어가 떨어뜨린 것은 줍지 않고, 주인만 줍는 시간이 지난 남의 드롭은 줍는다. 넣으면 줍지 않는다.
         /// </summary>

@@ -57,7 +57,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 20틱마다 한 번, 전투 상태가 아니면 최대값의 5%, 전투 상태면 1%(소수는 버림)가 차고 최대값을 넘지 않는다.
+        /// 20틱마다 한 번, 전투 상태가 아니면 최대값의 5%, 전투 상태면 1%가 차고(소수는 다음 초로 넘김) 최대값을 넘지 않는다.
         /// </summary>
         [Fact]
         public void RegenerationFillsFivePercentOrOnePercentInCombatEverySecond()
@@ -77,12 +77,29 @@ namespace PortfolioMmo.Server.Tests
             player.CombatEndTick = 100;
             StepTo(world, 40);
             world.Step();
-            Assert.Equal((108u, 2u), (player.Hp, player.Mp));
+            Assert.Equal((109u, 3u), (player.Hp, player.Mp));
 
             player.Hp = 149;
             StepTo(world, 100);
             world.Step();
             Assert.Equal(150u, player.Hp);
+        }
+
+        /// <summary>
+        /// 최대 마나가 100보다 작아도(50) 전투 중에 초당 1%씩, 10초에 5가 찬다.
+        /// </summary>
+        [Fact]
+        public void SmallManaPoolsStillRegenerateInCombat()
+        {
+            World world = NewWorld();
+            Player player = Join(world, "hero_01").Player!;
+            world.Step();
+            player.CombatEndTick = 1_000;
+            player.Hp = 100;
+            player.Mp = 0;
+
+            StepTo(world, 201);
+            Assert.Equal((115u, 5u), (player.Hp, player.Mp));
         }
 
         /// <summary>
@@ -105,7 +122,7 @@ namespace PortfolioMmo.Server.Tests
             StepTo(world, 80);
             Assert.Equal(17u, player.Hp);
             world.Step();
-            Assert.Equal(24u, player.Hp);
+            Assert.Equal(25u, player.Hp);
         }
 
         /// <summary>
@@ -161,7 +178,31 @@ namespace PortfolioMmo.Server.Tests
 
             StepTo(world, 40);
             world.Step();
-            Assert.Equal(new[] { new Packet { EntityVitals = new EntityVitals { Entities = { new EntityVital { Id = 1, Hp = 114, MaxHp = 150 } } } } }, TakeVitals(observer));
+            Assert.Equal(new[] { new Packet { EntityVitals = new EntityVitals { Entities = { new EntityVital { Id = 1, Hp = 115, MaxHp = 150 } } } } }, TakeVitals(observer));
+        }
+
+        /// <summary>
+        /// 맞은 틱에 회복이 겹치면 보는 쪽은 맞은 뒤의 체력(Damaged)보다 나중에 회복한 체력을 받는다.
+        /// </summary>
+        [Fact]
+        public void HealingInTheTickOfAHitArrivesAfterTheHit()
+        {
+            World world = CombatWorld(TestData.Draw(64), spawns: new[] { TestData.Spawn(1, 0, 0, 2) });
+            Session hurt = Fighter(world, "hero_01", 1, 0);
+            Session watcher = Fighter(world, "hero_02", 5, 0);
+            hurt.Player!.Hp = 100;
+            // 몬스터의 타격(시작하고 6틱 뒤)이 회복하는 틱(20의 배수)에 오게 한다.
+            StepUntil(world, () => world.Tick % Units.TicksPerSecond == 14, Units.TicksPerSecond);
+            world.Monsters[0].Damage.Add(hurt.Player!.Id, 10);
+            StepFor(world, 6);
+            Take(watcher);
+            world.Step();
+
+            List<Packet> seen = watcher.Outbox.ToList();
+            int hit = seen.FindIndex(packet => packet.Damaged?.TargetId == hurt.Player!.Id);
+            int healed = seen.FindIndex(packet => packet.EntityVitals?.Entities.Any(vital => vital.Id == hurt.Player!.Id && vital.Hp == hurt.Player!.Hp) == true);
+            Assert.True(seen[hit].Damaged.Hp < hurt.Player!.Hp);
+            Assert.True(hit < healed);
         }
 
         /// <summary>

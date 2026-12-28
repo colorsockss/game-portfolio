@@ -291,10 +291,10 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 쫓던 대상을 잃은 몬스터는 선 틱에 멈춤을 알린다(배회를 쉬는 중이라 섬).
+        /// 쫓던 대상이 월드에서 빠진 몬스터는 그 틱에 복귀를 시작해 놓인 점을 알린다.
         /// </summary>
         [Fact]
-        public void LosingTheTargetSendsTheStop()
+        public void LosingTheTargetSendsTheHome()
         {
             World world = NoticeWorld(TestData.Spawn(1, 0, 0, 2));
             Monster monster = world.Monsters[0];
@@ -308,7 +308,8 @@ namespace PortfolioMmo.Server.Tests
 
             world.Disconnect(hunter);
             EntityMove move = StepAndTake(world, watcher, monster.Id)!;
-            Assert.Equal((MonsterState.Idle, 0u, monster.X, monster.Z), (monster.State, move.Speed, move.X, move.Z));
+            Assert.Equal((MonsterState.Return, monster.Placed.X, monster.Placed.Z), (monster.State, move.NextX, move.NextZ));
+            Assert.NotEqual(0u, move.Speed);
         }
 
         /// <summary>

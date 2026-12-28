@@ -222,8 +222,33 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 저장 스레드의 쓰기와 읽기를 일부러 늦춰도 틱은 기다리지 않는다.
+        /// 다른 계정이 내 캐릭터로 들어오려고 먼저 넣은 읽기를 같이 쓰지 않는다. 그 뒤에 버린 아이템이 되살아나지 않고, 남의 요청은 거절만 받는다.
         /// </summary>
+        [Fact]
+        public void AnotherAccountsLoadDoesNotBringBackADroppedItem()
+        {
+            World world = LootWorld(TestData.Draw(64), new CharacterStore(":memory:"));
+            Session owner = Fighter(world, "hero_01", 5, 5);
+            long id = owner.Player!.CharacterId;
+            uint owned = owner.Player.Bag.CountOf(2001);
+            Assert.True(owned >= 3);
+            Session other = LogIn(world, "hero_02");
+            world.CompleteSaves();
+            Take(other);
+
+            world.Saves.Delay = TimeSpan.FromMilliseconds(50);
+            world.Receive(other, new Packet { EnterWorld = new EnterWorld { CharacterId = (ulong)id } });
+            Drop(world, owner, SlotOf(owner.Player, 2001), 3, 1);
+            world.Receive(owner, new Packet { LeaveWorld = new LeaveWorld() });
+            world.Receive(owner, new Packet { EnterWorld = new EnterWorld { CharacterId = (ulong)id } });
+            world.Saves.Delay = TimeSpan.Zero;
+            world.CompleteSaves();
+
+            Assert.Equal(owned - 3, owner.Player!.Bag.CountOf(2001));
+            Assert.Null(other.Player);
+            Assert.Equal(EnterWorldResultCode.NoSuchCharacter, Assert.Single(Take(other), packet => packet.BodyCase == Packet.BodyOneofCase.EnterWorldResult).EnterWorldResult.Result);
+        }
+
         /// <summary>
         /// 쓰기 묶음마다 저장 스레드가 WAL 체크포인트를 따로 돌리고, 큐가 비기를 기다리면 체크포인트까지 끝나 있다(57). 큐의 가장 긴 길이도 센다.
         /// </summary>
@@ -262,6 +287,9 @@ namespace PortfolioMmo.Server.Tests
             }
         }
 
+        /// <summary>
+        /// 저장 스레드의 쓰기와 읽기를 일부러 늦춰도 틱은 기다리지 않는다.
+        /// </summary>
         [Fact]
         public void ASlowSaveThreadDoesNotSlowTheTick()
         {

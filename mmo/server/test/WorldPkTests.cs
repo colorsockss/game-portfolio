@@ -219,6 +219,31 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 직선 발사체의 스킬은 쏠 때가 아니라 일반 플레이어가 맞은 틱에 붙는다. 칠 수 없는 낮은 레벨의 플레이어에게 쏘면 붙지 않는다.
+        /// </summary>
+        [Fact]
+        public void LineProjectilesMarkOnTheHit()
+        {
+            World world = PkWorld();
+            Session mage = Duelist(world, "hero_01", 0, 0, CharacterClass.Mage);
+            Session low = Duelist(world, "hero_02", 0, 5);
+            world.Growth.SetLevel(low.Player!, 9);
+            low.Player!.Hp = low.Player!.MaxHp;
+            world.Receive(mage, new Packet { UseSkill = new UseSkill { SkillId = 201, TargetId = low.Player!.Id, ForceAttack = true } });
+            StepUntil(world, () => false, 40);
+            Assert.Equal((0u, low.Player!.MaxHp), (mage.Player!.AggressorEndTick, low.Player!.Hp));
+
+            world.Growth.SetLevel(low.Player!, 10);
+            low.Player!.Hp = low.Player!.MaxHp;
+            StepUntil(world, () => SkillSystem.Ready(mage.Player!.CooldownEnd(201), world.Tick), 60);
+            world.Receive(mage, new Packet { UseSkill = new UseSkill { SkillId = 201, TargetId = low.Player!.Id, ForceAttack = true } });
+            world.Step();
+            Assert.Equal(0u, mage.Player!.AggressorEndTick);
+            StepUntil(world, () => low.Player!.Hp < low.Player!.MaxHp, 40);
+            Assert.NotEqual(0u, mage.Player!.AggressorEndTick);
+        }
+
+        /// <summary>
         /// 일반 플레이어를 죽인 타격을 준 한 명만 성향이 100 내려가 무법자(빨간색)가 되고, 선공 표시가 함께 있어도 빨간색이다. 선공 표시가 있거나 무법자인
         /// 플레이어를 죽이면 그대로다. 본인은 바뀔 때 Karma를 받는다. 몬스터를 잡으면 경험치를 받은 파티원 모두 5씩 오르고 0에서 멈추며,
         /// 0으로 돌아오면 이름 색이 돌아온다. 다시 들어와도 성향이 남고 들어올 때 Karma를 받는다.

@@ -107,6 +107,24 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 즉시 나가는 공격 스킬은 요청을 받은 때부터 전투 상태라, 같은 틱에 이어 온 지도 순간이동이 실패한다(치고 빠지지 못함).
+        /// </summary>
+        [Fact]
+        public void AnInstantSkillBlocksTheMapTeleportInTheSameTick()
+        {
+            World world = CombatWorld(TestData.Draw(64));
+            Session session = Fighter(world, "hero_01", 1, 0);
+            Player player = session.Player!;
+            (int X, int Z) before = (player.X, player.Z);
+            Take(session);
+
+            UseSkill(world, session, 101, world.Monsters[0].Id);
+            world.Receive(session, new Packet { MapTeleport = new MapTeleport { X = Center(25), Z = Center(-25) } });
+            Assert.Contains(new Packet { ActionFailed = new ActionFailed { Reason = FailReason.InCombat, Request = RequestKind.MapTeleport } }, Take(session));
+            Assert.Equal(before, (player.X, player.Z));
+        }
+
+        /// <summary>
         /// 몬스터 부르기는 내 자리나 준 자리에 몬스터를 놓고(막힌 칸이면 실패), 부른 몬스터는 죽으면 다시 나오지 않는다.
         /// </summary>
         [Fact]

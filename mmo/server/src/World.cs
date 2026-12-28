@@ -295,10 +295,17 @@ namespace PortfolioMmo.Server
             switch (session.Limiter.Take(Tick, _rateLimits))
             {
                 case RateLimiter.Verdict.Drop:
-                    // 요청 번호가 있는 요청은 버려도 답한다(클라이언트가 그 칸을 계속 기다리지 않게).
-                    if ((session.Player is Player dropped) && (RequestIdOf(packet) is uint droppedId))
+                    // 요청은 버려도 답한다(클라이언트가 그 칸이나 스킬의 답을 계속 기다리지 않게).
+                    if (session.Player is Player dropped)
                     {
-                        Respond(dropped, droppedId, FailReason.TooFast);
+                        if (RequestIdOf(packet) is uint droppedId)
+                        {
+                            Respond(dropped, droppedId, FailReason.TooFast);
+                        }
+                        else if (RequestOf(packet.BodyCase) is RequestKind droppedKind)
+                        {
+                            dropped.Fail(FailReason.TooFast, droppedKind);
+                        }
                     }
 
                     return;
@@ -470,6 +477,9 @@ namespace PortfolioMmo.Server
                 Packet.BodyOneofCase.Revive => RequestKind.Revive,
                 Packet.BodyOneofCase.StorageOpen => RequestKind.Storage,
                 Packet.BodyOneofCase.Gather => RequestKind.Gather,
+                Packet.BodyOneofCase.SetQuickslot => RequestKind.Quickslot,
+                Packet.BodyOneofCase.SetPetOut => RequestKind.Pet,
+                Packet.BodyOneofCase.Chat or Packet.BodyOneofCase.DevCommand => RequestKind.Chat,
                 Packet.BodyOneofCase.MapTeleport => RequestKind.MapTeleport,
                 Packet.BodyOneofCase.PartyInvite or Packet.BodyOneofCase.PartyAnswer or Packet.BodyOneofCase.PartyLeave or Packet.BodyOneofCase.PartyKick => RequestKind.Party,
                 _ => null,
@@ -509,11 +519,17 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 죽은 동안과 기절한 동안 막는 요청의 이유. 둘 다 연결 확인, 나가기, 공격 멈춤(그만두는 것이라 받음), 개발 명령, 채팅, 퀵슬롯을 받고, 죽은 동안에는 부활도 받는다.
+        /// 죽은 동안과 기절한 동안 막는 요청의 이유. 둘 다 연결 확인, 나가기, 공격 멈춤(그만두는 것이라 받음), 개발 명령, 채팅, 퀵슬롯, 파티 초대의 답을 받고, 죽은 동안에는 부활도 받는다.
         /// Move는 MovementSystem이 되돌린다. 막지 않으면 None이다.
         /// </summary>
         private static FailReason Blocked(Player player, Packet.BodyOneofCase body)
         {
+            // 초대의 답은 막으면 받은 사람의 창만 닫히고 초대는 만료까지 남는다. 나머지는 캐릭터의 행동이 아니다.
+            if (body is Packet.BodyOneofCase.PartyAnswer or Packet.BodyOneofCase.SetQuickslot or Packet.BodyOneofCase.Chat or Packet.BodyOneofCase.DevCommand)
+            {
+                return FailReason.None;
+            }
+
             if (player.Dead)
             {
                 return body == Packet.BodyOneofCase.Revive ? FailReason.None : FailReason.Dead;
@@ -593,6 +609,7 @@ namespace PortfolioMmo.Server
             _party.Step(Tick);
             // 사건은 같은 틱의 들어옴·나감·움직임 뒤에 간다.
             _events.Deliver();
+            _vitals.Broadcast();
             long viewed = Stopwatch.GetTimestamp();
             _movement.Step(elapsedTicks);
             Tick += elapsedTicks;

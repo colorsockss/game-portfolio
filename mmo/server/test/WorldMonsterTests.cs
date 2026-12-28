@@ -271,6 +271,37 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 벽 너머 어느 칸에서 복귀해도 벽 모서리에 걸려 서 있지 않고 걸어서 돌아간다. 걸음을 1/32 m로 맞추면 길에서 조금씩 벗어나 모서리에 닿는 자리가 생긴다.
+        /// </summary>
+        [Fact]
+        public void ReturningNeverGetsStuckOnACorner()
+        {
+            World world = MonsterWorld(TestData.Draw(64, (10, -3, 11, 4, '#')), 1, TestData.Spawn(1, 0, 0, 2));
+            Monster monster = world.Monsters[0];
+            Enter(world, "hero_01", Center(-25), Center(-25));
+            var stuck = new List<(int X, int Z)>();
+            for (int x = 12; x <= 24; x += 2)
+            {
+                for (int z = -12; z <= 12; z++)
+                {
+                    world.Place(monster, Center(x), Center(z));
+                    monster.State = MonsterState.Return;
+                    for (int i = 0; (i < 300) && (monster.State != MonsterState.Idle); i++)
+                    {
+                        world.Step();
+                    }
+
+                    if (monster.State != MonsterState.Idle)
+                    {
+                        stuck.Add((x, z));
+                    }
+                }
+            }
+
+            Assert.Empty(stuck);
+        }
+
+        /// <summary>
         /// 복귀할 길이 없으면 놓인 점으로 순간 이동하고, 보는 연결은 순간 이동 표시가 있는 움직임을 받는다.
         /// </summary>
         [Fact]

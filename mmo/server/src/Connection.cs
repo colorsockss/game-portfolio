@@ -27,7 +27,13 @@ namespace PortfolioMmo.Server
         private const int MaxQueuedFrames = 2 * Units.TicksPerSecond;
 
         /// <summary>
-        /// 다 보낸 뒤 상대가 연결을 닫기를 기다리는 시간.
+        /// 틱 스레드가 아직 처리하지 않은 받은 패킷 수의 상한. 빈도 제한은 틱마다 세므로 틱 사이에 몰려온 것은 여기서 막는다. 초당 30개를 보내는
+        /// 클라이언트라면 틱이 30초 넘게 멈춰야 닿는다.
+        /// </summary>
+        private const int MaxPendingPackets = 1024;
+
+        /// <summary>
+        /// 닫기로 한 뒤 남은 것을 보내고 상대가 연결을 닫기를 기다리는 시간.
         /// </summary>
         private static readonly TimeSpan s_closeTimeout = TimeSpan.FromSeconds(5);
 
@@ -51,6 +57,11 @@ namespace PortfolioMmo.Server
         /// 이 연결이 넘겨받고 아직 풀에 돌려주지 않은 버퍼 수(테스트가 봄).
         /// </summary>
         private int _heldFrames;
+
+        /// <summary>
+        /// 받아서 큐에 넣고 틱 스레드가 아직 처리하지 않은 패킷 수.
+        /// </summary>
+        private int _pendingPackets;
 
         /// <summary>
         /// 받은 연결을 감싼다.
@@ -109,11 +120,20 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 큐에 든 것을 다 보낸 뒤 연결을 닫는다.
+        /// 틱 스레드가 받은 패킷 하나를 큐에서 꺼냈다.
+        /// </summary>
+        public void Handled()
+        {
+            Interlocked.Decrement(ref _pendingPackets);
+        }
+
+        /// <summary>
+        /// 큐에 든 것을 다 보낸 뒤 연결을 닫는다. 상대가 읽지 않거나 닫지 않으면 정한 시간 뒤에 버리고 닫는다.
         /// </summary>
         public void Close()
         {
             _frames.Writer.TryComplete();
+            _ = AbortLaterAsync();
         }
 
         /// <summary>
@@ -123,6 +143,18 @@ namespace PortfolioMmo.Server
         {
             _frames.Writer.TryComplete();
             _stream.Dispose();
+        }
+
+        private async Task AbortLaterAsync()
+        {
+            try
+            {
+                await Closed.WaitAsync(s_closeTimeout);
+            }
+            catch (TimeoutException)
+            {
+                Abort();
+            }
         }
 
         /// <summary>
@@ -135,6 +167,12 @@ namespace PortfolioMmo.Server
             {
                 while (await reader.ReadAsync(CancellationToken.None) is Packet packet)
                 {
+                    if (Interlocked.Increment(ref _pendingPackets) > MaxPendingPackets)
+                    {
+                        inbound.Enqueue(new Inbound(this, InboundKind.Flooded));
+                        break;
+                    }
+
                     inbound.Enqueue(new Inbound(this, InboundKind.Received, packet));
                 }
             }
@@ -155,7 +193,7 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 큐의 버퍼를 차례로 보낸다. 큐가 닫히면 FIN을 보내고, 상대가 닫거나 시간이 지나면 소켓을 닫는다.
+        /// 큐의 버퍼를 차례로 보낸다. 큐가 닫히면 FIN을 보내고, 상대가 닫으면 소켓을 닫는다. 기다리는 시간은 Close가 정한다.
         /// </summary>
         private async Task SendAsync(Task receiving)
         {
@@ -175,7 +213,7 @@ namespace PortfolioMmo.Server
 
                 // 바로 닫으면 상대가 아직 읽지 않은 마지막 패킷(Kicked 등)을 RST로 잃을 수 있다.
                 _socket.Shutdown(SocketShutdown.Send);
-                await receiving.WaitAsync(s_closeTimeout);
+                await receiving;
             }
             catch (IOException)
             {
@@ -188,10 +226,6 @@ namespace PortfolioMmo.Server
             catch (ObjectDisposedException)
             {
                 // Abort가 닫았다.
-            }
-            catch (TimeoutException)
-            {
-                // 상대가 닫지 않는다.
             }
             finally
             {

@@ -319,7 +319,25 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 주어진 스킬들의 쿨다운 전체를 본인에게 보낸다(월드에 들어올 때, EnterWorldResult 뒤).
+        /// 이 연결이 받은 개체를 모두 잊는다: 그 개체들의 받은 연결 목록에서도 빼고, 다음 시야 차례에 둘레를 처음부터 다시 본다.
+        /// </summary>
+        internal void ForgetView()
+        {
+            foreach (Entity entity in Visible)
+            {
+                entity.Watchers.Remove(this);
+            }
+
+            Visible.Clear();
+            NextVisible.Clear();
+            ViewMargin.Clear();
+            ViewPlayers = 0;
+            ViewCapped = false;
+            ViewCell = long.MinValue;
+        }
+
+        /// <summary>
+        /// 주어진 스킬들과 물약의 쿨다운 전체를 본인에게 보낸다(월드에 들어올 때, EnterWorldResult 뒤).
         /// </summary>
         internal void SendCooldowns(IEnumerable<uint> skillIds)
         {
@@ -327,6 +345,11 @@ namespace PortfolioMmo.Server
             foreach (uint skillId in skillIds)
             {
                 cooldowns.Entries.Add(new Cooldown { SkillId = skillId, EndTick = CooldownEnd(skillId) });
+            }
+
+            foreach ((ItemUse use, uint endTick) in _potionCooldowns)
+            {
+                cooldowns.Entries.Add(new Cooldown { Potion = (uint)use, EndTick = endTick });
             }
 
             Session.Send(new Packet { Cooldowns = cooldowns });

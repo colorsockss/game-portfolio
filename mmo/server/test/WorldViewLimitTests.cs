@@ -107,6 +107,40 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 시야를 새로 만드는 틱이 다시 고르는 차례와 겹쳐, 들어온 캐릭터가 그 틱에 파티원에게 밀려나도 받는 쪽에 남지 않는다.
+        /// </summary>
+        [Fact]
+        public void EnteringAndLeavingInOneStepSendsNeither()
+        {
+            World world = LimitWorld(2);
+            Session observer = Duelist(world, "hero_01", 0, 0);
+            Session member = Duelist(world, "hero_02", 3, 0);
+            Form(world, observer, member);
+            Player self = observer.Player!;
+            world.Place(self, Center(-120), Center(0));
+            world.Place(member.Player!, Center(120), Center(0));
+            Duelist(world, "hero_03", 2, 0);
+            Duelist(world, "hero_04", 2, 0);
+            // 같은 칸에 나중에 든 파티원은 시야를 새로 만들 때 상한에 걸린다.
+            world.Place(member.Player!, Center(3), Center(0));
+            world.Step();
+            StepUntil(world, () => self.ViewReselect.Next == world.Tick, Units.TicksPerSecond);
+            Take(observer);
+            world.Place(self, Center(0), Center(0));
+            world.Step();
+
+            var known = new HashSet<uint>();
+            foreach (Packet packet in Take(observer))
+            {
+                known.ExceptWith(packet.EntitiesLeave?.Ids ?? Enumerable.Empty<uint>());
+                known.UnionWith(packet.EntitiesEnter?.Entities.Select(entity => entity.Id) ?? Enumerable.Empty<uint>());
+            }
+
+            Assert.Contains(member.Player!.Id, known);
+            Assert.Equal(self.Visible.Select(entity => entity.Id).ToHashSet(), known);
+        }
+
+        /// <summary>
         /// 받은 캐릭터가 나가 자리가 나면, 다음 차례에 받지 않았던 후보 가운데 가까운 쪽이 들어온다.
         /// </summary>
         [Fact]

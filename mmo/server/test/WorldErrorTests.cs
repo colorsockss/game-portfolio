@@ -107,6 +107,33 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 내려가는 동안의 쓰기가 실패하면 정상 종료가 아니라 1로 끝나 운영자가 알아챈다. 성공하면 0이다.
+        /// </summary>
+        [Theory]
+        [InlineData(false, 0)]
+        [InlineData(true, 1)]
+        public async Task ShutdownReportsAFailedSave(bool fails, int code)
+        {
+            using var store = new CharacterStore(":memory:");
+            World world = NewWorld(store: store);
+            Join(world, "hero_01");
+            using var cancellation = new CancellationTokenSource();
+            world.StepHook = () =>
+            {
+                // 이 틱의 쓰기 확인은 지났으므로 내려가는 차례에서 실패한다.
+                if (fails && !cancellation.IsCancellationRequested)
+                {
+                    world.Saves.Delay = TimeSpan.FromMilliseconds(100);
+                    world.Saves.Enqueue(new FailingWrite());
+                }
+
+                cancellation.Cancel();
+            };
+            var server = new GameServer(new IPEndPoint(IPAddress.Loopback, 0), world);
+            Assert.Equal(code, await server.RunAsync(cancellation.Token));
+        }
+
+        /// <summary>
         /// 입력 밖의 차례에서 예외가 나면 틱이 멈추고 서버가 1로 끝나며, 예외 전에 큐에 든 묶음은 마저 쓰여 있다.
         /// </summary>
         [Fact]

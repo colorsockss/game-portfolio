@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Google.Protobuf.Collections;
 using PortfolioMmo.Contract;
 
 namespace PortfolioMmo.Server
@@ -155,16 +156,7 @@ namespace PortfolioMmo.Server
             {
                 if (!_observersNext.Contains(player))
                 {
-                    foreach (Entity entity in player.Visible)
-                    {
-                        entity.Watchers.Remove(player);
-                    }
-
-                    player.Visible.Clear();
-                    player.ViewMargin.Clear();
-                    player.ViewPlayers = 0;
-                    player.ViewCapped = false;
-                    player.ViewCell = long.MinValue;
+                    player.ForgetView();
                 }
             }
 
@@ -560,6 +552,27 @@ namespace PortfolioMmo.Server
 
             observer.ViewMargin.Remove(entity);
             entity.Watchers.Remove(observer);
+            // 같은 틱에 들어왔다 빠지면(55의 다시 고르기) 둘 다 보내지 않는다. 나감이 들어옴보다 먼저 가서 받는 쪽에 멈춘 개체가 남는다.
+            if (observer.ViewEntered.Remove(entity))
+            {
+                RepeatedField<EntityEnter> entered = observer.ViewEnter!.Entities;
+                for (int i = entered.Count - 1; i >= 0; i--)
+                {
+                    if (entered[i].Id == entity.Id)
+                    {
+                        entered.RemoveAt(i);
+                        break;
+                    }
+                }
+
+                if (entered.Count == 0)
+                {
+                    observer.ViewEnter = null;
+                }
+
+                return;
+            }
+
             (observer.ViewLeave ??= new EntitiesLeave()).Ids.Add(entity.Id);
         }
 

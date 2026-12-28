@@ -252,7 +252,8 @@ namespace PortfolioMmo.Server
                     Done(job);
                 }
 
-                Volatile.Write(ref _running, 0);
+                // 아래의 빈지 보기가 이 쓰기를 앞지르지 않게 한다. 앞지르면 그 사이에 들어온 일을 아무도 돌리지 않는다.
+                Interlocked.Exchange(ref _running, 0);
                 // 내리는 사이에 들어온 일은 그것을 넣은 쪽이 새로 돌리거나(내린 뒤), 여기서 다시 잡는다(내리기 전).
                 if (_jobs.IsEmpty || (Interlocked.CompareExchange(ref _running, 1, 0) != 0))
                 {

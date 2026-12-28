@@ -219,7 +219,8 @@ namespace PortfolioMmo.Server
             uint? targetId = monster.Damage.Count > 0 ? PickTarget(monster) : null;
             if (targetId == null)
             {
-                if (monster.Damage.Count > 0)
+                // 싸우던 대상이 죽거나 월드에서 빠져 표가 비었을 때도 복귀한다. 대기로 두면 체력이 깎인 채 남는다.
+                if ((monster.Damage.Count > 0) || (monster.State != MonsterState.Idle))
                 {
                     StartReturn(monster);
                     Return(monster, step, regenerate);
@@ -542,7 +543,7 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 대기: 놓인 점에서 배회 반경 안이고 지금 자리에서 걷는 선이 트인 무작위 점으로 걷고, 닿으면 정한 시간 동안 선다. 그런 점만 고르므로
+        /// 대기: 놓인 점에서 배회 반경 안이고 지금 자리에서 걷는 선이 트인 무작위 점으로 걷고, 닿거나 더 갈 수 없으면 정한 시간 동안 선다. 그런 점만 고르므로
         /// 길찾기를 쓰지 않는다. 둘레 9개의 시야 칸에 플레이어가 없으면 몬스터 차례가 건너뛰므로(56) 배회하지 않는다.
         /// </summary>
         private void Wander(Monster monster, uint tick, double step)
@@ -564,7 +565,7 @@ namespace PortfolioMmo.Server
             }
 
             MoveToward(monster, monster.WanderGoal.X, monster.WanderGoal.Z, step);
-            if ((monster.X, monster.Z) == monster.WanderGoal)
+            if (!monster.Walked || ((monster.X, monster.Z) == monster.WanderGoal))
             {
                 monster.Wandering = false;
                 monster.WanderResumeTick = tick + Pause();
@@ -607,6 +608,12 @@ namespace PortfolioMmo.Server
                 double left = MoveToward(mob, x, z, step);
                 if ((mob.X != x) || (mob.Z != z))
                 {
+                    if (!mob.Walked)
+                    {
+                        // 한 걸음도 갈 수 없는 길은 버려 다음 틱에 지금 자리에서 다시 찾는다.
+                        mob.Path.Clear();
+                    }
+
                     return;
                 }
 
@@ -616,7 +623,7 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// (x, z) 쪽으로 step(1/32 m)만큼 곧게 간다. 닿으면 그 자리에 서고 남은 거리를 낸다. 반올림한 다음 자리까지 걷는 선이 막히면 서 있는다.
+        /// (x, z) 쪽으로 step(1/32 m)만큼 곧게 간다. 닿으면 그 자리에 서고 남은 거리를 낸다. 반올림한 다음 자리가 벽에 걸리면 이웃한 자리 가운데 트인 곳으로 가고, 없으면 서 있는다.
         /// 걸었으면 이번 틱의 걸음과 다음 꺾이는 점(x, z)을 남긴다(54).
         /// </summary>
         private double MoveToward(AiCreature monster, int x, int z, double step)
@@ -633,8 +640,7 @@ namespace PortfolioMmo.Server
             int nextZ = z;
             if (distance > step)
             {
-                nextX = monster.X + (int)Math.Round(dx / distance * step);
-                nextZ = monster.Z + (int)Math.Round(dz / distance * step);
+                (nextX, nextZ) = NextStep(monster, dx / distance * step, dz / distance * step);
             }
 
             if (!_field.CanWalkLine(monster.X, monster.Z, nextX, nextZ, monster.WalkerKind))
@@ -647,6 +653,31 @@ namespace PortfolioMmo.Server
             monster.Walked = true;
             monster.Next = (x, z);
             return distance > step ? 0 : step - distance;
+        }
+
+        /// <summary>
+        /// (dx, dz)만큼 간 자리를 1/32 m로 맞춘다. 가까운 자리가 벽에 걸리면 둘레의 나머지 세 자리 가운데 트인 곳을 고른다. 그러지 않으면 벽 모서리를
+        /// 스치는 길에서 매 틱 같은 막힌 자리를 내어 영영 서 있는다.
+        /// </summary>
+        private (int X, int Z) NextStep(AiCreature monster, double dx, double dz)
+        {
+            (int X, int Z) nearest = (monster.X + (int)Math.Round(dx), monster.Z + (int)Math.Round(dz));
+            if (_field.CanWalkLine(monster.X, monster.Z, nearest.X, nearest.Z, monster.WalkerKind))
+            {
+                return nearest;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                int x = monster.X + (int)((i & 1) == 0 ? Math.Floor(dx) : Math.Ceiling(dx));
+                int z = monster.Z + (int)((i & 2) == 0 ? Math.Floor(dz) : Math.Ceiling(dz));
+                if (((x, z) != (monster.X, monster.Z)) && _field.CanWalkLine(monster.X, monster.Z, x, z, monster.WalkerKind))
+                {
+                    return (x, z);
+                }
+            }
+
+            return nearest;
         }
 
         private void Place(AiCreature monster, int x, int z)

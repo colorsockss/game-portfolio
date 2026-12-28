@@ -75,7 +75,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 소환수는 주인이 기본 공격이나 단일 대상 스킬을 시작한 대상을 치고(범위 스킬의 대상은 치지 않음), 소환수가 친 틱에 주인의 전투 상태가 새로 시작한다.
+        /// 소환수는 주인이 기본 공격이나 단일 대상 스킬을 시작한 대상을 치고(범위와 직선 스킬의 대상은 치지 않음), 소환수가 친 틱에 주인의 전투 상태가 새로 시작한다.
         /// 주인의 AttackStop(기절한 동안 보낸 것도) 뒤에는 대상을 버리고, 주인이 안전 지대 안이면 치지 않는다.
         /// </summary>
         [Fact]
@@ -90,7 +90,11 @@ namespace PortfolioMmo.Server.Tests
             Assert.Equal(0u, summon.Target);
 
             UseSkill(world, mage, 201, monster.Id);
-            world.Step();
+            StepUntil(world, () => monster.Damage.Contains(mage.Player!.Id), 40);
+            Assert.Equal(0u, summon.Target);
+
+            Attack(world, mage, monster.Id);
+            StepUntil(world, () => summon.Target != 0, 40);
             Assert.Equal(monster.Id, summon.Target);
             mage.Player!.CombatEndTick = 0;
             StepUntil(world, () => Take(mage).Any(packet => packet.AttackSwing?.AttackerId == summon.Id), 80);
@@ -100,9 +104,8 @@ namespace PortfolioMmo.Server.Tests
 
             world.Receive(mage, new Packet { AttackStop = new AttackStop() });
             Assert.Equal(0u, summon.Target);
-            StepUntil(world, () => SkillSystem.Ready(mage.Player!.CooldownEnd(201), world.Tick), 40);
-            UseSkill(world, mage, 201, monster.Id);
-            world.Step();
+            Attack(world, mage, monster.Id);
+            StepUntil(world, () => summon.Target != 0, 40);
             Assert.Equal(monster.Id, summon.Target);
             world.Effects.Apply(mage.Player!, TestData.Effects.Rows.Single(row => row.Id == 1), world.Tick);
             world.Receive(mage, new Packet { AttackStop = new AttackStop() });

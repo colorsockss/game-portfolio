@@ -119,8 +119,7 @@ namespace PortfolioMmo.Server
             player.Session = session;
             session.Player = player;
             player.Ack = 0;
-            player.Visible = new HashSet<Entity>();
-            player.NextVisible = new HashSet<Entity>();
+            player.ForgetView();
             player.JustEntered = true;
             player.SentVitals = null;
             player.StatsChanged = true;
