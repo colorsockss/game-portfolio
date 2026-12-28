@@ -122,7 +122,7 @@ float2 UV = (Meters + Warp * .94 + Sweep * 1.52) / 4.8;
 // 보이지 않는 층의 텍스처는 분기 안에서 건너뛴다.
 float2 Ux = ddx(UV), Uy = ddy(UV);
 half Biome = round(Land.g * (255. / 22.));
-half Verge = HasVerge * smoothstep(.13,.59,Land.b + Jag*1.42 + (Big.g-.48)*.31) * smoothstep(.045,.14,Land.b);
+half Verge = HasVerge * smoothstep(.10,.50,Land.b + Jag*1.42 + (Big.g-.48)*.31) * smoothstep(.045,.14,Land.b);
 Verge *= 1. - smoothstep(.485,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
 half GravelEdge = smoothstep(.32,.71,Gravel.b*.52+Grain.r*.48);
 half Scattered = smoothstep(.16,.76,.54*Drift.r+.28*Grain.r+.18*GravelEdge+.48*(Big.b-.48));
@@ -191,6 +191,7 @@ Pavers = Texture2DSampleGrad(CobbleData, CobbleDataSampler, Meters/12., Mx/12., 
 """ + PAVING + """}
 // 정점 간격보다 가는 결로 가장자리를 끊는다. 길이 자로 그은 듯 곧게 보이지 않는다.
 Dirt = saturate(Dirt + (Grain.r*.55 + Gravel.b*.45 - .5 + Jag*.6) * 5.2 * Dirt * (1.-Dirt));
+half Loam = Dirt;
 // 흙덩이의 높이가 가장 커도(.07) 풀을 넘지 못하는 자리는 흙을 읽지 않는다.
 [branch] if (Cobble + Verge + Medallion > 0. || Dirt + (.40-Blade)*.85 > .27) Earth = Texture2DSampleGrad(DirtData, DirtDataSampler, UV*.9, Ux*.9, Uy*.9);
 Dirt = smoothstep(.34,.66, Dirt + (.40-Blade)*.85 + (Earth.b-.8)*.35);
@@ -242,7 +243,7 @@ half3 DirtColor = 0.;
 [branch] if (HasSoil) {
 DirtColor = lerp(Texture2DSampleGrad(TexDirt, TexDirtSampler, UV * 0.9, Ux*.9, Uy*.9).rgb, Texture2DSampleGrad(TexDirt, TexDirtSampler, Turned * 1.6, Tx*1.6, Ty*1.6).rgb, 0.36);
 DirtColor = lerp(DirtColor, dot(DirtColor, half3(0.3, 0.59, 0.11)).xxx, .16);
-DirtColor *= half3(.88,.75,.55) * (.80 + .40 * Gravel.b);
+DirtColor *= half3(.82,.735,.585) * (.80 + .40 * Gravel.b);
 // 흙 위에 포장용 자갈이 같은 간격으로 찍히지 않도록 모래와 잔돌의 밝기를 따로 섞는다.
 half Grit = smoothstep(.58,.84,Grain.g*.55+Gravel.g*.45);
 DirtColor *= lerp(.9,1.13,Drift.b) + Grit*.16;
@@ -277,12 +278,15 @@ half3 Color = 0.;
 // 풀이 성긴 자리에는 풀뿌리의 흙이 조금 비친다.
 half Worn = smoothstep(.54,.77,Big.r * .34 + Grain.b * .39 + Fleck.r * .27);
 Grass = lerp(Grass, ForestFloor * half3(1.02,.92,.78), Worn*.18);
+// 풀과 흙은 한 줄의 경계로 갈리지 않는다. 흙에 닿은 풀은 밟혀 누렇게 마르고, 풀에 닿은 흙은 뿌리의 그늘에 젖어 짙다.
+Grass = lerp(Grass, Grass*half3(2.05,1.22,.86) + half3(.016,.010,.003), smoothstep(.07,.42,Loam)*(.45+.5*Grain.r));
+half3 Rooted = DirtColor * lerp(half3(.40,.41,.42), 1., smoothstep(.46,.93,Loam + (Gravel.b-.5)*.22));
 // 나무 아래는 덩어리진 그늘에 이끼와 마른 잎의 밝은 부분을 남긴다.
 half Patches = smoothstep(.42, .73, Grain.r * .52 + Fleck.g * .48);
 ForestFloor *= lerp(half3(.69,.75,.86), half3(1.22,1.08,.88), Patches);
 ForestFloor *= lerp(half3(.52,.62,.65),half3(1.07,.96,.89),Patina);
 Color = lerp(Grass, ForestFloor, Forest);
-Color = lerp(Color, DirtColor, Dirt) * (1.-.18*VergeGravel);
+Color = lerp(Color, Rooted, Dirt) * (1.-.18*VergeGravel);
 }
 Color = lerp(Color, CobbleColor, Cobble);
 // 광장의 닳은 자리: 돌길 위에 흙이 조금 비친다.
@@ -318,7 +322,10 @@ Color = lerp(Color, half3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
 """ + ZONE_SOIL + """
     half3 Parent = lerp(DirtColor,ScorchColor*1.36,AshWeight*.53);
     half Lum = dot(Parent,half3(.24,.64,.12));
-    half SoilDetail = lerp(clamp(.53+Lum*3.7,.66,1.44),.98,Snow*.78);
+    half SoilDetail = lerp(clamp(.70+Lum*4.2,.80,1.5),.98,Snow*.78);
+    // 구역의 바닥(ZoneGround.ush)이 마른 모래를 볕에 데우는 만큼 바깥의 모래도 데운다.
+    if (Biome == 4.) SoilTint *= half3(1.42,1.16,.88);
+    if (Biome == 8.) SoilTint *= 1.5;
     half CoverAmount = (Biome==1. ? (1.-Dirt) : .96) * (1.-.42*Cobble);
     Color = lerp(Color, SoilTint*SoilDetail*lerp(.77+.34*Grain.g+.14*GravelEdge,.98,Snow),Verge*CoverAmount);
 }
@@ -382,7 +389,8 @@ half Occluded = Land.r;
 Occluded *= 1. - smoothstep(.495,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
 [branch] if (Verge > 0.) {
 half4 BorderData = lerp(Soil, Ash, AshWeight);
-BorderData.xy = lerp(BorderData.xy,.5,Snow*.92);
+// 모래는 흙덩이처럼 울퉁불퉁하지 않다.
+BorderData.xy = lerp(BorderData.xy,.5,max(Snow*.92,Biome == 4. || Biome == 8. ? .52 : 0.));
 BorderData.w = lerp(BorderData.w,1.,Snow);
 BorderData.z = lerp(BorderData.z, Biome == 6. ? .44 : .81,.58);
 MaterialData = lerp(MaterialData,BorderData,Verge*(1.-.64*Cobble)*lerp(.8,1.,Snow));

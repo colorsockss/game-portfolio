@@ -411,6 +411,18 @@ def stone_normals(mesh, region):
     mesh.normals_split_custom_set_from_vertices(custom.tolist())
 
 
+def bank_normals(mesh, count):
+    # 쌓인 눈이 바닥으로 스며드는 가장자리는 바닥과 같은 위쪽 법선을 쓴다. 비탈의 법선을 그대로 두면 밑변의 다각형이 밝기 차이로 드러난다.
+    edge = np.unique([j for f in faces[:count] for j in f])
+    lift = np.clip(np.asarray(verts)[edge,2]/.13, 0., 1.)[:,None]
+    slope = np.empty((len(verts),3), dtype='f')
+    mesh.vertices.foreach_get('normal', slope.ravel())
+    custom = np.zeros((len(verts),3), dtype='f')
+    blend = slope[edge]*lift + np.array([0.,0.,1.])*(1.-lift)
+    custom[edge] = blend/np.linalg.norm(blend, axis=1, keepdims=True)
+    mesh.normals_split_custom_set_from_vertices(custom.tolist())
+
+
 def export(i, out, terrain):
     import bpy
     leaf_faces=arrange(i, terrain)
@@ -431,6 +443,8 @@ def export(i, out, terrain):
             mesh.polygons[index].material_index=len(mesh.materials)-1
     mesh.update()
     stone_normals(mesh, i)
+    if i == 7:
+        bank_normals(mesh, leaf_faces)
     if not 0 < len(mesh.loop_triangles) <= 105000:
         raise ValueError(f"{name}: unexpected triangle count {len(mesh.loop_triangles)}")
     color=mesh.color_attributes.new(name='Pigment',type='BYTE_COLOR',domain='POINT')

@@ -130,7 +130,11 @@ def connect_embers(material, edge, orm):
     time = node(unreal.MaterialExpressionTime, -408, 1550)
     center = node(unreal.MaterialExpressionObjectPositionWS, -399, 1720)
     ember = node(unreal.MaterialExpressionCustom, -135, 1415)
-    links = (("Heat", orm, "A"), ("Glow", edge, ""), ("Seconds", time, ""), ("Center", center, ""))
+    # 판과 판 사이의 틈으로 새는 속불. 이마등만 켜는 파쇄자는 0으로 둔다.
+    seam = node(unreal.MaterialExpressionScalarParameter, -399, 1840)
+    seam.set_editor_property("parameter_name", "SeamHeat")
+    seam.set_editor_property("default_value", 0.)
+    links = (("Heat", orm, "A"), ("Glow", edge, ""), ("Seconds", time, ""), ("Center", center, ""), ("Cavity", orm, "R"), ("Seam", seam, ""))
     pins = []
     for name, _, _ in links:
         pin = unreal.CustomInput()
@@ -141,7 +145,7 @@ def connect_embers(material, edge, orm):
     ember.set_editor_property("code", """
 float phase = Seconds*2.75+dot(Center.xy,float2(.00127,.00252));
 float air = .91+.095*sin(phase)+.043*sin(phase*2.46+Heat*2.);
-float t = saturate(Heat*air);
+float t = saturate(max(Heat, Seam*smoothstep(.62,.18,Cavity))*air);
 float3 coal = lerp(float3(1.86,.078,.006),float3(3.43,1.22,.108),t*t);
 return Glow + coal*t;
 """)
@@ -156,14 +160,36 @@ return Glow + coal*t;
         raise RuntimeError("Missing forge output")
 
 
-def connect_jelly(material, edge, painted, normal, grazing):
-    """슬라임의 비치는 살. 얇은 가장자리와 위쪽으로 빛이 새고 속은 짙다. 정적 분기라 다른 개체의 계산은 늘지 않는다."""
+def connect_jelly(material, edge, painted, normal, grazing, orm):
+    """슬라임의 비치는 살. 두꺼운 가운데는 짙고 얇은 가장자리와 해를 등진 쪽으로 빛이 새며 겉은 젖어 있다. 정적 분기라 다른 개체의 계산은 늘지 않는다."""
+    lib = unreal.MaterialEditingLibrary
+    # 고르게 밝은 살은 마른 잎으로 보인다. 카메라를 보는 두꺼운 곳을 제 색으로 한 번 더 물들여 속이 깊어 보이게 한다.
+    flesh = _color_layer(material, (("Tinted", painted, ""), ("WorldN", normal, "")), "Jelly", """
+float peak = max(Tinted.r, max(Tinted.g, Tinted.b));
+float3 hue = Tinted / max(peak, .02);
+float thick = smoothstep(.10, .92, saturate(dot(WorldN, -ResolvedView.ViewForward)));
+return Tinted * lerp(1.25, .85*hue*hue, thick);
+""", painted, 2300)
+    if not lib.connect_material_property(flesh, "", unreal.MaterialProperty.MP_BASE_COLOR):
+        raise RuntimeError("Missing jelly flesh")
+    wet = lib.create_material_expression(material, unreal.MaterialExpressionStaticSwitchParameter, -32, 2720)
+    wet.set_editor_property("parameter_name", "Jelly")
+    wet.set_editor_property("default_value", False)
+    gloss = lib.create_material_expression(material, unreal.MaterialExpressionConstant, -298, 2720)
+    gloss.set_editor_property("r", .13)
+    if not (lib.connect_material_expressions(gloss, "", wet, "True") and lib.connect_material_expressions(orm, "G", wet, "False")
+            and lib.connect_material_property(wet, "", unreal.MaterialProperty.MP_ROUGHNESS)):
+        raise RuntimeError("Missing jelly gloss")
     links = (("Glow", edge, ""), ("Tinted", painted, ""), ("WorldN", normal, ""), ("Grazing", grazing, ""))
+    # 몸을 지난 햇빛은 해(create_content.py의 Sun: 피치 -35, 요 69)의 반대쪽에서 새어 나온다.
     return _color_layer(material, links, "Jelly", """
 float peak = max(Tinted.r, max(Tinted.g, Tinted.b));
 float3 hue = Tinted / max(peak, .02);
-float leak = .015 + .035*smoothstep(-.1, 1., WorldN.z) + .26*Grazing;
-return Glow + hue*sqrt(peak)*leak*lerp(.55, 1., peak);
+float thin = 1. - smoothstep(.05, .80, saturate(dot(WorldN, -ResolvedView.ViewForward)));
+float through = smoothstep(-.10, .90, dot(WorldN, float3(.336,.873,-.355)));
+// 등의 청록 알갱이는 속에서 빛나는 핵이다.
+float seed = smoothstep(.62, .88, hue.b);
+return Glow*.4 + hue*sqrt(peak)*(.022 + .62*thin*thin + .12*through + .30*seed) + float3(.30,.36,.30)*Grazing*.35;
 """, edge, 1900)
 
 

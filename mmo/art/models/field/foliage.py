@@ -1,8 +1,11 @@
 """공용 텍스처의 잎 여덟 칸과 풀·꽃 여덟 칸을 작은 잎이 촘촘한 가지로 다시 굽는다. build.py가 텍스처를 새로 구웠으면 그 뒤에 실행한다.
 
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python mmo/art/models/field/foliage.py
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python mmo/art/models/field/foliage.py [-- 45 ..]
+
+칸 번호를 주면 그 칸만 다시 굽고 나머지는 그대로 둔다.
 """
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -162,12 +165,6 @@ def branch(kind, length, ratio, codes):
                 heading = rise + .12 * s
                 angle = heading if side > 0 else math.pi - heading
                 page.leaf(x, y, angle, reach / steps * 1.5, .0055 * (1.2 - s), bark * 1.15, layer, "blade")
-                if kind == "fern":
-                    # 양치: 잎줄기 양옆으로 끝으로 갈수록 짧아지는 작은 잎이 마주난다.
-                    for turn in (-1.15, 1.15):
-                        page.leaf(x, y, angle + turn, length * (1.25 - .85 * s), length * ratio * (1.2 - .7 * s), pick(.35 + .5 * s), layer + .1 + .2 * rng.random(), "oval")
-                        page.leaf(x + rng.normal(0, .012), y + rng.normal(0, .012), angle + turn * .7, length * (1. - .6 * s), length * ratio * .8, pick(.15 + .3 * s), layer - .5, "oval")
-                    continue
                 if s < .10:
                     continue
                 if kind == "needle":
@@ -191,11 +188,43 @@ def branch(kind, length, ratio, codes):
                     if kind != "thorn" and rng.random() < .30:
                         # 속을 채우는 그늘의 잎은 짙고 깊게 둔다.
                         page.leaf(x + rng.normal(0, .028), y + rng.normal(0, .028), rng.uniform(0, 6.28), size, size * ratio * .5, pick(.02) * .72, layer - rng.uniform(.6, 1.1), shape)
-    for _ in range(5 if kind not in ("needle", "fern") else 16):
+    for _ in range(5 if kind != "needle" else 16):
         size = length * rng.uniform(.8, 1.15)
         page.leaf(.5 + rng.normal(0, .035), .86 + rng.uniform(-.06, .05), 1.57 + rng.normal(0, .7), size, size * ratio * (.5 if kind != "needle" else 1), pick(.8), 1.4 + rng.random() * .5,
-                  "needle" if kind == "needle" else "oval" if kind in ("fern", "thorn") else kind)
+                  "needle" if kind == "needle" else "oval" if kind == "thorn" else kind)
     return page.finish(-1.6, .60)
+
+
+def frond(codes):
+    """고사리 잎줄기 하나. 밑이 넓고 끝으로 갈수록 좁아지며, 깃조각마다 작은 잎이 마주난다."""
+    page, pick = Page(), tones(codes)
+    stalk = srgb("5a4a2a")
+    stem = lambda y: .5 + .02 * math.sin(y * 4.2)
+    for k in range(30):
+        y = k / 30 * .99 - .02
+        page.leaf(stem(y), y, math.atan2(.05, stem(y + .05) - stem(y)), .05, .0085 * (1.15 - y), stalk, 2.4, "blade")
+    pairs = 17
+    for j in range(pairs):
+        s = j / (pairs - 1)
+        y0 = .10 + .855 * s ** .93
+        reach = .455 * min(1., (s + .10) / .24) ** .55 * (1 - s) ** .72 + .022
+        for side in (-1, 1):
+            rise = .34 + .42 * s + rng.uniform(-.05, .05)
+            size = reach * rng.uniform(.90, 1.05)
+            steps = max(4, round(size / .021))
+            layer = .4 + .9 * s + .12 * side
+            light = rng.uniform(.30, .72)
+            for i in range(steps):
+                q = (i + .4) / steps
+                x = stem(y0) + side * size * q * math.cos(rise)
+                y = y0 + size * q * math.sin(rise) - .05 * size * q * q
+                angle = rise if side > 0 else math.pi - rise
+                if i == 0:
+                    page.leaf(stem(y0), y0, angle, size, .0036, stalk * 1.2, layer + .3, "blade")
+                small = (.034 * (1 - .74 * q) + .006) * (1.12 - .45 * s)
+                for turn in (-1.02, 1.02):
+                    page.leaf(x, y, angle + turn, small, small * .40, pick(light + .30 * q - .12), layer + .1 * rng.random() + .15 * q, "oval")
+    return page.finish(-1.4, .74)
 
 
 def meadow(k):
@@ -240,8 +269,8 @@ def load(name):
 
 
 pages = [load(f"T_Frontier_{name}.png") for name in ("BaseColor", "Normal", "ORME")]
-for k in range(40, 56):
-    cell = branch(*LEAVES[k]) if k < 48 else meadow(k)
+for k in [int(k) for k in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.argv else range(40, 56):
+    cell = meadow(k) if k > 47 else frond(LEAVES[k][3]) if k == 45 else branch(*LEAVES[k])
     top, left = k // 8 * TILE, k % 8 * TILE
     for (_, page), pixels in zip(pages, cell):
         depth = pixels.shape[2]

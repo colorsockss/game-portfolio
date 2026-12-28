@@ -194,7 +194,7 @@ def grow(verts,faces,colors,attrs,tint):
                   rand(.93,1.59),rand(.13,.23))
     # 바닥과 장식의 피벗을 일치시키고 평면의 접선 방향으로 잔결이 이어지게 한다.
     for j,(z,neg_x,_) in enumerate(verts):
-        attrs[j] = (.5+z/20.,.5-neg_x/20.)
+        attrs[j] = (.5+z/20.,.5+neg_x/20.)
     smooth_count = len(faces)
 
     def sprig(x,z,base,a,length,width,dip,snow):

@@ -12,7 +12,7 @@ from mathutils.bvhtree import BVHTree
 ROOT=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(ROOT))
-from forms import design, SHRUBS
+from forms import design, SHRUBS, ROSETTES, TUFTS
 from outcrops import ROCKS
 from surfaces import NAMES, SIZE, ATLAS, TILE, mesh_grid, bake
 
@@ -27,8 +27,18 @@ if '--market' in sys.argv:
     targets.update(('market_stand','market_stall'))
 if '--shrubs' in sys.argv:
     targets.update('foliage/'+key for key in SHRUBS)
+if '--rosettes' in sys.argv:
+    targets.update('foliage/'+key for key in (*ROSETTES,*TUFTS))
 if '--rocks' in sys.argv:
     targets.update(ROCKS)
+if '--trees' in sys.argv:
+    targets.update(key for key in model_list if key.startswith(('tree','entities/gather_oak','entities/gather_pine')))
+if '--lodes' in sys.argv:
+    targets.update(('entities/gather_copper','entities/gather_iron','entities/gather_ginseng'))
+if '--rustic' in sys.argv:
+    targets.update(('fence','foliage/stump','foliage/log','foliage/pebble'))
+if '--wares' in sys.argv:
+    targets.update(('barrel','cart','bags','cauldron','bonfire','bench'))
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/'Reliefs.blend'),load_ui=False)
 bpy.context.preferences.filepaths.save_version=0
 fields={}
@@ -46,8 +56,9 @@ def detailed(key,patches):
     quads=[]
     cages=[]
     st=[]
+    dress=[]
     offset=0
-    for mat,(p,q,r,s),rect in patches:
+    for mat,(p,q,r,s),rect,*extra in patches:
         w=max((q-p).length,(s-r).length)
         h=max((s-p).length,(r-q).length)
         if w<1e-6 or h<1e-6:continue
@@ -61,6 +72,8 @@ def detailed(key,patches):
             texcoords=((a,b),(c,b),(c,d),(a,d))
         nx,ny=[max(3,min(44,int(l*10)+3)) for l in (w,h)]
         if cut:nx,ny=32,int(33*(d-b))+1
+        # 나무는 잎 판이 많다. 가림만 재므로 성긴 격자로 충분하다.
+        if cut and extra:nx,ny=12,12
         if key=='Rotunda':nx,ny=min(nx,10),min(ny,12)
         nx+=1
         ny+=1
@@ -90,19 +103,20 @@ def detailed(key,patches):
         cages.append([offset,offset+nx-1,offset+nx*ny-1,offset+nx*(ny-1)])
         st.append([((slot%8*TILE+7.5+240*uu)/ATLAS,(slot//8*TILE+7.5+240*vv)/ATLAS)
                    for uu,vv in texcoords])
+        dress.append(extra[0] if extra else None)
         offset+=nx*ny
     verts=np.concatenate(points)
     faces=np.concatenate(quads)
     obj=mesh_grid(key.replace('/','_'),verts,faces)
     obj['source_patches']=len(cages)
-    return obj,np.asarray(cages),st
+    return obj,np.asarray(cages),st,dress
 
 
 def position(i):
     return (i%8*14,(i//8)*14,0) if i<len(model_list)-1 else (46,159,0)
 
 
-def simplify(obj,indices,uv):
+def simplify(obj,indices,uv,dress):
     mesh=obj.data
     verts=np.empty((len(mesh.vertices),3),'f')
     mesh.vertices.foreach_get('co',verts.ravel())
@@ -111,7 +125,8 @@ def simplify(obj,indices,uv):
     polygons=[]
     mapping=[]
     occlusion=[]
-    for points,st in zip(verts[indices],uv):
+    normals=[]
+    for points,st,extra in zip(verts[indices],uv,dress):
         coords=[Vector(pt) for pt in points]
         center=sum(coords,Vector())*.25
         n=(coords[1]-coords[0]).cross(coords[3]-coords[0])
@@ -121,7 +136,7 @@ def simplify(obj,indices,uv):
         side=n.cross(tangent)
         dirs=[(n*.77+tangent*math.cos(i*math.tau/7)+side*math.sin(i*math.tau/7)).normalized() for i in range(7)]
         ids=[]
-        for pt,uvpair in zip(coords,st):
+        for k,(pt,uvpair) in enumerate(zip(coords,st)):
             if any((pt-corners[i]).length<.00001 for i in ids):continue
             ids.append(len(corners))
             corners.append(pt)
@@ -130,10 +145,12 @@ def simplify(obj,indices,uv):
             hits=[tree.ray_cast(origin,d,.62)[3] for d in dirs]
             dark=sum(1.-d/.62 for d in hits if d is not None)/len(dirs)
             val=max(.45,1.-.67*dark)
-            occlusion.append((val,val,val,1.))
+            # 초록 칸은 수관의 밝기다. 셰이더가 sRGB로 옮겨진 값을 그대로 읽으므로 미리 되돌려 둔다.
+            occlusion.append((val,extra[k][1]**2.2 if extra else val,val,1.))
+            normals.append(extra[k][0] if extra else n)
         if len(ids)<3:raise RuntimeError(f'Degenerate face on {obj.name}')
         polygons.append(ids)
-    return corners,polygons,mapping,occlusion
+    return corners,polygons,mapping,occlusion,normals
 
 
 def signed_area(points):
@@ -182,7 +199,7 @@ def check_planes(mesh):
 
 
 def export(key,geometry,i):
-    p,f,st,ao=geometry
+    p,f,st,ao,facing=geometry
     name=key.split('/')[-1]
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata(p,[],f)
@@ -202,7 +219,11 @@ def export(key,geometry,i):
                 normals[j] = n.lerp(blend.normalized(),.74).normalized()
         mesh.polygons.foreach_set("use_smooth",np.ones(len(mesh.polygons),dtype=bool))
         mesh.normals_split_custom_set_from_vertices(normals)
-    if name in SHRUBS:
+    if any(face.normal.angle(facing[face.vertices[0]],0)>.001 for face in mesh.polygons):
+        # 휘는 줄기와 잎 덩어리처럼 노멀을 직접 정한 모델(forms.py의 limb, crown).
+        mesh.polygons.foreach_set("use_smooth",np.ones(len(mesh.polygons),dtype=bool))
+        mesh.normals_split_custom_set_from_vertices(facing)
+    if name in SHRUBS or name in ROSETTES or name in TUFTS:
         # 여러 면으로 접은 잎의 경계가 광원 아래에서 잘려 보이지 않도록 수관의 바깥 방향과 섞는다.
         normals = [None]*len(mesh.vertices)
         fruit = {}
@@ -272,8 +293,8 @@ if not targets:
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'High.blend'),compress=True)
 stats=json.loads((ROOT/'triangles.json').read_text()) if targets else {}
 low={}
-for name,(obj,indices,uv) in high.items():
-    low[name]=simplify(obj,indices,uv)
+for name,(obj,indices,uv,dress) in high.items():
+    low[name]=simplify(obj,indices,uv,dress)
     stats[name]={'high':len(obj.data.polygons)*2}
     print('Reduce',name,flush=True)
 if targets:

@@ -24,92 +24,92 @@
     "low": 4968
   },
   "barrel": {
-    "high": 3960,
-    "low": 156
+    "high": 6144,
+    "low": 400
   },
   "crate": {
     "high": 7308,
     "low": 148
   },
   "fence": {
-    "high": 14032,
-    "low": 444
+    "high": 27394,
+    "low": 2003
   },
   "cart": {
-    "high": 23132,
-    "low": 764
+    "high": 46710,
+    "low": 2948
   },
   "bench": {
-    "high": 6372,
-    "low": 108
+    "high": 16124,
+    "low": 860
   },
   "hay": {
     "high": 59860,
     "low": 1801
   },
   "bags": {
-    "high": 4064,
-    "low": 264
+    "high": 12262,
+    "low": 1056
   },
   "cauldron": {
-    "high": 4872,
-    "low": 248
+    "high": 10572,
+    "low": 824
   },
   "bonfire": {
-    "high": 19612,
-    "low": 748
+    "high": 23488,
+    "low": 1725
   },
   "tree": {
-    "high": 166594,
-    "low": 1386
+    "high": 46464,
+    "low": 1258
   },
   "tree_2": {
-    "high": 172312,
-    "low": 1386
+    "high": 41906,
+    "low": 1096
   },
   "tree_3": {
-    "high": 166532,
-    "low": 1386
+    "high": 53182,
+    "low": 1410
   },
   "tree_4": {
-    "high": 169264,
-    "low": 1386
+    "high": 47240,
+    "low": 1264
   },
   "tree_5": {
-    "high": 174956,
-    "low": 1386
+    "high": 48546,
+    "low": 1252
   },
   "tree_birch_1": {
-    "high": 163874,
-    "low": 1386
+    "high": 40890,
+    "low": 1222
   },
   "tree_birch_2": {
-    "high": 167960,
-    "low": 1386
+    "high": 50522,
+    "low": 1370
   },
   "tree_pine_1": {
-    "high": 209132,
-    "low": 1688
+    "high": 65248,
+    "low": 1694
   },
   "tree_pine_2": {
-    "high": 208752,
-    "low": 1688
+    "high": 64974,
+    "low": 1694
   },
   "tree_pine_3": {
-    "high": 208670,
-    "low": 1688
+    "high": 65070,
+    "low": 1694
   },
   "tree_dead_1": {
-    "high": 28838,
-    "low": 924
+    "high": 22820,
+    "low": 1162
   },
   "tree_dead_2": {
-    "high": 28300,
-    "low": 924
+    "high": 23258,
+    "low": 1162
   },
   "tree_dead_3": {
-    "high": 28082,
-    "low": 924
+    "high": 22158,
+    "low": 1162
   },
   "mountain": {
     "high": 246912,
@@ -188,16 +188,16 @@
     "low": 264
   },
   "foliage/plant_1": {
-    "high": 6992,
-    "low": 26
+    "high": 13350,
+    "low": 120
   },
   "foliage/plant_3": {
     "high": 6384,
     "low": 26
   },
   "foliage/plant_4": {
-    "high": 9264,
-    "low": 26
+    "high": 16016,
+    "low": 104
   },
   "foliage/meadow": {
     "high": 4848,
@@ -216,44 +216,44 @@
     "low": 204
   },
   "foliage/stump": {
-    "high": 4268,
-    "low": 86
+    "high": 5760,
+    "low": 336
   },
   "foliage/log": {
-    "high": 3050,
-    "low": 56
+    "high": 6472,
+    "low": 354
   },
   "foliage/pebble": {
-    "high": 1260,
-    "low": 60
+    "high": 2748,
+    "low": 252
   },
   "foliage/twig": {
     "high": 3318,
     "low": 30
   },
   "entities/gather_pine": {
-    "high": 208698,
-    "low": 1688
+    "high": 65392,
+    "low": 1694
   },
   "entities/gather_oak": {
-    "high": 173404,
-    "low": 1386
+    "high": 46448,
+    "low": 1256
   },
   "entities/gather_copper": {
-    "high": 18816,
-    "low": 756
+    "high": 29714,
+    "low": 1585
   },
   "entities/gather_iron": {
-    "high": 19660,
-    "low": 756
+    "high": 31532,
+    "low": 1613
   },
   "entities/gather_mugwort": {
     "high": 9716,
     "low": 46
   },
   "entities/gather_ginseng": {
-    "high": 11172,
-    "low": 46
+    "high": 35260,
+    "low": 1016
   },
   "entities/ground_item": {
     "high": 17286,

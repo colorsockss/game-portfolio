@@ -2,6 +2,7 @@
 from math import cos, sin, pi, tau
 from random import Random
 
+from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from outcrops import ROCKS, fault
 
@@ -512,11 +513,103 @@ def stand(big):
     market_goods(big,d)
 
 
+def turned(mat,rows,repeat=3):
+    """물레로 돌린 면. rows는 아래에서 위로 쌓은 고리이고, 둘레와 높이를 따라 노멀이 이어져 각이 보이지 않는다."""
+    n,top=len(rows[0]),len(rows)-1
+    def facing(j,k):
+        around=rows[j][(k+1)%n]-rows[j][k-1]
+        return around.cross(rows[min(j+1,top)][k]-rows[max(j-1,0)][k]).normalized()
+    for j in range(top):
+        for k in range(n):
+            four=((j,k-1),(j,k),(j+1,k),(j+1,k-1))
+            patches.append((mat,tuple(rows[a][b] for a,b in four),((k%repeat)/repeat,j/top,(k%repeat+1)/repeat,(j+1)/top),
+                            [(facing(a,b%n),1.) for a,b in four]))
+
+
+def ring(x,y,z,r,n=16,wave=lambda a:1.):
+    return [Vector((x+cos(tau*k/n)*r*wave(tau*k/n),y+sin(tau*k/n)*r*wave(tau*k/n),z)) for k in range(n)]
+
+
+def lid(mat,edge,size=.46):
+    """고리의 안쪽을 덮는 평평한 면. 무늬가 가운데로 빨려 들지 않게 위에서 투영한다."""
+    center=sum(edge,Vector())/len(edge)
+    reach=max((p-center).length for p in edge)/size
+    at=lambda p:(.5+(p.x-center.x)/reach,.5+(p.y-center.y)/reach)
+    for p,q in zip(edge,edge[1:]+edge[:1]):
+        quad(mat,p,q,center,center,(at(p),at(q),(.5,.5),(.5,.5)))
+
+
+def plank(mat,start,end,half,thick,sag=0.):
+    """모를 죽인 널. 나뭇결이 길이를 따라 흐르고 가운데가 살짝 처진다. half와 thick은 너비와 두께의 절반."""
+    p,q=Vector(start),Vector(end)
+    cut=.35*thick.length
+    w,t=half*(1-cut/half.length),thick*(1-cut/thick.length)
+    edge=[half+t,w+thick,-w+thick,-half+t,-half-t,-w-thick,w-thick,half-t]
+    if half.cross(thick).dot(q-p)<0:edge.reverse()
+    size=[(edge[k]-edge[k-1]).length for k in range(8)]
+    whole=sum(size)
+    # 가운데에서 되짚어 이음새가 없다. 어두운 칸 가장자리는 쓰지 않는다.
+    along=(.10,.50,.90,.50,.10)
+    rows=[[p.lerp(q,k/4)-Z*sag*(1-(k/2-1)**2)+e for e in edge] for k in range(5)]
+    for k in range(4):
+        far=0.
+        for i in range(8):
+            quad(mat,rows[k][i-1],rows[k][i],rows[k+1][i],rows[k+1][i-1],(far,along[k],far+size[i]/whole,along[k+1]))
+            far+=size[i]/whole
+    for row,s in ((rows[0],-1),(rows[4],1)):
+        at=lambda v:(.5+(v-center).dot(half)/half.length_squared*.42,.5+(v-center).dot(thick)/half.length_squared*.42)
+        center=sum(row,Vector())/8
+        for i in range(8):
+            a,b=(row[i-1],row[i])[::s]
+            quad('endgrain',a,b,center,center,(at(a),at(b),(.5,.5),(.5,.5)))
+
+
+def carved(mat,x,y,rows,cut):
+    """모서리를 딴 네모 단면을 (높이, 너비, 깊이)대로 쌓은 돌."""
+    def loop(z,w,d):
+        w,d=w/2,d/2
+        return [Vector((x+a,y+b,z)) for a,b in ((w,-d+cut),(w,d-cut),(w-cut,d),(-w+cut,d),(-w,d-cut),(-w,-d+cut),(-w+cut,-d),(w-cut,-d))]
+    for low,high in zip(rows,rows[1:]):
+        a,b=loop(*low),loop(*high)
+        far=0.
+        for i in range(8):
+            span=(a[i]-a[i-1]).length/.6
+            v=low[0]/.6%1.
+            quad(mat,a[i-1],a[i],b[i],b[i-1],(far%1.,v,min(far%1.+span,1.),min(v+(high[0]-low[0])/.6,1.)))
+            far+=span
+    for k,i in enumerate(range(1,7)):
+        top=loop(*rows[-1])
+        quad(mat,top[0],top[i],top[i+1],top[i+1])
+
+
 def keg(x=0,y=0,z=0,r=.49):
-    lathe(x,y,[(z,.81*r,''),(z+.055,.88*r,'iron'),(z+.53,r,'boards'),(z+1.,.88*r,'boards'),
-               (z+1.075,.88*r,'iron'),(z+1.076,0,'endgrain')],12)
-    for a in (.19,.86):
-        lathe(x,y,[(z+a-.04,r*.96,''),(z+a+.04,r*.96,'iron')],12)
+    # 배가 부른 통널, 네 줄의 쇠테, 테두리보다 낮게 들어간 뚜껑.
+    belly=lambda t:r*(.80+.20*(1-(2*t-1)**2)**.8)
+    turned('boards',[ring(x,y,z+1.08*t,belly(t)) for t in (0,.16,.34,.5,.66,.84,1.)],4)
+    rim=ring(x,y,z+1.08,belly(1.))
+    inner=ring(x,y,z+1.08,belly(1.)-.042)
+    well=ring(x,y,z+1.02,belly(1.)-.042)
+    for k in range(16):
+        quad('oak',rim[k-1],rim[k],inner[k],inner[k-1])
+        quad('walnut',inner[k-1],inner[k],well[k],well[k-1])
+    lid('boards',well)
+    for t in (.05,.27,.73,.95):
+        turned('iron',[ring(x,y,z+1.08*(t+d),belly(t+d)+.013) for d in (-.034,.034)],4)
+
+
+def pouch(x,y,z,h,i):
+    """제 무게로 주저앉은 자루. 위로 갈수록 묶인 자리로 모이는 주름이 깊어진다."""
+    def fold(t,a):
+        return 1+.045*cos(2*a+i*1.7)+(.02+.15*t*t)*cos(7*a+i+1.6*t)
+    lean=Vector((cos(i*2.3),sin(i*2.3),0))*.03
+    def row(t,r,n=16,wave=lambda a:1.,drift=1.):
+        return ring(x+lean.x*drift,y+lean.y*drift,z+h*t,r,n,wave)
+    turned('sack',[row(t,r*(.86+.28*h),16,lambda a,t=t:fold(t,a),t) for t,r in
+                   ((0,.205),(.05,.262),(.22,.292),(.44,.268),(.62,.205),(.74,.118),(.80,.066))],4)
+    turned('rope',[row(t,r,8) for t,r in ((.785,.066),(.81,.086),(.835,.066))],4)
+    frill=[row(t,r,16,lambda a,t=t:1+1.2*(t-.8)*cos(5*a+i)) for t,r in ((.82,.060),(.90,.092),(1.,.142))]
+    turned('sack',frill,4)
+    turned('sack',[line[::-1] for line in frill],4)
 
 
 def props():
@@ -531,16 +624,31 @@ def props():
         box('oak',(0,0,.09 if i<0 else .9),1.01,1.01,.102)
         bar('oak',(-.41,i*.48,.13),(.41,i*.48,.88),.073,n=4)
     start('fence')
-    for x in (-1.83,0,1.83):
-        box('ashlar',(x,0,.52),.34,.49,1.12)
-        box('limestone',(x,0,1.07),.44,.58,.15)
-        jewel(x,0,1.25,.139,'bronze',5,1.52)
-    for z in (.31,.82):
-        box('walnut',(0,0,z),3.82,.17,.147)
-    for i in range(12):
-        x=i*.299-1.64
-        bar('iron',(x,0,.23),(x,0,1.05),.03,n=4)
-        jewel(x,0,1.08,.06,'bronze',4,2.)
+    # 들판의 울타리: 도끼로 다듬은 굵은 말뚝에 쪼갠 가로대를 밧줄로 동여매고 밑동에 돌을 괸다.
+    posts=(-1.80,.03,1.80)
+    for k,x in enumerate(posts):
+        lean=Vector((rng.uniform(-.05,.05),rng.uniform(-.04,.04),0))
+        girth,top=rng.uniform(.135,.155),rng.uniform(1.06,1.20)
+        hewn=lambda a:1+.07*cos(4*a+k)+.04*cos(3*a+2*k)
+        rows=[[p+lean*(z/1.1) for p in ring(x,0,z,girth*r,12,hewn)] for z,r in ((-.06,1.16),(.16,1.02),(.52,.97),(.86,.95),(top-.07,.93),(top,.74))]
+        turned('oak',rows,4)
+        lid('endgrain',rows[-1])
+        for z in (.41,.83):
+            wound=[[p+lean*(z/1.1) for p in ring(x,0,z+dz,girth*r,12,hewn)] for dz,r in ((-.062,1.0),(-.045,1.19),(-.014,1.13),(.014,1.21),(.045,1.17),(.062,1.0))]
+            turned('rope',wound,4)
+        for q in range(3):
+            a=k*1.7+q*2.1
+            size=rng.uniform(.17,.25)
+            crag(x+cos(a)*.22,sin(a)*.20,-.04,size,size*.86,size*.92,'moss' if q==1 else 'granite',7)
+    for i,(a,b) in enumerate(zip(posts,posts[1:])):
+        for z in (.41,.83):
+            lift,side=rng.uniform(-.035,.035),.115*(-1)**i
+            wide,thick=Vector((0,.018,.082)),Vector((0,.040,-.008))
+            if i==1 and z>.5:
+                # 한쪽 끝이 빠져 땅으로 내려앉은 가로대.
+                plank('oak',(a-.22,side,z+.02),(b-.24,side+.17,.10),wide,thick,.02)
+                continue
+            plank('oak',(a-.24,side,z+lift),(b+.24,side,z-lift),wide,thick,.035)
     start('cart')
     box('boards',(0,.24,.62),1.46,1.98,.18)
     for x in sides:
@@ -550,39 +658,86 @@ def props():
             box('iron',(.74*x,y,.95),.14,.135,.89)
         bar('walnut',(.58*x,-1.96,.37),(.58*x,1.33,.57),.073)
         hub=Vector((x*.884,.35,.573))
-        for i in range(14):
-            a,b=tau*i/14,tau*(i+1)/14
-            p,q=[hub+.557*(cos(t)*Y+sin(t)*Z) for t in (a,b)]
-            bar('iron',p,q,.071,n=5)
-            if i%2==0:bar('oak',hub,p,.043,n=4)
-        bar('bronze',hub-.17*X,hub+.17*X,.126,cap='gold')
+        # 나무 바퀴테에 얇은 쇠테를 두르고, 바퀴살은 테 안쪽까지 박는다.
+        def tyre(r,dx):
+            return [hub+dx*X+r*(cos(tau*k/20)*Y+sin(tau*k/20)*Z) for k in range(20)]
+        for mat,shape in (('oak',((.60,-.062),(.49,-.062),(.49,.062),(.60,.062))),('iron',((.60,.068),(.632,.068),(.632,-.068),(.60,-.068)))):
+            for a,b in zip(shape,shape[1:]):
+                turned(mat,[tyre(*a),tyre(*b)],4)
+        for i in range(8):
+            d=cos(tau*i/8)*Y+sin(tau*i/8)*Z
+            limb('oak',[hub+d*.08,hub+d*.30,hub+d*.52],[.042,.034,.040],6,1)
+        limb('walnut',[hub-.16*X,hub,hub+.16*X],[.092,.128,.092],10,1)
+        for s in sides:
+            end=[hub+s*.16*X+.092*(cos(tau*k/10)*Y+s*sin(tau*k/10)*Z) for k in range(10)]
+            for k in range(10):quad('iron',end[k-1],end[k],hub+s*.16*X,hub+s*.16*X)
     keg(-.18,.68,.67,.41)
-    box('sack',(.18,-.28,.89),.79,.62,.46)
+    for i,(x,y,h) in enumerate(((-.30,-.36,.56),(.28,-.42,.64),(.02,-.02,.52),(.42,.12,.50))):
+        pouch(x,y,.70,h,i)
     start('bench')
+    # 통돌을 깎은 다리 둘에 널 세 장을 얹고, 휘어 올린 무쇠 받침에 등받이 두 장을 박는다.
     for side in sides:
-        box('ashlar',(.743*side,0,.27),.237,.61,.54)
-        bar('iron',(.743*side,.21,.28),(.743*side,.39,1.16),.063)
+        x = .70*side
+        carved('granite',x,0,[(0,.31,.60),(.07,.31,.60),(.12,.235,.50),(.36,.205,.44),(.43,.26,.56),(.52,.26,.58)],.035)
+        limb('iron',[(x,.17,.50),(x,.34,.60),(x,.375,.84),(x,.445,1.20)],[.030,.034,.030,.022],7,2)
     for j in range(3):
-        box('oak',(0,(j-1)*.223,.576),2.,.212,.11)
-    for z in (.83,1.046):box('walnut',(0,.325,z),2.,.103,.19)
+        y = (j-1)*.205
+        plank('oak',(-1.,y,.555),(1.,y,.555),Y*.096,Z*.040,.012)
+        for side in sides:
+            box('iron',(.70*side,y,.601),.036,.036,.014)
+    for z,y,w in ((.86,.345,.085),(1.075,.385,.095)):
+        plank('oak',(-.97,y,z),(.97,y,z),(Z*.98+Y*.19)*w,(Y*.98-Z*.19)*.027,.010)
+        for side in sides:
+            box('iron',(.70*side,y-.032,z),.034,.012,.034)
     bundle()
     start('bags')
-    for x,y,h in [(-.24,.14,.71),(.18,.21,.85),(.04,-.17,.56)]:
-        lathe(x,y,[(0,.16,''),(h*.23,.24,'sack'),(h*.58,.214,'sack'),(h*.83,.074,'sack'),
-                   (h*.90,.081,'rope'),(h,.126,'sack'),(h-.023,0,'walnut')],8)
+    for i,(x,y,h) in enumerate([(-.25,.14,.71),(.20,.21,.85),(.03,-.20,.56)]):
+        pouch(x,y,0,h,i)
     start('cauldron')
-    lathe(0,0,[(.1,.21,''),(.35,.51,'iron'),(.61,.526,'iron'),(.75,.413,'bronze'),
-               (.83,.467,'iron'),(.84,.39,'silver'),(.68,.367,'iron'),(.68,0,'water')])
+    # 무쇠 솥: 둥근 배, 오므린 목, 밖으로 말린 전, 양쪽의 고리 손잡이와 굽은 세 발.
+    turned('iron',[ring(0,0,z,r) for z,r in ((.13,.10),(.16,.27),(.26,.42),(.42,.515),(.56,.518),(.68,.455),(.74,.415))],4)
+    turned('bronze',[ring(0,0,z,r) for z,r in ((.735,.418),(.76,.440),(.785,.420))],4)
+    turned('iron',[ring(0,0,z,r) for z,r in ((.78,.415),(.83,.462),(.86,.468),(.875,.440),(.86,.408))],4)
+    turned('iron',[ring(0,0,z,r) for z,r in ((.86,.408),(.76,.392),(.70,.40))],4)
+    lid('water',ring(0,0,.735,.394))
     for i in range(3):
-        d=cos(tau*i/3)*X+sin(tau*i/3)*Y
-        bar('iron',d*.43,d*.36+Z*.27,.047)
-    for s in sides:jewel(s*.519,0,.57,.081,'bronze')
+        d=cos(tau*i/3+.5)*X+sin(tau*i/3+.5)*Y
+        limb('iron',[d*.36+Z*.27,d*.47+Z*.13,d*.45-Z*.01],[.062,.046,.034],7,2)
+    for s in sides:
+        limb('iron',[X*s*.50-Y*.11+Z*.56,X*s*.60-Y*.085+Z*.60,X*s*.63+Z*.60,X*s*.60+Y*.085+Z*.60,X*s*.50+Y*.11+Z*.56],[.024]*5,6,2)
     start('bonfire')
+    state=rng.getstate()
+    # 둘러 놓은 돌, 달아오른 숯 바닥, 서로 기대 세운 장작. 불꽃은 맵이 붙이는 이펙트(Hearth)가 그린다.
     for i in range(11):
-        t=tau*i/11
-        jewel(.80*cos(t),.8*sin(t),.11,rng.uniform(.149,.265),'gneiss',6,.84)
-        bar('coal',(.62*cos(t),.62*sin(t),.08),(.17*cos(t),.17*sin(t),.59),.088,.07,6,'fire')
-        jewel(.29*cos(t),.29*sin(t),.47,.118,'fire' if i%2 else 'light',5,rng.uniform(2.1,4.2))
+        t=tau*(i+rng.uniform(-.2,.2))/11
+        size=rng.uniform(.16,.225)
+        crag(.76*cos(t),.76*sin(t),-.03,size,size*rng.uniform(.74,.95),size*rng.uniform(1.0,1.35),('gneiss','shale','granite')[i%3],7)
+    lid('fire',ring(0,0,.045,.47,14,lambda a:1+.07*cos(3*a+1)+.05*cos(7*a)))
+    for i in range(10):
+        t=2.4*i+rng.uniform(-.3,.3)
+        far=.12+.40*((i+.5)/10)**.6
+        size=rng.uniform(.085,.125)
+        crag(far*cos(t),far*sin(t),-.01,size,size*rng.uniform(.7,1.),size*rng.uniform(1.0,1.5),'coal',5)
+    for i in range(7):
+        t=tau*i/7+rng.uniform(-.16,.16)
+        d,e=X*cos(t)+Y*sin(t),Y*cos(t)-X*sin(t)
+        foot=d*rng.uniform(.46,.55)+Z*.05
+        tip=d*-.07+e*rng.uniform(-.07,.07)+Z*rng.uniform(.56,.74)
+        thick=rng.uniform(.062,.082)
+        # 바깥쪽 끝은 아직 나무이고 불에 닿는 위쪽은 숯이 되었다.
+        half=foot.lerp(tip,.42)+e*rng.uniform(-.03,.03)
+        limb('walnut',[foot,foot.lerp(half,.5),half],[thick,thick*1.02,thick*.96],8,1)
+        limb('coal',[half,half.lerp(tip,.5),tip],[thick*.97,thick*.86,thick*.5],8,1)
+        side=(half-foot).normalized()
+        u=side.orthogonal().normalized();v=side.cross(u)
+        end=[foot+(u*cos(tau*k/8)+v*sin(tau*k/8))*thick for k in range(8)]
+        for k in range(8):quad('endgrain',end[k],end[k-1],foot,foot)
+    for t,z in ((.4,.10),(2.5,.13)):
+        d,e=X*cos(t)+Y*sin(t),Y*cos(t)-X*sin(t)
+        limb('coal',[d*-.44+e*.16+Z*z,e*.12+Z*(z+.03),d*.46+e*.05+Z*z],[.07,.072,.06],8,1)
+    rng.setstate(state)
+    for _ in range(22):
+        rng.random()
 
 
 def spray(mat,p,q,w,twist=0,bent=True):
@@ -599,6 +754,198 @@ def spray(mat,p,q,w,twist=0,bent=True):
         quad(mat,p-side,p+side,q+side,q-side)
 
 
+def limb(mat,points,radii,n,steps=3,ribs=0.):
+    """이어진 관으로 휘는 줄기와 가지. 마디마다 끊기지 않고 빛도 둥글게 받는다. ribs는 밑동의 골."""
+    points=[Vector(p) for p in points]
+    ends=[points[0]*2-points[1],*points,points[-1]*2-points[-2]]
+    path=[]
+    for i in range(len(points)-1):
+        a,b,c,d=ends[i:i+4]
+        for k in range(steps):
+            t=k/steps
+            path.append((.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3),radii[i]+(radii[i+1]-radii[i])*t))
+    path.append((points[-1],radii[-1]))
+    side=(path[1][0]-path[0][0]).orthogonal().normalized()
+    prev=None
+    for i,(center,r) in enumerate(path):
+        axis=(path[min(i+1,len(path)-1)][0]-path[max(i-1,0)][0]).normalized()
+        side=(side-axis*side.dot(axis)).normalized()
+        other=axis.cross(side)
+        ring=[]
+        for k in range(n):
+            t=tau*k/n
+            out=cos(t)*side+sin(t)*other
+            ring.append((center+out*r*(1+ribs*cos(5*t)*max(0.,1-i/3)),out))
+        if prev:
+            for k in range(n):
+                four=prev[k-1],prev[k],ring[k],ring[k-1]
+                v=(.10,.90) if i%2 else (.90,.10)
+                patches.append((mat,tuple(p for p,_ in four),(.08+.28*(k%3),v[0],.36+.28*(k%3),v[1]),[(o,1.) for _,o in four]))
+        prev=ring
+
+
+def bole(mat,points,radii,reaches,turn,n=15):
+    """뿌리가 밑동에서 이어져 나오는 줄기. 땅에 닿는 고리는 뿌리마다 바깥으로 뻗고 위로 갈수록 둥글어진다."""
+    points=[Vector(p) for p in points]
+    ends=[points[0]*2-points[1],*points,points[-1]*2-points[-2]]
+    def at(z):
+        # 높이가 z인 가운데 줄기의 자리와 굵기
+        for i in range(len(points)-1):
+            if z<=points[i+1].z or i==len(points)-2:
+                break
+        a,b,c,d=ends[i:i+4]
+        t=min(1.,max(0.,(z-b.z)/(c.z-b.z)))
+        return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3),radii[i]+(radii[i+1]-radii[i])*t
+    foot,r0=points[0].z,radii[0]
+    tall=points[-1].z
+    levels=[foot,foot+r0*.16,foot+r0*.42,foot+r0*.95,foot+r0*1.9]
+    levels+=[levels[-1]+(tall-levels[-1])*k/7 for k in range(1,8)]
+    roots=len(reaches)
+    rings=[]
+    for z in levels:
+        center,r=at(z)
+        low=max(0.,1-(z-foot)/(r0*1.9))
+        ring=[]
+        for k in range(n):
+            a=turn+tau*k/n
+            lobe=max(0.,cos(roots*tau*k/n))
+            near=reaches[round(k*roots/n)%roots]
+            # 뿌리의 등은 땅에서 멀리 나가고 골은 줄기에 붙는다. 끝은 흙 속으로 내려간다.
+            out=r*(1+.10*lobe*low)+(near-r)*lobe**1.6*low**3.2
+            ring.append(Vector((center.x+cos(a)*out,center.y+sin(a)*out,z)))
+        rings.append(ring)
+    def facing(j,k):
+        up=rings[min(j+1,len(rings)-1)][k]-rings[max(j-1,0)][k]
+        return (rings[j][(k+1)%n]-rings[j][k-1]).cross(up).normalized()
+    for j in range(len(rings)-1):
+        for k in range(n):
+            four=((j,k-1),(j,k),(j+1,k),(j+1,k-1))
+            # 껍질의 결은 위아래로 되짚어 이어진다. 타일의 어두운 가장자리는 쓰지 않는다.
+            v=(.10,.90) if j%2 else (.90,.10)
+            patches.append((mat,tuple(rings[a][b] for a,b in four),(.08+.28*(k%3),v[0],.36+.28*(k%3),v[1]),
+                            [(facing(a,b%n),1.) for a,b in four]))
+
+
+def smooth(a,b,x):
+    t=min(1.,max(0.,(x-a)/(b-a)))
+    return t*t*(3-2*t)
+
+
+def crown(leaf,lobes,size,density):
+    """잎 덩어리마다 가지 판을 겉면에 둘러 붙인다. 판의 노멀은 덩어리의 바깥을 보고, 밝기는 덩어리의 아래와 속으로 갈수록 준다."""
+    top,low=max(c.z+r.z for c,r in lobes),min(c.z-r.z for c,r in lobes)
+    def dress(p,face,center,r):
+        q=p-center
+        out=Vector((q.x/r.x**2,q.y/r.y**2,q.z/r.z**2))
+        far=Vector((q.x/r.x,q.y/r.y,q.z/r.z)).length
+        out=(out.normalized()+face*.22+Z*.12).normalized()
+        light=(.16+.84*smooth(-.55,.85,out.z))*smooth(.15,1.05,far)*(.50+.50*smooth(low,top,p.z))
+        for other,s in lobes:
+            if other is not center:
+                d=p-other
+                light*=.42+.58*smooth(.62,1.05,Vector((d.x/s.x,d.y/s.y,d.z/s.z)).length)
+        return out,light
+    for center,r in lobes:
+        count=max(7,round(density*(r.x*r.y+r.x*r.z+r.y*r.z)/size**2))
+        turn=rng.random()*tau
+        for i in range(count):
+            # 덩어리의 아래 끝은 비워 가지가 드러나게 한다.
+            z=1.-1.62*(i+.5)/count
+            a=turn+2.39996*i
+            n=Vector((cos(a)*(1-z*z)**.5,sin(a)*(1-z*z)**.5,z))
+            at=center+Vector((n.x*r.x,n.y*r.y,n.z*r.z))*rng.uniform(.74,.96)
+            # 가지 끝은 덩어리의 겉을 따라 바깥 아래로 흐른다. 셋 중 하나는 바깥으로 뻗어 윤곽을 깬다.
+            flow=(n*(n.z)-Z+Vector((rng.gauss(0,.55),rng.gauss(0,.55),rng.gauss(0,.35)))).normalized()
+            stick=i%3==2
+            axis=(flow*(.35 if stick else 1.)+n*(1. if stick else rng.uniform(.10,.55))).normalized()
+            wide=axis.cross(n).normalized() if axis.cross(n).length>.05 else axis.orthogonal().normalized()
+            wide=(wide+n*rng.uniform(-.55,.55)).normalized()
+            w=size*rng.uniform(.84,1.18)
+            face=axis.cross(wide).normalized()
+            if face.dot(n)<0:face=-face
+            root=at-axis*w*.52
+            tip=at+axis*w*.50-n*w*.05
+            half=wide*w*.5
+            four=root-half,root+half,tip+half,tip-half
+            patches.append((leaf,four,(0,0,1,1),[dress(p,face,center,r) for p in four]))
+
+
+# 활엽수 다섯과 자작 둘의 생김새: 갈라지는 높이, 줄기의 휨, 큰 가지 수, 퍼지는 너비, 끝의 높이, 큰 덩어리의 반지름.
+SHAPES={'oak':[(2.25,.42,5,1.50,4.25,1.16),(2.60,-.34,4,1.22,4.70,1.10),(2.05,.55,6,1.78,3.95,1.14),(2.30,-.50,5,1.42,4.20,1.14),(2.80,.30,5,1.30,4.85,1.06)],
+        'birch':[(2.9,.36,5,.92,4.6,.80),(3.2,-.42,6,.98,4.9,.78)]}
+
+
+def broadleaf(style,index):
+    birch=style=='birch'
+    fork,bend,count,spread,rise,bulk=SHAPES[style][index]
+    bark='birch' if birch else 'walnut'
+    r=.125 if birch else .25
+    skew=rng.random()*tau
+    lean=Vector((cos(skew),sin(skew),0))*bend
+    knee=lean*.85+Z*fork*.52
+    top=lean*.25+Z*fork
+    bole(bark,[(0,0,-.06),lean*.38+Z*fork*.2,knee,top],[r*1.42,r*1.10,r*.90,r*.80],[r*rng.uniform(3.1,4.3) for _ in range(5)],.2)
+    lobes=[]
+    boughs=[(skew+2.1+tau*j/count+rng.uniform(-.28,.28),rng.uniform(.80,1.12),rng.uniform(-.45,.30),1.) for j in range(count)]
+    # 가운데로 솟는 큰 가지.
+    boughs.append((skew+3.6,.10,.98 if not birch else 1.25,1.22))
+    for j,(angle,out,up,big) in enumerate(boughs):
+        d=Vector((cos(angle),sin(angle),0))
+        side=d.cross(Z)
+        start=knee.lerp(top,rng.uniform(.55,.95)) if j%2 and not birch else top-Z*(.10+.18*j if birch else 0.)
+        end=lean*.2+d*spread*out+Z*(rise+up)
+        mid=start.lerp(end,.5)+d*spread*.16*out-Z*.10+side*rng.uniform(-.18,.18)
+        limb(bark,[start-(mid-start)*.12,start.lerp(mid,.55)+Z*.05,mid,end],[r*.56,r*.44,r*.30,r*.10],6,2)
+        scale=big*rng.uniform(.88,1.12)
+        radius=Vector((bulk,bulk*rng.uniform(.88,1.08),bulk*(.74 if not birch else .95)))*scale
+        lobes.append((end+Z*radius.z*.18,radius))
+        for turn in sides:
+            # 큰 덩어리 곁의 작은 덩어리는 조금 낮게 물러나 층을 만든다.
+            tip=mid.lerp(end,.62)+side*turn*bulk*rng.uniform(.80,1.12)+d*rng.uniform(-.20,.34)-Z*rng.uniform(-.12,.30)
+            limb(bark,[mid,mid.lerp(tip,.6)+Z*.12,tip],[r*.22,r*.14,.012],4,1)
+            small=bulk*rng.uniform(.54,.74)
+            lobes.append((tip+Z*small*.2,Vector((small,small,small*(.76 if not birch else 1.)))))
+    palette=['oakleaf','beech','oakleaf','goldleaf','bush']
+    crown(('beech' if index else 'goldleaf') if birch else palette[index],lobes,.72 if birch else .96,2.3 if birch else 3.0)
+
+
+def snag(index):
+    """잎이 없는 고목. 비틀린 줄기가 갈라지고 가지 끝이 꺾인다."""
+    skew=rng.random()*tau
+    lean=Vector((cos(skew),sin(skew),0))*(.45,.7,.3)[index]
+    knots=[Vector((0,0,-.05)),lean*.5+Z*.9,lean*-.1+Z*2.0,lean*.55+Z*3.05,lean*.2+Z*4.2]
+    bole('walnut',knots,[.40,.27,.23,.16,.05],[rng.uniform(.85,1.2) for _ in range(5)],.2)
+    for j in range(8):
+        f=j/8
+        a=skew+2.39996*j
+        d=Vector((cos(a),sin(a),0))
+        side=d.cross(Z)
+        at=1.75+f*2.1
+        i=min(3,int(at/1.05))
+        base=knots[i].lerp(knots[i+1],min(1.,max(0.,(at-knots[i].z)/(knots[i+1].z-knots[i].z))))
+        reach=(1.75-.75*f)*rng.uniform(.8,1.1)
+        elbow=base+d*reach*.42+Z*rng.uniform(.10,.35)+side*rng.uniform(-.14,.14)
+        tip=base+d*reach+Z*rng.uniform(.55,1.05)+side*rng.uniform(-.25,.25)
+        limb('walnut',[base,elbow,elbow.lerp(tip,.55)+side*rng.uniform(-.12,.12),tip],[.115*(1-.45*f),.075*(1-.4*f),.042,.008],6,2)
+        for turn in sides:
+            start_=elbow.lerp(tip,rng.uniform(.15,.55))
+            out=start_+(d*.45+side*turn*.55)*rng.uniform(.5,.85)+Z*rng.uniform(.20,.55)
+            limb('walnut',[start_,start_.lerp(out,.5)+Z*.07,out],[.034,.022,.005],4,1)
+
+
+def conifer_dress(first):
+    """침엽수의 잎은 원뿔의 바깥을 보고 층의 끝이 밝다."""
+    for i in range(first,len(patches)):
+        mat,points,uv,*_=patches[i]
+        if mat!='pine':continue
+        extra=[]
+        for p in points:
+            out=Vector((p.x,p.y,0))
+            far=out.length/max(.35,1.95*(1-p.z/7.6))
+            extra.append(((out.normalized()+Z*.62).normalized(),(.20+.80*smooth(.25,1.05,far))*(.62+.38*smooth(1.,6.4,p.z))))
+        patches[i]=mat,points,uv,extra
+
+
 def tree(style,index):
     pine=style=='pine'
     dead=style=='dead'
@@ -609,17 +956,9 @@ def tree(style,index):
     knots=[stem]
     skew=rng.uniform(-.28,.28)
     for j in range(6):
-        nxt=Vector((skew*j*.45+.114*sin(j*1.73),.13*sin(j*2.32),j+1.))
-        bar(bark,stem,nxt,r*(1.-.133*j)*(1.43 if j==0 else 1.),r*(.925-.136*j),8,'endgrain')
-        stem=nxt
+        stem=Vector((skew*j*.45+.114*sin(j*1.73),.13*sin(j*2.32),j+1.))
         knots.append(stem)
-    for j in range(6):
-        t=tau*j/6+.23
-        foot=Vector((cos(t),sin(t),0))
-        # 뿌리는 같은 나무껍질을 쓰고 끝이 흙 속으로 가늘어지게 한다.
-        elbow=foot*rng.uniform(.27,.46)+Z*.082
-        bar(bark,Z*rng.uniform(.32,.59),elbow,r*.64,.064,6)
-        bar(bark,elbow,foot*rng.uniform(.5,.78)-Z*.024,.065,.009,5)
+    bole(bark,[-Z*.06,*knots[1:]],[r*1.36]+[r*(1.-.140*j) for j in range(1,7)],[rng.uniform(.62,.95) for _ in range(5)],.23)
     count=31 if pine else 12 if dead else 18
     for j in range(count):
         f=j/count
@@ -695,7 +1034,7 @@ def crag(x,y,z,width,depth,h,k,sides=8):
         last=(t+.02)/1.05
 
 
-def stones(n,huge=False,ore=None):
+def stones(n,huge=False):
     mat=['granite','shale','gneiss','moss','basalt'][n%5]
     if huge:
         for i in range(8):
@@ -717,13 +1056,59 @@ def stones(n,huge=False,ore=None):
         s=.11+.04*cos(a+n)
         crag(k*cos(a),k*sin(a)*.91,0,k*s*1.6,k*s,k*s*1.77,'shale',5)
     rng.setstate(state)
-    if ore:
-        for j in range(9):
-            a=2.4*j
-            p=Vector((.51*cos(a),.46*sin(a),.63))
-            q=p*1.67+Z*rng.uniform(.14,.72)
-            bar(ore,p,q,.147,.119,5)
-            bar('silver' if ore=='ore' else 'bronze',q,q+(q-p)*.19,.119,.003,5)
+
+
+def lode(ore):
+    """채집 광맥. 갈라진 바위의 겉을 따라 광석 덩어리가 박혀 있고, 굵은 곳에서 결정이 비스듬히 자라 나온다."""
+    base='rock_2' if ore=='rust' else 'rock_4'
+    # 접힘 검사를 통과한 들판의 바위와 같은 난수를 쓴다.
+    fault(base,Random('Westgate/'+base),quad,patches)
+    shell=[p for _,p,_ in patches]
+    rock=BVHTree.FromPolygons([v for p in shell for v in p],[tuple(range(4*i,4*i+4)) for i in range(len(shell))])
+    high=max(v.z for p in shell for v in p)
+    metal,crust=('bronze','rust') if ore=='rust' else ('silver','ore')
+    # 잿빛 철광은 바위와 색이 가까워 더 굵게 드러낸다.
+    bold=1. if ore=='rust' else 1.3
+    def lump(p,n,r,mat):
+        u=n.orthogonal().normalized()
+        v=n.cross(u)
+        turn,count=rng.random()*tau,6
+        def ring(up,wide):
+            return [p+n*r*(up+rng.uniform(-.09,.09))+(u*cos(turn+tau*k/count)+v*sin(turn+tau*k/count))*r*wide*rng.uniform(.78,1.2) for k in range(count)]
+        low,mid,crown=ring(-.35,1.),ring(.30,.92),ring(.68,.46)
+        for a,b,t in ((low,mid,.1),(mid,crown,.5)):
+            for k in range(count):
+                quad(mat,a[k-1],a[k],b[k],b[k-1],(.1+.4*(k%2),t,.5+.4*(k%2),t+.4))
+        for k in range(1,count-1):
+            quad(mat,crown[0],crown[k],crown[k+1],crown[k+1],(.25,.25,.75,.75))
+    def shard(p,d,length,r):
+        # 끝을 한쪽으로 비스듬히 깎은 육각 결정.
+        u=d.orthogonal().normalized()
+        v=d.cross(u)
+        turn=rng.random()*tau
+        ring=lambda t,w:[p+d*length*t+(u*cos(turn+tau*k/6)+v*sin(turn+tau*k/6))*r*w*(1.18 if k%3==0 else .88) for k in range(6)]
+        low,mid=ring(-.12,1.),ring(.70,.86)
+        tip=p+d*length+u*r*.30
+        for k in range(6):
+            quad(crust,low[k-1],low[k],mid[k],mid[k-1],(.12+.38*(k%2),.1,.50+.38*(k%2),.9))
+            quad(metal,mid[k-1],mid[k],tip,tip,(.2,.2,.8,.8))
+    for i in range(3):
+        a=tau*i/3+rng.uniform(-.3,.3)
+        climb=rng.uniform(-1.,1.)
+        for j in range(8):
+            t=j/7
+            angle=a+(t-.5)*1.05*(1 if i%2 else -1)
+            out=X*cos(angle)+Y*sin(angle)
+            level=high*(.16+.62*t if climb>0 else .74-.56*t)
+            hit,n,_,_=rock.ray_cast(out*4+Z*level,-out)
+            if not hit:
+                continue
+            thick=1.-abs(2*t-1)
+            lump(hit,(n+Z*.25).normalized(),high*bold*(.050+.075*thick)*rng.uniform(.8,1.2),crust if j%(3 if ore=='rust' else 2) else metal)
+            if j in (3,4):
+                for k in range(2):
+                    d=(n*.55+Z*.8+out.cross(Z)*rng.uniform(-.75,.75)).normalized()
+                    shard(hit+out.cross(Z)*high*rng.uniform(-.10,.10),d,high*bold*rng.uniform(.24,.42),high*bold*rng.uniform(.050,.080))
 
 
 def clump(leaf,n):
@@ -741,7 +1126,96 @@ def clump(leaf,n):
             spray(leaf,p*.75,q*.61+Z*.12+d*.32,width*.59,twist+1.35,False)
 
 
+TUFTS = ('plant_3','meadow','wheat')
+
+
+def tuft(key,leaf):
+    """한 뿌리에서 자란 포기. 가운데를 가로지르는 세 장이 속을 채우고, 바깥 다섯 장이 사방으로 눕는다."""
+    own = Random(key)
+    for j in range(3):
+        a = pi*j/3+own.uniform(-.2,.2)
+        d = X*cos(a)+Y*sin(a)
+        lean = Vector((own.uniform(-.09,.09),own.uniform(-.09,.09),0))
+        width = own.uniform(.74,.90)
+        side = d*width*.5
+        height = own.uniform(.90,1.08)
+        quad(leaf,lean*-.4-side,lean*-.4+side,lean+side+Z*height,lean-side+Z*height)
+    for j in range(5):
+        a = tau*(j+.5)/5+own.uniform(-.25,.25)
+        d = X*cos(a)+Y*sin(a)
+        spray(leaf,d*.05,d*own.uniform(.40,.56)+Z*own.uniform(.62,.84),own.uniform(.56,.74),own.uniform(-.3,.3),True)
+    for _ in range(20):
+        # 예전 다발이 쓰던 만큼 넘겨 뒤에 만드는 모델의 모양을 지킨다.
+        rng.random()
+
+
+# 밑동에서 잎줄기가 사방으로 휘어 퍼지는 풀: (잎줄기 수, 길이, 솟는 높이, 너비, 끝이 처지는 정도)의 고리를 바깥부터 쌓는다.
+ROSETTES = {'plant_1': ((9,.92,.62,.50,.60),(6,.62,.76,.40,.32)),
+            'plant_4': ((8,.86,.34,.62,.34),(5,.52,.46,.54,.20))}
 SHRUBS = ('bush_1','bush_2','berries')
+
+
+def rosette(key,leaf):
+    own = Random(key)
+    first = 0.
+    for count,length,rise,width,droop in ROSETTES[key]:
+        first += .41
+        for j in range(count):
+            a = first+tau*j/count+own.uniform(-.21,.21)
+            d = X*cos(a)+Y*sin(a)
+            edge = d.cross(Z)
+            size = own.uniform(.80,1.12)
+            tilt = own.uniform(-.34,.34)
+            for k in range(5):
+                t = k/4
+                # 솟았다가 바깥으로 휘어 끝이 처진다.
+                center = d*size*length*(.05+.95*t**1.12)+Z*size*(rise*sin(t*2.3)/.92-droop*.62*t**3)
+                center.z = max(center.z,.03+.02*j/count)
+                roll = tilt*t
+                half = (edge*cos(roll)+Z*sin(roll))*(.5*size*width)
+                l,r = center-half,center+half
+                if k:
+                    quad(leaf,left,right,r,l,(0,(k-1)/4,1,t))
+                left,right = l,r
+    for _ in range(20):
+        # 예전 다발이 쓰던 만큼 넘겨 뒤에 만드는 모델의 모양을 지킨다.
+        rng.random()
+
+
+def ginseng():
+    """인삼. 줄기 끝에서 잎 다섯 갈래가 우산처럼 퍼지고, 그 한가운데로 솟은 꽃대에 붉은 열매가 뭉쳐 달린다."""
+    for j in range(4):
+        a=tau*j/4+rng.uniform(-.3,.3)
+        d=X*cos(a)+Y*sin(a)
+        root=d*.05
+        tip=d*rng.uniform(.22,.32)+Z*rng.uniform(.40,.70)
+        bar('cedar',root,tip,.018,.012,5)
+        turn=rng.random()*tau
+        for k in range(5):
+            b=turn+tau*k/5
+            out=X*cos(b)+Y*sin(b)
+            edge=out.cross(Z)
+            length=rng.uniform(.25,.32)
+            for n in range(3):
+                t=n/2
+                center=tip+out*length*(.03+.97*t)+Z*(.10*sin(t*2.2)-.21*t*t)
+                half=edge*.5*length*.86
+                l,r=center-half,center+half
+                if n:
+                    quad('beech',left,right,r,l,(0,(n-1)/2,1,t))
+                left,right=l,r
+        head=tip+Z*rng.uniform(.17,.24)
+        bar('cedar',tip,head,.010,.008,4)
+        first=len(patches)
+        for k in range(9):
+            # 황금각으로 고르게 놓은 공 모양의 열매송이
+            h=1-2*(k+.5)/9
+            w=(1-h*h)**.5
+            p=head+Vector((cos(k*2.39996)*w,sin(k*2.39996)*w,h))*.056
+            jewel(*p,.031,'wine',6)
+        for k in range(first,len(patches)):
+            mat,points,(l,_,r,_)=patches[k]
+            patches[k]=mat,points,(.23+.19*l,.28,.23+.19*r,.57)
 
 
 def shrub(key,leaf):
@@ -802,7 +1276,13 @@ def wild():
     for style,n in [('oak',5),('birch',2),('pine',3),('dead',3)]:
         for j in range(n):
             start(('tree' if not j else f'tree_{j+1}') if style=='oak' else f'tree_{style}_{j+1}')
-            tree(style,j)
+            if style in SHAPES:
+                broadleaf(style,j)
+            elif style=='dead':
+                snag(j)
+            else:
+                tree(style,j)
+                conifer_dress(0)
     for key,n in [('mountain',3),('rock',5),('rock_large',4)]:
         for j in range(n):
             name = key if not j else f'{key}_{j+1}'
@@ -819,8 +1299,10 @@ def wild():
         start('foliage/'+key)
         if key in SHRUBS:
             shrub(key,leaf)
+        elif key in ROSETTES:
+            rosette(key,leaf)
         else:
-            clump(leaf,5)
+            tuft(key,leaf)
     start('flower_planter')
     lathe(0,0,[(0,.34,''),(.088,.36,'basalt'),(.135,.265,'limestone'),(.38,.41,'marble'),
                (.444,.433,'frieze'),(.467,.41,'bronze'),(.457,.344,'limestone'),(.44,0,'walnut')],12)
@@ -830,22 +1312,46 @@ def wild():
         spray(('poppy','fern','lavender','daisy')[i%4],d*.085+Z*.423,
               d*(.256 if i%2==0 else .421)+Z*rng.uniform(.72,1.04),.39,a*.24)
     start('foliage/stump')
-    bar('walnut',(0,0,0),(.05,0,.63),.46,.34,9,'endgrain')
-    for j in range(5):bar('cedar',(.64*cos(tau*j/5),.64*sin(tau*j/5),0),(0,0,.42),.089,.12,5)
+    limb('walnut',[(0,0,-.05),(.01,0,.24),(.05,.01,.60)],[.52,.37,.335],10,2,.16)
+    # 비스듬히 잘린 단면과 뜯겨 남은 가장자리.
+    face=[Vector((.05+.338*cos(tau*k/10),.01+.338*sin(tau*k/10),.60+.05*cos(tau*k/10+.7))) for k in range(10)]
+    for k in range(10):
+        quad('endgrain',face[k-1],face[k],(.05,.01,.61),(.05,.01,.61))
+        if k in (2,3,7):quad('walnut',face[k-1],face[k],face[k]*1.02+Z*.10,face[k-1]*1.02+Z*.05)
+    for j in range(5):
+        d=Vector((cos(tau*j/5+.2),sin(tau*j/5+.2),0))
+        limb('walnut',[d*.26+Z*.30,d*.48+Z*.10,d*rng.uniform(.68,.86)-Z*.05],[.12,.085,.012],6,2)
     start('foliage/log')
-    bar('cedar',(-1.17,0,.25),(1.13,.1,.19),.252,.192,9,'endgrain')
-    bar('walnut',(-.24,0,.21),(-.43,-.41,.48),.093,.05,5,'endgrain')
+    ends=[Vector((-1.17,0,.24)),Vector((-.42,.05,.21)),Vector((.42,-.02,.20)),Vector((1.13,.10,.18))]
+    limb('walnut',ends,[.255,.232,.214,.188],10,2)
+    for p,q,r in ((ends[0],ends[1],.255),(ends[3],ends[2],.188)):
+        axis=(p-q).normalized()
+        side=axis.orthogonal().normalized()
+        other=axis.cross(side)
+        ring=[p+(side*cos(tau*k/10)+other*sin(tau*k/10))*r for k in range(10)]
+        for k in range(10):quad('endgrain',ring[k-1],ring[k],p+axis*.012,p+axis*.012)
+    # 부러진 가지와 껍질에 앉은 이끼 돌기.
+    limb('walnut',[(-.30,-.10,.26),(-.42,-.30,.42),(-.46,-.44,.60)],[.095,.066,.022],6,2)
+    limb('walnut',[(.48,.08,.24),(.62,.26,.34),(.80,.37,.36)],[.07,.045,.014],5,2)
+    crag(-.62,.02,.36,.24,.17,.10,'moss',7)
+    crag(.18,.0,.33,.30,.15,.085,'moss',7)
     start('foliage/pebble')
-    for j in range(3):jewel(j*.16,cos(j)*.05,.05,.076+.062*j,'granite',5,.57)
+    for x,y,r,k in ((-.17,.03,.085,'shale'),(0,-.03,.13,'gneiss'),(.21,.05,.185,'granite'),(.07,.16,.06,'gneiss')):
+        crag(x,y,-.02,r,r*rng.uniform(.74,.92),r*1.12,k,7)
     start('foliage/twig')
     for j in range(3):
         bar('cedar',(0,0,0),(.28*cos(j*2),.18*sin(j*2),.71),.037,.013,4)
         spray('thorns',(0,0,.31),(.44*cos(j*2),.29*sin(j*2),.93),.53,j,False)
     for name in ['pine','oak','copper','iron','mugwort','ginseng']:
         start('entities/gather_'+name)
-        if name in ('pine','oak'):tree(name,1)
-        elif name in ('copper','iron'):stones(2,False,'rust' if name=='copper' else 'ore')
-        else:clump('herb' if name=='mugwort' else 'foxglove',9)
+        if name=='oak':broadleaf(name,0)
+        elif name=='pine':
+            tree(name,1)
+            conifer_dress(0)
+        elif name in ('copper','iron'):
+            lode('rust' if name=='copper' else 'ore')
+        elif name=='ginseng':ginseng()
+        else:clump('herb',9)
     spoils()
 
 

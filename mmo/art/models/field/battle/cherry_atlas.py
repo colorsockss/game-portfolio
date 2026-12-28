@@ -31,7 +31,7 @@ def bark():
 
 
 def spray(seed, tone):
-    """한쪽으로 기운 꽃자루에 작은 잎과 꽃봉오리, 끝이 갈라진 꽃잎을 포갠다."""
+    """짧은 꽃자루에 겹꽃을 둥근 송이로 뭉치고 작은 잎과 꽃봉오리를 끼운다."""
     rng = Random(seed)
     rand = rng.uniform
     y,x = np.mgrid[0:512,0:512].astype('f')/511
@@ -68,39 +68,41 @@ def spray(seed, tone):
         mark(abs(g)<w,(.9+.46*vein+.13*f)[...,None]*tint,.5+.94*(w-abs(g))-.22*vein,147.)
 
     buds = []
-    # 아래쪽은 메시 잔가지에 바로 닿는다.
-    stem=(.5,.006)
-    lean=rand(-.077,.077)
-    for j in range(7):
-        axis=(.5+lean*j/6+rand(-.018,.018),.112+j*.112)
-        line(stem,axis,.011-.0011*j,(106,54,44))
-        side = -1 if j%2 else 1
-        tip=(axis[0]+side*rand(.123,.224)*(1.-.071*j),axis[1]+rand(.028,.094))
-        line(axis,tip,.0052,(139,72,54))
-        leaf(axis,math.pi/2.-side*rand(.63,1.66),rand(.136,.233))
-        if j in (1,2,3,5): leaf(tip,math.pi/2.-side*rand(.61,1.62),rand(.098,.154))
-        for k in range(4):
-            ang = (.42+k*.86+rand(-.21,.21)) * side
-            pos = np.clip((tip[0]+math.sin(ang)*rand(.057,.135),tip[1]+math.cos(ang)*rand(.05,.13)),.116,.888)
-            line(tip,pos,.0038,(166,78,75))
-            buds.append((*pos,rand(.051,.098) if k<3 else rand(.018,.037)))
-        stem=axis
-    rng.shuffle(buds)
-    for u,v,r in buds:
+    # 아래쪽은 메시 잔가지에 바로 닿는다. 꽃은 짧은 꽃자루마다 공처럼 뭉쳐 피어, 멀리서도 깃털이 아니라 둥근 송이로 읽힌다.
+    lean = rand(-.05,.05)
+    line((.5,.006),(.5+lean,.62),.010,(106,54,44))
+    knots = [(.5+lean*.4+rand(-.04,.04),.20,.105),(.29+rand(-.03,.03),.34,.118),(.70+rand(-.03,.03),.37,.122),(.47+lean,.49,.125),
+             (.24+rand(-.03,.03),.61,.112),(.74+rand(-.03,.03),.66,.115),(.49+lean,.74,.118),(.42+rand(-.07,.07),.89,.09)]
+    for u,v,r in knots:
+        line((.5+lean*v,max(.02,v-.2)),(u,v),.006,(139,72,54))
+        for side in (-1,1):
+            if rand(0.,1.) < .55:
+                leaf((u,v),math.pi/2.-side*rand(1.2,2.2),r*rand(1.05,1.3))
+    for u,v,r in knots:
+        # 뒤와 아래의 꽃부터 그려 앞과 위의 밝은 꽃이 덮게 한다.
+        ball = [(rand(0.,1.)**.5*r,rand(0.,math.tau)) for _ in range(17)]
+        ball = sorted(((d*math.cos(a),d*math.sin(a)) for d,a in ball), key=lambda q: q[1]-1.4*math.hypot(*q))
+        buds += [(u+a,v+b,r*rand(.40,.54),min(1.,max(0.,.42+.62*b/r+.30*(1.-math.hypot(a,b)/r)))) for a,b in ball]
+        if rand(0.,1.) < .7:
+            buds.append((u+r*rand(-.9,.9),v-r*rand(.85,1.05),rand(.022,.032),1.))
+    deep = np.array(tone)*[.62,.40,.50]
+    for u,v,r,shade in buds:
+        # 송이의 윗면은 볕을 받아 희고 아랫면은 겹친 꽃잎 사이로 짙은 분홍이 비친다.
+        dye = deep+(np.array(tone)*1.04-deep)*shade
         dx,dy = (x-u)/r,(y-v)/r
         angle = rand(0.,math.tau)
         radius = np.hypot(dx,dy*rand(1.,1.38))
-        if r < .04:
+        if r < .033:
             mark(radius<1.,(1.12-.32*radius)[...,None]*[204,77,109],1.4-.32*radius)
             continue
         a = 5*(np.arctan2(dy,dx)+angle)
         petal = np.cos(a)
         lobe = (.83+.18*petal-.097*np.exp(-22.*(1.-petal))+.057*np.cos(2.*a))
-        throat = np.clip((.64-radius)*2.25,0.,1.)
+        throat = np.clip((.46-radius)*2.4,0.,1.)
         fiber = np.cos(5.*a+1.51*radius)*.027
         curvature = .66*radius+.19*petal+.12*np.cos(2.*a)+fiber
-        tint = (.91+.068*curvature+fiber+rand(-.07,.112))[...,None]*tone
-        rgb = tint+(np.array([169,41,71])-tint)*throat[...,None]
+        tint = (.93+.068*curvature+fiber+rand(-.05,.07))[...,None]*dye
+        rgb = tint+(np.array([206,92,122])*(.6+.4*shade)-tint)*throat[...,None]
         mark((radius<lobe)&((petal>-.88)|(radius<.4)),rgb,1.62+curvature,169.,243.-48.*throat)
         # 노란 수술 끝.
         for k in range(8):

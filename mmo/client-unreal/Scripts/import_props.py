@@ -64,7 +64,11 @@ ENVIRONMENT = [
 ]
 # 흩는 풀과 덤불(102. MmoBuildMap이 인스턴스 메시로 흩음): (이름, 맞출 것, m, 바람에 흔들리는 cm). 바람이 있으면 M_FrontierWind의 인스턴스를 쓴다.
 MARKET = {"market_stand", "market_stall"}
-SHRUBS = {"bush_1", "bush_2", "berries"}
+SHRUBS = {"bush_1", "bush_2", "berries", "plant_1", "plant_4"}
+TUFTS = {"plant_3", "meadow", "wheat"}
+RUSTIC = {"fence", "stump", "log", "pebble", "barrel", "cart", "bags", "cauldron", "bonfire", "bench"}
+# 채집 광맥. 광석의 깎인 면마다 노멀이 다르다.
+LODES = {"gather_copper", "gather_iron"}
 FOLIAGE_MESHES = [
     ("bush_1", "height", 1.2, 4),
     ("bush_2", "height", 1.1, 4),
@@ -327,35 +331,38 @@ if (Slot == 14.) Color = lerp(Y.xxx,Color,.50)*.34;
 if (Slot >= 8. && Slot < 12.) Color = lerp(Y.xxx,Color,.46)*float3(.74,.80,.74);
 #endif
 #if MATERIAL_SHADINGMODEL_TWOSIDED_FOLIAGE
-// 나무의 줄기는 젖은 껍질처럼 어둡고 덜 붉다.
-Color = lerp(Color, lerp(Y.xxx,Color,.55)*lerp(.62,.26,smoothstep(.08,.42,Y)), 1.-step(5.,Band)*(1.-step(7.,Band)));
+// 나무의 줄기는 젖은 껍질처럼 어둡고 덜 붉다. 열매(포도주색 칸)는 제 색을 지킨다.
+Color = lerp(Color, lerp(Y.xxx,Color,.34)*float3(1.,.97,.90)*lerp(.70,.26,smoothstep(.08,.42,Y))*lerp(.55,1.,smoothstep(-.6,.5,Fissure)), (1.-Leaf)*(Slot != 24.));
+if (Slot == 24.) Color *= 1.2;
 #endif
 float3 Base = Color * lerp(.19,1.,Contact) * (.50 + .50 * Cavity*Cavity);
 float Rise = smoothstep(.05,.92,frac(Band));
 float3 Crown = lerp(dot(Color,float3(.3,.59,.11)),Color,.95) * Tint * (.62 + .34*Rise) * lerp(.69,1.,Contact);
-// 나무의 수관은 속과 아래가 어둡고 바깥과 꼭대기가 밝다. 흩은 덤불과 풀(액터가 멀리 있거나 작음)은 그대로 둔다.
+// 나무의 수관은 잎 덩어리마다 속과 아래가 어둡고 겉이 밝다(정점 색의 초록, forms.py의 crown). 흩은 덤불과 풀(액터가 멀리 있거나 작음)은 그대로 둔다.
 float3 D = Pos-Foot;
 // 바늘잎 사이의 짙은 틈을 더 벌린다. 멀리서 수관이 회녹색 한 덩어리로 뭉개지지 않는다.
-if (dot(D,D) < 810000. && Size > 170.) Crown *= clamp(pow(Y/.085,.75),.30,1.35)*Cavity * (.20 + .40*smoothstep(25.,190.,length(D.xy)) + .42*smoothstep(120.,620.,D.z));
+if (dot(D,D) < 810000. && Size > 170.) Crown *= clamp(pow(Y/.085,.75),.30,1.35)*Cavity * (.24 + 1.75*Lobe);
 else {
     // 들꽃의 색은 풀과 함께 누르지 않는다. 풀빛보다 붉거나 푸른 안료와 흰 안료만 꽃으로 본다.
     float Petal = smoothstep(.03,.11,max(Color.r,Color.b)-Color.g)*smoothstep(.10,.26,max(Color.r,Color.b));
     Petal = max(Petal, smoothstep(.13,.22,Color.b));
-    Crown = lerp(Crown*.80, Color*1.25*lerp(.69,1.,Contact), Petal);
+    // 옅은 연두 잎은 풀밭에서 상추처럼 하얗게 뜬다. 밝은 잎일수록 누르고 밑동을 그늘지게 한다.
+    float Pale = smoothstep(.07,.24,dot(Color,float3(.2126,.7152,.0722)))*(1.-Petal);
+    Crown = lerp(Crown*.80*lerp(1.,lerp(.30,.66,Rise),Pale), Color*1.25*lerp(.69,1.,Contact), Petal);
 }
 return lerp(Base,Crown,Leaf);
-""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, "")], -660)
+""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Lobe", vertex, "G"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, "")], -660)
     wire(shaded, "", outputs.MP_BASE_COLOR)
     mat.set_editor_property("tangent_space_normal", not wind)
     if wind:
-        # 잎 판마다 따로 빛을 받으면 나무가 판지 묶음처럼 보인다. 수관의 바깥 방향과 섞어 덩어리째 해와 그늘을 나누고, 풀은 땅과 같은 쪽을 본다.
+        # 잎 판마다 따로 빛을 받으면 나무가 판지 묶음처럼 보인다. 나무의 정점 노멀은 잎 덩어리의 바깥을 보므로 앞뒤를 뒤집지 않고 쓰고, 풀은 땅과 같은 쪽을 본다.
         bent = formula("""
 float Band = (1.-UV.y)*8.;
 float Leaf = step(5.,Band)*(1.-step(7.,Band));
 float3 W = normalize(mul(Bump,Parameters.TangentToWorld))*Parameters.TwoSidedSign;
 float3 D = Pos-Foot;
-float3 Out = dot(D,D) < 810000. && Size > 170. ? normalize(D-float3(0.,0.,300.)+float3(0.,0.,.01)) : float3(0.,0.,1.);
-return normalize(lerp(W,Out,Leaf*(Band < 6. ? .46 : .55)));
+if (dot(D,D) < 810000. && Size > 170.) return normalize(mul(Bump*float3(.75,.75,1.),Parameters.TangentToWorld));
+return normalize(lerp(W,float3(0.,0.,1.),Leaf*(Band < 6. ? .46 : .55)));
 """, [("Bump", normal, "RGB"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, "")], -290)
         wire(bent, "", outputs.MP_NORMAL)
     else:
@@ -417,7 +424,7 @@ def import_mesh(path, folder, scale=1.0, yaw=0.0, translation=(0.0, 0.0, 0.0), *
     options.set_editor_property("import_materials", False)
     options.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)
     data = options.get_editor_property("static_mesh_import_data")
-    authored_normals = path.stem in ROCKS or path.stem in MARKET or path.stem in SHRUBS or path.stem in (
+    authored_normals = path.stem in ROCKS or path.stem in MARKET or path.stem in SHRUBS | TUFTS or path.stem in RUSTIC | LODES or path.stem.startswith(("tree", "gather_oak", "gather_pine")) or path.stem in (
         "SM_Detail02", "SM_Detail03", "SM_Detail04", "SM_Detail07", "SM_Detail08", "SM_Detail09", "SM_Detail10")
     if authored_normals:
         data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
@@ -537,7 +544,9 @@ def bring(path, root, name, fit, meters, footprint, material):
     # 발자국의 긴 변(가로 = Y)과 모델의 긴 변이 다르면 90° 돈다.
     yaw = 90.0 if footprint and (footprint[0] > footprint[1]) != (extent.y > extent.x) else 0.0
     # 바닥의 가운데를 원점으로: 크기 배수를 곱하고 돈 뒤의 자리를 뺀다(가져오기는 v' = R(s v) + T).
-    cx, cy, bottom = origin.x * scale, origin.y * scale, (origin.z - extent.z) * scale
+    # 나무는 수관이 한쪽으로 기울어도 서버의 자리에 밑동이 서야 한다.
+    trunk = 0. if name.startswith(("tree", "gather_oak", "gather_pine")) else 1.
+    cx, cy, bottom = origin.x * scale * trunk, origin.y * scale * trunk, (origin.z - extent.z) * scale
     radians = math.radians(yaw)
     rx, ry = cx * math.cos(radians) - cy * math.sin(radians), cx * math.sin(radians) + cy * math.cos(radians)
     unreal.EditorAssetLibrary.delete_asset(first.get_path_name())
@@ -1095,6 +1104,37 @@ def papyrus_finish(mat, vertex, normal, orm, grit, weathered):
     return finish_outputs(pattern, output)
 
 
+def zone_mask(node, x, y):
+    """지면의 구역 마스크와, 월드 좌표를 그 UV로 바꾸는 (시작, 크기)."""
+    ground = node(unreal.MaterialExpressionTextureObject, x, y)
+    ground.set_editor_property("texture", unreal.load_asset("/Game/Environment/T_GroundOcclusion"))
+    ground.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    field = unreal.load_asset("/Game/Environment/MI_Ground")
+    bounds = [materials.get_material_instance_scalar_parameter_value(field, k) for k in ("FieldMin", "FieldSize")]
+    if bounds[1] <= 0.:
+        raise RuntimeError("Invalid field mask scale")
+    return ground, bounds
+
+
+# 나무 재질: (잎인 UV의 식, 밑동에서 잰 잎 무리의 중심 식, 둥근 법선을 섞는 정도)
+CANOPY = {
+    "M_Cherry": ("step(.751,UV.x)*step(.251,UV.y)", "R-float3(0.,0.,430.)", .82),
+    "M_Fir": ("step(.751,UV.x)", "float3(R.xy,.62*length(R.xy)+30.)", .62),
+}
+
+
+def canopy_normal(mat, master, node, output, code, normal):
+    """잎 카드의 법선을 나무 전체의 둥근 면으로 돌린다. 카드마다 다른 쪽을 보면 잎 무리가 바늘처럼 갈라져 보인다."""
+    leaf, outward, amount = CANOPY[master]
+    output(code(-310, -30, unreal.CustomMaterialOutputType.CMOT_FLOAT3, f"""
+float3 R = P-OriginWS;
+float3 own = normalize(mul(Map,Parameters.TangentToWorld));
+return normalize(lerp(own, normalize({outward}), {amount}*{leaf}));
+""", Map=(normal, "RGB"), UV=(node(unreal.MaterialExpressionTextureCoordinate, -1230, 1400), ""),
+                P=(node(unreal.MaterialExpressionWorldPosition, -1230, 1500), ""),
+                OriginWS=(node(unreal.MaterialExpressionActorPositionWS, -1230, 1600), "")), "", unreal.MaterialProperty.MP_NORMAL)
+
+
 def prop_shader(mat, master, maps, fade):
     """기초와 지면 사이에는 얼룩과 먼지가 모이고 위쪽에는 재료 고유의 반사가 남는다."""
     prop = unreal.MaterialProperty
@@ -1117,6 +1157,9 @@ def prop_shader(mat, master, maps, fade):
     if master not in ("M_AstralRelic", "M_SmelterDrive", "M_QuarryWall", "M_TideBeacon", "M_TideReef", "M_RimeWall", "M_SunPillar", "M_Pharaoh"):
         output(normal, "RGB", prop.MP_NORMAL)
         output(orm, "B", prop.MP_METALLIC)
+    mat.set_editor_property("tangent_space_normal", master not in CANOPY)
+    if master in CANOPY:
+        canopy_normal(mat, master, node, output, code, normal)
     if fade:
         connect_fade(mat, base)
 
@@ -1166,6 +1209,19 @@ float cut = smoothstep(.22,.42,Paint.r)*smoothstep(.34,.58,(Paint.r-Paint.b)/max
 float Y = dot(Worn.rgb,float3(.2126,.7152,.0722));
 return float4(lerp(Worn.rgb, lerp(Y.xxx,Worn.rgb,.55)*float3(.56,.52,.48), cut), Worn.a);
 """, Paint=(base, "RGB"), Worn=(weathered, ""))
+        # 설원에 놓인 바위는 위를 본 면에 눈을 얹고 옆면을 눈빛에 바랜 회청색으로 밝힌다. 그대로 두면 흰 바닥에서 혼자 검게 뚫려 보인다.
+        up = node(unreal.MaterialExpressionVertexNormalWS, -1230, 780)
+        spot = node(unreal.MaterialExpressionWorldPosition, -1230, 920)
+        ground, bounds = zone_mask(node, -1230, 1070)
+        weathered = code(-300, -470, types.CMOT_FLOAT4, f"""
+float2 Land = Texture2DSampleLevel(Areas,AreasSampler,(P.yx*.01 - ({bounds[0]})) / {bounds[1]},0).gb;
+""" + """
+float cold = round(Land.x*(255./22.))==7. ? smoothstep(.12,.64,Land.y) : 0.;
+float cap = cold*smoothstep(.42,.70,N.z+.55*(Grain-.17)+.10*sin(P.x*.043+1.7*sin(P.y*.037)));
+float Y = dot(Worn.rgb,float3(.2126,.7152,.0722));
+float3 stone = lerp(Worn.rgb, (.055+1.55*Y)*float3(.80,.93,1.12), cold);
+return float4(lerp(stone, float3(.60,.70,.84)*(.80+.9*Grain), cap), lerp(Worn.a,.86,cap));
+""", P=(spot, ""), N=(up, ""), Areas=(ground, ""), Grain=(grit, "G"), Worn=(weathered, ""))
     if master == "M_TownBuilding":
         # 마을의 붉은 기와색을 지키면서 기와마다 명암을 벌리고, 위를 본 면에 이끼와 그을음을 조금 앉힌다. 창의 색(짙은 호박색)만 골라 불을 켠다.
         up = node(unreal.MaterialExpressionVertexNormalWS, -1230, 920)
@@ -1196,11 +1252,18 @@ return pane*float3(1.,.47,.13)*(1.5+2.2*Paint.g);
         # 위를 본 가지 끝에 눈을 얹는다. 원본의 어두운 잎만으로는 설원의 나무로 보이지 않는다.
         up = node(unreal.MaterialExpressionVertexNormalWS, -1230, 780)
         weathered = code(-480, -470, types.CMOT_FLOAT4, """
-// 눈은 반 미터쯤 되는 덩어리로 얹혀 그 사이로 짙은 바늘잎이 드러난다.
+// 눈은 가지마다 등줄기를 따라 두툼하게 얹히고, 양옆과 끝에는 짙은 바늘잎이 톱니처럼 남는다.
+float needle = step(.751,UV.x);
+float along = frac(UV.y*4.), side = abs(UV.x-.875)*8.;
 float clump = sin(P.x*.061+2.*sin(P.y*.043))*sin(P.y*.057+1.7*sin(P.z*.05))*.5+.5;
-float cap = smoothstep(.46,.80,N.z+.70*(Grain-.18))*smoothstep(.34,.62,clump)*smoothstep(40.,150.,P.z);
-return float4(lerp(Worn.rgb*.85,float3(.50,.64,.84)*(.72+1.1*Grain),cap*.9), lerp(Worn.a,.72,cap));
-""", P=(vertex, ""), N=(up, ""), Grain=(grit, "G"), Worn=(weathered, ""))
+float edge = side*1.15+.55*smoothstep(.45,1.,along)+.9*(.20-Grain)+.34*(.5-clump);
+float load = 1.-smoothstep(.34,.52,edge);
+float bough = smoothstep(.46,.80,N.z+.70*(Grain-.18));
+float cap = lerp(bough,load,needle)*smoothstep(30.,130.,P.z);
+float3 snow = lerp(float3(.30,.42,.66),float3(.62,.73,.88),smoothstep(.50,.05,edge))*(.80+.9*Grain);
+return float4(lerp(Worn.rgb*.85,snow,cap*.95), lerp(Worn.a,.72,cap));
+""", P=(vertex, ""), N=(up, ""), Grain=(grit, "G"), Worn=(weathered, ""),
+                         UV=(node(unreal.MaterialExpressionTextureCoordinate, -1230, 640), ""))
         # 침엽만 역광을 받는다. 눈이 두텁게 덮인 지점과 줄기에는 빛을 통과시키지 않는다.
         coord = node(unreal.MaterialExpressionTextureCoordinate, -1230, 920)
         time = node(unreal.MaterialExpressionTime, -1230, 1070)
@@ -1512,13 +1575,7 @@ def rock_material(*, shader_only=False):
     vertex = node(unreal.MaterialExpressionVertexColor, -1580, 520)
     connect_fade(mat, vertex)
     world, up, weights, planes, paint, masks = rock_planes(mat, shader_only)
-    ground = node(unreal.MaterialExpressionTextureObject, -1440, 1070)
-    ground.set_editor_property("texture", unreal.load_asset("/Game/Environment/T_GroundOcclusion"))
-    ground.set_editor_property("sampler_type", sampler.SAMPLERTYPE_LINEAR_COLOR)
-    field = unreal.load_asset("/Game/Environment/MI_Ground")
-    bounds = [materials.get_material_instance_scalar_parameter_value(field, k) for k in ("FieldMin", "FieldSize")]
-    if bounds[1] <= 0.:
-        raise RuntimeError("Invalid field mask scale")
+    ground, bounds = zone_mask(node, -1440, 1070)
     noise = node(unreal.MaterialExpressionTextureObject, -1440, 760)
     noise.set_editor_property("texture", unreal.load_asset("/Game/Environment/Ground/noise"))
     noise.set_editor_property("sampler_type", sampler.SAMPLERTYPE_LINEAR_COLOR)
@@ -1725,6 +1782,14 @@ return p/(""" + periods[s] + ");", UV=(uv, ""), Region=(mode, ""))
                 sample.set_editor_property("sampler_type", sampler.SAMPLERTYPE_LINEAR_COLOR if key == "ORM" else sample_type)
                 connect(uv, "", sample, "UVs")
                 nodes[key] = sample
+            # 같은 지도를 1 m쯤으로 흐린 것. 길과 풀이 만나는 띠를 찾는다.
+            around = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, -450)
+            around.set_editor_property("parameter_name", "BaseColor")
+            around.set_editor_property("texture", maps["BaseColor"])
+            around.set_editor_property("sampler_type", sampler.SAMPLERTYPE_COLOR)
+            around.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_MIP_LEVEL)
+            around.set_editor_property("const_mip_value", 5)
+            connect(uv, "", around, "UVs")
             # 큰 얼룩은 공용 노이즈를 돌린 축으로 읽는다. 모든 표면 채널에서 같은 마모 위치를 쓴다.
             stain = code(-310, -1910, types.CMOT_FLOAT1, """
 float2 q = (UV-.5)*60.;
@@ -1806,7 +1871,7 @@ return smoothstep(.62,.30,Wear+(Surface.y-.8)*.5)*reach*smoothstep(1.,4.,Bank);
 if (Region == 4.) c *= lerp(half3(1.30,1.06,.80),1.,smoothstep(.42,.52,Packed.b));
 return saturate(c);
 """, Region=(mode, ""), Bank=(margin, ""), GrainA=(nodes["GrainA"], "RGB"), GrainB=(nodes["GrainB"], "RGB"),
-                            Tint=(nodes["BaseColor"], "RGB"), Layer=(layer, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""),
+                            Tint=(nodes["BaseColor"], "RGB"), Around=(around, "RGB"), Layer=(layer, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""),
                             Wear=(stain, ""), Current=(water, ""), Reflection=(fen, ""), Damp=(damp, ""), Surface=(surface, ""),
                             WorldPos=(node(unreal.MaterialExpressionWorldPosition, -1550, -500), ""), TexNoise=(fringe, ""))
             output(pigment, "", prop.MP_BASE_COLOR)
@@ -2424,7 +2489,7 @@ def import_details(directory, root, mat, flame):
 
 
 group = os.environ.get("MMO_TRIPO_PROPS_ONLY", "")
-if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "frontier_shader", "shrubs", "market", "solid", "distance"):
+if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "frontier_shader", "shrubs", "trees", "rustic", "market", "solid", "distance"):
     raise ValueError("Invalid MMO_TRIPO_PROPS_ONLY value")
 if group in ("", "frontier"):
     frontier()
@@ -2437,12 +2502,34 @@ if group in ("leaves", "frontier_shader"):
     make_material(maps, True)
 if group == "shrubs":
     for name, fit, meters, sway in FOLIAGE_MESHES:
-        if name in SHRUBS:
+        if name in SHRUBS | TUFTS:
             mat = unreal.load_asset(f"{ATLAS}/MI_Wind_{sway}")
             if not mat:
                 raise RuntimeError("Missing shrub wind material")
             bring(ART / "environment/foliage" / f"{name}.fbx", "/Game/Environment/Foliage",
                   name, fit, meters, None, mat)
+    for name, fit, meters, sway in PROPS:
+        if name == "gather_ginseng":
+            bring(ART / "entities" / f"{name}.fbx", "/Game/Props", name, fit, meters, None, unreal.load_asset(f"{ATLAS}/MI_Wind_{sway}"))
+if group == "trees":
+    make_material({k: unreal.load_asset(f"{ATLAS}/T_Frontier_{k}") for k in ("BaseColor", "Normal", "ORME")}, True)
+    for name, fit, meters, footprint, sway in ENVIRONMENT:
+        if name.startswith("tree"):
+            bring(ART / "environment" / f"{name}.fbx", "/Game/Environment", name, fit, meters, footprint, unreal.load_asset(f"{ATLAS}/MI_Wind_{sway}"))
+    for name, fit, meters, sway in PROPS:
+        if name in ("gather_oak", "gather_pine"):
+            bring(ART / "entities" / f"{name}.fbx", "/Game/Props", name, fit, meters, None, unreal.load_asset(f"{ATLAS}/MI_Wind_{sway}"))
+if group == "rustic":
+    plain = unreal.load_asset(f"{ATLAS}/M_Frontier")
+    for name, fit, meters, footprint, sway in ENVIRONMENT:
+        if name in RUSTIC:
+            bring(ART / "environment" / f"{name}.fbx", "/Game/Environment", name, fit, meters, footprint, plain)
+    for name, fit, meters, sway in FOLIAGE_MESHES:
+        if name in RUSTIC:
+            bring(ART / "environment/foliage" / f"{name}.fbx", "/Game/Environment/Foliage", name, fit, meters, None, plain)
+    for name, fit, meters, _ in PROPS:
+        if name in LODES:
+            bring(ART / "entities" / f"{name}.fbx", "/Game/Props", name, fit, meters, None, plain)
 if group in ("harvest", "market"):
     solid = unreal.load_asset(f"{ATLAS}/M_Frontier")
     if not solid:
