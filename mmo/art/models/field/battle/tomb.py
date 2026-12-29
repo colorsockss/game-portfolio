@@ -116,9 +116,9 @@ def paving(x, z, r, a, detail, clouds, lumps, grain, mix, rgb, grid, stripe):
     blue, jade, gold = emblem(x,z,r,a,stripe,grid)
     basin = ease(5.,24.,r+.39*lumps)
     near = deposits(x,z)
-    density = .81*clouds+.53*lumps+.16*grain+.024*detail + near*.71 + .49*basin
+    density = .92*clouds+.27*lumps+.07*grain+.012*detail + near*.71 + .49*basin
     density -= .17*ease(6.3,2.9,r) + .08*ease(5.,2.,abs(x))
-    sand = ease(.18,.46,density+.13*joint-.21*ease(5.,2.5,r))
+    sand = ease(.10,.40,density+.13*joint-.21*ease(5.,2.5,r))
     loss = ease(.14,.55,lumps+.42*grain+.57*clouds+.073*detail) * .79 + .62*joint
     show = (1.-np.clip(loss,0.,1.))*(1.-.69*cut)
     blue *= show
@@ -138,17 +138,18 @@ def paving(x, z, r, a, detail, clouds, lumps, grain, mix, rgb, grid, stripe):
     height = .041*lumps+.029*grain+.019*detail+.043*tone-.146*joint+.034*lip-.094*cut-.048*pits
     height += .007*strata+.041*gold-.035*blue
     rough = .674+.14*grain+.26*tone+.069*pits-.21*blue-.29*gold
-    # 모래 파장은 바람을 따라 변하며 퇴적층에서만 일정한 방향이 보인다.
+    # 가까운 물결은 결 타일(ground/sand)이 맡는다. 60 m 지도에는 넓은 명암만 옅게 둔다.
     along = .884*x+.468*z
     across = -.468*x+.884*z
-    phase = along*15.2 + 7.73*clouds + 1.43*lumps + .2*grain + 1.98*np.sin(2.06*across+clouds*2.8)
+    # 결이 등고선처럼 꼬이지 않게 휘는 폭을 물결 하나의 길이보다 작게 둔다.
+    phase = along*13.4 + 3.1*clouds + .55*lumps + .12*grain + 1.15*np.sin(.74*across+clouds*1.6)
     tilt = .64*np.sin(phase) + .21*np.sin(phase*2. + .66)
-    ripple = tilt * ease(-.18,.42,.21*basin+.66*clouds-.77*lumps-.14*near)
+    ripple = tilt * (.34+.66*ease(-.30,.46,.21*basin+.66*clouds-.30*lumps-.14*near))
     ripple += .46*np.cos(9.7*along+3.21*clouds+1.8*lumps)*ease(.11,-.56,clouds+.64*lumps)
-    sand_tone = .52+.58*clouds-.33*lumps+.28*grain+.095*ripple
+    sand_tone = .64+.24*clouds-.09*lumps+.07*grain+.03*ripple
     col = mix(col, mix(rgb("cf934b"),"ffdc89",sand_tone),sand)
-    shade += sand*(.982+.068*ripple+.082*lumps+.057*detail+.075*grain-.081*near-shade)
-    height += sand*(.071*near+.053*ripple+.024*detail+.018*grain+.061*lumps-height)
+    shade += sand*(.99+.02*ripple+.024*lumps+.040*detail+.030*grain-.081*near-shade)
+    height += sand*(.071*near+.012*ripple+.024*detail+.012*grain+.036*lumps-height)
     rough += sand*(.853+.103*grain-rough)
     metal = gold*(1.-sand)*.74
     print(f"Tomb sand={(sand>.5).mean():.3f} lapis={(blue*(1.-sand)>.45).mean():.3f} gold={(metal>.28).mean():.3f}",flush=True)

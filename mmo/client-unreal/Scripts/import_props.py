@@ -145,7 +145,7 @@ def configure_aperture(mat, mask):
     crown = """
 if (Silhouette > .5 && Silhouette < 1.5) {
     float2 P = Delta / Scale;
-    float2 Q = (Delta - Foe.xy) / Scale;
+    float2 Q = (Delta - Foe.xy) / (Scale * Wide);
     P.x *= 1.14 + clamp(P.y, -.22, 0.);
     Q.x *= .93 + clamp(Q.y, -.18, 0.);
     Aperture = 1. - smoothstep(.066, .158, length(float2(P.x, max(0., P.y) * .81)));
@@ -156,7 +156,7 @@ if (Silhouette > .5 && Silhouette < 1.5) {
     column = """
 if (Silhouette > 1.5) {
     float ColumnZ = GetTranslatedWorldPosition(Parameters).z - GetActorTranslatedWorldPosition(Parameters).z;
-    Reveal = max(Reveal, max(Gone, Foe.z) * smoothstep(48., 125., ColumnZ));
+    Reveal = max(Reveal, max(Gone, Shown) * smoothstep(48., 125., ColumnZ));
 }
 """ if mat.get_name() in ("M_BattleProp", "M_AstralRelic", "M_SunPillar") else ""
     # 발아래 나루 판자와 별문 문턱은 남기고 그 위로 솟은 기둥이나 장식만 걷어 낸다.
@@ -184,9 +184,12 @@ float2 Pixel = Parameters.SvPosition.xy - View.ViewRectMin.xy;
 float2 Delta = (Pixel - .5 * Size) / Size.y;
 float Scale = clamp(abs(ResolvedView.ViewToClip[1][1]) * 667. / max(PivotDepth, 1100.), .71, 3.3);
 float Aperture = 1. - smoothstep(.064, .095, length(Delta * float2(1.27,.815)) / Scale);
-float Window = 1. - smoothstep(.069, .106, length((Delta - Foe.xy) * float2(.937,.85)) / Scale);
+// Foe.z는 1까지 걷히는 정도, 그 위로는 큰 대상에 맞춘 구멍의 배율이다.
+float Wide = max(1., Foe.z);
+float Shown = saturate(Foe.z);
+float Window = 1. - smoothstep(.069, .106, length((Delta - Foe.xy) * float2(.937,.85)) / (Scale * Wide));
 """ + crown + """
-float Reveal = max(Gone * Aperture, Foe.z * Window);
+float Reveal = max(Gone * Aperture, Shown * Window);
 if (Nearby.z > 0.) {
     float2 D = (Delta - Nearby.xy) / Scale;
     float Radius = length(float2(D.x * .91, max(0., D.y) * .98));
@@ -1656,7 +1659,7 @@ def frontier():
 
 # 구운 땅의 이름: (한 장이 덮는 m, 색의 평균 밝기). bake.py가 내는 값과 같다.
 GROUND_SCALE = {"grass": (7.74, .086), "forest": (7.74, .054), "dirt": (4.32, .107), "scorched": (6., .068),
-                "rock": (5., .154), "sand": (6., .254), "snow": (7., .829)}
+                "rock": (5., .154), "sand": (6., .266), "snow": (7., .829)}
 # 전투 구역의 번호: (바탕이 되는 땅, 섞이는 땅).
 ZONE_LAYERS = {1: ("grass", "dirt"), 2: ("forest", "dirt"), 3: ("dirt", "rock"), 4: ("sand", "rock"), 5: ("rock", "forest"),
                6: ("rock", "forest"), 7: ("snow", "rock"), 8: ("sand", "rock"), 9: ("rock", "scorched"), 10: ("rock", "scorched")}
@@ -1871,7 +1874,7 @@ return smoothstep(.62,.30,Wear+(Surface.y-.8)*.5)*reach*smoothstep(1.,4.,Bank);
 if (Region == 4.) c *= lerp(half3(1.30,1.06,.80),1.,smoothstep(.42,.52,Packed.b));
 return saturate(c);
 """, Region=(mode, ""), Bank=(margin, ""), GrainA=(nodes["GrainA"], "RGB"), GrainB=(nodes["GrainB"], "RGB"),
-                            Tint=(nodes["BaseColor"], "RGB"), Around=(around, "RGB"), Layer=(layer, ""), Packed=(nodes["ORM"], "RGB"), Water=(flow, ""),
+                            Tint=(nodes["BaseColor"], "RGB"), Around=(around, "RGB"), Layer=(layer, ""), Packed=(nodes["ORM"], "RGBA"), Water=(flow, ""),
                             Wear=(stain, ""), Current=(water, ""), Reflection=(fen, ""), Damp=(damp, ""), Surface=(surface, ""),
                             WorldPos=(node(unreal.MaterialExpressionWorldPosition, -1550, -500), ""), TexNoise=(fringe, ""))
             output(pigment, "", prop.MP_BASE_COLOR)
@@ -2054,7 +2057,17 @@ return float3(0.,0.,surge*(OriginWS.z < 5. ? 1. : .54));
 float wet = smoothstep(.506,.55,Shore.b)*(1.-smoothstep(.86,.99,Solid));
 float2 p = UV*2.-1.;
 if (wet < .001 || Gain < .001) return 0.;
+// 물이 밝은 맵은 자동 노출이 내려가 같은 빛이 절반도 남지 않는다. 내려간 만큼 되돌린다.
+float regain = clamp(1./max(ResolvedView.PreExposure,.05),1.,2.8);
 if (Life < -.5) {
+    // 서 있어도 발목에서 고리가 천천히 퍼진다. 판을 넓힌 만큼 안쪽 무늬의 좌표를 되돌린다.
+    float r = length(p);
+    float spread = frac(Seconds*.42+Seed);
+    float ring = (1.-smoothstep(.0,.075,abs(r-(.16+.76*spread))))*(1.-spread)*smoothstep(0.,.14,spread);
+    float again = frac(spread+.5);
+    ring += .7*(1.-smoothstep(.0,.065,abs(r-(.16+.76*again))))*(1.-again)*smoothstep(0.,.14,again);
+    ring *= .45+.55*smoothstep(-.7,.8,sin(atan2(p.y,p.x)*3.+Seed*19.+Seconds*.8));
+    p *= 1.6;
     float sea = OriginWS.z < 5. ? 1. : 0.;
     float pulse = Seconds*(1.71+sea*1.83) + Seed*24.;
     float chop = sin(dot(p,float2(16.7,8.3)) + pulse) + .68*cos(dot(p,float2(-13.7,21.2))-pulse);
@@ -2068,8 +2081,9 @@ if (Life < -.5) {
     float glint = edge*(.13+.42*sparkle+.33*fleck) + (.21*bands+.027)*(sparkle+.05)*(.26+fleck*.94);
     float3 sky = lerp(float3(.39,.198,.59),float3(.57,1.,1.13),sea);
     float3 tint = lerp(float3(.049,.019,.089),float3(.034,.204,.281),sea);
-    float opacity = weight*(.51*under+.067*(1.-smoothstep(.17,.63,radius)));
-    return float4(tint*opacity + sky*(weight*glint),opacity);
+    float opacity = weight*(.80*under+.10*(1.-smoothstep(.17,.63,radius)));
+    float halo = saturate(wet*Gain)*ring*(1.-smoothstep(.80,.98,r));
+    return float4(tint*opacity + sky*regain*(weight*glint*1.5 + halo*.46),opacity);
 }
 float2 current = float2(p.x, p.y*.89);
 float2 q = current*float2(16.,11.) + Seed*31.;
@@ -2087,7 +2101,7 @@ float pulse = (crest+.38*tail*smoothstep(.15,.35,Life))*(.1+.90*flecks)*(.25+.75
 float edge = smoothstep(.014,.105,Life)*(1.-smoothstep(.2,.96,Life));
 float foam = (1.-smoothstep(.04,.45,radius))*(1.-smoothstep(.06,.42,Life))*(.03+.65*flecks);
 float3 color = OriginWS.z < 5. ? float3(.53,1.22,1.38) : float3(.38,.23,.67);
-return float4(color * Gain * wet * (pulse*edge + foam),0.);
+return float4(color * regain * Gain * wet * (pulse*edge + foam),0.);
 """, UV=(node(unreal.MaterialExpressionTextureCoordinate, -710, -40), ""),
                     OriginWS=(center, ""), Shore=(mask, "RGB"), Solid=(mask, "A"), Depth=(depth, ""),
                     Seconds=(clock, ""), **params)

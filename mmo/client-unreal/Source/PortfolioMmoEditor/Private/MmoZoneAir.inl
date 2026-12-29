@@ -17,7 +17,8 @@ bool MakeAir(const TCHAR* Name, UTexture2D& Pictures, const TCHAR* Motion, const
 			"float2 q = float2(v,1.-2.*s);\n"
 			"float d = saturate(1.-length(q)), m = 0.;\n"
 			"if (pick >= 0.) m = Texture2DSampleBias(Noise,NoiseSampler,(float2(fmod(pick,4.),floor(pick/4.+.01))+clamp(q/1.4+.5,.004,.996))/4.,-.6).r;\n") + Light),
-		Blend, &Pictures) != nullptr;
+		// 공기의 빛은 맵의 색이라 노출을 되돌리지 않는다.
+		Blend, &Pictures, 0.f, nullptr, ESwarmColor::VividFlat) != nullptr;
 }
 
 bool BuildZoneAir()

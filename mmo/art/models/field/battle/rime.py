@@ -74,6 +74,50 @@ def wave(rng, a, b, pitch):
     return (at(0,0)*(1.-s)+at(1,0)*s)*(1.-t) + (at(0,1)*(1.-s)+at(1,1)*s)*t
 
 
+def blur(field, radius):
+    """가장자리를 되풀이하는 상자 평균을 두 번 한다."""
+    for axis in (0, 1, 0, 1):
+        pad = [(0,0),(0,0)]
+        pad[axis] = (radius+1,radius)
+        total = np.cumsum(np.pad(field,pad,mode="edge"),axis=axis,dtype="f8")
+        ahead, behind = [slice(None)]*2, [slice(None)]*2
+        ahead[axis], behind[axis] = slice(2*radius+1,None), slice(None,-2*radius-1)
+        field = ((total[tuple(ahead)]-total[tuple(behind)])/(2*radius+1)).astype("f")
+    return field
+
+
+def tracks(x, z):
+    """성문으로 오간 사람의 발자국과 그 곁을 지나간 늑대의 발자국. (패인 곳, 밀려난 테두리)를 돌려준다."""
+    rng = random.Random(2207)
+    axis = x[0]
+    dent, rim = np.zeros_like(x), np.zeros_like(x)
+
+    def press(px, pz, angle, long, wide):
+        reach = long*2.1
+        ix = slice(*axis.searchsorted([px-reach, px+reach]))
+        iz = slice(*axis.searchsorted([-pz-reach, -pz+reach]))
+        u, v = x[iz,ix]-px, z[iz,ix]-pz
+        a, b = u*math.sin(angle)+v*math.cos(angle), u*math.cos(angle)-v*math.sin(angle)
+        d = np.hypot(a/long, b/wide)
+        dent[iz,ix] = np.maximum(dent[iz,ix], smooth(1.25,.35,d))
+        rim[iz,ix] = np.maximum(rim[iz,ix], smooth(.8,1.3,d)*smooth(2.1,1.3,d))
+
+    def trail(px, pz, angle, count, step, spread, long, wide, turn):
+        for index in range(count):
+            angle += rng.uniform(-turn, turn)
+            px, pz = px+step*math.sin(angle), pz+step*math.cos(angle)
+            if max(abs(px),abs(pz)) > 28.:
+                return
+            side = spread*(1. if index%2 else -1.)
+            press(px+side*math.cos(angle)+rng.uniform(-.03,.03), pz-side*math.sin(angle)+rng.uniform(-.03,.03), angle+side*.6, long, wide)
+
+    for _ in range(5):
+        trail(rng.uniform(-26.,26.), rng.uniform(-26.,18.), rng.uniform(-.9,.9)+(math.pi if rng.random() < .3 else 0.), rng.randint(22,54), .62, .15, .20, .095, .10)
+    for _ in range(6):
+        trail(rng.uniform(-26.,26.), rng.uniform(-26.,26.), rng.random()*math.tau, rng.randint(30,80), .38, .085, .085, .07, .16)
+    return dent, rim
+
+
 def snow(x, z, detail, clouds, lumps, grain):
     """바람이 쌓은 새눈. 색은 거의 흰색으로 두고, 눈답게 보이는 둔덕과 결은 높이(m)에서 나온 법선이 만든다."""
     thaw, trees = floor_masks(x,z)
@@ -99,9 +143,20 @@ def snow(x, z, detail, clouds, lumps, grain):
     dune = crest(4.6,.6,.64)*smooth(-.45,.40,wave(rng,s,t,(5.3,3.1)))
     ripple = crest(1.12,1.7,.66)*smooth(.0,.55,wave(rng,s,t,(2.6,1.7)))*smooth(.75,.2,walk)
     soft = wave(rng,s,t,(.72,.46))
-    height = .34*swell + .21*dune + .030*ripple + .020*soft
+    # 바람이 깎은 눈 껍질: 바람받이의 턱은 가파르게 끊기고 뒤로는 길게 사라지는 혀 모양이다. 자리마다 높이가 달라 띠로 이어지지 않는다.
+    open_snow = smooth(.55,.12,walk)*smooth(.6,.15,thaw)
+    def tongue(length, width, wander, edge):
+        f = s/length + wander*wave(rng,s,t,(length*1.3,width)) + .30*wander*wave(rng,s,t,(length*.45,width*.36))
+        f -= np.floor(f)
+        return smooth(0.,edge,f)*(1.-f)**1.4*smooth(-.10,.55,wave(rng,s,t,(length*1.2,width*1.5)))
+    slab = (.076*tongue(3.1,1.7,.84,.17) + .032*tongue(1.3,.80,.75,.23))*open_snow
+    # 껍질이 없는 자리에는 손가락 폭의 가는 물결이 드문드문 남는다.
+    comb = crest(.40,2.9,.68)*smooth(.15,.60,wave(rng,s,t,(2.9,1.6)))*open_snow
+    prints, rim = tracks(x,z)
+    height = .34*swell + .21*dune + .042*ripple + .020*soft + slab + .010*comb
     # 길은 밟혀 낮고 고르다. 화로 옆은 녹아 가라앉고, 전나무 밑동에는 눈이 덜 쌓여 우묵하다.
     height = height*(1.-.72*walk)*(1.-.5*ice) - .055*walk - .05*dark - .06*trees - .012*fissure
+    height += (.009*rim - .040*prints)*(1.-ice)
     hollow = smooth(.04,-.22,.34*swell + .17*(dune-.5))
 
     color = np.empty((*x.shape,3),dtype='f')
@@ -111,7 +166,12 @@ def snow(x, z, detail, clouds, lumps, grain):
         color[:] += (np.array(rgb,dtype='f')-color)*amount[:,:,None]
 
     wash((222,232,245),.75*hollow)
+    # 판의 턱 밑과 발자국 안은 하늘빛 그늘이 고이고, 바람에 닳은 등은 희게 남는다.
+    lee = np.clip((blur(height,9)-height)/.034,-1.,1.)
+    wash((176,199,228),.62*np.clip(lee,0.,1.)*(1.-ice))
+    wash((255,255,255),.55*np.clip(-lee,0.,1.)*(1.-ice))
     wash((206,220,236),.55*walk+.25*packed)
+    wash((168,190,220),.45*prints*(1.-ice))
     wash((214,226,241),.35*trees)
     wash((65,131,163),.87*ice)
     wash((104,101,104),.62*dark)

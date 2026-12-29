@@ -7,9 +7,9 @@ float Gust = smoothstep(.36,.62, Texture2DSampleLevel(TexNoise, TexNoiseSampler,
 float Flutter = sin(T*3.1 + Kind*41. + dot(Field, float2(1.1,.7)));
 float Lean = Tip*(.08 + .46*Gust + .06*Flutter);
 float3 Move = float3(Blow*Lean, -.45*Lean*Lean)*Tall;
-// 내 캐릭터와 고른 대상의 발밑에서는 바깥으로 눕는다(MPC_FieldTouch).
+// 내 캐릭터와 고른 대상의 발밑에서는 바깥으로 눕는다(MPC_FieldTouch). 스킬이 터지면 Foe가 그 자리로 옮겨 가 반지름(cm)을 W만큼 넓힌다.
 float2 A = WorldPos.xy-Player.xy, B = WorldPos.xy-Foe.xy;
-float NearA = (1.-smoothstep(26.,96.,length(A)))*Player.z, NearB = (1.-smoothstep(26.,96.,length(B)))*Foe.z;
+float NearA = (1.-smoothstep(26.,96.,length(A)))*Player.z, NearB = (1.-smoothstep(26.+Foe.w*.55,96.+Foe.w,length(B)))*Foe.z;
 float2 Away = NearA > NearB ? A : B;
 float Press = max(NearA, NearB);
 Move += float3(Away*rsqrt(dot(Away,Away)+400.)*.62, -.60)*Tall*Press;

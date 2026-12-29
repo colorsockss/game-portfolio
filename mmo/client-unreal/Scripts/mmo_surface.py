@@ -145,9 +145,11 @@ def connect_embers(material, edge, orm):
     ember.set_editor_property("code", """
 float phase = Seconds*2.75+dot(Center.xy,float2(.00127,.00252));
 float air = .91+.095*sin(phase)+.043*sin(phase*2.46+Heat*2.);
-float t = saturate(max(Heat, Seam*smoothstep(.62,.18,Cavity))*air);
+float t = saturate(max(Heat, Seam*smoothstep(.80,.30,Cavity))*air*1.35);
+// 땅이 밝은 맵에서 노출이 내려가면 속불이 주황 페인트로 죽는다. 내려간 만큼 되돌려 어디서든 블룸의 문턱을 넘긴다.
+float forge = 3.4*clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);
 float3 coal = lerp(float3(1.86,.078,.006),float3(3.43,1.22,.108),t*t);
-return Glow + coal*t;
+return Glow + coal*t*forge;
 """)
     for name, src, key in links:
         link(src, key, ember, name)

@@ -404,3 +404,39 @@ def wheel_marks(x,z,color,height,rough,grain):
         height[patch] += .035*rim-.098*trough
         rough[patch] -= .18*trough
 
+
+
+def bedrock(x, z, col, height, rough, shade, lumps, clouds):
+    """흙이 벗겨져 드러난 사암 층과 그 틈, 수레가 다닌 바퀴 자국. 높이 1은 약 10 cm다."""
+    from rime import blur, smooth, wave
+    rng = np.random.default_rng(3307)
+    s, t = x*.921+z*.389, z*.921-x*.389
+    clear = smooth(1.9,3.2,np.abs(x-layout()[0]))*smooth(28.5,24.,np.maximum(np.abs(x),np.abs(z)))
+    field = 1.15*wave(rng,s,t,(6.1,3.0)) + .50*wave(rng,s,t,(1.9,1.0)) + .15*wave(rng,s,t,(.55,.32))
+    # 층은 물결 결을 따라 두세 단으로 얇게 벗겨지고, 단마다 가장자리가 끊긴다.
+    ledge = np.zeros_like(x)
+    for level, depth in ((.10,.30),(.40,.34),(.70,.30)):
+        ledge += depth*smooth(level-.028,level+.028,field)
+    bare = smooth(.10,.16,field)*clear
+    # 틈: 줄마다 어긋난 덩이로 갈라지고 덩이마다 색이 조금씩 다르다.
+    p, q = s + .34*wave(rng,s,t,(1.3,1.1)), t + .36*wave(rng,s,t,(1.3,1.2))
+    row = np.floor(q/.95)
+    lane = p/1.55 + .5*(row%2) + .27*np.sin(row*4.7)
+    cell = np.floor(lane)
+    gap = np.minimum(np.abs(q/.95-row-.5)*-1.+.5, (np.abs(lane-cell-.5)*-1.+.5)*1.63)
+    crack = smooth(.042,.010,gap)*bare*smooth(-.55,.05,wave(rng,s,t,(1.6,1.6)))
+    tone = np.sin(cell*12.99+row*78.2)*43758.5453
+    tone -= np.floor(tone)
+    wheel = np.zeros_like(x)
+    for start, slope, sway, phase in ((-13.,.42,1.9,.3),(9.5,-.30,1.5,2.1),(15.,.12,2.2,4.0)):
+        across = (z - start - slope*x - sway*np.sin(x*.21+phase))/math.sqrt(1.+slope*slope)
+        for side in (-.44,.44):
+            wheel = np.maximum(wheel, smooth(.125,.045,np.abs(across-side+.05*lumps)))
+    wheel *= clear*(1.-.85*bare)*smooth(-.75,.60,wave(rng,x,z,(2.9,2.9)))
+    height += clear*ledge - .42*crack - .34*wheel
+    lee = np.clip((blur(height,7)-height)/.26,-1.,1.)*clear
+    col += (np.array((176,112,70),dtype='f')-col)*(bare*(.30+.26*tone))[:,:,None]
+    shade *= (1.-.50*np.clip(lee,0.,1.))*(1.+.20*np.clip(-lee,0.,1.))*(1.-.55*crack)*(1.-.30*wheel)
+    rough -= .10*bare
+    print(f"Quarry bare={bare.mean():.3f} crack={(crack>.4).mean():.3f} wheel={(wheel>.4).mean():.3f}", flush=True)
+    return bare

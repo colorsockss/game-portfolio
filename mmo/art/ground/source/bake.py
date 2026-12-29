@@ -237,13 +237,13 @@ def ripples(rng, waves, sharp, wander):
 
 def sand(rng):
     size = 6.
-    # 물결은 바람이 닿은 자리에만 남기고 나머지는 고른 모래로 비운다. 온 바닥에 깔면 지문처럼 보인다.
-    patch = step(fbm(rng, 130, 3), -.2, 1.1)
-    wave = ripples(rng, (7, 24), .74, 1.5)
-    height = wave * .020 * (.05 + .95 * patch) + fbm(rng, 60, 5) * .009 + fbm(rng, 2.2, 2) * .0011
+    # 물결은 한 방향으로 길게 눕히고 세기만 넓게 바꾼다. 많이 휘면 등고선이나 지문처럼 보인다.
+    patch = .22 + .78 * step(fbm(rng, 150, 2), -.7, .9)
+    wave = ripples(rng, (6, 17), .74, .42)
+    height = wave * .021 * patch + fbm(rng, 60, 5) * .004 + fbm(rng, 2.2, 2) * .0011
     ident = stamp_stones(rng, height, 900, .007, .045, size)
     stone = ident > 0
-    color = mix(np.array([.235, .180, .112]), np.array([.40, .322, .215]), step(fbm(rng, 46, 6) + (wave - .5) * .75 * patch, -1.6, 1.7))
+    color = mix(np.array([.235, .180, .112]), np.array([.40, .322, .215]), step(fbm(rng, 46, 6) * .30 + (wave - .5) * 1.5 * patch + .25, -1.6, 1.7))
     color *= (1 + .10 * noise(rng, .8))[..., None]
     color = np.where(stone[..., None], (np.array([.19, .165, .13]) * (.6 + .9 * rng.random(901)[ident])[..., None]), color)
     sx, sy = slopes(blur(height, .8), size)

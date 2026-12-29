@@ -196,6 +196,9 @@ half Loam = Dirt;
 [branch] if (Cobble + Verge + Medallion > 0. || Dirt + (.40-Blade)*.85 > .27) Earth = Texture2DSampleGrad(DirtData, DirtDataSampler, UV*.9, Ux*.9, Uy*.9);
 Dirt = smoothstep(.34,.66, Dirt + (.40-Blade)*.85 + (Earth.b-.8)*.35);
 half Damp = smoothstep(.40,.62, Drift.g*.46 + Grain.b*.32 + Big.r*.22);
+// 바퀴 자국은 다져져 짙고 물기가 남는다(MmoMapDecoration.cpp가 .84 위에 깊이를 적는다).
+half Rutted = smoothstep(.86,.98,Mask.r + Jag*.10) * (1.-Cobble);
+Damp = max(Damp, Rutted*.8);
 Cobble = max(Rim, smoothstep(.33,.67, Cobble + (Pavers.w-.82)*.55 + (.40-Blade)*.35));
 half InlayMask = Gold * Border * Cobble * (1.-Scorch) * smoothstep(.21,.68,Paving.x) * WornRim;
 """
@@ -234,7 +237,7 @@ half3 Grass = 0., ForestFloor = 0.;
 float2 LawnAt = Meters;
 half3 LawnWide = Big;
 half LawnHill = HasVerge > 0. && Biome == 1. ? smoothstep(.40,.72,Land.b) : 0.;
-half LawnFrost = HasVerge > 0. && Biome == 7. ? smoothstep(.0,.34,Land.b) : 0.;
+half LawnFleck = 0., LawnFrost = HasVerge > 0. && Biome == 7. ? smoothstep(.0,.34,Land.b) : 0.;
 """ + LAWN + """
 Grass = Lawn * clamp(dot(Texture2DSampleGrad(TexGrass, TexGrassSampler, UV, Ux, Uy).rgb, half3(3.6,7.1,1.3)), .3, 1.9) * .82;
 }
@@ -280,7 +283,7 @@ half Worn = smoothstep(.54,.77,Big.r * .34 + Grain.b * .39 + Fleck.r * .27);
 Grass = lerp(Grass, ForestFloor * half3(1.02,.92,.78), Worn*.18);
 // 풀과 흙은 한 줄의 경계로 갈리지 않는다. 흙에 닿은 풀은 밟혀 누렇게 마르고, 풀에 닿은 흙은 뿌리의 그늘에 젖어 짙다.
 Grass = lerp(Grass, Grass*half3(2.05,1.22,.86) + half3(.016,.010,.003), smoothstep(.07,.42,Loam)*(.45+.5*Grain.r));
-half3 Rooted = DirtColor * lerp(half3(.40,.41,.42), 1., smoothstep(.46,.93,Loam + (Gravel.b-.5)*.22));
+half3 Rooted = DirtColor * (1.-.46*Rutted) * lerp(half3(.40,.41,.42), 1., smoothstep(.46,.93,Loam + (Gravel.b-.5)*.22));
 // 나무 아래는 덩어리진 그늘에 이끼와 마른 잎의 밝은 부분을 남긴다.
 half Patches = smoothstep(.42, .73, Grain.r * .52 + Fleck.g * .48);
 ForestFloor *= lerp(half3(.69,.75,.86), half3(1.22,1.08,.88), Patches);

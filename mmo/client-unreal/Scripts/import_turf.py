@@ -115,12 +115,12 @@ if (UV.x > .95) {
 }
 float2 LawnAt = WorldPos.xy*.01;
 half3 LawnWide = Texture2DSampleLevel(TexNoise, TexNoiseSampler, LawnAt/97., 0.).rgb;
+half Hue = frac(UV.x*7.31+Chance*3.7), LawnFleck = (Hue-.5)*.20;
 half LawnHill = Zone == 1. ? smoothstep(.40,.72,Land.b) : 0., LawnFrost = Zone == 7. ? smoothstep(.0,.34,Land.b) : 0.;
 """ + LAWN + """
 // 고목림의 풀은 푸르고 어둡다.
 if (Zone == 2.) Lawn *= lerp(1., half3(.52,.84,.86), smoothstep(.42,.62,Land.b));
 // 정점 색은 잔디 색에 곱하는 값이다(1이면 .5로 저장). 잎마다 밝기와 누런 정도가 다르다.
-half Hue = frac(UV.x*7.31+Chance*3.7);
 C = C*4.*Lawn*lerp(half3(.74,.78,.90), half3(1.26,1.22,1.04), Hue);
 return half4(C, Texture2DSampleLevel(TexNoise, TexNoiseSampler, LawnAt/33. - float2(.86,.51)*T*.075, 2.).r);
 """, None, kinds.CMOT_FLOAT4, -300, Pigment=vertex, UV=uv, WorldPos=position, Chance=chance, TexNoise=noise, T=clock, Areas=maps["Areas"])

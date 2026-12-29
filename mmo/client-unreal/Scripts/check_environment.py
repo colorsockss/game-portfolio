@@ -658,9 +658,9 @@ def check_battle_lighting(actors):
         start = fog.get_editor_property("fog_start_distance")
         if not 0 < start < 3650 or fog.get_editor_property("height_fog_extinction") <= 0:
             raise RuntimeError(f"Invalid battle haze: {zone}")
-        # 기본 시점의 캐릭터는 연무를 얕게 통과하고 그 너머의 나무에는 안개가 남아야 한다.
-        if zone == "Battle02" and not 3000 <= start <= 3250:
-            raise RuntimeError(f"Unexpected grove haze distance: {start}")
+        # 땅에 깔린 안개는 가장 가까운 시점(18 m)의 발밑에도 남아야 한다.
+        if start > 1800:
+            raise RuntimeError(f"Unexpected haze distance: {zone} {start}")
 
         lights = actor.get_components_by_class(unreal.SpotLightComponent)
         if len(lights) != 1 or not lights[0].is_visible() or lights[0].get_editor_property("intensity") <= 0:
@@ -681,7 +681,7 @@ def check_battle_lighting(actors):
                 or box.get_editor_property("generate_overlap_events")):
             raise RuntimeError(f"Invalid battle volume collision or weight: {zone}")
         bounds = box.get_scaled_box_extent()
-        if min(bounds.x, bounds.y) < 3500 or max(bounds.x, bounds.y) + volume.get_editor_property("blend_radius") > 5050 or bounds.z < 5000:
+        if min(bounds.x, bounds.y) < 3000 or max(bounds.x, bounds.y) + volume.get_editor_property("blend_radius") > 5050 or bounds.z < 5000:
             raise RuntimeError(f"Invalid battle grade bounds: {zone}")
         settings = volume.get_editor_property("settings")
         for name in ("auto_exposure_bias", "white_temp", "color_gamma_shadows", "color_gain_shadows", "color_gain_highlights",
@@ -776,6 +776,10 @@ def check_knight():
 
 def check_battle_markers():
     """대상 선택과 공격 예고는 조명의 영향을 받지 않는 반투명 평면이다."""
+    outline = unreal.load_asset("/Game/Effects/M_TargetOutline")
+    if (not outline or outline.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_MASKED or not outline.get_editor_property("two_sided")
+            or not outline.get_editor_property("used_with_skeletal_mesh")):
+        raise RuntimeError("Invalid target outline")
     for name in ("M_TargetSigil", "M_WarningBoundary", "M_WarningProgress", "M_OccludedPlayer", "M_HitFlash"):
         marker = unreal.load_asset("/Game/Effects/" + name)
         if (not marker or marker.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_TRANSLUCENT

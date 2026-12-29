@@ -182,6 +182,7 @@ charge.set_editor_property("use_custom_primitive_data", True)
 charge.set_editor_property("primitive_data_index", 1)
 charge.set_editor_property("default_value", 0.)
 # 내 캐릭터의 보조 광원은 데스크톱의 높은 품질에만 있다. 모바일과 낮은 품질에서는 5번에 1을 넣어 같은 빛을 재질로 채운다.
+# 1을 넘는 만큼은 캐릭터 창을 열어 앞에서 가까이 볼 때 얼굴과 가슴을 비추는 빛이다.
 hero = materials.create_material_expression(character_pbr, unreal.MaterialExpressionScalarParameter, -720, 1340)
 hero.set_editor_property("parameter_name", "HeroLight")
 hero.set_editor_property("use_custom_primitive_data", True)
@@ -205,9 +206,19 @@ float3 facets = float3(.14,1.38,2.42) * (1.38*Paint.g+.39*Grazing+.18*sky);
 float kick = smoothstep(.30,.95,dot(WorldN,normalize(ResolvedView.ViewRight*.72+ResolvedView.ViewUp*.62+ResolvedView.ViewForward*.42)));
 fill += lerp(float3(.05,.07,.10)+.46*dye,float3(.55,.72,1.)*(1.25-Roughness)*shine,Metal)*kick*1.6;
 float side = smoothstep(-.05,.95,dot(WorldN,normalize(ResolvedView.ViewRight*.86-ResolvedView.ViewForward*.16+float3(0.,0.,.42))));
-float3 lamp = Hero*side*lerp(.012+.74*dye,side*(.03+.55*pigment*pigment+.30*pigment)*(1.25-Roughness)*.80,Metal)*float3(.80,.90,1.04);
+float3 lamp = min(Hero,1.)*side*lerp(.012+.74*dye,side*(.03+.55*pigment*pigment+.30*pigment)*(1.25-Roughness)*.80,Metal)*float3(.80,.90,1.04);
 float3 edge = Gleam*Metal*pigment*Raw*(.34+.75*side+.80*kick)*(1.25-Roughness);
-return (fill * Grazing + Charge * aqua * facets + lamp + edge) * Cavity;
+// 모래, 눈, 물, 흰 돌처럼 땅이 밝은 맵에서는 자동 노출이 내려가 캐릭터까지 검게 묻힌다. 노출이 내려간 만큼만 햇빛 쪽에서 되돌린다.
+float lift = clamp(1.05/max(ResolvedView.PreExposure,.05)-1.,0.,2.);
+float3 sun = normalize(float3(0.,0.,.80)-ResolvedView.ViewRight*.62-ResolvedView.ViewForward*.34);
+float lit = .22+.78*saturate(dot(WorldN,sun)*.85+.15);
+float shot = pow(saturate(dot(reflect(ResolvedView.ViewForward,WorldN),sun)),lerp(12.,3.,Roughness));
+float3 regain = lift*Paint*lerp(lit,.35*lit+1.6*shot,Metal)*2.4;
+float3 front = normalize(float3(0.,0.,.62)-ResolvedView.ViewRight*.50-ResolvedView.ViewForward*.62);
+float faced = saturate(dot(WorldN,front)*.8+.2);
+float gloss = pow(saturate(dot(reflect(ResolvedView.ViewForward,WorldN),front)),lerp(14.,3.,Roughness));
+float3 portrait = saturate(Hero-1.)*(1.+lift)*Paint*lerp(faced*faced,.3*faced+1.5*gloss,Metal)*float3(1.,.95,.87)*1.7;
+return (fill * Grazing + Charge * aqua * facets + lamp + edge + regain + portrait) * Cavity;
 """)
 edge.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 links = [("Grazing", fresnel, ""), ("Metal", pbr_orm, "B"), ("Roughness", pbr_orm, "G"), ("Cavity", pbr_orm, "R"),

@@ -131,7 +131,7 @@ def make(i):
             main, fork = road(u,v,np.sin,np.cos)
             d = np.minimum(np.abs(main), np.abs(fork))
         if i == 3:
-            from railway import layout, roadbed
+            from railway import bedrock, layout, roadbed
             d = np.abs(x-layout()[0])
         trail = stripe(d + spread*.9, 1.65, 1.1)
         rut = stripe(d - 1 + grain*.1, .115, .14)
@@ -150,6 +150,8 @@ def make(i):
         if i == 3:
             glow = .085+.025*spread
             roadbed(x,z,col,height,rough,grain,lumps)
+            # 빛을 내는 것이 없는 구역이라 발광 채널에 드러난 바위를 적는다. ZoneGround.ush가 읽는다.
+            glow = bedrock(x,z,col,height,rough,shade,lumps,clouds)
     elif i in (4, 6):
         shore = u + 1.55 + 1.65*np.sin(v*.37) + .74*clouds + .25*lumps
         if i == 6:
@@ -228,6 +230,10 @@ def make(i):
         shade *= .94 + .16*noise(rng, 33)
         glow += .085
     dy, dx = np.gradient(height)
+    if i == 7:
+        # 결이 겹쳐 가팔라진 턱은 낮은 해를 등져 먹선처럼 검어진다. 눈은 그늘도 밝으므로 기울기를 완만하게 누른다.
+        steep = np.sqrt(1. + (np.hypot(dx, dy)*size/60/.30)**2)
+        dx, dy = dx/steep, dy/steep
     # 눈은 높이가 실제 치수라 한 픽셀의 폭으로 나눈다.
     normal = np.stack((-dx, dy, np.full_like(dx, 60/size if i == 7 else .28)), axis=-1)
     normal /= np.linalg.norm(normal, axis=-1, keepdims=True)

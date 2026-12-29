@@ -32,7 +32,8 @@ namespace MmoMapDecoration
 	namespace
 	{
 		/** 마스크의 한 변 픽셀 수(필드 600 m면 칸마다 1.7 픽셀). */
-		constexpr int32 MaskResolution = 1024;
+		/** 폭 30 cm의 바퀴 자국이 그려지도록 한 픽셀을 29 cm로 둔다. */
+		constexpr int32 MaskResolution = 2048;
 		const FName FoliageTag(TEXT("MmoFoliage"));
 
 		// ZoneKind의 값.
@@ -81,6 +82,8 @@ namespace MmoMapDecoration
 		{
 			double Dirt = 0.0;
 			double Rut = 0.0;
+			/** 마스크에 그리는 바퀴 자국. 군데군데 끊긴다. */
+			double Track = 0.0;
 			double Cobble = 0.0;
 			double Scorched = 0.0;
 			double Forest = 0.0;
@@ -159,7 +162,9 @@ namespace MmoMapDecoration
 				const double BendScale = 1.0 + 4.0 * SmoothStep(1., 11., FMath::Abs(InsideTown));
 				const FVector2D Bent = FVector2D(X, Z) + BendScale * FVector2D(Noise(X / 23., Z / 23., 11) - .5, Noise(X / 23., Z / 23., 12) - .5);
 				double Road = 0.0;
-				const double Width = (1. - TownWeight) * (Noise(X / 9., Z / 9., 56) - .5) * 1.45;
+				// 길섶은 넓은 굴곡과 풀 포기만 한 결로 파고들어 자로 그은 선이 되지 않는다.
+				const double Width = (1. - TownWeight) * ((Noise(X / 9., Z / 9., 56) - .5) * 1.6 + (Fbm(X, Z, 2.3, 58) - .5) * 2.1 + (Noise(X / .7, Z / .7, 59) - .5) * .5 - .15);
+				double Crown = 0.;
 				for (const TPair<FVector2D, FVector2D>& Line : Roads)
 				{
 					const FVector2D Along = Line.Value - Line.Key;
@@ -171,6 +176,8 @@ namespace MmoMapDecoration
 					// 두 바퀴의 간격은 유지하고 녹지와 돌길에 가까울수록 자국을 줄인다.
 					const double Rut = 1. - SmoothStep(.04, .31, FMath::Abs(Distance - .83));
 					Weights.Rut = FMath::Max(Weights.Rut, Rut * Strength * (1. - TownWeight));
+					// 바퀴가 닿지 않는 가운데에는 풀이 띠로 남고, 발길이 잦은 곳에서는 끊긴다.
+					Crown = FMath::Max(Crown, (1. - SmoothStep(.12, .52, Distance)) * SmoothStep(.44, .60, Fbm(X, Z, 5.2, 61)) * Strength * (1. - TownWeight));
 				}
 
 				if (TownWeight > 0.)
@@ -207,7 +214,10 @@ namespace MmoMapDecoration
 					// 큰 얼룩을 2–3 m의 결로 끊어 풀이 흙 안으로 파고들게 한다.
 					const double Bare = SmoothStep(.49, .69, Fbm(X, Z, 8., 31) * .74 + Fbm(X, Z, 2.7, 33) * .26);
 					Weights.Cobble *= TownWeight;
-					Weights.Dirt = FMath::Lerp(FMath::Max(Road, Bare * .74), Weights.Dirt, TownWeight);
+					// 흙은 .84까지만 쓰고 그 위는 바퀴 자국의 깊이다(create_content.py의 Rutted).
+					Weights.Track = Weights.Rut * SmoothStep(.30, .56, Fbm(X, Z, 6.3, 63)) * Road;
+					const double Trodden = FMath::Max(Road * .84 * (1. - .72 * Crown), Bare * .74);
+					Weights.Dirt = FMath::Lerp(FMath::Lerp(Trodden, 1., Weights.Track), Weights.Dirt, TownWeight);
 					Weights.Forest = (1. - TownWeight) * SmoothStep(.27, 1.23, Grove + (Fbm(X, Z, 9., 51) - .5) * .95);
 				}
 
@@ -755,19 +765,29 @@ namespace MmoMapDecoration
 
 				auto* Mist = World.SpawnActor<ALocalFogVolume>(Position, FRotator::ZeroRotator);
 				Identify(Mist, TEXT("FieldMist"), ++Volumes);
-				Mist->SetActorScale3D(FVector(Width * .46f / ULocalFogVolumeComponent::GetBaseVolumeSize()));
+				// 구역 둘레의 길까지 덮되, 전투 구역이 가까우면 구역의 안쪽만 덮는다.
+				double Reach = Width * .60;
+				for (const FMmoFieldLayout::FZone& Other : Layout.Zones)
+				{
+					Reach = Other.Battle && &Other != &Zone ? FMath::Min(Reach, FVector::Dist2D(Position, Location(Middle(Other.Rect))) - 3000.) : Reach;
+				}
+				Mist->SetActorScale3D(FVector((Zone.Battle ? Width * .46 : FMath::Max(Reach, Width * .46)) / ULocalFogVolumeComponent::GetBaseVolumeSize()));
 				ULocalFogVolumeComponent* Fog = Mist->GetComponent();
-				Fog->RadialFogExtinction = Zone.Kind == Boss ? .38f : .23f;
-				Fog->HeightFogExtinction = .035f;
-				Fog->HeightFogFalloff = 100.f;
-				Fog->FogStartDistance = 2400.f;
 				Fog->FogAlbedo = Zone.Kind == Boss ? FLinearColor(.84f, .57f, .46f)
 					: Zone.Kind == Gathering ? FLinearColor(.61f, .80f, .71f) : FLinearColor(.65f, .76f, .89f);
-				if (Zone.Battle)
-				{
-					MmoBattleLighting::ApplyMist(*Fog, Zone.Battle);
-				}
+				MmoBattleLighting::ApplyMist(*Fog, Zone.Battle);
 				Fog->MarkRenderStateDirty();
+			}
+			for (const FMmoFieldLayout::FZone& Zone : Layout.Zones)
+			{
+				for (TActorIterator<ALocalFogVolume> Fog(&World); Zone.Battle && Fog; ++Fog)
+				{
+					const FVector Center = Location(Middle(Zone.Rect));
+					if (FVector::Dist2D(Fog->GetActorLocation(), Center) > 1800.)
+					{
+						MmoBattleLighting::KeepMistOut(**Fog, Center);
+					}
+				}
 			}
 		}
 
@@ -1030,6 +1050,189 @@ namespace MmoMapDecoration
 			}
 		}
 
+		/** 들판의 나무와 바위 둘레에 덤불, 고사리, 긴 풀, 쓰러진 나무를 한 덩어리로 두른다. 이미 막힌 칸의 곁에만 두어 지나다니는 자리와 몬스터를 가리지 않는다. */
+		void Thickets(TArray<TArray<FTransform>>& Instances, const FGround& Ground, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; ++Z)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; ++X)
+				{
+					const int32 Zone = Layout.KindAt(X, Z);
+					if (Layout.IsOpen(X, Z) || Layout.BattleAt(X, Z) > 0 || (Zone != Hunting && Zone != Gathering)
+						|| Hash01(X, Z, 401) > .10 + .22 * SmoothStep(.42, .62, Fbm(X, Z, 23., 402)))
+					{
+						continue;
+					}
+					// 한 그루의 한쪽에만 몰려야 자란 것처럼 보인다. 앞의 셋이 덤불, 그다음은 고사리와 긴 풀이다.
+					const double Side = 2. * UE_PI * Hash01(X, Z, 403);
+					const int32 Count = 8 + FMath::FloorToInt(6. * Hash01(X, Z, 404));
+					for (int32 I = 0; I < Count; ++I)
+					{
+						const uint32 Salt = 410 + I * 5;
+						const double Angle = Side + (Hash01(X, Z, Salt) - .5) * (I < 3 ? 1.9 : 2.8);
+						const double Reach = (I < 3 ? 1.1 : 1.5) + (I < 3 ? .9 : 1.7) * Hash01(X, Z, Salt + 1);
+						const double PX = X + .5 + Reach * FMath::Cos(Angle), PZ = Z + .5 + Reach * FMath::Sin(Angle);
+						const int32 CX = FMath::FloorToInt(PX), CZ = FMath::FloorToInt(PZ);
+						if (!Layout.IsOpen(CX, CZ) || Layout.KindAt(CX, CZ) != Zone || Layout.BattleAt(CX, CZ) > 0)
+						{
+							continue;
+						}
+						const FWeights Spot = Ground.At(PX, PZ);
+						if (Spot.Cobble > .05 || Spot.Rut > .15 || Spot.Dirt > (I < 3 ? .5 : .62))
+						{
+							continue;
+						}
+						const double Roll = Hash01(X, Z, Salt + 2);
+						const int32 Mesh = I == 3 && Roll < .22 ? 12 : I == 3 && Roll < .40 ? 11 : I < 3 ? (Roll < .46 ? 8 : Roll < .86 ? 9 : 10)
+							: Roll < .28 ? 5 : Roll < .40 ? 7 : Roll < .52 ? 6 : FirstTurf + (Roll < .78 ? 6 : 5);
+						const double Size = I == 0 ? 1.25 + .5 * Hash01(X, Z, Salt + 3) : I < 3 ? .75 + .55 * Hash01(X, Z, Salt + 3) : .9 + .55 * Hash01(X, Z, Salt + 3);
+						const FVector Foot(PZ * 100., PX * 100., Terrain.HeightAt(PZ * 100., PX * 100.) - 4.);
+						Instances[Mesh].Emplace(FRotator(0., 360. * Hash01(X, Z, Salt + 4), 0.), Foot, FVector(Size));
+					}
+				}
+			}
+		}
+
+		/** 마을의 뜰: 집과 울타리를 따라 꽃밭과 산울타리를, 빈 잔디에는 이랑을 맞춘 텃밭을 놓는다. 밟고 지나가는 것만 두어 막힌 칸과 보이는 것이 어긋나지 않는다. */
+		void Yards(TArray<TArray<FTransform>>& Instances, const FGround& Ground, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			constexpr int32 Red = 3, Lavender = 4, Fern = 5, Pink = 6, Bush = 8, Berries = 10, Pebble = 13, Wheat = 15;
+			const auto Lawn = [&](int32 X, int32 Z)
+			{
+				return Layout.IsOpen(X, Z) && Layout.KindAt(X, Z) == Town && Ground.At(X + .5, Z + .5).Cobble < .05;
+			};
+			const auto Plant = [&](int32 Mesh, double PX, double PZ, double Size, double Turn, double Sink)
+			{
+				Instances[Mesh].Emplace(FRotator(0., 360. * Turn, 0.), FVector(PZ * 100., PX * 100., Terrain.HeightAt(PZ * 100., PX * 100.) - Sink), FVector(Size));
+			};
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; ++Z)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; ++X)
+				{
+					if (!Lawn(X, Z))
+					{
+						continue;
+					}
+					// 막힌 칸(집, 울타리)과 맞닿은 칸이 꽃밭이다. 여섯 걸음쯤마다 꽃의 종류가 바뀌고 군데군데 비운다.
+					const int32 WX = int32(!Layout.IsOpen(X + 1, Z)) - int32(!Layout.IsOpen(X - 1, Z));
+					const int32 WZ = int32(!Layout.IsOpen(X, Z + 1)) - int32(!Layout.IsOpen(X, Z - 1));
+					if ((WX || WZ) && Fbm(X, Z, 7., 502) > .43)
+					{
+						const double Kind = Hash01(FMath::DivideAndRoundDown(X, 6), FMath::DivideAndRoundDown(Z, 6), 501);
+						const int32 Flower = Kind < .30 ? Lavender : Kind < .55 ? Pink : Kind < .80 ? Red : Fern;
+						const bool bHedge = Hash01(X, Z, 503) < .20;
+						for (int32 I = 0; I < 5; ++I)
+						{
+							const uint32 Salt = 510 + I * 4;
+							const double Off = .5 + .42 * WX - .5 * WX * Hash01(X, Z, Salt), Side = .5 + .42 * WZ - .5 * WZ * Hash01(X, Z, Salt);
+							const double PX = X + (WX ? Off : (I + Hash01(X, Z, Salt + 1)) * .2), PZ = Z + (WZ ? Side : (I + Hash01(X, Z, Salt + 1)) * .2);
+							const bool bShrub = bHedge && I == 2;
+							Plant(bShrub ? (Kind < .5 ? Bush : Berries) : Flower, PX, PZ, bShrub ? .85 + .35 * Hash01(X, Z, Salt + 2) : .85 + .5 * Hash01(X, Z, Salt + 2), Hash01(X, Z, Salt + 3), 2.);
+						}
+					}
+				}
+			}
+			constexpr int32 Wide = 6, Deep = 4;
+			TArray<FIntPoint> Plots;
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; ++Z)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; ++X)
+				{
+					// 텃밭끼리는 떨어뜨려 잔디가 남게 한다.
+					bool bFree = Hash01(X, Z, 540) < .35 && !Plots.ContainsByPredicate([X, Z](const FIntPoint& P) { return FMath::Max(FMath::Abs(P.X - X), FMath::Abs(P.Y - Z)) < 13; });
+					for (int32 I = -1; bFree && I <= Wide; ++I)
+					{
+						for (int32 J = -1; bFree && J <= Deep; ++J)
+						{
+							bFree = Lawn(X + I, Z + J);
+						}
+					}
+					if (!bFree)
+					{
+						continue;
+					}
+					UE_LOG(LogMmoMapDecoration, Display, TEXT("Vegetable plot at (%d, %d)"), X, Z);
+					// 잎채소는 풀에 묻혀 보이지 않으므로 색이 도드라지는 밀과 꽃을 심는다.
+					const int32 Mesh = Plots.Num() % 3 == 1 ? Lavender : Plots.Num() % 3 == 2 ? Pink : Wheat;
+					Plots.Add({ X, Z });
+					for (int32 Row = 0; Row < Deep; ++Row)
+					{
+						for (int32 I = 0; I < 2 * Wide; ++I)
+						{
+							const uint32 Salt = 550 + (Row * 2 * Wide + I) * 3;
+							Plant(Mesh, X + .25 + .5 * I + .10 * Hash01(X, Z, Salt), Z + .5 + Row + .10 * Hash01(X, Z, Salt + 1), (Mesh == Wheat ? .62 : .95) + .22 * Hash01(X, Z, Salt + 2), Hash01(X, Z, Salt + 2) * 7., 3.);
+						}
+					}
+					for (int32 I = 0; I < 2 * (Wide + Deep) * 2; ++I)
+					{
+						// 텃밭의 둘레에 잔돌을 한 줄로 두른다.
+						const double T = I * .5, W = Wide, D = Deep;
+						const FVector2D P = T < W ? FVector2D(T, 0.) : T < W + D ? FVector2D(W, T - W) : T < 2. * W + D ? FVector2D(2. * W + D - T, D) : FVector2D(0., 2. * (W + D) - T);
+						Plant(Pebble, X + P.X, Z + P.Y, 1.1 + .6 * Hash01(X, Z, 700 + I), Hash01(X, Z, 750 + I), 1.);
+					}
+				}
+			}
+		}
+
+		/** 바람결 구릉의 물결: 바람이 부는 쪽으로 길게 눕는 띠를 이루어 누런 곡식과 들꽃이 자란다. 길과 마당은 구역의 지도에서 풀색이 아닌 곳이라 비운다. */
+		void Drifts(TArray<TArray<FTransform>>& Instances, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			constexpr int32 Lavender = 4, Pink = 6, Wheat = 15, Side = 60;
+			UTexture2D* Map = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Environment/Battles/Battle01/BaseColor.BaseColor"));
+			TArray64<uint8> Pixels;
+			if (!Map || Map->Source.GetFormat() != TSF_BGRA8 || !Map->Source.GetMipData(Pixels, 0))
+			{
+				UE_LOG(LogMmoMapDecoration, Error, TEXT("Cannot read the map of the windy hill."));
+				return;
+			}
+			const int32 Across = Map->Source.GetSizeX(), Down = Map->Source.GetSizeY();
+			FIntPoint Corner(MAX_int32, MAX_int32);
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; ++Z)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; ++X)
+				{
+					if (Layout.BattleAt(X, Z) == 1)
+					{
+						Corner = FIntPoint(FMath::Min(Corner.X, X), FMath::Min(Corner.Y, Z));
+					}
+				}
+			}
+			for (int32 Z = Corner.Y; Z < Corner.Y + Side; ++Z)
+			{
+				for (int32 X = Corner.X; X < Corner.X + Side; ++X)
+				{
+					for (int32 I = 0; I < 6; ++I)
+					{
+						const uint32 Salt = 600 + I * 5;
+						const double PX = X + (I % 2 + Hash01(X, Z, Salt)) * .5, PZ = Z + (I / 2 + Hash01(X, Z, Salt + 1)) / 3.;
+						const double Along = .86 * PX + .51 * PZ, Off = .86 * PZ - .51 * PX;
+						const double Grain = Fbm(Along * .34, Off, 5.5, 601), Bloom = Fbm(Along * .5, Off, 5., 602);
+						const bool bGrain = Hash01(X, Z, Salt + 2) < .92 * SmoothStep(.585, .66, Grain);
+						if (!Layout.IsOpen(X, Z) || (!bGrain && Hash01(X, Z, Salt + 2) > .7 * SmoothStep(.57, .66, Bloom)))
+						{
+							continue;
+						}
+						// 지도의 세로는 북쪽이 위라 Z를 뒤집는다. 둘레 반 걸음까지 풀색이어야 길가에 걸치지 않는다.
+						bool bGrass = true;
+						for (const FVector2D& Step : { FVector2D(0., 0.), FVector2D(.7, 0.), FVector2D(-.7, 0.), FVector2D(0., .7), FVector2D(0., -.7) })
+						{
+							const int32 U = FMath::Clamp(FMath::FloorToInt((PX + Step.X - Corner.X) / Side * Across), 0, Across - 1);
+							const int32 V = FMath::Clamp(FMath::FloorToInt((1. - (PZ + Step.Y - Corner.Y) / Side) * Down), 0, Down - 1);
+							const FLinearColor Tint(reinterpret_cast<const FColor*>(Pixels.GetData())[int64(V) * Across + U]);
+							bGrass = bGrass && Tint.G - Tint.R > .02;
+						}
+						if (!bGrass)
+						{
+							continue;
+						}
+						const int32 Mesh = bGrain ? Wheat : Fbm(PX, PZ, 12., 603) > .5 ? Lavender : Pink;
+						const double Size = (bGrain ? .36 : .72) + .30 * Hash01(X, Z, Salt + 3);
+						Instances[Mesh].Emplace(FRotator(0., 360. * Hash01(X, Z, Salt + 4), 0.), FVector(PZ * 100., PX * 100., FMath::Max(Terrain.HeightAt(PZ * 100., PX * 100.), 1.) - 3.), FVector(Size));
+					}
+				}
+			}
+		}
+
 		/** 전투 구역의 바닥: 고목림에는 풀과 고사리 무더기를, 돌바닥 구역에는 부서진 돌 부스러기를 모아 놓는다. */
 		void Litter(TArray<TArray<FTransform>>& Instances, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
 		{
@@ -1047,9 +1250,10 @@ namespace MmoMapDecoration
 					}
 					const int32 Battle = Layout.BattleAt(CX, CZ);
 					const bool bForest = Battle == 2;
-					const double Most = bForest ? .85 : Battle == 3 ? .62 : Battle == 8 ? .22 : Battle == 9 ? .30 : 0.;
+					const double Most = bForest ? 1. : Battle == 3 ? .62 : Battle == 8 ? .22 : Battle == 9 ? .30 : 0.;
 					const double Roll = Hash01(X, Z, 253);
-					if (Roll >= Most * SmoothStep(.40, .62, Fbm(X, Z, 9., 254)))
+					// 고목림은 숲 바닥이라 빈터를 남기고 대부분을 덮는다.
+					if (Roll >= Most * SmoothStep(bForest ? .26 : .40, bForest ? .50 : .62, Fbm(X, Z, 9., 254)))
 					{
 						continue;
 					}
@@ -1058,6 +1262,47 @@ namespace MmoMapDecoration
 					const FVector Foot(PZ * 100., PX * 100., FMath::Max(Terrain.HeightAt(PZ * 100., PX * 100.), 1.));
 					const double Size = FMath::Lerp(ScatterMeshes[Mesh].MinScale, ScatterMeshes[Mesh].MaxScale, Hash01(X, Z, 256)) * (Battle == 3 ? 1.35 : 1.);
 					Instances[Mesh].Emplace(FRotator(0., Hash01(X, Z, 257) * 360., 0.), Foot, FVector(Size));
+				}
+			}
+		}
+
+		/** 폐허의 전투 구역에서 기둥과 벽, 바위의 밑동에 무너진 돌조각을 쌓는다. 지나갈 수 있는 칸에 발목 높이로만 둔다. 채석장(3), 용광로(9), 상좌궁(10)만이다. 눈과 모래, 밝은 돌길에서는 잔돌이 검은 얼룩으로 보인다. */
+		void Ruins(TArray<TArray<FTransform>>& Instances, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+		{
+			constexpr int32 Pebble = 13, Rock = 17;
+			for (int32 Z = Layout.Min; Z < Layout.Min + Layout.Size; ++Z)
+			{
+				for (int32 X = Layout.Min; X < Layout.Min + Layout.Size; ++X)
+				{
+					const int32 Battle = Layout.BattleAt(X, Z);
+					if ((Battle != 3 && Battle != 9 && Battle != 10) || !Layout.IsOpen(X, Z))
+					{
+						continue;
+					}
+					FVector2D Wall = FVector2D::ZeroVector;
+					for (int32 K = 0; K < 9; ++K)
+					{
+						const int32 DX = K % 3 - 1, DZ = K / 3 - 1;
+						Wall += Layout.IsOpen(X + DX, Z + DZ) || Layout.BattleAt(X + DX, Z + DZ) != Battle ? FVector2D::ZeroVector : FVector2D(DX, DZ);
+					}
+					// 밑동마다 고르게 두르면 화단처럼 보이므로 몇 미터 크기의 무더기로 끊는다.
+					if (Wall.IsNearlyZero() || Hash01(X, Z, 701) > .85 * SmoothStep(.38, .58, Fbm(X, Z, 6., 702)))
+					{
+						continue;
+					}
+					Wall.Normalize();
+					const int32 Count = 3 + static_cast<int32>(4. * Hash01(X, Z, 703));
+					for (int32 I = 0; I < Count; ++I)
+					{
+						const uint32 Salt = 710 + I * 6;
+						const bool bRock = I == 0;
+						const double Near = bRock ? .40 : .45 - .75 * Hash01(X, Z, Salt), Side = (bRock ? .3 : .95) * (Hash01(X, Z, Salt + 1) - .5);
+						const double PX = X + .5 + Wall.X * Near - Wall.Y * Side, PZ = Z + .5 + Wall.Y * Near + Wall.X * Side;
+						const int32 Mesh = bRock ? Rock : Pebble;
+						const double Size = bRock ? .20 + .22 * Hash01(X, Z, Salt + 2) : .55 + .75 * FMath::Square(Hash01(X, Z, Salt + 2));
+						const FRotator Turn(24. * (Hash01(X, Z, Salt + 3) - .5), 360. * Hash01(X, Z, Salt + 4), 24. * (Hash01(X, Z, Salt + 5) - .5));
+						Instances[Mesh].Emplace(Turn, FVector(PZ * 100., PX * 100., FMath::Max(Terrain.HeightAt(PZ * 100., PX * 100.), 1.) - (bRock ? 9. : 1.)), FVector(Size));
+					}
 				}
 			}
 		}
@@ -1150,6 +1395,10 @@ namespace MmoMapDecoration
 
 			Carpet(Instances, Ground, Layout, Terrain);
 			Outcrops(Instances, Ground, Layout, Terrain);
+			Thickets(Instances, Ground, Layout, Terrain);
+			Yards(Instances, Ground, Layout, Terrain);
+			Drifts(Instances, Layout, Terrain);
+			Ruins(Instances, Layout, Terrain);
 			Litter(Instances, Layout, Terrain);
 			// 원형 석재가 무너져 나온 낮은 조각들. 안쪽과 네 방향의 진입로는 비워 둔다.
 			for (const auto& Zone : Layout.Zones)
@@ -1705,7 +1954,9 @@ namespace MmoMapDecoration
 				Trees.Add({ It->GetActorLocation().Y / 100., It->GetActorLocation().X / 100. });
 			}
 		}
-		return Scatter(World, FGround(World, Layout, Trees), Layout, **Terrain) && FEditorFileUtils::SaveLevel(World.PersistentLevel);
+		// 풀을 심는 자리와 땅에 그리는 길은 같은 비중에서 나오므로 마스크도 함께 굽는다.
+		const FGround Ground(World, Layout, Trees);
+		return BakeMask(Ground, Layout, **Terrain) && Scatter(World, Ground, Layout, **Terrain) && FEditorFileUtils::SaveLevel(World.PersistentLevel);
 	}
 
 	bool Decorate(UWorld& World, const FMmoFieldLayout& Layout, const TArray<FTreeSpot>& Trees, AMmoTerrain& Terrain)

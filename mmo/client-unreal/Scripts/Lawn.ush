@@ -1,5 +1,5 @@
 // 잔디의 색. 땅(M_Ground, M_BattleGround)과 풀잎(M_Turf)이 같은 자리에서 같은 색을 내야 풀잎 사이의 땅이 다른 재질로 보이지 않는다.
-// 받는 것: LawnAt(월드 XY, m), LawnWide(97 m 노이즈), LawnHill(바람결 구릉이면 1), LawnFrost(눈밭에 닿으면 1. 둘 다 경계에서 서서히 바뀜), TexNoise(땅의 노이즈). 내는 것: Lawn(선형 색).
+// 받는 것: LawnAt(월드 XY, m), LawnWide(97 m 노이즈), LawnHill(바람결 구릉이면 1), LawnFrost(눈밭에 닿으면 1. 둘 다 경계에서 서서히 바뀜), LawnFleck(잎마다 다른 -.1~.1. 땅은 0), TexNoise(땅의 노이즈). 내는 것: Lawn(선형 색).
 // 노이즈의 격자가 곧은 경계로 드러나지 않게 축을 돌리고 크게 휜 좌표로 읽는다.
 float2 LawnTurn = float2(.8*LawnAt.x-.6*LawnAt.y, .6*LawnAt.x+.8*LawnAt.y);
 half3 LawnNear = Texture2DSampleLevel(TexNoise, TexNoiseSampler, (LawnTurn + 1.9*sin(LawnTurn.yx*float2(.31,.23)))/43. + (LawnWide.gb-.5)*.22, 0.).rgb;
@@ -7,6 +7,10 @@ half3 LawnNear = Texture2DSampleLevel(TexNoise, TexNoiseSampler, (LawnTurn + 1.9
 half3 Lawn = lerp(half3(.011,.055,.022), half3(.034,.118,.024), smoothstep(.36,.62,LawnNear.r));
 // 마른 풀은 넓은 띠로 이어지며 초록을 올리브빛으로 돌린다.
 Lawn = lerp(Lawn, half3(.078,.122,.030), smoothstep(.46,.70,LawnNear.g*.62+LawnWide.b*.38)*.62);
+// 볕에 마른 짚빛 풀과 붉은 풀이 군데군데 무리를 이룬다. 손질한 마을의 잔디와 구릉에는 없다.
+half LawnWild = saturate((max(abs(LawnAt.x),abs(LawnAt.y))-42.)*.1)*(1.-LawnHill);
+Lawn = lerp(Lawn, half3(.150,.128,.044), smoothstep(.50,.70,LawnNear.b*.72+LawnWide.g*.28+LawnFleck)*.74*LawnWild);
+Lawn = lerp(Lawn, half3(.118,.050,.020), smoothstep(.56,.76,LawnNear.g*.70+LawnWide.r*.30+LawnFleck)*.56*LawnWild);
 Lawn = lerp(Lawn, Lawn*half3(2.20,1.72,1.10) + half3(.013,.013,.001), LawnHill);
 // 눈밭 둘레의 풀에는 서리가 앉는다.
 Lawn = lerp(Lawn, half3(.42,.47,.50), LawnFrost*.72);

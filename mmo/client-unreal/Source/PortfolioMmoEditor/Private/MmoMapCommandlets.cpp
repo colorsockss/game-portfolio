@@ -516,6 +516,14 @@ namespace
 		const auto& Air = Airs[Zone.Battle];
 		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 4.);
 		TArray<AStaticMeshActor*> Swarms;
+		// 나무와 기둥 사이로 비껴드는 빛줄기. 바다와 눈밭, 바닥이 스스로 빛나는 구역에는 두지 않는다.
+		const FLinearColor Shafts[] = {
+			FLinearColor::Transparent, { 1.f, .70f, .32f, .22f }, { .62f, 1.f, .72f, .32f }, { 1.f, .56f, .26f, .24f }, FLinearColor::Transparent, { 1.f, .58f, .52f, .30f },
+			{ .44f, .74f, .84f, .22f }, FLinearColor::Transparent, { 1.f, .68f, .32f, .26f }, FLinearColor::Transparent, { .46f, .64f, 1.f, .30f } };
+		for (int32 I = 1; I < 9 && Shafts[Zone.Battle].A > 0.f; I += 2)
+		{
+			Swarms.Add(AddAmbient(World, Sub, TEXT("Shaft"), Center + Scatter(I), Shafts[Zone.Battle], 1.5));
+		}
 		for (int32 I = 0; I < 9 && Air.Mote.A > 0.f; I += 2)
 		{
 			const FVector Offset = Scatter(I);
@@ -548,20 +556,11 @@ namespace
 		const FLinearColor Colors[] = {
 			{ 0.f, 0.f, 0.f, 0.f }, { .40f, .36f, .24f, .20f }, { .070f, .175f, .135f, .34f }, { .38f, .19f, .075f, .30f }, { .17f, .33f, .40f, .26f }, { .34f, .18f, .25f, .24f },
 			{ .20f, .105f, .33f, .44f }, { .36f, .50f, .68f, .34f }, { .38f, .255f, .11f, .30f }, { .15f, .085f, .055f, .50f }, { .12f, .17f, .42f, .42f } };
-		// 나무와 건물 사이로 비껴드는 빛줄기. 하늘이 막혔거나 바닥이 스스로 빛나는 구역에는 두지 않는다.
-		const FLinearColor Shafts[] = {
-			{ 0.f, 0.f, 0.f, 0.f }, { 1.f, .70f, .32f, .22f }, { .62f, 1.f, .72f, .32f }, { 0.f, 0.f, 0.f, 0.f }, { 0.f, 0.f, 0.f, 0.f }, { 1.f, .58f, .52f, .30f },
-			{ .44f, .74f, .84f, .22f }, { 0.f, 0.f, 0.f, 0.f }, { 1.f, .68f, .32f, .26f }, { 0.f, 0.f, 0.f, 0.f }, { 0.f, 0.f, 0.f, 0.f } };
 		const FLinearColor Color = Colors[Zone.Battle];
 		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 4.);
 		for (int32 I = 0; I < 9; ++I)
 		{
-			const FVector Offset = Scatter(I);
-			AddAmbient(World, Sub, TEXT("Mist"), Center + Offset, Color, 3.2);
-			if (I % 2 && Shafts[Zone.Battle].A > 0.f)
-			{
-				AddAmbient(World, Sub, TEXT("Shaft"), Center + Offset, Shafts[Zone.Battle], 1.5);
-			}
+			AddAmbient(World, Sub, TEXT("Mist"), Center + Scatter(I), Color, 3.2);
 		}
 	}
 
@@ -788,7 +787,7 @@ namespace
 		Grade->Tags.Add(Tag);
 		Grade->SetActorLabel(TEXT("TownGrade"));
 		MmoBattleLighting::ApplyTown(*Grade, FVector(Town->Rect.Height() * 50., Town->Rect.Width() * 50., 6000.));
-		Grade->SetActorLocation(FVector((Town->Rect.Min.Y + Town->Rect.Max.Y) * 50., (Town->Rect.Min.X + Town->Rect.Max.X) * 50., 0.));
+		Grade->SetActorLocation(FVector((Town->Rect.Min.Y + Town->Rect.Max.Y) * 50., (Town->Rect.Min.X + Town->Rect.Max.X) * 50., 0.) + MmoBattleLighting::CameraOffset);
 		return true;
 	}
 
@@ -797,6 +796,16 @@ namespace
 	{
 		TSet<ULevel*> Levels;
 		TSet<ULevel*> MistLevels;
+		if (bLighting)
+		{
+			// 전투 구역의 안개는 아래에서 구역의 값으로 다시 맞춘다.
+			for (TActorIterator<ALocalFogVolume> Fog(&World); Fog; ++Fog)
+			{
+				MmoBattleLighting::ApplyMist(*Fog->GetComponent(), 0);
+				Fog->GetComponent()->MarkRenderStateDirty();
+				MistLevels.Add(Fog->GetLevel());
+			}
+		}
 		for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
 		{
 			UPostProcessComponent* Grade = It->FindComponentByClass<UPostProcessComponent>();
@@ -833,6 +842,10 @@ namespace
 						}
 						Mist = *Fog;
 					}
+					else
+					{
+						MmoBattleLighting::KeepMistOut(**Fog, It->GetActorLocation());
+					}
 				}
 				if (!Fill || Fill->GetFName() != TEXT("FieldFill") || !Mist)
 				{
@@ -842,9 +855,8 @@ namespace
 				MmoBattleLighting::ConfigureFill(*Fill, Index);
 				MmoBattleLighting::ApplyMist(*Mist->GetComponent(), Index);
 				Mist->GetComponent()->MarkRenderStateDirty();
-				MistLevels.Add(Mist->GetLevel());
 			}
-			const FVector Center = It->GetActorLocation() + FVector(0., 0., 2100.);
+			const FVector Center = It->GetActorLocation() + MmoBattleLighting::CameraOffset + FVector(0., 0., 2100.);
 			float Middle = -1.f;
 			float Edge = -1.f;
 			Grade->EncompassesPoint(Center, 0.f, &Middle);
@@ -996,7 +1008,8 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		TArray<AMmoMapObject*> Props;
 		for (TActorIterator<AStaticMeshActor> It(World); World && It; ++It)
 		{
-			if (It->ActorHasTag(AirTag))
+			const UMaterialInterface* Surface = It->GetStaticMeshComponent()->GetMaterial(0);
+			if (It->ActorHasTag(AirTag) || (Surface && Surface->GetName() == TEXT("M_VfxShaft")))
 			{
 				Old.Add(*It);
 			}
