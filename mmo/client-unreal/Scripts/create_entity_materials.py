@@ -11,7 +11,7 @@ from pathlib import Path
 import unreal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mmo_surface import connect_blink, connect_embers, connect_jelly, connect_markings, engrave
+from mmo_surface import connect_blink, connect_embers, connect_jelly, connect_markings, connect_spirit, engrave
 
 assets = unreal.EditorAssetLibrary
 materials = unreal.MaterialEditingLibrary
@@ -153,7 +153,7 @@ float3 R = reflect(ResolvedView.ViewForward, WorldN);
 C *= lerp(1., lerp(lerp(.18,.70,Gleam),1.10,smoothstep(-.24,.70,R.z)), Metal);
 #else
 // 휴대폰은 화면 가림이 약해 아래를 보는 면과 겨드랑이까지 하늘빛이 고르게 든다.
-C *= lerp(1., lerp(lerp(.10,.70,Gleam),.98,smoothstep(-.14,.80,R.z)), Metal) * lerp(lerp(.50,1.,Gleam),1.,smoothstep(-.62,.30,WorldN.z));
+C *= lerp(1., lerp(lerp(.19,.70,Gleam),1.08,smoothstep(-.30,.74,R.z)), Metal) * lerp(lerp(.50,1.,Gleam),1.,smoothstep(-.62,.30,WorldN.z));
 #endif
 return C * lerp(float3(.42,.36,.33), float3(1.,1.,1.), smoothstep(.15,.92,Cavity));
 """)
@@ -214,11 +214,13 @@ float3 sun = normalize(float3(0.,0.,.80)-ResolvedView.ViewRight*.62-ResolvedView
 float lit = .22+.78*saturate(dot(WorldN,sun)*.85+.15);
 float shot = pow(saturate(dot(reflect(ResolvedView.ViewForward,WorldN),sun)),lerp(12.,3.,Roughness));
 float3 regain = lift*Paint*lerp(lit,.35*lit+1.6*shot,Metal)*2.4;
+// 쇠는 햇빛 쪽으로 도는 면 몇 곳이 하얗게 번쩍여야 쇠로 읽힌다. 칼(Gleam)은 제 빛이 따로 있어 반만 더한다.
+float3 glint = Metal*shine*(1.-.5*Gleam)*pow(saturate(dot(reflect(ResolvedView.ViewForward,WorldN),sun)),lerp(30.,7.,Roughness))*float3(3.6,3.3,2.9);
 float3 front = normalize(float3(0.,0.,.62)-ResolvedView.ViewRight*.50-ResolvedView.ViewForward*.62);
 float faced = saturate(dot(WorldN,front)*.8+.2);
 float gloss = pow(saturate(dot(reflect(ResolvedView.ViewForward,WorldN),front)),lerp(14.,3.,Roughness));
 float3 portrait = saturate(Hero-1.)*(1.+lift)*Paint*lerp(faced*faced,.3*faced+1.5*gloss,Metal)*float3(1.,.95,.87)*1.7;
-return (fill * Grazing + Charge * aqua * facets + lamp + edge + regain + portrait) * Cavity;
+return (fill * Grazing + Charge * aqua * facets + lamp + edge + glint + regain + portrait) * Cavity;
 """)
 edge.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 links = [("Grazing", fresnel, ""), ("Metal", pbr_orm, "B"), ("Roughness", pbr_orm, "G"), ("Cavity", pbr_orm, "R"),
@@ -232,7 +234,7 @@ edge.set_editor_property("inputs", pins)
 for key, src, port in links:
     if not materials.connect_material_expressions(src, port, edge, key):
         raise RuntimeError(f"Missing edge lighting input: {key}")
-connect_embers(character_pbr, connect_jelly(character_pbr, edge, painted, up, fresnel, pbr_orm), pbr_orm)
+connect_embers(character_pbr, connect_spirit(character_pbr, connect_jelly(character_pbr, edge, painted, up, fresnel, pbr_orm), painted, fresnel), pbr_orm)
 fade(character_pbr, CHARACTER_FADE_INDEX)
 save(character_pbr)
 

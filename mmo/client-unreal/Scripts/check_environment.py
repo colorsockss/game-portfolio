@@ -781,7 +781,7 @@ def check_knight():
 def check_battle_markers():
     """대상 선택과 공격 예고는 조명의 영향을 받지 않는 반투명 평면이다."""
     outline = unreal.load_asset("/Game/Effects/M_TargetOutline")
-    if (not outline or outline.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_MASKED or not outline.get_editor_property("two_sided")
+    if (not outline or outline.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_TRANSLUCENT or not outline.get_editor_property("two_sided")
             or not outline.get_editor_property("used_with_skeletal_mesh")):
         raise RuntimeError("Invalid target outline")
     for name in ("M_TargetSigil", "M_WarningBoundary", "M_WarningProgress", "M_OccludedPlayer", "M_HitFlash"):

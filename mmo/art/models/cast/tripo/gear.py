@@ -29,14 +29,40 @@ def stock(palette):
     orm = np.stack([np.minimum(1,shade+.06),np.choose(band,[.57,.34,.2,.76,.33,.48]),
                     np.choose(band,[.05,.79,.36,.04,.1,.06])],axis=-1)
     if metal:
-        # 표면의 흠집과 금속 가장자리, 가죽의 주름을 작은 공용 띠에 그린다.
-        patina = np.sin(x*19+np.sin(24*v))*np.sin(v*28+grain)
-        lines = np.abs(np.sin(47*x+7*v+np.sin(x*15)))<.066
-        groove = (band==0)&(np.abs(v-.5)>.27)
-        shade += .095*patina-.2*lines
-        rgb = np.where(groove[...,None],palette[4],palette[band])*shade[...,None]
-        orm[...,1] = np.clip(np.choose(band,[.39,.32,.18,.73,.27,.54])+.07*patina,.14,.86)
-        orm[...,2] = np.choose(band,[.8,.76,.37,.05,.82,.6])
+        # 띠 하나가 한 가지 재질이다. 고른 원색이면 장난감 블록으로 보이므로 때, 닳은 모서리, 녹을 재질마다 달리 얹는다.
+        def cloud(seed, cells):
+            # 이음매 없는 값 노이즈. cells는 가로와 세로의 칸 수다.
+            field = np.random.default_rng(seed).random(cells[::-1])
+            gx, gy = x*cells[0], y*cells[1]
+            ix, iy = gx.astype(int), gy.astype(int)
+            fx, fy = (t*t*(3-2*t) for t in (gx-ix, gy-iy))
+            at = lambda dx, dy: field[(iy+dy)%cells[1], (ix+dx)%cells[0]]
+            return (at(0,0)*(1-fx)+at(1,0)*fx)*(1-fy)+(at(0,1)*(1-fx)+at(1,1)*fx)*fy
+        grime = .5*cloud(1,(8,18))+.3*cloud(2,(20,42))+.2*cloud(3,(52,96))
+        streak = .6*cloud(4,(6,84))+.4*cloud(5,(14,150))
+        rim = np.clip((np.abs(v-.5)-.30)/.16,0,1)**1.5
+        scratch = (np.abs(np.sin(47*x+7*v+np.sin(x*15)))<.05)*(cloud(6,(24,24))>.55)
+        # 첫 띠가 갈색이면 쇠가 아니라 나무다(트롤의 곤봉). 쇠로 두면 하늘을 거울처럼 비춰 플라스틱으로 보인다.
+        timber = (band==0)&bool(palette[0][0]-palette[0][2] > .08)
+        groove = (band==0)&(np.abs(v-.5)>.27)&~timber
+        alloy, gem, hide, bone = np.isin(band,(0,1,5))&~timber, band==2, band==3, band==4
+        shade = np.choose(band,[.86,.72,0,0,0,.78])+.55*(grime-.5)+.06*grain
+        shade = np.where(alloy,shade+.50*rim*(.35+grime)-.16*scratch+.10*(streak-.5),shade)
+        shade = np.where(hide,.66+.5*(grime-.5)+.10*wrap-.28*rim,shade)
+        shade = np.where(bone,.58+.7*(streak-.5)+.35*(grime-.5)-.22*rim,shade)
+        shade = np.where(timber,.86+1.0*(streak-.5)+.7*(grime-.5)-.30*rim,shade)
+        # 결정은 가장자리가 어둡게 잠기고 안쪽의 깨진 면이 밝다.
+        facet = np.abs(((x*22+1.7*v+2.2*cloud(7,(16,12)))%1)-.5)*2
+        shade = np.where(gem,.22+.90*(1-rim)*(.50+.50*facet)*(.45+1.1*grime),shade)
+        rgb = np.where(groove[...,None],palette[4]*.8,palette[band])*np.clip(shade,.05,1.35)[...,None]
+        # 황동에는 푸른 녹이, 쇠에는 붉은 녹이 우묵한 곳부터 앉는다.
+        for mask, rust, amount in ((band==1,(.20,.33,.27),.55),(((band==0)&~timber)|(band==5),(.24,.12,.06),.45)):
+            stain = np.where(mask,amount*np.clip((grime-.52)*5,0,1)*(1-rim),0)[...,None]
+            rgb = rgb*(1-stain)+np.array(rust)*stain
+        orm[...,0] = np.clip(.55+.7*grime,0,1)
+        orm[...,1] = np.clip(np.choose(band,[.44,.40,.12,.74,.62,.50])+.45*(grime-.5)-.16*np.where(alloy,rim,0),.08,.92)
+        orm[...,1] = np.where(timber,np.clip(.80+.3*(grime-.5),.6,.95),orm[...,1])
+        orm[...,2] = np.choose(band,[.85,.80,.05,.03,.02,.82])*~timber*np.where(alloy,1-.6*np.clip((grime-.52)*5,0,1),1)
     dy, dx = np.gradient(shade)
     normal = np.stack([-dx,-dy,np.ones_like(dx)],axis=-1)
     normal = .5+.5*normal/np.linalg.norm(normal,axis=-1,keepdims=True)

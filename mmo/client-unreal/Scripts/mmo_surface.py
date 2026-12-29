@@ -195,6 +195,24 @@ return Glow*.4 + hue*sqrt(peak)*(.022 + .62*thin*thin + .12*through + .30*seed) 
 """, edge, 1900)
 
 
+def connect_spirit(material, edge, painted, grazing):
+    """정령의 옷자락에 흐르는 물빛. 색 그림의 청록 자락에만 켜고 어두운 천은 윤곽만 비춘다. 정적 분기라 다른 개체의 계산은 늘지 않는다."""
+    lib = unreal.MaterialEditingLibrary
+    time = lib.create_material_expression(material, unreal.MaterialExpressionTime, -820, 3100)
+    place = lib.create_material_expression(material, unreal.MaterialExpressionWorldPosition, -820, 3200)
+    links = (("Glow", edge, ""), ("Tinted", painted, ""), ("Grazing", grazing, ""), ("Seconds", time, ""), ("World", place, ""))
+    return _color_layer(material, links, "SpiritGlow", """
+float peak = max(Tinted.r, max(Tinted.g, Tinted.b));
+float hem = smoothstep(.42, .80, 1. - Tinted.r/max(peak, .01)) * smoothstep(.035, .17, peak);
+// 아래에서 위로 오르는 물결. 가는 마루만 희게 타고 골은 짙은 물빛으로 남는다.
+float wave = sin(World.z*.115 - Seconds*3.1 + sin(World.x*.07 + World.y*.05 + Seconds*.9)*1.4);
+float crest = pow(saturate(.5 + .5*wave), 5.);
+// 땅이 밝은 맵에서도 빛으로 보이게 내려간 노출을 되돌린다.
+float lift = clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);
+return Glow + lift*(float3(.10,.92,1.75)*hem*(.42 + .9*crest) + float3(1.1,1.7,1.9)*hem*crest*crest + float3(.05,.42,.85)*Grazing*(1. - .6*hem));
+""", edge, 3100)
+
+
 def engrave(instance, class_name):
     """기본 자세의 무기 좌표계를 고른다. 활과 등 뒤 화살통은 한 재질을 공유한다."""
     materials = unreal.MaterialEditingLibrary

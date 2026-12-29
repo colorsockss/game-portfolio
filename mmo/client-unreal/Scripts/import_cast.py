@@ -86,10 +86,11 @@ def outfit(name, folder, source, prefix=""):
 
 
 def finish(instance, name):
-    """텍스처를 다시 굽지 않고 색조와 젤리 분기만 맞춘다."""
+    """텍스처를 다시 굽지 않고 색조와 슬라임·정령의 분기만 맞춘다."""
     materials.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*tints.get(name, (1., 1., 1.)), 1.))
-    if (name == "Slime") != materials.get_material_instance_static_switch_parameter_value(instance, "Jelly"):
-        materials.set_material_instance_static_switch_parameter_value(instance, "Jelly", name == "Slime")
+    for parameter, owner in (("Jelly", "Slime"), ("SpiritGlow", "Spirit")):
+        if (name == owner) != materials.get_material_instance_static_switch_parameter_value(instance, parameter):
+            materials.set_material_instance_static_switch_parameter_value(instance, parameter, name == owner)
     materials.set_material_instance_scalar_parameter_value(instance, "SeamHeat", seams.get(name, 0.))
     materials.set_material_instance_scalar_parameter_value(instance, "Gleam", 1. if name in fine_weapons else 0.)
     materials.update_material_instance(instance)
@@ -143,55 +144,34 @@ def effect_mesh(name, file, material, apply):
     return mesh
 
 
-def weapon_trail(name, clip, character_mesh, apply):
-    # 원본 FBX를 다시 가져와도 다른 노티파이 트랙과 기존 동작은 유지한다.
+def shed_trail(name, clip, apply):
+    # 무기가 지난 자리에 띠를 남기지 않는다. 예전에 넣은 잔상 트랙이 남아 있으면 걷어 낸다.
     library = unreal.AnimationLibrary
-    config = weapons[name] if name in weapons else trails[name]
-    track = (config["name"] if name in weapons else manifest[name]["accessory"]) + "Trail"
-    folder = f"{root}/{name}"
-    material = unreal.load_asset("/Game/Effects/M_ArrowWake" if "projectile" in config else "/Game/Effects/Fx/MI_Fx_smoke_01_Trail")
-    mesh = effect_mesh(name, track, material, apply)
-    if "projectile" in config:
-        # 활에 남던 잔상 트랙을 제거한다. 발사 이후에는 전투 모델이 화살과 잔상을 함께 옮긴다.
-        if track in map(str, library.get_animation_notify_track_names(clip)):
-            if not apply:
-                raise RuntimeError(f"Unexpected bow trail: {track}")
-            library.remove_animation_notify_track(clip, track)
-            save(clip)
-        bow = unreal.load_asset(f"{folder}/MI_{manifest[name]['accessory']}")
-        arrow = effect_mesh(name, config["projectile"], bow, apply)
-        for part in (arrow, mesh):
-            box = part.get_bounding_box()
-            unreal.log(f"[cast] {part.get_name()} vertices={part.get_num_vertices(0)} min={box.min} max={box.max}")
-            if abs(box.max.x) > .1 or box.min.x > -40 or box.max.y - box.min.y > 35:
-                raise RuntimeError(f"Invalid projectile axis or scale: {part.get_name()}")
-        check_vertices(name, character_mesh, arrow.get_num_vertices(0) + mesh.get_num_vertices(0))
-        return
-    # 공격마다 다른 길이의 UV를 M_Fx의 머리가 0~1.3을 이동하는 시간에 맞춘다.
-    start = config["start"] / 30
-    duration = (config["end"] - config["start"]) * 1.3 / 30
-    if not 0 <= start < start + duration <= clip.get_play_length():
-        raise RuntimeError(f"Invalid trail interval: {name}")
-    if apply:
-        if track in map(str, library.get_animation_notify_track_names(clip)):
-            library.remove_animation_notify_events_by_track(clip, track)
-        else:
-            library.add_animation_notify_track(clip, track)
-        state = library.add_animation_notify_state_event(clip, track, start, duration, unreal.MmoBladeTrail)
-        state.set_editor_property("trail_mesh", mesh)
-        state.set_editor_property("trail_color", unreal.LinearColor(*config["color"], 1.0))
+    track = (weapons[name]["name"] if name in weapons else manifest[name]["accessory"]) + "Trail"
+    if track in map(str, library.get_animation_notify_track_names(clip)):
+        if not apply:
+            raise RuntimeError(f"Unexpected weapon trail: {track}")
+        library.remove_animation_notify_track(clip, track)
         save(clip)
-    event, = library.get_animation_notify_events_for_track(clip, track)
-    if (abs(library.get_anim_notify_event_trigger_time(event) - start) > .001 or
-            abs(library.get_anim_notify_event_duration(event) - duration) > .001):
-        raise RuntimeError(f"Invalid {track} timing")
-    state = event.get_editor_property("notify_state_class")
-    if not isinstance(state, unreal.MmoBladeTrail) or state.get_editor_property("trail_mesh") != mesh:
-        raise RuntimeError(f"Invalid {track} binding")
-    color = state.get_editor_property("trail_color")
-    if any(abs(a - b) > .001 for a, b in zip((color.r, color.g, color.b), config["color"])):
-        raise RuntimeError(f"Unexpected trail color: {track}")
-    check_vertices(name, character_mesh, mesh.get_num_vertices(0))
+
+
+def weapon_shot(name, clip, character_mesh, apply):
+    shed_trail(name, clip, apply)
+    config = trails.get(name, {})
+    if "projectile" not in config:
+        check_vertices(name, character_mesh)
+        return
+    # 발사 이후에는 전투 모델이 화살과 잔상을 함께 옮긴다.
+    folder = f"{root}/{name}"
+    mesh = effect_mesh(name, manifest[name]["accessory"] + "Trail", unreal.load_asset("/Game/Effects/M_ArrowWake"), apply)
+    bow = unreal.load_asset(f"{folder}/MI_{manifest[name]['accessory']}")
+    arrow = effect_mesh(name, config["projectile"], bow, apply)
+    for part in (arrow, mesh):
+        box = part.get_bounding_box()
+        unreal.log(f"[cast] {part.get_name()} vertices={part.get_num_vertices(0)} min={box.min} max={box.max}")
+        if abs(box.max.x) > .1 or box.min.x > -40 or box.max.y - box.min.y > 35:
+            raise RuntimeError(f"Invalid projectile axis or scale: {part.get_name()}")
+    check_vertices(name, character_mesh, arrow.get_num_vertices(0) + mesh.get_num_vertices(0))
 
 
 def motion_clip(file, folder, skeleton, apply, samples=1):
@@ -247,7 +227,7 @@ def monster_motion(name, mesh, apply, only=()):
         trail = trails.get(name) if not walk and file not in react else None
         clip = motion_clip(file, folder, skeleton, apply, trail["samples"] if trail else 1)
         if trail:
-            weapon_trail(name, clip, mesh, apply)
+            weapon_shot(name, clip, mesh, apply)
         if apply:
             continue
         # 일반 공격은 0.30초, 걷기와 달리기는 한 주기의 시작과 끝을 확인한다. 사망은 쓰러진 자세로 끝난다.
@@ -285,7 +265,7 @@ def giant_motion(name, mesh, apply, only=(), *, quake_only=False):
         file, = source.glob(f"*_Anim_MonsterArmature_{action}.fbx")
         clip = motion_clip(file, folder, skeleton, apply, 2 if action == "Quake" else 1)
         if action == "Bite_InPlace":
-            weapon_trail(name, clip, mesh, apply)
+            weapon_shot(name, clip, mesh, apply)
         if not apply and action in ("Walk", "Bite_InPlace", "Quake"):
             # 실제 메시로 평가해 기존 몸통 전용 클립이 다시 들어온 경우도 찾아낸다.
             opts = unreal.AnimPoseEvaluationOptions()
@@ -561,7 +541,7 @@ def regional(name, apply):
         file = source / f"{name}_Anim_Armature_{clip}.fbx"
         motion = motion_clip(file, folder, skeleton, apply)
         if accessory and clip == "Attack":
-            weapon_trail(name, motion, mesh, apply)
+            weapon_shot(name, motion, mesh, apply)
         if motion.get_play_length() < .3:
             raise RuntimeError(f"Short clip: {file.name}")
         if not apply:
@@ -593,7 +573,7 @@ if unknown:
 surface = os.environ.get("MMO_CAST_SURFACE", "")
 if surface:
     # 텍스처만 갱신할 때는 FBX, 골격과 동작을 다시 가져오지 않는다.
-    allowed = {"finish": sorted(set(tints) | set(seams) | set(weapons) | set(classic)), "town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons,
+    allowed = {"finish": sorted(set(tints) | set(seams) | set(weapons) | set(classic) | {"Spirit"}), "town": townsfolk, "regional": REGIONAL, "coat": sorted(coats), "armament": weapons,
                "distance": roles}.get(surface)
     if not allowed or os.environ.get("MMO_CAST_VERIFY") == "1":
         raise RuntimeError(f"Invalid surface update: {surface}")
@@ -620,7 +600,7 @@ for role in roles:
         for clip in takes:
             motion = motion_clip(art / "characters/cast" / role / f"{role}_Anim_Armature_{clip}.fbx", f"{root}/{role}", mesh.get_editor_property("skeleton"), True)
             if clip == "Attack" and role in weapons:
-                weapon_trail(role, motion, mesh, True)
+                weapon_shot(role, motion, mesh, True)
         regional(role, False)
     elif walk_only:
         folder = f"{root}/{role}"
@@ -634,7 +614,7 @@ for role in roles:
     elif surface == "distance":
         distant(unreal.load_asset(f"{root}/{role}/Familiar/{role}" if role in companions else f"{root}/{role}/{role}"), True)
     elif surface == "finish":
-        finish(unreal.load_asset(f"{root}/{role}/MI_{role}"), role)
+        finish(unreal.load_asset(f"{root}/{role}/Familiar/MI_{role}" if role in companions else f"{root}/{role}/MI_{role}"), role)
         part = weapons[role]["name"] if role in weapons else manifest.get(role, {}).get("accessory")
         if part:
             finish(unreal.load_asset(f"{root}/{role}/MI_{part}"), part)
