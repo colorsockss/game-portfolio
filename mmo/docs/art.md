@@ -623,7 +623,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 
 ## 이펙트와 소리
 
-`M_SwordWake`와 `M_ArrowWake`는 알파 합성으로 밝은 궤적 주변의 지면을 살짝 눌러 밝은 바닥에서도 진행 방향을 읽을 수 있게 합니다. `MmoCreateEffectAssets -FlightOnly -ImpactOnly -SwordOnly -PlayerVfxOnly`로 관련 에셋을 갱신한 뒤 구릉의 밝은 길 위에서 발사 직후와 피격 순간을 나눠 확인합니다.
+날아가는 화살의 꼬리 `M_ArrowWake`는 알파 합성으로 주변의 지면을 살짝 눌러 밝은 바닥에서도 진행 방향을 읽을 수 있게 합니다. 칼을 따라가는 띠는 쓰지 않습니다. `MmoCreateEffectAssets -FlightOnly -ImpactOnly -PlayerVfxOnly`로 관련 에셋을 갱신한 뒤 구릉의 밝은 길 위에서 발사 직후와 피격 순간을 나눠 확인합니다.
 
 연출 표(`/Game/Effects/DA_Cues`)의 줄이 가리키는 것입니다. 에디터 모듈의 `MmoCreateEffectAssets`가 표와 소리를 만들고, 그림과 소리 파일은 backlog 91이 바꿉니다(2026-11-14, backlog 27).
 
@@ -664,7 +664,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 - 원본을 임시 디렉터리에 복사하고 `decode.mjs`도 복사합니다. 그곳에서 `@gltf-transform/core`와 `@gltf-transform/extensions` 4.5.1, `meshoptimizer` 1.3.0을 설치하고 `node decode.mjs Windmill`처럼 확장자 없는 이름들을 넘겨 압축을 풉니다. 프로젝트의 `textures.py`에 원본 GLB 경로들을 넘기면 Pillow로 기본색, 노멀, ORM을 분리합니다.
 - Blender 5.3에서 `--disable-autoexec -b --factory-startup --python-exit-code 1 --python <prepare.py 경로> -- <임시 디렉터리> Windmill`처럼 실행합니다. 상세 FBX와 `textures.py`의 맵은 `art/field_props/SM_Battle*/high/`에, 정면과 측면 검토용 렌더는 임시 디렉터리에 저장합니다. 게임은 이 상세 모델에서 [줄이고 다시 구운 것](#전투-소품의-경량화)을 씁니다. 언리얼 임포트 시 화면 점유율에 따라 그것과 60%, 28%, 10%(잎이 많은 벚나무, 버드나무, 전나무는 42%, 20%, 10%) 목표의 네 단계로 나눕니다. 휴대폰의 그림자는 두 번째 단계로 그립니다. 화면 크기 경계는 0.2, 0.1, 0.045입니다.
 - [표면 보정](../art/models/field/relief.py)은 마을과 전투 지역의 Tripo 소품에서 UV 경계 양쪽이 함께 움직이게 하고 기초와 문턱을 고정합니다. 지역 구조물 10종은 원본을 압축 해제한 `standard`에서 만듭니다. 벚나무는 Tripo의 가지와 꽃을 그대로 경량화합니다. `lod0Triangles`가 있는 배경은 UV를 보존하며 면 수를 줄입니다. 게임용 텍스처는 4K 원본을 2K로 줄여 분리합니다.
-- [장비 11종](../art/models/field/reserve/README.md#무기와-잔상)은 몬스터 리깅 단계에서 함께 만듭니다. 무기와 본체의 색·노멀·ORM은 서로 다른 재질 슬롯에서 읽습니다.
+- [장비 11종](../art/models/field/reserve/README.md#무기)은 몬스터 리깅 단계에서 함께 만듭니다. 무기와 본체의 색·노멀·ORM은 서로 다른 재질 슬롯에서 읽습니다.
 - [물가용 밑면을 추출](../MANUAL.md#전투-맵)하고 Python 3, NumPy, Pillow로 `python3 mmo/art/models/field/battle/surfaces.py <지표면 출력 디렉터리>`를 실행합니다. 기존 지면의 결에 지역별 높이·문양·재질 마스크를 합쳐 한 변 60 m당 2,048픽셀로 굽습니다. 열 지역 모두 ORM은 선형 BC7로 압축합니다. 물가 거리와 표면 정보가 섞이지 않도록 지면과 발자국 물결에서 선형 색상 샘플러로 읽습니다. 일반 지역에서 ORM의 알파는 발광량입니다. 여울과 늪지에서는 B에 해안선까지의 거리, A에 구조물까지의 거리를 넣고 금속성은 0으로 고정합니다. 바깥쪽 물가도 같은 채널에 기록합니다. 모서리에 만이 생기도록 안으로 파고들게 하고 가장 바깥 3 m는 마른 상태로 유지합니다. 물이 빠진 모래와 진흙은 좀 더 어둡고 매끄럽게 굽습니다. `MmoBuildMap -Waterline`은 각 메시의 첫 LOD에서 월드 높이 13 cm 아래에 걸친 면을 잘라 `04/water.bin`, `06/water.bin`에 미터 단위 2차원 삼각형을 씁니다. 전투 지면의 중심이 원점이고 오른쪽·아래쪽이 양수입니다. `surfaces.py`가 1,024칸에서 28칸 거리까지 계산하여 지면의 2,048픽셀 마스크에 합칩니다. 시각에 따라 해안 포말, 굴절광, 수면 노멀, 쇳물, 별빛과 나뭇잎 사이 빛이 움직입니다. 얕은 물과 용암은 통행할 수 있는 지표면입니다.
 - `M_BattleGround`의 구역은 인스턴스의 정적 스위치(`Zone01`–`Zone09`, 모두 끄면 10)로 고릅니다. 값으로 넘기면 셰이더가 열 구역의 계산을 모두 담습니다. 세부 색상 지도를 다른 방향과 크기로 한 번 더 읽어 얼룩의 위치와 거칠기를 함께 바꿉니다. 젖은 바닥과 금속 문양에는 별도 반사 범위를 씁니다. `M_TownBuilding`, `M_FieldProp`, `M_BattleProp`은 각 모델 밑면을 기준으로 때가 낀 부분의 색과 거칠기를 바꿉니다. 입자 크기 차이는 같은 자갈 표면의 녹색 채널에서 얻습니다.
 - `blender --disable-autoexec -b --factory-startup --python-exit-code 1 --python mmo/art/models/field/battle/details.py -- <장식 출력 디렉터리> --ground <지표면 출력 디렉터리>`로 꽃·잎·불티·자갈·얼음 등을 구역별 메시 하나로 묶습니다. 불투명한 풀과 돌, 접힌 꽃잎은 `M_FieldDetails`를 씁니다. 첫 UV에 바람에 움직이는 정도나 입자 종류와 시간차를 담습니다. 반딧불이·불티·화로 불꽃이 있는 지역만 같은 메시의 두 번째 슬롯에 `M_FieldFire`를 씁니다. 떨어지는 조각(3), 모래알(3.5), 고목림이 아닌 곳의 떠도는 빛(2)은 `MmoBuildMap`이 12 m 칸으로 나눌 때 빼고, `AddAir`가 같은 움직임에 구역의 모양을 입혀 놓습니다. 이 슬롯은 UV 첫 성분의 정수부로 종류, 소수부로 폭을 표현하며 정점 색 알파에 높이를 넣습니다. 불꽃은 화로 한 곳마다 휜 곡면 12장을 더하고 밑동은 숯 안에 고정합니다.
