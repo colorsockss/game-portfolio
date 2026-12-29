@@ -21,6 +21,23 @@ FLinearColor UMmoItemSlotViewModel::GradeColor(int32 Grade)
 	}
 }
 
+FLinearColor UMmoItemSlotViewModel::GradeFill(int32 Grade)
+{
+	switch (Grade)
+	{
+	case portfolio::mmo::data::ITEM_GRADE_COMMON:
+		return FLinearColor(0.21f, 0.21f, 0.225f);
+	case portfolio::mmo::data::ITEM_GRADE_UNCOMMON:
+		return FLinearColor(0.08f, 0.52f, 0.14f);
+	case portfolio::mmo::data::ITEM_GRADE_RARE:
+		return FLinearColor(0.05f, 0.29f, 1.0f);
+	case portfolio::mmo::data::ITEM_GRADE_EPIC:
+		return FLinearColor(0.46f, 0.10f, 0.96f);
+	default:
+		return FLinearColor(0.045f, 0.047f, 0.054f);
+	}
+}
+
 void UMmoItemSlotViewModel::RefreshAll(const TArray<TObjectPtr<UMmoItemSlotViewModel>>& Slots, UMmoSession& Session)
 {
 	for (UMmoItemSlotViewModel* Slot : Slots)
@@ -32,7 +49,7 @@ void UMmoItemSlotViewModel::RefreshAll(const TArray<TObjectPtr<UMmoItemSlotViewM
 void UMmoItemSlotViewModel::Refresh(UMmoSession& Session)
 {
 	uint32 Id = ItemId;
-	uint32 Count = 0;
+	uint32 Count = Id != 0 ? Amount : 0;
 	uint32 Enchant = 0;
 	if (Id == 0)
 	{
@@ -58,11 +75,24 @@ void UMmoItemSlotViewModel::Refresh(UMmoSession& Session)
 	ShownLanguage = Session.Strings().Version();
 
 	// 일반 등급과 빈 칸은 색 없이 어두운 칸이라, 고급 이상만 색으로 눈에 띈다.
-	UI_SET(Grade, !View.Item ? FLinearColor(0.055f, 0.057f, 0.065f)
-		: View.Item->grade() == portfolio::mmo::data::ITEM_GRADE_COMMON ? FLinearColor(0.25f, 0.25f, 0.265f) : GradeColor(View.Item->grade()));
+	UI_SET(Grade, GradeFill(View.Item ? static_cast<int32>(View.Item->grade()) : -1));
 	const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
 	UTexture2D* Texture = View.Item && Icons ? Icons->Load(EMmoIconKind::Item, static_cast<int32>(Shown)) : nullptr;
 	FSlateBrush Brush;
+	if (!View.Item && bEquipment && Icons)
+	{
+		// 빈 장비 칸은 그 부위에 처음 입는 장비를 흐리게 보여 어디에 무엇을 입는지 알린다.
+		const MmoWorld::FEntity* Me = Session.World().SelfEntity();
+		for (const portfolio::mmo::data::ItemsRow& Item : Session.Data().Items.rows())
+		{
+			if (static_cast<int32>(Item.slot()) == SlotIndex + 1 && (!Item.has_class_() || (Me && Item.class_() == static_cast<uint32>(Me->Info.character_class()))))
+			{
+				Texture = Icons->Load(EMmoIconKind::Item, static_cast<int32>(Item.id()));
+				Brush.TintColor = FLinearColor(.62f, .64f, .70f, .34f);
+				break;
+			}
+		}
+	}
 	Brush.SetResourceObject(Texture);
 	UI_SET(Icon, Brush);
 	UI_SET(IconVisibility, Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);

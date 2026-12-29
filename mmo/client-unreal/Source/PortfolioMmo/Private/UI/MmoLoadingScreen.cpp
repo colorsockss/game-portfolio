@@ -23,6 +23,7 @@ void UMmoLoadingScreen::NativeOnInitialized()
 		Backdrop.DrawAs = ESlateBrushDrawType::Image;
 	}
 	Font = MmoText::Font(24.f);
+	TipFont = MmoText::Font(20.f);
 	SetVisibility(ESlateVisibility::Visible);
 }
 
@@ -34,6 +35,8 @@ TSharedRef<SWidget> UMmoLoadingScreen::RebuildWidget()
 void UMmoLoadingScreen::SetMessage(const FText& Text)
 {
 	Message = Text;
+	constexpr int32 TipCount = 8;
+	Tip = MmoText::Get(this, FString::Printf(TEXT("loading.tip%d"), FMath::RandRange(1, TipCount)));
 	SetRenderOpacity(1.f);
 }
 
@@ -78,12 +81,16 @@ int32 UMmoLoadingScreen::NativePaint(const FPaintArgs& Args, const FGeometry& Ge
 	Shade.Emplace(Footer, FLinearColor(.002f, .005f, .011f, Opacity * .96f));
 	FSlateDrawElement::MakeGradient(Out, Layer + 1, Rect(V(0.f, Size.Y - Footer.Y), V(Size.X, Footer.Y)), MoveTemp(Shade), Orient_Horizontal);
 
-	const V Measure(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Message, Font));
-	const V Label(Center.X - Measure.X * .5f, Size.Y * .84f - Measure.Y * .5f);
-	FSlateDrawElement::MakeText(Out, Layer + 2, Rect(Label, Measure), Message, Font, ESlateDrawEffect::None, FLinearColor(1.f, .87f, .64f, Opacity));
+	const auto Say = [&](const FText& Words, const FSlateFontInfo& Face, float Height, const FLinearColor& Color)
+	{
+		const V Measure(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Words, Face));
+		FSlateDrawElement::MakeText(Out, Layer + 2, Rect(V(Center.X - Measure.X * .5f, Size.Y * Height - Measure.Y * .5f), Measure), Words, Face, ESlateDrawEffect::None, Color);
+	};
+	Say(Message, Font, .82f, FLinearColor(1.f, .87f, .64f, Opacity));
+	Say(Tip, TipFont, .935f, FLinearColor(.80f, .80f, .78f, Opacity));
 
 	// 수치를 알 수 없는 대기 상태이므로 백분율 대신 금빛이 흐르는 마름모 장식을 쓴다.
-	const float Y = Size.Y * .9f;
+	const float Y = Size.Y * .875f;
 	const float Span = FMath::Min(295.f, Size.X * .32f);
 	const auto Line = [&](TArray<V> Points, float Light, float Width)
 	{

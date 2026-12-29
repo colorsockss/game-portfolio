@@ -1,9 +1,11 @@
 #include "UI/MmoItemDetailWidget.h"
 
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "UI/MmoTextBlock.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
+#include "UI/MmoItemSlotWidget.h"
 #include "UI/MmoQuickslotBarWidget.h"
 #include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemDetailViewModel.h"
@@ -51,6 +53,10 @@ void UMmoItemDetailWidget::Bind(UMmoItemDetailViewModel& Model)
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
 	UI_BIND(Model, NameColor, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
+	UI_BIND(Model, NameColor, UiBind::Find<UImage>(*this, TEXT("GradeBand")), SetBrushTintColor);
+	UI_BIND(Model, NameColor, UiBind::Find<UTextBlock>(*this, TEXT("KindText")), SetColorAndOpacity);
+	UI_BIND(Model, GradeName, UiBind::Find<UTextBlock>(*this, TEXT("KindText")), SetText);
+	UiBind::Find<UMmoItemSlotWidget>(*this, TEXT("PictureTile"))->Show(Model.GetPicture());
 	UI_BIND(Model, Info, UiBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);
 	UI_BIND(Model, Stats, UiBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetText);
 	UI_BIND(Model, StatsVisibility, UiBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetVisibility);

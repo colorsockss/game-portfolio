@@ -20,14 +20,14 @@ namespace portfolio::mmo
 	class Packet;
 }
 
-/** 제작과 강화의 결과를 화면을 가로지르는 띠로 잠깐 보인다: 크게 나타나 제 크기로 줄고, 잠시 뒤 사라진다. */
+/** 제작과 강화의 결과를 원진 아래의 띠로 잠깐 보인다: 크게 나타나 제 크기로 줄고, 잠시 뒤 사라진다. */
 UCLASS()
 class PORTFOLIOMMO_API UMmoBandViewModel : public UMmoViewModel
 {
 	GENERATED_BODY()
 
 public:
-	void Show(const FText& InText, const FLinearColor& InColor, uint32 ItemId);
+	void Show(const FText& InText, const FLinearColor& InColor, const FSlateBrush& InBroken = FSlateNoResource());
 	void Hide();
 	virtual void Refresh(UMmoSession& InSession) override;
 
@@ -38,13 +38,18 @@ public:
 	FSlateColor Color = FSlateColor(FLinearColor::White);
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FSlateBrush Picture;
-
-	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float Opacity = 0.0f;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float Scale = 1.0f;
+
+	/** 결과가 나온 뒤 지난 시간(초). 원진 위에서 터지는 빛이 쓴다. 다 지나면 멈춘다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	float Age = 100.0f;
+
+	/** 실패해 부서진 장비의 그림. 부서지지 않았으면 비어 있다. */
+	UPROPERTY()
+	FSlateBrush Broken;
 
 private:
 	double ShownAt = -100.0;
@@ -92,6 +97,11 @@ protected:
 	virtual void RefreshView(UMmoSession& InSession) override;
 
 public:
+	UMmoShopViewModel();
+
+	/** 고른 것의 큰 칸. */
+	UMmoItemSlotViewModel& GetPicture() const { return *Picture; }
+
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetBuyEntries() const { return BuyEntries; }
 	const TArray<TObjectPtr<UMmoItemSlotViewModel>>& GetSellEntries() const { return SellEntries; }
 
@@ -142,6 +152,9 @@ private:
 	int64 Selected = -1;
 	uint32 ShownVersion = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
+
+	UPROPERTY()
+	TObjectPtr<UMmoItemSlotViewModel> Picture;
 };
 
 /**
@@ -401,6 +414,9 @@ private:
 	/** 고른 대상(없으면 SelectedIndex < 0). */
 	int32 SelectedIndex = -1;
 	bool bSelectedWorn = false;
+
+	/** 막 열어 아직 고르지 않았다. */
+	bool bPickFirst = false;
 
 	/** 목표 단계. 지금 단계보다 낮으면 다음 단계로 본다. */
 	uint32 Goal = 0;

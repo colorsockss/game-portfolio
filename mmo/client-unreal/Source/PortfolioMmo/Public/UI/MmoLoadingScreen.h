@@ -27,6 +27,12 @@ private:
 	UPROPERTY()
 	FSlateFontInfo Font;
 
+	UPROPERTY()
+	FSlateFontInfo TipFont;
+
 	FText Message;
+
+	/** 기다리는 동안 읽을 도움말 한 줄(Strings의 loading.tip<n>). 뜰 때마다 새로 고른다. */
+	FText Tip;
 	float Elapsed = 0.f;
 };

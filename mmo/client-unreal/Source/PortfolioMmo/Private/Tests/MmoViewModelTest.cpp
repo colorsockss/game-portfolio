@@ -315,11 +315,15 @@ bool FMmoTradeViewModelTest::RunTest(const FString& Parameters)
 				const UImage* Picture = Cast<UImage>(Widget->GetWidgetFromName(TEXT("PictureImage")));
 				if (TestNotNull(TEXT("the enchant widget has a picture"), Picture))
 				{
-					TestEqual(TEXT("nothing is drawn before a pick without a scroll"), Picture->GetBrush().DrawAs.GetValue(), ESlateBrushDrawType::NoDrawType);
+					TestEqual(TEXT("opening picks the first equipment"), Picture->GetBrush().DrawAs.GetValue(), ESlateBrushDrawType::Image);
 					Enchant->Pick(*CastChecked<UMmoItemSlotViewModel>(Enchant->Targets[0]));
 					Enchant->Refresh(*Session);
 					TestEqual(TEXT("the picked equipment is drawn"), Picture->GetBrush().DrawAs.GetValue(), ESlateBrushDrawType::Image);
 					TestNotNull(TEXT("the picture is the item icon"), Picture->GetBrush().GetResourceObject());
+					// 강화에 실패해 사라진 자리를 다음 장비로 채우면 그것을 잘못 강화하게 된다.
+					PutItem(*Session, 1, 0, 0);
+					Enchant->Refresh(*Session);
+					TestEqual(TEXT("losing the picked equipment picks nothing else"), Picture->GetBrush().DrawAs.GetValue(), ESlateBrushDrawType::NoDrawType);
 				}
 			}
 		}

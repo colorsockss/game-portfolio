@@ -21,6 +21,27 @@ namespace
 			SetCanTick(false);
 		}
 
+		void SetBurst(float InAge, const FLinearColor& InColor, const FSlateBrush& InBroken)
+		{
+			if (Age >= BurstSeconds && InAge >= BurstSeconds)
+			{
+				return;
+			}
+			Age = InAge;
+			BurstTone = InColor;
+			Broken = InBroken;
+			Invalidate(EInvalidateWidgetReason::Paint);
+		}
+
+		void SetCharge(float InCharge)
+		{
+			if (Charge != InCharge)
+			{
+				Charge = InCharge;
+				Invalidate(EInvalidateWidgetReason::Paint);
+			}
+		}
+
 		virtual FVector2D ComputeDesiredSize(float) const override
 		{
 			return Kind == EMmoTrim::Bearing ? FVector2D(22., 22.) : FVector2D::ZeroVector;
@@ -67,7 +88,7 @@ namespace
 			};
 			const auto Fade = [](FColor Color) { Color.A = 0; return Color; };
 			const FColor Gold(226, 190, 126), Line(168, 152, 122, 92), Shade(0, 0, 0, 150);
-			const FColor PanelTop(27, 28, 32, 246), PanelBottom(12, 13, 15, 250), Sheen(150, 126, 86, 26);
+			const FColor PanelTop(27, 28, 32), PanelBottom(12, 13, 15), Sheen(150, 126, 86, 26);
 
 			if (Kind == EMmoTrim::Bearing)
 			{
@@ -209,6 +230,41 @@ namespace
 					Gem(At(Corner * UE_PI / 2.f, R * .96f), 6.f, Gold, FColor(150, 104, 52));
 				}
 			}
+			else if (Kind == EMmoTrim::Burst)
+			{
+				return Age < BurstSeconds || Charge > 0.f ? PaintBurst(Geo, Out, Layer) : Layer;
+			}
+			else if (Kind == EMmoTrim::Soft || Kind == EMmoTrim::SoftRight)
+			{
+				const FColor Ink(4, 5, 7, 190);
+				const bool bRight = Kind == EMmoTrim::SoftRight;
+				const float Reach = 30.f, Feather = 12.f;
+				const float L = bRight ? -46.f : -Reach, Rt = bRight ? W + Reach : W + 46.f;
+				const FColor Near = bRight ? Fade(Ink) : Ink, Far = bRight ? Ink : Fade(Ink);
+				Across(L, 0, Rt, H, Near, Far);
+				Quad({ { L, -Feather }, { Rt, -Feather }, { Rt, 0 }, { L, 0 } }, { Fade(Ink), Fade(Ink), Far, Near });
+				Quad({ { L, H }, { Rt, H }, { Rt, H + Feather }, { L, H + Feather } }, { Near, Far, Fade(Ink), Fade(Ink) });
+			}
+			else if (Kind == EMmoTrim::Banner)
+			{
+				const FColor Ink(3, 4, 6, 176);
+				const float Mid = W * .5f, Feather = 26.f;
+				for (const float Edge : { 0.f, W })
+				{
+					Quad({ { Edge, 0 }, { Mid, 0 }, { Mid, H }, { Edge, H } }, { Fade(Ink), Ink, Ink, Fade(Ink) });
+					Quad({ { Edge, -Feather }, { Mid, -Feather }, { Mid, 0 }, { Edge, 0 } }, { Fade(Ink), Fade(Ink), Ink, Fade(Ink) });
+					Quad({ { Edge, H }, { Mid, H }, { Mid, H + Feather }, { Edge, H + Feather } }, { Fade(Ink), Ink, Fade(Ink), Fade(Ink) });
+					for (const float Y : { 0.f, H })
+					{
+						const float Reach = FMath::Lerp(Mid, Edge, .82f);
+						Quad({ { Reach, Y - 1.f }, { Mid, Y - 1.f }, { Mid, Y + 1.f }, { Reach, Y + 1.f } }, { Fade(Gold), Gold, Gold, Fade(Gold) });
+					}
+				}
+				for (const float Y : { 0.f, H })
+				{
+					Gem(V(Mid, Y), 6.f, FColor(255, 240, 200), Gold);
+				}
+			}
 			else if (Kind == EMmoTrim::Notice)
 			{
 				const FColor Ink(8, 8, 10, 196);
@@ -233,11 +289,183 @@ namespace
 		}
 
 	private:
+		/** 성공: 하얗게 터지는 빛, 빛살, 퍼지는 고리, 불티. 실패: 그 장비의 그림이 조각나 떨어지고 붉게 식는다. */
+		int32 PaintBurst(const FGeometry& Geo, FSlateWindowElementList& Out, int32 Layer) const
+		{
+			using V = FVector2f;
+			const V Size(Geo.GetLocalSize());
+			const V C = Size * .5f;
+			const float R = Size.GetMin() * .5f;
+			const float Late = Age / BurstSeconds;
+			const bool bBroken = Age < BurstSeconds && Broken.GetResourceObject() != nullptr;
+			TArray<FSlateVertex> Vertices;
+			TArray<SlateIndex> Indices;
+			const auto Point = [&](V Place, V Uv, FColor Color)
+			{
+				Indices.Add(Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Geo.GetAccumulatedRenderTransform(), Place, Uv, Color)));
+			};
+			// 조각과 불티의 방향, 빠르기, 크기는 번호로 흩는다(그릴 때마다 같다).
+			const auto Any = [](int32 Index, float Salt) { return FMath::Frac(FMath::Abs(FMath::Sin(Index * 12.9898f + Salt * 78.233f)) * 43758.547f); };
+			const auto Draw = [&](const FSlateBrush& Brush, int32 At, ESlateDrawEffect Effect)
+			{
+				FSlateDrawElement::MakeCustomVerts(Out, At, FSlateApplication::Get().GetRenderer()->GetResourceHandle(Brush), Vertices, Indices, nullptr, 0, 0, Effect);
+				Vertices.Reset();
+				Indices.Reset();
+			};
+			if (bBroken)
+			{
+				constexpr int32 Cells = 6;
+				const auto Corner = [&](int32 X, int32 Y)
+				{
+					const bool bEdge = X == 0 || Y == 0 || X == Cells || Y == Cells;
+					const int32 Index = Y * 7 + X;
+					return V((X + (bEdge ? 0.f : (Any(Index, 1.f) - .5f) * .7f)) / Cells, (Y + (bEdge ? 0.f : (Any(Index, 2.f) - .5f) * .7f)) / Cells);
+				};
+				const uint8 Heat = FMath::RoundToInt(255.f * FMath::Lerp(1.f, .45f, Late));
+				const FColor Ink(255, Heat, Heat, FMath::RoundToInt(255.f * FMath::Clamp((1.f - Late) * 2.f, 0.f, 1.f)));
+				for (int32 Half = 0; Half < Cells * Cells * 2; ++Half)
+				{
+					const int32 X = Half / 2 % Cells, Y = Half / 2 / Cells;
+					const V Uvs[3] = { Corner(X, Y), Half % 2 ? Corner(X + 1, Y + 1) : Corner(X + 1, Y), Half % 2 ? Corner(X, Y + 1) : Corner(X + 1, Y + 1) };
+					const V Home = ((Uvs[0] + Uvs[1] + Uvs[2]) / 3.f - V(.5f)) * R * .92f;
+					const V Push = (Home.GetSafeNormal() + V(Any(Half, 3.f) - .5f, Any(Half, 4.f) - .7f)) * R * (.25f + 1.1f * Any(Half, 5.f));
+					const V Shift = Push * (1.f - FMath::Square(1.f - Late)) + V(0.f, R * 1.5f * Late * Late);
+					const float Spin = (Any(Half, 6.f) - .5f) * 9.f * Late;
+					for (const V Uv : Uvs)
+					{
+						const V Arm = (Uv - V(.5f)) * R * .92f - Home;
+						Point(C + Home + Shift + V(Arm.X * FMath::Cos(Spin) - Arm.Y * FMath::Sin(Spin), Arm.X * FMath::Sin(Spin) + Arm.Y * FMath::Cos(Spin)), Uv, Ink);
+					}
+				}
+				Draw(Broken, Layer++, ESlateDrawEffect::None);
+			}
+
+			// 빛은 밑의 그림에 더한다(곱해 둔 색, 투명도 0). 덮으면 뿌옇게 가린다.
+			const auto Light = [](const FLinearColor& Color, float Strength)
+			{
+				FColor Result = Color.ToFColor(true);
+				const float Scale = FMath::Clamp(Strength, 0.f, 1.f);
+				return FColor(FMath::RoundToInt(Result.R * Scale), FMath::RoundToInt(Result.G * Scale), FMath::RoundToInt(Result.B * Scale), 0);
+			};
+			const auto Quad = [&](const V (&Places)[4], const FColor (&Colors)[4])
+			{
+				for (const int32 Index : { 0, 1, 2, 2, 3, 0 })
+				{
+					Point(Places[Index], V(.5f), Colors[Index]);
+				}
+			};
+			const auto At = [&](float Turn, float Radius) { return C + V(FMath::Cos(Turn), FMath::Sin(Turn)) * Radius; };
+			const auto Ring = [&](float In, float Outer, FColor InColor, FColor OutColor)
+			{
+				constexpr int32 Sides = 48;
+				for (int32 Side = 0; Side < Sides; ++Side)
+				{
+					const float A = Side * UE_TWO_PI / Sides, B = (Side + 1) * UE_TWO_PI / Sides;
+					Quad({ At(A, In), At(A, Outer), At(B, Outer), At(B, In) }, { InColor, OutColor, OutColor, InColor });
+				}
+			};
+			if (Age >= BurstSeconds)
+			{
+				// 만드는 동안: 위에서부터 고리가 달아오르며 차고, 둘레의 불티가 물건으로 빨려 들며 가운데가 점점 뜨거워진다.
+				const FLinearColor White(1.f, .93f, .74f), Ember(1.f, .42f, .08f);
+				const FColor Clear(0, 0, 0, 0);
+				const float Now = static_cast<float>(FMath::Fmod(FPlatformTime::Seconds(), 1000.));
+				Ring(0.f, R * .74f, Light(Ember, (.16f + .5f * Charge) * (.92f + .08f * FMath::Sin(Now * 9.f))), Clear);
+				constexpr int32 Steps = 96;
+				const float Head = Charge * Steps;
+				for (int32 Step = 0; Step < FMath::CeilToInt(Head); ++Step)
+				{
+					const float A = Step * UE_TWO_PI / Steps - UE_HALF_PI, B = FMath::Min(Step + 1.f, Head) * UE_TWO_PI / Steps - UE_HALF_PI;
+					// 막 지나간 자리가 가장 밝다.
+					const float Fresh = .55f + .45f * FMath::Exp((Step - Head) * .09f);
+					const float Mid = R * .96f;
+					const FColor Core = Light(White, Fresh), Glow = Light(Ember, Fresh * .6f);
+					Quad({ At(A, Mid - 2.f), At(A, Mid + 2.f), At(B, Mid + 2.f), At(B, Mid - 2.f) }, { Core, Core, Core, Core });
+					Quad({ At(A, Mid - R * .1f), At(A, Mid), At(B, Mid), At(B, Mid - R * .1f) }, { Clear, Glow, Glow, Clear });
+					Quad({ At(A, Mid), At(A, Mid + R * .1f), At(B, Mid + R * .1f), At(B, Mid) }, { Glow, Clear, Clear, Glow });
+				}
+				for (int32 Bit = 0; Bit < 34; ++Bit)
+				{
+					const float Phase = FMath::Frac(Now * (.5f + .5f * Any(Bit, 1.f)) + Any(Bit, 2.f));
+					const float Turn = Any(Bit, 3.f) * UE_TWO_PI + Phase * 1.1f;
+					const float Far = R * FMath::Lerp(1.12f, .2f, Phase * Phase);
+					const float Life = FMath::Sin(Phase * UE_PI) * (.35f + .65f * Charge);
+					const V Spot = At(Turn, Far), Tail = At(Turn - .1f, Far + R * .16f * Phase);
+					const V Way = (Spot - Tail).GetSafeNormal();
+					const V Side = V(-Way.Y, Way.X) * (1.f + 1.4f * Any(Bit, 4.f));
+					Quad({ Tail, Spot - Side, Spot + Way * 3.f, Spot + Side }, { Clear, Light(White, Life), Light(White, Life), Light(White, Life) });
+				}
+				Draw(*FCoreStyle::Get().GetBrush("WhiteBrush"), Layer, ESlateDrawEffect::PreMultipliedAlpha);
+				return Layer;
+			}
+			const FLinearColor Hot(1.f, .94f, .78f), Deep = bBroken ? FLinearColor(.9f, .07f, .03f) : FLinearColor(1.f, .34f, .05f);
+			const FColor None(0, 0, 0, 0);
+			const float Flash = FMath::Square(1.f - FMath::Clamp(Age / (bBroken ? .22f : .40f), 0.f, 1.f));
+			const float Rest = FMath::Square(1.f - Late);
+			Ring(0.f, R * .5f, Light(Hot, Flash), Light(BurstTone, Flash * .55f));
+			Ring(R * .5f, R * 1.2f, Light(BurstTone, Flash * .55f), None);
+			Ring(0.f, R * 1.1f, Light(Deep, Rest * .8f), None);
+			if (!bBroken)
+			{
+				const float Grow = 1.f - FMath::Square(1.f - FMath::Clamp(Age / .45f, 0.f, 1.f));
+				for (int32 Ray = 0; Ray < 22; ++Ray)
+				{
+					const float Turn = (Ray + Any(Ray, 1.f) * .7f) * UE_TWO_PI / 22.f + Late * .12f;
+					const float Long = R * (.7f + 1.1f * FMath::Square(Any(Ray, 2.f))) * Grow;
+					const float Half = .02f + .03f * Any(Ray, 3.f);
+					Quad({ C, At(Turn - Half, Long * .45f), At(Turn, Long), At(Turn + Half, Long * .45f) },
+						{ Light(Hot, Rest), Light(BurstTone, Rest * .5f), None, Light(BurstTone, Rest * .5f) });
+				}
+				const float Wave = R * FMath::Lerp(.4f, 1.4f, Grow);
+				Ring(Wave * .8f, Wave, None, Light(Hot, 1.f - Grow));
+				Ring(Wave, Wave * 1.03f, Light(Hot, 1.f - Grow), None);
+			}
+			for (int32 Bit = 0; Bit < (bBroken ? 16 : 44); ++Bit)
+			{
+				const float Pace = Any(Bit, 7.f);
+				const float Far = R * (.1f + 1.5f * Pace) * (1.f - FMath::Square(1.f - Late));
+				const V Way(At(Any(Bit, 8.f) * UE_TWO_PI, 1.f) - C);
+				const V Spot = C + Way * Far + V(0.f, R * .35f * Late * Late);
+				const V Side = V(-Way.Y, Way.X) * (1.2f + 1.6f * Any(Bit, 9.f));
+				const float Life = FMath::Clamp((1.f - Late) * (1.f + Any(Bit, 10.f)), 0.f, 1.f);
+				Quad({ Spot - Way * R * .22f * (1.f - Late), Spot - Side, Spot + Way * 4.f, Spot + Side }, { None, Light(Hot, Life), Light(Hot, Life), Light(Hot, Life) });
+			}
+			Draw(*FCoreStyle::Get().GetBrush("WhiteBrush"), Layer, ESlateDrawEffect::PreMultipliedAlpha);
+			return Layer;
+		}
+
+		static constexpr float BurstSeconds = 1.1f;
 		EMmoTrim Kind = EMmoTrim::Window;
+		float Age = BurstSeconds;
+		float Charge = 0.f;
+		FLinearColor BurstTone = FLinearColor::White;
+		FSlateBrush Broken;
 	};
 }
 
 TSharedRef<SWidget> UMmoHudTrim::RebuildWidget()
 {
-	return SNew(SMmoHudTrim, Kind);
+	return SAssignNew(Painted, SMmoHudTrim, Kind);
+}
+
+void UMmoHudTrim::ReleaseSlateResources(bool bReleaseChildren)
+{
+	Super::ReleaseSlateResources(bReleaseChildren);
+	Painted.Reset();
+}
+
+void UMmoHudTrim::SetBurst(float Age, const FLinearColor& Color, const FSlateBrush& Broken)
+{
+	if (Painted)
+	{
+		StaticCastSharedPtr<SMmoHudTrim>(Painted)->SetBurst(Age, Color, Broken);
+	}
+}
+
+void UMmoHudTrim::SetCharge(float Ratio)
+{
+	if (Painted)
+	{
+		StaticCastSharedPtr<SMmoHudTrim>(Painted)->SetCharge(Ratio);
+	}
 }

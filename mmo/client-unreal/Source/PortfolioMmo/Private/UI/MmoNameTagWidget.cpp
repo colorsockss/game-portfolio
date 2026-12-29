@@ -1,9 +1,11 @@
 #include "UI/MmoNameTagWidget.h"
 
+#include "Components/Image.h"
 #include "Components/ProgressBar.h"
 #include "Components/Spacer.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Engine/Texture2D.h"
 #include "UI/MmoButtonWidget.h"
 
 void UMmoNameTagWidget::NativeOnInitialized()
@@ -14,7 +16,7 @@ void UMmoNameTagWidget::NativeOnInitialized()
 		return;
 	}
 	// 휴대폰에서는 필드 위의 글도 키운다. 체력 바는 이름표 층이 같은 크기로 모아 그리므로 글만 바꾼다.
-	for (UTextBlock* Text : { NameText.Get(), StatusText.Get(), BubbleText.Get() })
+	for (UTextBlock* Text : { NameText.Get(), BubbleText.Get() })
 	{
 		FSlateFontInfo Font = Text->GetFont();
 		Font.Size *= 1.3f;
@@ -37,6 +39,18 @@ void UMmoNameTagWidget::SetName(const FString& Name, const FLinearColor& Color)
 	}
 }
 
+void UMmoNameTagWidget::SetMark(UTexture2D* Picture, const FLinearColor& Color)
+{
+	if (ShownMark == Picture)
+	{
+		return;
+	}
+	ShownMark = Picture;
+	MarkImage->SetBrushFromTexture(Picture);
+	MarkImage->SetColorAndOpacity(Color);
+	Mark->SetVisibility(Picture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
 void UMmoNameTagWidget::SetVitals(float Hp, float Mp, bool bSelf, bool bTarget, float DeltaTime)
 {
 	Bars.Update(Hp, Mp, bSelf, bTarget, DeltaTime);
@@ -47,15 +61,23 @@ void UMmoNameTagWidget::SetVitals(float Hp, float Mp, bool bSelf, bool bTarget, 
 	}
 }
 
-void UMmoNameTagWidget::SetStatus(const FString& Status)
+void UMmoNameTagWidget::SetStatus(UTexture2D* Stun, UTexture2D* Slow)
 {
-	if (Status == ShownStatus)
+	const auto Show = [](UImage& Image, UTexture2D* Picture)
 	{
-		return;
-	}
-	ShownStatus = Status;
-	StatusText->SetText(FText::FromString(Status));
-	StatusText->SetVisibility(Status.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		if (Picture && Image.GetBrush().GetResourceObject() != Picture)
+		{
+			Image.SetBrushResourceObject(Picture);
+		}
+		UWidget& Plate = *Image.GetParent();
+		const ESlateVisibility Wanted = Picture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+		if (Plate.GetVisibility() != Wanted)
+		{
+			Plate.SetVisibility(Wanted);
+		}
+	};
+	Show(*StunImage, Stun);
+	Show(*SlowImage, Slow);
 }
 
 void UMmoNameTagWidget::SetBubble(const FString& Text)

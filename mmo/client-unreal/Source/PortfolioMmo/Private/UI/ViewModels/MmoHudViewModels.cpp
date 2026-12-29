@@ -86,7 +86,14 @@ void UMmoVitalsViewModel::Refresh(UMmoSession& InSession)
 	if (const uint32 Now = Me ? Me->Info.level() : 0; Now != ShownLevel)
 	{
 		ShownLevel = Now;
-		UI_SET_TEXT(Level, MmoText::Format(&InSession, TEXT("hud.myLevel"), { FString::FromInt(Now) }));
+		UI_SET_TEXT(Level, FText::FromString(FString::FromInt(Now)));
+	}
+	if (const uint32 Class = Me ? static_cast<uint32>(Me->Info.character_class()) : 0; Class != 0 && Class != ShownClass)
+	{
+		ShownClass = Class;
+		const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
+		Portrait.SetResourceObject(Icons ? Icons->Load(EMmoIconKind::Class, static_cast<int32>(Class)) : nullptr);
+		UI_NOTIFY(Portrait);
 	}
 	// 천분율로 견줘 바뀔 때만 채운다. 최대 레벨은 따로 둔다(비율이 같은 1이라도 글이 다름).
 	if (const uint32 Permille = bMax ? 1001 : static_cast<uint32>(Exp * 1000); Permille != ShownExp)
@@ -104,6 +111,7 @@ void UMmoTargetViewModel::Refresh(UMmoSession& InSession)
 	const auto& Entities = InSession.World().Entities();
 	const MmoScreen::FHudTargets Now = MmoScreen::HudTargets(InSession.World(), InSession.Data(), InSession.Party(), InSession.Combat().Target());
 
+	UI_SET(PurseVisibility, Shown(Now.Target == 0 && Now.Boss == 0, ESlateVisibility::HitTestInvisible));
 	// 시야 안의 보스의 이름과 체력(Damaged와 EntityVitals가 월드의 체력을 맞춤. 43).
 	if (Now.Boss != ShownBoss || bLanguage)
 	{
@@ -288,7 +296,7 @@ void UMmoEffectsViewModel::Refresh(UMmoSession& InSession)
 	FString Line;
 	const auto Add = [&](const FText& Label, double EndTick)
 	{
-		Line += FString::Printf(TEXT("%s%s %.1f"), Line.IsEmpty() ? TEXT("") : TEXT("   ·   "), *Label.ToString(), SecondsLeft(EndTick, ServerTick));
+		Line += FString::Printf(TEXT("%s%s %d"), Line.IsEmpty() ? TEXT("") : TEXT("   ·   "), *Label.ToString(), FMath::CeilToInt32(SecondsLeft(EndTick, ServerTick)));
 	};
 	if (ServerTick < World.SelfState().CombatEndTick)
 	{
@@ -375,6 +383,14 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 	UI_SET(bAutoHunt, Player && Player->IsAutoHunting());
 	UI_SET(bForceAttack, InSession.Combat().IsForceAttack());
 	UI_SET(bCanInteract, Player && Player->InteractCandidate().has_value());
+	if (const MmoWorld::FInventory& Bag = InSession.Inventory(); Bag.Version() != ShownBag)
+	{
+		ShownBag = Bag.Version();
+		UI_SET_TEXT(Gold, FText::AsNumber(static_cast<uint64>(Bag.Gold())));
+		const uint32 Percent = static_cast<uint32>(Bag.Slots().size()) * 100 / FMath::Max(1u, InSession.Data().Constants.inventory_slots());
+		UI_SET_TEXT(BagFill, FText::FromString(FString::Printf(TEXT("%u%%"), Percent)));
+		UI_SET(BagFillColor, FSlateColor(Percent >= 90 ? FLinearColor(1.f, .16f, .08f) : FLinearColor(.90f, .84f, .70f)));
+	}
 
 	// 내 캐릭터는 이동 컴포넌트가 옮기므로 월드 모델이 아니라 액터의 자리로 구역을 구한다.
 	const MmoWorld::FFieldMap* Field = InSession.Field();
@@ -382,6 +398,7 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 	const uint32 Now = Field && Self ? Field->ZoneAt(MmoCoordinates::ToX(Self->GetActorLocation()), MmoCoordinates::ToZ(Self->GetActorLocation())) : 0;
 	if (Now != ShownZone || InSession.Strings().Version() != ShownLanguage)
 	{
+		const bool bEntered = Now != ShownZone;
 		ShownZone = Now;
 		ShownLanguage = InSession.Strings().Version();
 		const portfolio::mmo::data::ZonesRow* Row = nullptr;
@@ -394,6 +411,11 @@ void UMmoHudViewModel::Refresh(UMmoSession& InSession)
 			? MmoText::Format(&InSession, TEXT("hud.zone"), { Name.ToString(), FString::FromInt(Row->min_level()), FString::FromInt(Row->max_level()) })
 			: Name);
 		UI_SET(SafeZoneVisibility, Shown(Row && Row->safe(), ESlateVisibility::HitTestInvisible));
+		if (bEntered && Row)
+		{
+			Flow().ShowBanner(Name, Row->safe() ? MmoText::Get(&InSession, TEXT("hud.safeZone")) : Row->has_min_level() && Row->has_max_level()
+				? MmoText::Format(&InSession, TEXT("banner.zoneLevel"), { FString::FromInt(Row->min_level()), FString::FromInt(Row->max_level()) }) : FText());
+		}
 	}
 
 	// 구석의 프레임은 늘 보이고, 시연 표시를 켜면 보이는 캐릭터 수(시야 안의 다른 플레이어)와 지연이 붙는다. 0.5초마다 고친다.

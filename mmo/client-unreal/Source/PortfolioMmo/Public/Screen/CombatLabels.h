@@ -188,8 +188,13 @@ namespace MmoScreen
 					}
 					const bool bCovered = std::any_of(Panels.begin(), Panels.end(),
 						[&Box](const FLabelRect& Panel) { return Panel.Overlaps(Box); });
-					if (bCovered && bPeripheral)
+					if (bPeripheral && (bCovered || Box.Y > Anchor.Y + Anchor.Height * .5))
 					{
+						if (Row == 0 && Side == 0)
+						{
+							// 고정 UI에 가리거나 몸통까지 끌려 내려올 이름은 옆으로 밀지 않고 감춘다. 밀면 다른 몬스터의 이름처럼 보인다.
+							return Best;
+						}
 						continue;
 					}
 					size_t Count = (bCovered ? PanelCost : 0) + Overlapping(Box);

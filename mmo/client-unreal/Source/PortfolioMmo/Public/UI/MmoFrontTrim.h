@@ -12,7 +12,10 @@ enum class EMmoFrontTrim : uint8
 {
 	Shade,
 	Divider,
+	/** 캐릭터 목록의 줄: 왼쪽에 직업의 문장. */
 	Badge,
+	/** 직업을 고르는 버튼: 이름 위에 직업의 문장. */
+	Emblem,
 };
 
 UCLASS()

@@ -38,6 +38,13 @@ namespace MmoWorld
 		portfolio::mmo::FailReason Reason = portfolio::mmo::FAIL_REASON_NONE;
 	};
 
+	/** 서버가 받아들인 요청 하나: 어떤 요청이었고, 인벤토리 칸을 쓴 것이면 그 칸에 있던 아이템. */
+	struct FRequestDone
+	{
+		portfolio::mmo::Packet::BodyCase Kind = portfolio::mmo::Packet::BODY_NOT_SET;
+		uint32_t ItemId = 0;
+	};
+
 	class FInventory
 	{
 	public:
@@ -141,6 +148,9 @@ namespace MmoWorld
 		/** 지난번에 꺼낸 뒤로 쌓인 "얻음" 사건(InventoryChanged의 gains만. 칸의 차이나 Inventory 전체로는 쌓지 않음). */
 		std::vector<FItemGain> TakeGains();
 
+		/** 지난번에 꺼낸 뒤로 받아들여진 요청(쓰기, 입기, 사고팔기의 소리). */
+		std::vector<FRequestDone> TakeDone();
+
 		/** 지난번에 꺼낸 뒤로 쌓인 요청의 실패. */
 		std::vector<FRequestFailure> TakeFailures();
 
@@ -151,11 +161,13 @@ namespace MmoWorld
 		uint64_t Money = 0;
 		uint32_t Changes = 0;
 		uint32_t NextRequest = 0;
-		std::set<uint32_t> Waiting;
+		std::map<uint32_t, FRequestDone> Waiting;
+		std::vector<FRequestDone> Done;
 		std::vector<FItemGain> Gains;
 		std::vector<FRequestFailure> Failures;
 		std::vector<portfolio::mmo::EnchantResult> EnchantResults;
 
 		void Put(const portfolio::mmo::ItemSlot& Slot);
+		void Wait(const portfolio::mmo::Packet& Packet, uint32_t Slot = UINT32_MAX);
 	};
 }

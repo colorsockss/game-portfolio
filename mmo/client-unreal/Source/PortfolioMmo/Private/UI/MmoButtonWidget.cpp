@@ -130,20 +130,46 @@ void UMmoButtonWidget::SetIcon(UTexture2D* Texture, const FText& Name)
 	SetLabel(Texture ? FText::GetEmpty() : FText::FromString(Name.ToString().Left(1)));
 }
 
+float UMmoButtonWidget::MinHeight() const
+{
+	return IsTouchDevice() ? MinHeightTouch : MinHeightPointer;
+}
+
 void UMmoButtonWidget::SetSideIcon(UTexture2D* Texture)
 {
-	CastChecked<USizeBoxSlot>(Size->GetContentSlot())->SetPadding(FMargin(11.f, 7.f));
+	CastChecked<USizeBoxSlot>(Size->GetContentSlot())->SetPadding(FMargin(8.f, 7.f));
 	IconImage->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	CastChecked<UOverlaySlot>(IconImage->GetParent()->Slot)->SetHorizontalAlignment(HAlign_Left);
 	UOverlaySlot* Caption = CastChecked<UOverlaySlot>(LabelText->Slot);
 	// 글이 그림 옆의 남는 폭을 받아야 긴 이름이 버튼을 넘지 않고 줄을 바꾼다.
 	Caption->SetHorizontalAlignment(Texture ? HAlign_Fill : HAlign_Center);
-	Caption->SetPadding(FMargin(Texture ? 54.f : 0.f, 0.f, 0.f, 0.f));
+	Caption->SetPadding(FMargin(Texture ? MinHeight() - 2.f : 0.f, 0.f, 0.f, 0.f));
 	LabelText->SetAutoWrapText(Texture != nullptr);
 	if (Texture)
 	{
 		IconImage->SetBrushFromTexture(Texture);
+		// 왼쪽에 붙은 그림은 제 크기만큼만 자리를 받으므로 버튼의 안쪽 높이를 정해 준다.
+		FSlateBrush Brush = IconImage->GetBrush();
+		Brush.SetImageSize(FVector2D(MinHeight() - 14.f));
+		IconImage->SetBrush(Brush);
 	}
+}
+
+void UMmoButtonWidget::SetSideNote(const FText& Note)
+{
+	SetKeyHint(Note);
+	const float Left = MinHeight() - 2.f;
+	UOverlaySlot* Top = CastChecked<UOverlaySlot>(LabelText->Slot);
+	Top->SetVerticalAlignment(VAlign_Top);
+	Top->SetPadding(FMargin(Left, 6.f, 0.f, 0.f));
+	UOverlaySlot* Bottom = CastChecked<UOverlaySlot>(KeyText->Slot);
+	Bottom->SetHorizontalAlignment(HAlign_Left);
+	Bottom->SetVerticalAlignment(VAlign_Bottom);
+	Bottom->SetPadding(FMargin(Left, 0.f, 0.f, 6.f));
+	FSlateFontInfo Font = KeyText->GetFont();
+	Font.Size = 14;
+	KeyText->SetFont(Font);
+	KeyText->SetColorAndOpacity(FLinearColor(.74f, .60f, .38f));
 }
 
 void UMmoButtonWidget::SetShownIcon(UTexture2D* Texture)
@@ -181,7 +207,7 @@ void UMmoButtonWidget::NativePreConstruct()
 		LabelText->SetFont(Font);
 		LabelText->SetShadowOffset(FVector2D(1., 2.));
 	}
-	const float Height = IsTouchDevice() ? MinHeightTouch : MinHeightPointer;
+	const float Height = MinHeight();
 	// 글이 한두 자인 버튼(닫기, 화살표)도 손가락으로 누를 폭을 가진다.
 	Size->SetMinDesiredHeight(Height);
 	Size->SetMinDesiredWidth(Height);

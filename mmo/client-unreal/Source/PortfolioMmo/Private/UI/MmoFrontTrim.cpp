@@ -46,19 +46,20 @@ namespace MmoFront
 			using V = FVector2f;
 			const V Size(Geo.GetLocalSize());
 			const float W = Size.X, H = Size.Y, Half = .5f * H;
-			const V Seal(48.f, Half);
+			const bool bEmblem = Kind == EMmoFrontTrim::Emblem;
+			const V Seal = bEmblem ? V(W * .5f, H * .38f) : V(48.f, Half);
 			const bool bArcher = CharacterClass == portfolio::mmo::CHARACTER_CLASS_ARCHER;
 			const bool bMage = CharacterClass == portfolio::mmo::CHARACTER_CLASS_MAGE;
 			const bool bOccupied = CharacterClass != 0;
 			const bool bActive = bPicked && bOccupied;
-			const FLinearColor Metal(.73f, .52f, .27f, bActive ? .96f : bOccupied ? .6f : .22f);
-			const FLinearColor Light(1.f, .84f, .55f, bActive ? 1.f : .78f);
+			const FLinearColor Metal = bEmblem && bActive ? FLinearColor(1.f, .84f, .55f, .9f) : FLinearColor(.73f, .52f, .27f, bActive ? .96f : bOccupied ? .6f : .22f);
+			const FLinearColor Light = bEmblem && bActive ? FLinearColor(1.f, .96f, .86f) : FLinearColor(1.f, .84f, .55f, bActive ? 1.f : .78f);
 			const auto Stroke = [&](TArray<V> Points, FLinearColor Color, float Width, int32 Band = 2)
 			{
 				FSlateDrawElement::MakeLines(Out, Layer + Band, Geo.ToPaintGeometry(), MoveTemp(Points),
 					ESlateDrawEffect::None, Color, true, Width);
 			};
-			if (bActive)
+			if (bActive && !bEmblem)
 			{
 				// 고른 줄: 왼쪽에서 번지는 금빛과 위아래의 가는 선. 창의 탭과 같은 표시다.
 				TArray<FSlateGradientStop> Warm;
@@ -126,7 +127,7 @@ namespace MmoFront
 				FSlateDrawElement::MakeLines(Out, Layer + 2, Geo.ToPaintGeometry(), MoveTemp(Points), ESlateDrawEffect::None,
 					FLinearColor(1.f, .61f, .22f, A), true, Width);
 			};
-			if (Kind == EMmoFrontTrim::Badge)
+			if (Kind == EMmoFrontTrim::Badge || Kind == EMmoFrontTrim::Emblem)
 			{
 				return DrawRow(Geo, Out, Layer);
 			}

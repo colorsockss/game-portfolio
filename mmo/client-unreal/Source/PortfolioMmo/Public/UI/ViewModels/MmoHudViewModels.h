@@ -42,8 +42,13 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Level;
 
+	/** 내 직업의 초상. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateBrush Portrait;
+
 private:
 
+	uint32 ShownClass = 0;
 	/** 마지막으로 보인 (지금 값, 최대값)과 경험치의 천분율. 처음에는 어떤 값과도 다르게 둔다. */
 	uint64 ShownHp = MAX_uint64;
 	uint64 ShownMp = MAX_uint64;
@@ -93,6 +98,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	ESlateVisibility BossVisibility = ESlateVisibility::Collapsed;
+
+	/** 골드. 대상이나 보스의 바가 그 자리를 쓰는 동안 감춘다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility PurseVisibility = ESlateVisibility::HitTestInvisible;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText BossName;
@@ -295,8 +304,20 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Stats;
 
+	/** 가진 골드. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Gold;
+
+	/** 가방이 찬 비율(%). 거의 차면 붉다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText BagFill;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateColor BagFillColor;
+
 private:
 
+	uint32 ShownBag = MAX_uint32;
 	uint32 ShownZone = MAX_uint32;
 	uint32 ShownLanguage = MAX_uint32;
 

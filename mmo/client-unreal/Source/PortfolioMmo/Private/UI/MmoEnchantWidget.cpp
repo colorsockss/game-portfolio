@@ -41,7 +41,7 @@ void UMmoEnchantWidget::NativeDestruct()
 void UMmoEnchantWidget::Bind(UMmoEnchantViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MmoBand::Bind(*this, Model.GetBand());
+	MmoBand::Bind(*this, Model.GetBand(), { TEXT("NameText"), TEXT("StepText") });
 	const auto Text = [this](const TCHAR* Name) { return UiBind::Find<UTextBlock>(*this, Name); };
 	UI_BIND(Model, Targets, Targets, SetListItems);
 	UI_BIND(Model, Picture, UiBind::Find<UImage>(*this, TEXT("PictureImage")), SetBrush);
@@ -57,6 +57,7 @@ void UMmoEnchantWidget::Bind(UMmoEnchantViewModel& Model)
 	UI_BIND(Model, Risk, Text(TEXT("RiskText")), SetText);
 	UI_BIND(Model, GoalText, Text(TEXT("GoalText")), SetText);
 	UI_BIND(Model, ChoiceVisibility, UiBind::Find<UWidget>(*this, TEXT("ChoiceBox")), SetVisibility);
+	UI_BIND(Model, ChoiceVisibility, UiBind::Find<UWidget>(*this, TEXT("StepBox")), SetVisibility);
 	UI_BIND(Model, GoLabel, GoButton, SetLabel);
 	UI_BIND(Model, bGoAllowed, GoButton, SetAllowed);
 	using FFields = UMmoEnchantViewModel::FFieldNotificationClassDescriptor;

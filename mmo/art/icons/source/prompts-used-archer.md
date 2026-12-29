@@ -1,0 +1,6 @@
+Use the built-in image_gen tool to create FOUR original inventory item icons for a dark-fantasy MMORPG, one image_gen call each, square, with a fully TRANSPARENT background (real alpha), saved in the current directory as family_22.png, family_23.png, family_24.png, item_skillbook_archer.png. Attached images show the house style (a sword, a staff and a skill book already in the game): match their painterly rendering, lighting, level of detail and scale exactly. Do not draw with code, no glow halo, no smoke, no background, no text.
+- family_22: a simple polished ash-wood hunting bow with a leather grip and a taut string, on the same diagonal as the sword.
+- family_23: an elegant dark-wood longbow with silver fittings and a few jade leaf ornaments, same diagonal.
+- family_24: a legendary golden bow with swept wing-shaped limbs and one emerald set in the grip, same diagonal.
+- item_skillbook_archer: a closed green leather spell book with silver corner fittings and a gilded feather emblem, same angle and proportions as the attached book.
+When saved, reply with one line per file: name, pixel size, whether it has alpha. If image generation is unavailable or out of quota, reply only with "BLOCKED:" and the exact reason.

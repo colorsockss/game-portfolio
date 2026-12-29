@@ -10,6 +10,7 @@
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoBand.h"
 #include "UI/MmoButtonWidget.h"
+#include "UI/MmoHudTrim.h"
 #include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "UI/ViewModels/MmoTradeViewModels.h"
@@ -47,7 +48,7 @@ void UMmoCraftWidget::NativeConstruct()
 void UMmoCraftWidget::Bind(UMmoCraftViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	MmoBand::Bind(*this, Model.GetBand());
+	MmoBand::Bind(*this, Model.GetBand(), { TEXT("ResultText"), TEXT("DetailText") });
 	const auto Text = [this](const TCHAR* Name) { return UiBind::Find<UTextBlock>(*this, Name); };
 	const auto Button = [this](const TCHAR* Name) { return UiBind::Find<UMmoButtonWidget>(*this, Name); };
 	UI_BIND(Model, Recipes, RecipeList, SetListItems);
@@ -62,13 +63,17 @@ void UMmoCraftWidget::Bind(UMmoCraftViewModel& Model)
 	UI_BIND(Model, CostColor, Text(TEXT("CostText")), SetColorAndOpacity);
 	UI_BIND(Model, Time, Text(TEXT("TimeText")), SetText);
 	UI_BIND(Model, WorkVisibility, UiBind::Find<USizeBox>(*this, TEXT("WorkBarSize")), SetVisibility);
-	UI_BIND(Model, WorkPercent, UiBind::Find<UProgressBar>(*this, TEXT("WorkBar")), SetPercent);
 	UI_BIND(Model, ActLabel, ActButton, SetLabel);
 	UI_BIND(Model, bActAllowed, ActButton, SetAllowed);
 	UI_BIND(Model, bActWaiting, ActButton, SetWaiting);
 	UI_BIND(Model, bReadyOnly, Button(TEXT("ReadyButton")), SetSelected);
 	UI_BIND(Model, bMineOnly, Button(TEXT("MineButton")), SetSelected);
 	using FFields = UMmoCraftViewModel::FFieldNotificationClassDescriptor;
+	UiBind::To(*this, Model, FFields::WorkPercent, [this, &Model]
+	{
+		UiBind::Find<UProgressBar>(*this, TEXT("WorkBar"))->SetPercent(Model.WorkPercent);
+		UiBind::Find<UMmoHudTrim>(*this, TEXT("AltarBurst"))->SetCharge(Model.WorkPercent);
+	});
 	UiBind::To(*this, Model, FFields::Tab, [&Model, Button]
 	{
 		for (int32 Index = 0; Index < 5; ++Index)

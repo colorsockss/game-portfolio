@@ -205,9 +205,10 @@ void UMmoUiFlow::OpenNamed(const FString& Screen)
 	{
 		ShowEnchant(2006);
 	}
-	else if (Screen == TEXT("ItemDetail"))
+	else if (Screen.StartsWith(TEXT("ItemDetail")))
 	{
-		ShowItemDetail(0);
+		// 뒤에 붙은 수는 가방의 칸이다(ItemDetail12). 없으면 첫 칸.
+		ShowItemDetail(FCString::Atoi(*Screen.RightChop(10)));
 	}
 	else if (Screen == TEXT("Whisper"))
 	{
@@ -238,6 +239,24 @@ void UMmoUiFlow::OpenNamed(const FString& Screen)
 		}
 	}
 }
+
+#if !UE_BUILD_SHIPPING
+namespace
+{
+	/** 개발 빌드의 콘솔 명령: 화면 표의 이름으로 창을 연다(-MmoOpen과 같은 이름). 예: Mmo.Open Enchant */
+	FAutoConsoleCommandWithWorldAndArgs GMmoOpenCommand(
+		TEXT("Mmo.Open"),
+		TEXT("Open a screen by its name in the screen table, e.g. 'Mmo.Open Enchant'."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic([](const TArray<FString>& Args, UWorld* World)
+		{
+			const ULocalPlayer* Player = World ? World->GetFirstLocalPlayerFromController() : nullptr;
+			if (UMmoUiFlow* Flow = Player && Args.Num() > 0 ? Player->GetSubsystem<UMmoUiFlow>() : nullptr)
+			{
+				Flow->OpenNamed(Args[0]);
+			}
+		}));
+}
+#endif
 
 void UMmoUiFlow::ShootFromCommandLine(float Delay)
 {

@@ -57,6 +57,9 @@ private:
 	struct FNumber
 	{
 		UTextBlock* Text = nullptr;
+
+		/** 치명타 숫자 위의 작은 글. 치명타가 아니면 없다. */
+		UTextBlock* Caption = nullptr;
 		uint32 Target = 0;
 		uint32 Attacker = 0;
 		float Age = 0.0f;
@@ -88,6 +91,8 @@ private:
 	FDelegateHandle CombatHandle;
 	MmoScreen::FShotClearance ShotClearance;
 	uint32 ShotTarget = 0;
+	/** 이때까지 대상이 아닌 몬스터의 이름표를 흐리게 둔다. 대상을 쓰러뜨리고 다음 대상을 고르는 사이에 이름이 깜빡이지 않는다. */
+	double QuietUntil = 0.;
 
 	/** 떠 있는 말풍선(개체 번호 → 글과 지우는 때). */
 	TMap<uint32, TPair<FString, double>> Bubbles;
@@ -101,6 +106,8 @@ private:
 	/** 개체 번호 → 쓰는 중인 이름표. */
 	UPROPERTY()
 	TMap<uint32, TObjectPtr<UMmoNameTagWidget>> Active;
+	/** 이번 프레임에 새로 뜬 이름표. */
+	TSet<uint32> Fresh;
 
 	/** 감춰 둔 이름표. */
 	UPROPERTY()

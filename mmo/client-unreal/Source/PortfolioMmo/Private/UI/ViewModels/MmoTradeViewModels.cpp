@@ -50,11 +50,11 @@ namespace
 	}
 }
 
-void UMmoBandViewModel::Show(const FText& InText, const FLinearColor& InColor, uint32 ItemId)
+void UMmoBandViewModel::Show(const FText& InText, const FLinearColor& InColor, const FSlateBrush& InBroken)
 {
+	Broken = InBroken;
 	UI_SET_TEXT(Text, InText);
 	UI_SET(Color, FSlateColor(InColor));
-	UI_SET(Picture, PictureOf(ItemId));
 	ShownAt = FPlatformTime::Seconds();
 }
 
@@ -65,7 +65,7 @@ void UMmoBandViewModel::Hide()
 
 void UMmoBandViewModel::Refresh(UMmoSession&)
 {
-	const float Age = static_cast<float>(FPlatformTime::Seconds() - ShownAt);
+	UI_SET(Age, static_cast<float>(FMath::Min(FPlatformTime::Seconds() - ShownAt, 100.0)));
 	UI_SET(Opacity, FMath::Min(FMath::Clamp(Age / 0.08f, 0.0f, 1.0f), FMath::Clamp((2.2f - Age) / 0.4f, 0.0f, 1.0f)));
 	UI_SET(Scale, 1.0f + 0.35f * FMath::Square(1.0f - FMath::Clamp(Age / 0.18f, 0.0f, 1.0f)));
 }
@@ -111,6 +111,11 @@ void UMmoStorageViewModel::Move(bool bWithdraw, uint32 Slot)
 	});
 }
 
+UMmoShopViewModel::UMmoShopViewModel()
+{
+	Picture = CreateDefaultSubobject<UMmoItemSlotViewModel>(TEXT("Picture"));
+}
+
 void UMmoShopViewModel::RefreshView(UMmoSession& InSession)
 {
 	if (BuyEntries.IsEmpty())
@@ -139,6 +144,11 @@ void UMmoShopViewModel::RefreshView(UMmoSession& InSession)
 	for (UMmoItemSlotViewModel* Entry : BuyEntries)
 	{
 		Entry->SetPicked(bBuying && Entry->ItemId == Selected);
+		if (const portfolio::mmo::data::ItemsRow* Item = InSession.Data().Item(Entry->ItemId))
+		{
+			const uint32 Price = MmoScreen::ShopBuy(InSession.Data(), Inventory, Entry->ItemId).Price;
+			Entry->SetRow(MmoText::Get(&InSession, Item->name_key()), FText::AsNumber(Price), Price > Inventory.Gold() ? ShortColor : GoldColor);
+		}
 	}
 	for (UMmoItemSlotViewModel* Entry : SellEntries)
 	{
@@ -151,6 +161,10 @@ void UMmoShopViewModel::RefreshView(UMmoSession& InSession)
 		: bBuying ? MmoScreen::ShopBuy(InSession.Data(), Inventory, static_cast<uint32>(Selected))
 		: MmoScreen::ShopSell(InSession.Data(), Inventory, static_cast<uint32>(Selected));
 	UI_SET(bActAllowed, Choice.Max > 0);
+	// 고르지 않았거나 판 칸이 비었으면 빈 칸으로 둔다.
+	Picture->ItemId = bBuying && Choice.Item ? Choice.Item->id() : 0;
+	Picture->SlotIndex = !bBuying && Choice.Item ? static_cast<int32>(Selected) : -1;
+	Picture->Refresh(InSession);
 	if (!Choice.Item)
 	{
 		UI_SET_TEXT(Name, MmoText::Get(&InSession, bBuying ? TEXT("shop.pickBuy") : TEXT("shop.pickSell")));
@@ -251,7 +265,7 @@ void UMmoCraftViewModel::HandlePacket(const portfolio::mmo::Packet& Packet)
 				const portfolio::mmo::data::ItemsRow* Made = Session().Data().Item(Gain.item().item_id());
 				if (Made)
 				{
-					Band->Show(MmoText::Format(&Session(), TEXT("craft.done"), { MmoText::Get(&Session(), Made->name_key()).ToString() }), UMmoItemSlotViewModel::GradeColor(Made->grade()), Made->id());
+					Band->Show(MmoText::Format(&Session(), TEXT("craft.done"), { MmoText::Get(&Session(), Made->name_key()).ToString() }), UMmoItemSlotViewModel::GradeColor(Made->grade()));
 				}
 			}
 		}
@@ -519,7 +533,7 @@ void UMmoEnchantViewModel::RefreshView(UMmoSession& InSession)
 	for (const portfolio::mmo::EnchantResult& Outcome : InSession.Inventory().TakeEnchantResults())
 	{
 		Band->Show(Outcome.success() ? MmoText::Format(&InSession, TEXT("enchant.success"), { FString::FromInt(Outcome.enchant()) })
-			: MmoText::Get(&InSession, TEXT("enchant.failure")), Outcome.success() ? GoldColor : ShortColor, 0);
+			: MmoText::Get(&InSession, TEXT("enchant.failure")), Outcome.success() ? GoldColor : ShortColor, Outcome.success() ? FSlateNoResource() : Picture);
 		PlayUi(Outcome.success() ? EMmoCue::UiEnchantSuccess : EMmoCue::UiEnchantFailure);
 		bRunning = bRunning && Outcome.success() && Outcome.enchant() < Goal;
 		RunningEnchant = Outcome.enchant();
@@ -553,6 +567,13 @@ void UMmoEnchantViewModel::RefreshView(UMmoSession& InSession)
 
 	// 대상 목록: 항목을 다시 쓰고, 대상의 수가 달라졌을 때만 목록 위젯에 알린다(칸의 내용은 항목이 스스로 알림).
 	const std::vector<MmoScreen::FEnchantTarget> Gear = MmoScreen::EnchantTargets(InSession.Data(), Inventory);
+	if (bPickFirst && SelectedIndex < 0 && !Gear.empty())
+	{
+		// 막 열었을 때만 첫 장비를 골라 둔다. 실패로 사라진 뒤에 저절로 고르면 다음 장비를 잘못 강화할 수 있다.
+		SelectedIndex = static_cast<int32>(Gear[0].Index);
+		bSelectedWorn = Gear[0].bWorn;
+	}
+	bPickFirst = false;
 	for (int32 Index = 0; Index < static_cast<int32>(Gear.size()); ++Index)
 	{
 		if (!Pool.IsValidIndex(Index))
@@ -624,6 +645,7 @@ void UMmoEnchantViewModel::Open(uint32 InScrollItemId)
 {
 	ScrollItemId = InScrollItemId;
 	SelectedIndex = -1;
+	bPickFirst = true;
 	Goal = 0;
 	ForgetRequest();
 	Band->Hide();

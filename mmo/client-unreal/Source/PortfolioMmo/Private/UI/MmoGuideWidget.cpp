@@ -36,7 +36,7 @@ const TArray<FMmoGuideCell>& UMmoGuideWidget::TouchCells()
 	const auto Icon = [](const TCHAR* Label, const TCHAR* Picture) { return FMmoGuideCell{ Label, {}, TEXT(""), Picture }; };
 	const auto Gesture = [](const TCHAR* Label, const TCHAR* Text) { return FMmoGuideCell{ Label, {}, TEXT(""), nullptr, Text }; };
 	static const TArray<FMmoGuideCell> Cells = {
-		Icon(TEXT("guide.move"), TEXT("/Game/UI/Art/T_JoystickThumb")),
+		Icon(TEXT("guide.move"), TEXT("/Game/UI/Art/T_RoundIron")),
 		Gesture(TEXT("guide.target"), TEXT("guide.tap")),
 		Gesture(TEXT("guide.camera"), TEXT("guide.pinch")),
 		Icon(TEXT("hud.attack"), TEXT("/Game/UI/Icons/action_attack")),

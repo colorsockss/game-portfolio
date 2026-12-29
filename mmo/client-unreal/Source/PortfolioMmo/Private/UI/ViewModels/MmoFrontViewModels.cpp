@@ -8,6 +8,7 @@
 #include "Net/MmoSession.h"
 #include "Net/MmoSettings.h"
 #include "Screen/MenuViews.h"
+#include "UI/MmoIcons.h"
 #include "UI/MmoText.h"
 #include "UI/MmoUiFlow.h"
 #include "UiScreenManager.h"
@@ -244,6 +245,35 @@ void UMmoCharacterCreateViewModel::PickClass(portfolio::mmo::CharacterClass Clas
 	UI_SET(bArcherSelected, Class == portfolio::mmo::CHARACTER_CLASS_ARCHER);
 	UI_SET_TEXT(Description, MmoText::Get(&Session(), Class == portfolio::mmo::CHARACTER_CLASS_ARCHER ? TEXT("class.desc.archer")
 		: Class == portfolio::mmo::CHARACTER_CLASS_MAGE ? TEXT("class.desc.mage") : TEXT("class.desc.knight")));
+
+	const MmoData::FGameData& Data = Session().Data();
+	const auto TraitsOf = [&Data](uint32 Id)
+	{
+		uint32 Level = 1;
+		while (Data.Level(Id, Level + 1)) { ++Level; }
+		const portfolio::mmo::data::LevelsRow* Row = Data.Level(Id, Level);
+		const portfolio::mmo::data::ClassesRow* Basic = Data.Class(Id);
+		return Row && Basic ? TArray<float>{ static_cast<float>(Row->max_hp()), static_cast<float>(Row->attack()), static_cast<float>(Row->defense()), static_cast<float>(Basic->attack_range()) }
+			: TArray<float>{ 0.f, 0.f, 0.f, 0.f };
+	};
+	Traits = TraitsOf(Class);
+	TArray<float> Most = Traits;
+	for (const uint32 Other : { portfolio::mmo::CHARACTER_CLASS_KNIGHT, portfolio::mmo::CHARACTER_CLASS_MAGE, portfolio::mmo::CHARACTER_CLASS_ARCHER })
+	{
+		const TArray<float> Theirs = TraitsOf(Other);
+		for (int32 Index = 0; Index < Most.Num(); ++Index) { Most[Index] = FMath::Max(Most[Index], Theirs[Index]); }
+	}
+	for (int32 Index = 0; Index < Traits.Num(); ++Index) { Traits[Index] /= FMath::Max(Most[Index], 1.f); }
+	const UMmoIcons* Icons = LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
+	SkillIcons.Reset();
+	SkillNames.Reset();
+	// 스킬의 번호는 직업 × 100 + 차례다(Skills 표).
+	for (uint32 Id = Class * 100 + 1; const portfolio::mmo::data::SkillsRow* Row = Data.Skill(Id); ++Id)
+	{
+		SkillIcons.Add(Icons ? Icons->Load(EMmoIconKind::Skill, static_cast<int32>(Id)) : nullptr);
+		SkillNames.Add(MmoText::Get(&Session(), Row->name_key()));
+	}
+	UI_SET(PickedClass, static_cast<int32>(Class));
 	Ui().ViewModel<UMmoCharacterSelectViewModel>()->TryClass(Class);
 }
 

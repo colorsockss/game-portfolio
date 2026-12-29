@@ -9,6 +9,8 @@
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/Border.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/GameInstance.h"
@@ -301,11 +303,11 @@ void UMmoHudWidget::HandleGrowthEvent(const MmoWorld::FGrowthEvent& Event)
 	UMmoUiFlow* Flow = GetOwningLocalPlayer()->GetSubsystem<UMmoUiFlow>();
 	if (Event.Kind == MmoWorld::FGrowthEvent::EKind::ExpGained)
 	{
-		Flow->ShowNotice(MmoText::Format(this, TEXT("notice.exp"), { FString::FromInt(Event.Value) }), EMmoNoticeTone::Reward);
+		Flow->ShowGain(0, Event.Value);
 	}
 	else if (Event.bMine)
 	{
-		Flow->ShowNotice(MmoText::Format(this, TEXT("notice.levelUp"), { FString::FromInt(Event.Value) }), EMmoNoticeTone::Reward);
+		Flow->ShowBanner(MmoText::Get(this, TEXT("banner.levelUp")), MmoText::Format(this, TEXT("notice.levelUp"), { FString::FromInt(Event.Value) }), EMmoNoticeTone::Reward);
 	}
 }
 
@@ -313,6 +315,7 @@ void UMmoHudWidget::Bind(UMmoVitalsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	UI_BIND(Model, Level, UiBind::Find<UTextBlock>(*this, TEXT("LevelText")), SetText);
+	UI_BIND(Model, Portrait, UiBind::Find<UImage>(*this, TEXT("PortraitImage")), SetBrush);
 	UI_BIND(Model, HpPercent, UiBind::Find<UProgressBar>(*this, TEXT("HpBar")), SetPercent);
 	UI_BIND(Model, HpText, UiBind::Find<UTextBlock>(*this, TEXT("HpText")), SetText);
 	UI_BIND(Model, MpPercent, UiBind::Find<UProgressBar>(*this, TEXT("MpBar")), SetPercent);
@@ -332,6 +335,7 @@ void UMmoHudWidget::Bind(UMmoTargetViewModel& Model)
 	UI_BIND(Model, TargetHpText, UiBind::Find<UTextBlock>(*this, TEXT("TargetHpText")), SetText);
 	UI_BIND(Model, WhisperVisibility, WhisperButton, SetVisibility);
 	UI_BIND(Model, InviteVisibility, PartyInviteButton, SetVisibility);
+	UI_BIND(Model, PurseVisibility, UiBind::Find<UBorder>(*this, TEXT("PurseBack")), SetVisibility);
 	UI_BIND(Model, BossVisibility, UiBind::Find<UVerticalBox>(*this, TEXT("BossPanel")), SetVisibility);
 	UI_BIND(Model, BossName, UiBind::Find<UTextBlock>(*this, TEXT("BossNameText")), SetText);
 	UI_BIND(Model, BossHpPercent, UiBind::Find<UProgressBar>(*this, TEXT("BossHpBar")), SetPercent);
@@ -366,8 +370,9 @@ void UMmoHudWidget::Bind(UMmoProgressViewModel& Model)
 void UMmoHudWidget::Bind(UMmoPartyMemberViewModel& Model, int32 Index)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	UI_BIND(Model, Visibility, UiBind::Find<UVerticalBox>(*this, *FString::Printf(TEXT("PartyMember%dBox"), Index)), SetVisibility);
+	UI_BIND(Model, Visibility, UiBind::Find<UHorizontalBox>(*this, *FString::Printf(TEXT("PartyMember%dBox"), Index)), SetVisibility);
 	UI_BIND(Model, Name, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("PartyMember%d"), Index)), SetLabel);
+	UI_BIND(Model, Portrait, UiBind::Find<UImage>(*this, *FString::Printf(TEXT("PartyMember%dFace"), Index)), SetBrush);
 	UI_BIND(Model, HpPercent, UiBind::Find<UProgressBar>(*this, *FString::Printf(TEXT("PartyMember%dHpBar"), Index)), SetPercent);
 }
 
@@ -384,6 +389,8 @@ void UMmoHudWidget::Bind(UMmoQuickslotViewModel& Model, int32 Index)
 void UMmoHudWidget::Bind(UMmoQuestViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("QuestNameText")), SetText);
+	UI_BIND(Model, ConditionRatio, UiBind::Find<UProgressBar>(*this, TEXT("QuestBar")), SetPercent);
 	UI_BIND(Model, Line, UiBind::Find<UTextBlock>(*this, TEXT("QuestText")), SetText);
 	UI_BIND(Model, LineColor, UiBind::Find<UTextBlock>(*this, TEXT("QuestText")), SetColorAndOpacity);
 	UI_BIND(Model, LineVisibility, QuestLineButton, SetVisibility);
@@ -398,4 +405,7 @@ void UMmoHudWidget::Bind(UMmoHudViewModel& Model)
 	UI_BIND(Model, bForceAttack, ForceButton, SetSelected);
 	UI_BIND(Model, bCanInteract, InteractButton, SetAllowed);
 	UI_BIND(Model, Stats, UiBind::Find<UTextBlock>(*this, TEXT("StatsText")), SetText);
+	UI_BIND(Model, Gold, UiBind::Find<UTextBlock>(*this, TEXT("GoldText")), SetText);
+	UI_BIND(Model, BagFill, UiBind::Find<UTextBlock>(*this, TEXT("BagFillText")), SetText);
+	UI_BIND(Model, BagFillColor, UiBind::Find<UTextBlock>(*this, TEXT("BagFillText")), SetColorAndOpacity);
 }

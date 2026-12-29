@@ -80,7 +80,10 @@ namespace MmoWorld
 			EnchantResults.push_back(Packet.enchant_result());
 			break;
 		case portfolio::mmo::Packet::kRequestResult:
-			Waiting.erase(Packet.request_result().request_id());
+			if (const auto Asked = Waiting.extract(Packet.request_result().request_id()); !Asked.empty() && Packet.request_result().result() == portfolio::mmo::FAIL_REASON_NONE)
+			{
+				Done.push_back(Asked.mapped());
+			}
 			if (Packet.request_result().result() != portfolio::mmo::FAIL_REASON_NONE)
 			{
 				Failures.push_back({ Packet.request_result().request_id(), Packet.request_result().result() });
@@ -132,7 +135,7 @@ namespace MmoWorld
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_use_item()->set_slot(Slot);
 		Packet.mutable_use_item()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet, Slot);
 		return Packet;
 	}
 
@@ -181,7 +184,7 @@ namespace MmoWorld
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_equip()->set_slot(Slot);
 		Packet.mutable_equip()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -190,7 +193,7 @@ namespace MmoWorld
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_unequip()->set_equip_slot(EquipSlot);
 		Packet.mutable_unequip()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -201,7 +204,7 @@ namespace MmoWorld
 		Packet.mutable_enchant()->set_slot(Slot);
 		Packet.mutable_enchant()->set_scroll_slot(ScrollSlot);
 		Packet.mutable_enchant()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -221,7 +224,7 @@ namespace MmoWorld
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_pick_up()->set_entity_id(EntityId);
 		Packet.mutable_pick_up()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -231,7 +234,7 @@ namespace MmoWorld
 		Packet.mutable_drop_item()->set_slot(Slot);
 		Packet.mutable_drop_item()->set_count(Count);
 		Packet.mutable_drop_item()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -241,7 +244,7 @@ namespace MmoWorld
 		Packet.mutable_buy()->set_item_id(ItemId);
 		Packet.mutable_buy()->set_count(Count);
 		Packet.mutable_buy()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -249,7 +252,7 @@ namespace MmoWorld
 	{
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_quest_accept()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -257,7 +260,7 @@ namespace MmoWorld
 	{
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_quest_complete()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -266,7 +269,7 @@ namespace MmoWorld
 		portfolio::mmo::Packet Packet;
 		Packet.mutable_craft()->set_recipe_id(RecipeId);
 		Packet.mutable_craft()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -276,7 +279,7 @@ namespace MmoWorld
 		Packet.mutable_storage_deposit()->set_slot(Slot);
 		Packet.mutable_storage_deposit()->set_count(Count);
 		Packet.mutable_storage_deposit()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -286,7 +289,7 @@ namespace MmoWorld
 		Packet.mutable_storage_withdraw()->set_slot(StorageSlot);
 		Packet.mutable_storage_withdraw()->set_count(Count);
 		Packet.mutable_storage_withdraw()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -296,7 +299,7 @@ namespace MmoWorld
 		Packet.mutable_sell()->set_slot(Slot);
 		Packet.mutable_sell()->set_count(Count);
 		Packet.mutable_sell()->set_request_id(++NextRequest);
-		Waiting.insert(NextRequest);
+		Wait(Packet);
 		return Packet;
 	}
 
@@ -309,6 +312,17 @@ namespace MmoWorld
 	std::vector<FItemGain> FInventory::TakeGains()
 	{
 		return std::exchange(Gains, {});
+	}
+
+	void FInventory::Wait(const portfolio::mmo::Packet& Packet, uint32_t Slot)
+	{
+		const auto Used = Filled.find(Slot);
+		Waiting[NextRequest] = { Packet.body_case(), Used != Filled.end() ? Used->second.item_id() : 0 };
+	}
+
+	std::vector<FRequestDone> FInventory::TakeDone()
+	{
+		return std::exchange(Done, {});
 	}
 
 	std::vector<FRequestFailure> FInventory::TakeFailures()

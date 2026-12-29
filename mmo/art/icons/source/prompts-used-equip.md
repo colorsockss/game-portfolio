@@ -48,3 +48,17 @@ Reference guidance: use the five attached reference images only for their painti
 ```text
 Correction: make the staff entirely unadorned oak wood, without any gemstones, orbs, or metal fittings.
 ```
+
+## 검 세 자루와 가죽 투구 (2026-12-28)
+
+`family_1.png`, `family_2.png`, `family_3.png`, `family_7.png`를 Codex의 image_gen으로 다시 뽑았습니다. 세 검이 단검처럼 짧고 서로 비슷했고, 가죽 투구는 모자처럼 보였습니다. 게임에 있던 활, 강철 투구, 판금 갑옷의 아이콘을 참고 그림으로 주었습니다.
+
+```text
+Use the built-in image_gen tool to create FOUR original inventory item icons for a dark-fantasy MMORPG, one image_gen call each, square, with a fully TRANSPARENT background (real alpha), saved in the current directory as family_1.png, family_2.png, family_3.png, family_7.png. Attached images show the house style (a bow, a steel helmet and a full plate armour already in the game): match their painterly rendering, lighting, level of detail and scale exactly. Do not draw with code, no glow halo, no smoke, no background, no text.
+The three swords must read as LONGSWORDS (long two-edged blade about four times the grip, wide crossguard), not daggers, on the same diagonal as the bow (pommel bottom-left... blade tip top-right), and must have clearly different silhouettes and materials:
+- family_1: a worn iron longsword: chipped dull blade with rust spots, plain straight iron crossguard, frayed leather grip, disc pommel.
+- family_2: a polished steel longsword: clean bright blade with a deep fuller, slightly down-curved steel crossguard, dark blue leather grip, faceted pommel.
+- family_3: a knight's holy longsword: broad gleaming blade, large gilded crossguard shaped like spread wings, crimson grip with gold wire, one red gem in the guard.
+- family_7: a boiled-leather warrior's helmet (spangenhelm shape with cheek guards, riveted iron bands and brow plate, worn brown leather), three-quarter view like the attached steel helmet. It must not look like a cap or a hat.
+When saved, reply with one line per file: name, pixel size, whether it has alpha. If image generation is unavailable or out of quota, reply only with "BLOCKED:" and the exact reason.
+```

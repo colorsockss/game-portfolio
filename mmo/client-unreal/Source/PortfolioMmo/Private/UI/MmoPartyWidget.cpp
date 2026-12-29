@@ -38,6 +38,7 @@ void UMmoPartyWidget::Bind(UMmoPartyViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	UI_BIND(Model, EmptyVisibility, UiBind::Find<UMmoTextBlock>(*this, TEXT("EmptyText")), SetVisibility);
+	UI_BIND(Model, EmptyVisibility, UiBind::Find<UWidget>(*this, TEXT("EmptySignSize")), SetVisibility);
 	UI_BIND(Model, LeaveVisibility, LeaveButton, SetVisibility);
 }
 

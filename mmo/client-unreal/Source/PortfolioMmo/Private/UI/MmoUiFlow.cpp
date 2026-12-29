@@ -36,6 +36,7 @@
 #include "UI/MmoUiPaths.h"
 #include "UiRoot.h"
 #include "UI/ViewModels/MmoItemDetailViewModel.h"
+#include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "UI/ViewModels/MmoMenuViewModels.h"
 #include "UI/ViewModels/MmoTradeViewModels.h"
 #include "World/DevCommand.h"
@@ -253,8 +254,16 @@ void UMmoUiFlow::ShowEvents()
 	UMmoSession& Net = Session();
 	UMmoCueSubsystem* Cues = GetLocalPlayer()->GetWorld() ? GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoCueSubsystem>() : nullptr;
 	// 실패한 요청의 이유를 알림 층에 띄운다(93의 알림 틀). 요청 번호가 있는 요청의 실패와 얻은 것(32)도 같다.
+	const AMmoPlayerController* Hunter = Cast<AMmoPlayerController>(PlayerController());
+	const bool bAuto = Hunter && Hunter->IsAutoHunting();
 	for (const portfolio::mmo::FailReason Reason : Net.Combat().TakeNotices())
 	{
+		// 자동 사냥은 대상을 놓치면 스스로 다음 대상을 고른다. 내가 한 일이 아니라서 알리지 않는다.
+		if (bAuto && (Reason == portfolio::mmo::FAIL_REASON_NO_TARGET || Reason == portfolio::mmo::FAIL_REASON_INVALID_TARGET
+			|| Reason == portfolio::mmo::FAIL_REASON_OUT_OF_RANGE || Reason == portfolio::mmo::FAIL_REASON_BLOCKED))
+		{
+			continue;
+		}
 		ShowNotice(MmoText::Get(&Net, UTF8_TO_TCHAR(MmoWorld::FailKey(Reason))), EMmoNoticeTone::Warning);
 	}
 	if (Net.Combat().TakeForceNotice())
@@ -269,36 +278,94 @@ void UMmoUiFlow::ShowEvents()
 	{
 		ShowNotice(MmoText::Get(&Net, TEXT("notice.revivedOnEnter")));
 	}
-	// 필드 보스의 등장(43): 알림 층의 글과 소리. 죽음은 채팅의 시스템 줄로만 알린다.
+	// 필드 보스의 등장(43): 가운데 위의 큰 글과 소리. 죽음은 채팅의 시스템 줄로만 알린다.
 	for (const uint32_t Boss : Net.Bosses().TakeAppeared())
 	{
 		const portfolio::mmo::data::MonstersRow* Row = Net.Data().Monster(Boss);
-		ShowNotice(MmoText::Format(&Net, TEXT("notice.bossAppeared"), { Row ? MmoText::Get(&Net, Row->name_key()).ToString() : FString() }));
+		ShowBanner(Row ? MmoText::Get(&Net, Row->name_key()) : FText(), MmoText::Get(&Net, TEXT("banner.boss")), EMmoNoticeTone::Warning);
 		if (Cues)
 		{
 			Cues->PlayUi(EMmoCue::UiBossAppeared);
 		}
 	}
+	// 한 번에 여럿이 와도 소리는 종류마다 하나만 낸다.
+	TSet<EMmoCue> Heard;
 	for (const uint32_t Skill : Net.Skills().TakeLearned())
 	{
+		Heard.Add(EMmoCue::UiQuest);
 		const portfolio::mmo::data::SkillsRow* Row = Net.Data().Skill(Skill);
 		ShowNotice(MmoText::Format(&Net, TEXT("notice.skillLearned"), { Row ? MmoText::Get(&Net, Row->name_key()).ToString() : FString() }), EMmoNoticeTone::Reward);
 	}
+	for (const MmoWorld::FRequestDone& Done : Net.Inventory().TakeDone())
+	{
+		switch (Done.Kind)
+		{
+		case portfolio::mmo::Packet::kUseItem:
+			if (const portfolio::mmo::data::ItemsRow* Item = Net.Data().Item(Done.ItemId); Cues && Item &&
+				(Item->use() == portfolio::mmo::data::ITEM_USE_HEAL_HP || Item->use() == portfolio::mmo::data::ITEM_USE_HEAL_MP))
+			{
+				if (const APawn* Self = PlayerController() ? PlayerController()->GetPawn() : nullptr)
+				{
+					Cues->Play(EMmoCue::Drink, 0, static_cast<int32>(Item->use()), Self->GetActorLocation());
+				}
+			}
+			break;
+		case portfolio::mmo::Packet::kEquip:
+		case portfolio::mmo::Packet::kUnequip:
+		case portfolio::mmo::Packet::kStorageDeposit:
+		case portfolio::mmo::Packet::kStorageWithdraw:
+			Heard.Add(EMmoCue::UiEquip);
+			break;
+		case portfolio::mmo::Packet::kBuy:
+		case portfolio::mmo::Packet::kSell:
+			Heard.Add(EMmoCue::UiCoin);
+			break;
+		case portfolio::mmo::Packet::kQuestAccept:
+		case portfolio::mmo::Packet::kQuestComplete:
+		{
+			Heard.Add(EMmoCue::UiQuest);
+			const bool bComplete = Done.Kind == portfolio::mmo::Packet::kQuestComplete;
+			// 끝낸 답과 QuestState 가운데 무엇이 먼저 와도 방금 끝낸 퀘스트의 이름을 쓴다.
+			const MmoWorld::FQuestState& Quests = Net.Quests();
+			const int32 Index = static_cast<int32>(Quests.Completed()) - (bComplete && !Quests.IsAccepted() ? 1 : 0);
+			if (Index >= 0 && Index < Net.Data().Quests.rows_size())
+			{
+				ShowBanner(MmoText::Get(&Net, bComplete ? TEXT("banner.questComplete") : TEXT("banner.questAccepted")),
+					MmoText::Get(&Net, Net.Data().Quests.rows(Index).name_key()), EMmoNoticeTone::Reward);
+			}
+			break;
+		}
+		default:
+			break;
+		}
+	}
+	ON_SCOPE_EXIT
+	{
+		for (const EMmoCue Cue : Heard)
+		{
+			if (Cues)
+			{
+				Cues->PlayUi(Cue);
+			}
+		}
+	};
 	for (const MmoWorld::FItemGain& Gain : Net.Inventory().TakeGains())
 	{
-		if (Cues && Gain.Reason == portfolio::mmo::GAIN_REASON_PICK_UP)
+		if (Gain.Reason == portfolio::mmo::GAIN_REASON_PICK_UP || Gain.Reason == portfolio::mmo::GAIN_REASON_GATHER)
 		{
-			Cues->PlayUi(EMmoCue::UiPickUp);
+			Heard.Add(EMmoCue::UiPickUp);
+		}
+		else if (Gain.Reason == portfolio::mmo::GAIN_REASON_CRAFT)
+		{
+			Heard.Add(EMmoCue::UiCraft);
 		}
 		if (Gain.Reason == portfolio::mmo::GAIN_REASON_CRAFT && Ui->IsOpen(EScreen::Craft))
 		{
 			// 제작 화면은 결과의 띠로 알린다.
 			continue;
 		}
-		const portfolio::mmo::data::ItemsRow* Item = Net.Data().Item(Gain.ItemId);
-		ShowNotice(Item
-			? MmoText::Format(&Net, TEXT("notice.gainItem"), { MmoText::Get(&Net, Item->name_key()).ToString(), FString::FromInt(Gain.Count) })
-			: MmoText::Format(&Net, TEXT("notice.gainGold"), { FText::AsNumber(static_cast<uint64>(Gain.Gold)).ToString() }), EMmoNoticeTone::Reward);
+		const bool bItem = Net.Data().Item(Gain.ItemId) != nullptr;
+		ShowGain(bItem ? Gain.ItemId : UMmoItemSlotViewModel::GoldItemId, bItem ? static_cast<int64>(Gain.Count) : static_cast<int64>(Gain.Gold));
 	}
 }
 
@@ -395,13 +462,28 @@ void UMmoUiFlow::RefreshTexts()
 
 void UMmoUiFlow::ShowNotice(const FText& Message, EMmoNoticeTone Tone)
 {
+	WithNotice([Message, Tone](UMmoNoticeWidget& Widget) { Widget.Show(Message, Tone); });
+}
+
+void UMmoUiFlow::ShowGain(uint32 ItemId, int64 Amount)
+{
+	WithNotice([ItemId, Amount](UMmoNoticeWidget& Widget) { Widget.ShowGain(ItemId, Amount); });
+}
+
+void UMmoUiFlow::ShowBanner(const FText& Title, const FText& Detail, EMmoNoticeTone Tone)
+{
+	WithNotice([Title, Detail, Tone](UMmoNoticeWidget& Widget) { Widget.Announce(Title, Detail, Tone); });
+}
+
+void UMmoUiFlow::WithNotice(TFunction<void(UMmoNoticeWidget&)> Use)
+{
 	if (Notice)
 	{
-		Notice->Show(Message, Tone);
+		Use(*Notice);
 		return;
 	}
 	const FSoftClassPath Path = MmoUiPaths::ClassOf(MmoUiPaths::Notice);
-	UAssetManager::GetStreamableManager().RequestAsyncLoad(Path, FStreamableDelegate::CreateWeakLambda(this, [this, Path, Message, Tone]
+	UAssetManager::GetStreamableManager().RequestAsyncLoad(Path, FStreamableDelegate::CreateWeakLambda(this, [this, Path, Use = MoveTemp(Use)]
 	{
 		if (!Ui->GetRoot())
 		{
@@ -413,7 +495,7 @@ void UMmoUiFlow::ShowNotice(const FText& Message, EMmoNoticeTone Tone)
 			Ui->GetRoot()->AddAboveScreens(*Notice);
 			NameTags->SetNotices(*Notice);
 		}
-		Notice->Show(Message, Tone);
+		Use(*Notice);
 	}));
 }
 

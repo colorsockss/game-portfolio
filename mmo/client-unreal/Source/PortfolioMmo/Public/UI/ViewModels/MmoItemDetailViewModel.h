@@ -7,6 +7,7 @@
 
 #include "MmoItemDetailViewModel.generated.h"
 
+class UMmoItemSlotViewModel;
 class UUiScreenManager;
 
 /**
@@ -21,6 +22,11 @@ class PORTFOLIOMMO_API UMmoItemDetailViewModel : public UMmoRequestViewModel
 	GENERATED_BODY()
 
 public:
+	UMmoItemDetailViewModel();
+
+	/** 머리의 큰 칸. */
+	UMmoItemSlotViewModel& GetPicture() const { return *Picture; }
+
 	/** 그 칸을 가리킨다. 칸에 아이템이 없으면 false이고 창을 열지 않는다. */
 	bool Show(UMmoSession& Session, uint32 InSlotIndex, bool bInEquipment);
 
@@ -65,7 +71,11 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FSlateColor NameColor;
 
-	/** 등급, 필요 레벨, 직업, 파는 값의 줄. */
+	/** 등급의 이름. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText GradeName;
+
+	/** 필요 레벨, 직업, 파는 값의 줄. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Info;
 
@@ -120,6 +130,8 @@ public:
 	bool bEquipWaiting = false;
 
 private:
+	UPROPERTY()
+	TObjectPtr<UMmoItemSlotViewModel> Picture;
 
 	/** 가리키는 칸이 있다(창이 열려 있음). */
 	bool bShown = false;

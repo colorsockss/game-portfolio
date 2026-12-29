@@ -59,12 +59,16 @@ class PORTFOLIOMMO_API UMmoSkillCellViewModel : public UMmoViewModel
 	GENERATED_BODY()
 
 public:
-	void Show(const FText& InLabel, UTexture2D* InIcon, bool bInSelected, bool bLearned);
+	void Show(const FText& InLabel, const FText& InNote, UTexture2D* InIcon, bool bInSelected, bool bLearned);
 	void Hide();
 
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Label;
+
+	/** 이름 아래의 글: 배우는 레벨. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Note;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	TObjectPtr<UTexture2D> Icon;
@@ -109,6 +113,13 @@ public:
 	/** 고른 스킬의 이름. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Name;
+
+	/** 고른 스킬의 큰 그림과 이름 아래의 마나·쿨다운. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	TObjectPtr<UTexture2D> Picture;
+
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Cost;
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Detail;

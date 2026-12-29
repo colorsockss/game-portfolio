@@ -58,6 +58,9 @@ public:
 	/** 글 왼쪽에 그림을 놓는다(스킬 창의 칸). 글은 그 옆에서 왼쪽으로 맞춘다. */
 	void SetSideIcon(UTexture2D* Texture);
 
+	/** 옆에 그림이 있는 버튼(SetSideIcon)의 이름 아래에 작은 글을 둔다. */
+	void SetSideNote(const FText& Note);
+
 	/** 그림(아이콘 표의 줄)을 보이고, 없으면 Name의 첫 글자를 IconLetterSize로 쓴다. Name이 비면 빈 칸이다. */
 	void SetIcon(UTexture2D* Texture, const FText& Name);
 
@@ -107,6 +110,9 @@ protected:
 	virtual FReply NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
 private:
+	/** 입력 장치에 맞는 가장 작은 높이. 옆 그림이 버튼의 높이만큼 자리를 쓰므로 글의 왼쪽 여백도 이것으로 정한다. */
+	float MinHeight() const;
+
 	bool bWaiting = false;
 	bool bAllowed = true;
 	FText RowTitle;

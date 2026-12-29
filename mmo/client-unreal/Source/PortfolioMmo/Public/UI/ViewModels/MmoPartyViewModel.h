@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/SlateWrapperTypes.h"
+#include "Styling/SlateBrush.h"
 #include "UI/ViewModels/MmoViewModel.h"
 
 #include "MmoPartyViewModel.generated.h"
@@ -14,7 +15,7 @@ class PORTFOLIOMMO_API UMmoPartyMemberViewModel : public UMmoViewModel
 
 public:
 	/** Id가 0이면 빈 칸이다. */
-	void Set(uint32 Id, const FText& InName, float Hp);
+	void Set(uint32 Id, const FText& InName, float Hp, UTexture2D* Face);
 
 	/** 이 파티원을 대상으로 삼는다. 시야 안일 때만 된다(회복과 강화를 쓰기 쉽게). */
 	void Target();
@@ -28,6 +29,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	float HpPercent = 1.0f;
+
+	/** 직업의 초상. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FSlateBrush Portrait;
 
 private:
 

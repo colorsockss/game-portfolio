@@ -195,6 +195,20 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Description;
 
+	/** 고른 직업. 특성과 스킬(아래의 세 배열)을 채운 뒤에 알린다. */
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	int32 PickedClass = 0;
+
+	/** 최대 레벨의 체력, 공격력, 방어력과 기본 공격의 사거리. 세 직업 중 가장 큰 값이 1이다. */
+	UPROPERTY()
+	TArray<float> Traits;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UTexture2D>> SkillIcons;
+
+	UPROPERTY()
+	TArray<FText> SkillNames;
+
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	bool bKnightSelected = true;
 

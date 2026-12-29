@@ -22,6 +22,9 @@ public:
 	/** 뷰모델의 필드를 이 화면의 위젯에 묶는다(UI_BIND: 지금 값을 넣고, 필드가 알릴 때마다 세터가 불림). 다시 부르면 다시 묶는다. */
 	void Bind(UMmoItemSlotViewModel& Model);
 
+	/** 이 칸이 그릴 항목을 바꾼다. 목록 밖에 하나만 놓은 큰 그림(상세, 상점, 퀘스트 보상)도 이것으로 묶는다. */
+	void Show(UMmoItemSlotViewModel& Model);
+
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeOnListItemObjectSet(UObject* ListItemObject) override;

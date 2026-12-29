@@ -1,12 +1,14 @@
 #include "UI/ViewModels/MmoPartyViewModel.h"
 
+#include "Engine/Texture2D.h"
 #include "Game/MmoPlayerController.h"
 #include "Net/MmoSession.h"
 #include "Screen/HudViews.h"
+#include "UI/MmoIcons.h"
 #include "UI/MmoText.h"
 #include "World/CombatState.h"
 
-void UMmoPartyMemberViewModel::Set(uint32 Id, const FText& InName, float Hp)
+void UMmoPartyMemberViewModel::Set(uint32 Id, const FText& InName, float Hp, UTexture2D* Face)
 {
 	EntityId = Id;
 	UI_SET(Visibility, Id != 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
@@ -14,6 +16,11 @@ void UMmoPartyMemberViewModel::Set(uint32 Id, const FText& InName, float Hp)
 	{
 		UI_SET_TEXT(Name, InName);
 		UI_SET(HpPercent, Hp);
+		if (Face != Portrait.GetResourceObject())
+		{
+			Portrait.SetResourceObject(Face);
+			UI_NOTIFY(Portrait);
+		}
 	}
 }
 
@@ -83,10 +90,12 @@ void UMmoPartyViewModel::Refresh(UMmoSession& InSession)
 	ShownRevision = Party.Revision();
 	ShownLanguage = InSession.Strings().Version();
 	const std::vector<const MmoWorld::FPartyMember*> Others = MmoScreen::OtherMembers(Party, InSession.World().SelfId());
+	const UMmoIcons* Icons = Others.empty() ? nullptr : LoadObject<UMmoIcons>(nullptr, UMmoIcons::Path);
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
 		const MmoWorld::FPartyMember* Member = Index < static_cast<int32>(Others.size()) ? Others[Index] : nullptr;
-		Cells[Index]->Set(Member ? Member->Id : 0, Member ? FText::FromString(UTF8_TO_TCHAR(Member->Name.c_str())) : FText::GetEmpty(), Member ? MmoScreen::HpRatio(*Member) : 1.0f);
+		Cells[Index]->Set(Member ? Member->Id : 0, Member ? FText::FromString(UTF8_TO_TCHAR(Member->Name.c_str())) : FText::GetEmpty(), Member ? MmoScreen::HpRatio(*Member) : 1.0f,
+			Member && Icons ? Icons->Load(EMmoIconKind::Class, static_cast<int32>(Member->Class)) : nullptr);
 	}
 
 	// 파티 창의 줄: 파티장은 이름에 표시하고, 내가 파티장이면 나 말고 내보내기 버튼을 보인다.

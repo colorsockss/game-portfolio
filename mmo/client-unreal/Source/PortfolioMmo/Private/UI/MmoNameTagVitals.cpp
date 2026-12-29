@@ -223,7 +223,10 @@ void UMmoNameTagLayer::PaintMarks(const FGeometry& Geometry, FSlateWindowElement
 		{
 			continue;
 		}
-		// 자신의 마름모와 대상의 안쪽 화살촉은 색이 보이지 않아도 구별된다.
+		// 자신의 마름모와, 대상의 이름과 바를 함께 묶는 꺾쇠는 색이 보이지 않아도 구별된다.
+		const FVector2D Tag = Entry.Value->GetDesiredSize();
+		const float Wide = FMath::Max(static_cast<float>(Tag.X) * .5f, Half) + 7.f;
+		const float Tall = 7.f - static_cast<float>(Tag.Y);
 		for (float Direction : {-1.f, 1.f})
 		{
 			const auto P = [&](float X, float Y) { return Origin + V(Direction * (Half + X), Bottom * .5f + Y); };
@@ -235,8 +238,19 @@ void UMmoNameTagLayer::PaintMarks(const FGeometry& Geometry, FSlateWindowElement
 			}
 			else
 			{
-				Face(P(10,-5), P(10,5), P(1,0), P(1,0), Shade, Shade);
-				Face(P(9,-3), P(9,3), P(3,0), P(3,0), Glint, Gold);
+				const auto Bracket = [&](float Grow, FColor Upper, FColor Lower)
+				{
+					const auto Side = [&](float In, float Out, float T, float B, FColor Top, FColor Low)
+					{
+						Face(Origin + V(Direction * (Wide + In - Grow), T - Grow), Origin + V(Direction * (Wide + Out + Grow), T - Grow),
+							Origin + V(Direction * (Wide + Out + Grow), B + Grow), Origin + V(Direction * (Wide + In - Grow), B + Grow), Top, Low);
+					};
+					Side(4.f, 6.5f, Tall, Height + 3.f, Upper, Lower);
+					Side(-3.f, 4.f, Tall, Tall + 2.5f, Upper, Upper);
+					Side(-3.f, 4.f, Height + .5f, Height + 3.f, Lower, Lower);
+				};
+				Bracket(1.5f, Shade, Shade);
+				Bracket(0.f, Glint, Gold);
 			}
 		}
 	}

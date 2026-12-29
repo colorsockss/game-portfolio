@@ -87,6 +87,7 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			Name->SetFont(Font);
 			Name->SetJustification(ETextJustify::Center);
 			Name->SetWrapTextAt(bBattle ? 204.0f : 125.0f);
+			Name->SetLineHeightPercentage(.84f);
 			Name->SetColorAndOpacity(bBattle ? FLinearColor(1.0f, 0.87f, 0.60f) : FLinearColor(0.93f, 0.95f, 0.82f));
 			Name->SetShadowOffset(FVector2D(1.0, 2.0));
 			Name->SetShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f));
@@ -96,7 +97,7 @@ void UMmoMapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			Slot->SetAlignment(FVector2D(0.5, 0.5));
 			const double HalfHeight = (Zone.max_z() - Zone.min_z()) * MapSize * 0.5 / Field->GridSize();
 			// 북쪽 고원에 속한 성좌궁과 그 지명의 높이를 덜어 낸 중심선을 쓴다.
-			const double Offset = bBattle ? HalfHeight + 18.0 : Zone.safe() ? -HalfHeight - 18.0
+			const double Offset = bBattle ? HalfHeight + 25.0 : Zone.safe() ? -HalfHeight - 18.0
 				: Zone.min_z() > 0 ? HalfHeight * 0.44 : 0.0;
 			Slot->SetPosition(FVector2D(U * MapSize, V * MapSize + Offset));
 			ZoneNames.Add(Name);

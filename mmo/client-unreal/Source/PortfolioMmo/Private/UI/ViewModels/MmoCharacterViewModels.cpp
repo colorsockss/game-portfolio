@@ -57,9 +57,10 @@ void UMmoCharacterViewModel::TogglePet()
 	Net.Send(Packet);
 }
 
-void UMmoSkillCellViewModel::Show(const FText& InLabel, UTexture2D* InIcon, bool bInSelected, bool bLearned)
+void UMmoSkillCellViewModel::Show(const FText& InLabel, const FText& InNote, UTexture2D* InIcon, bool bInSelected, bool bLearned)
 {
 	UI_SET_TEXT(Label, InLabel);
+	UI_SET_TEXT(Note, InNote);
 	UI_SET(Icon, InIcon);
 	UI_SET(bSelected, bInSelected);
 	UI_SET(Opacity, bLearned ? 1.0f : 0.45f);
@@ -99,7 +100,7 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	{
 		if (const portfolio::mmo::data::SkillsRow* Row = Index < SkillIds.Num() ? InSession.Data().Skill(SkillIds[Index]) : nullptr)
 		{
-			Cells[Index]->Show(MmoText::Get(&InSession, Row->name_key()), Icons ? Icons->Load(EMmoIconKind::Skill, Row->id()) : nullptr, Index == Selected, InSession.Skills().IsLearned(Row->id()));
+			Cells[Index]->Show(MmoText::Get(&InSession, Row->name_key()), MmoText::Format(&InSession, TEXT("hud.myLevel"), { FString::FromInt(Row->level()) }), Icons ? Icons->Load(EMmoIconKind::Skill, Row->id()) : nullptr, Index == Selected, InSession.Skills().IsLearned(Row->id()));
 		}
 		else
 		{
@@ -116,6 +117,8 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	}
 	const bool bLearned = InSession.Skills().IsLearned(Skill->id());
 	UI_SET_TEXT(Name, MmoText::Get(&InSession, Skill->name_key()));
+	UI_SET(Picture, Icons ? Icons->Load(EMmoIconKind::Skill, Skill->id()) : nullptr);
+	UI_SET_TEXT(Cost, MmoText::Format(&InSession, TEXT("skills.cost"), { FString::FromInt(Skill->mp()), FString::SanitizeFloat(Skill->cooldown_ms() / 1000.0, 0) }));
 	// 배우지 않았으면 스킬북을 얻는 곳을 알린다.
 	FText Learning = MmoText::Get(&InSession, bLearned ? TEXT("skills.learned") : TEXT("skills.notLearned"));
 	if (const MmoScreen::FItemSource Source = bLearned ? MmoScreen::FItemSource() : MmoScreen::SkillBookSource(InSession.Data(), Skill->id()); Source.bShop)
@@ -129,7 +132,6 @@ void UMmoSkillsViewModel::Refresh(UMmoSession& InSession)
 	const FString Lines[] = {
 		MmoText::Get(&InSession, *FString::Printf(TEXT("skill.desc.%u"), Skill->id())).ToString(),
 		MmoText::Format(&InSession, TEXT("skills.level"), { FString::FromInt(Skill->level()) }).ToString(),
-		MmoText::Format(&InSession, TEXT("skills.cost"), { FString::FromInt(Skill->mp()), FString::SanitizeFloat(Skill->cooldown_ms() / 1000.0, 0) }).ToString(),
 		Learning.ToString(),
 	};
 	UI_SET_TEXT(Detail, FText::FromString(FString::Join(Lines, TEXT("\n"))));

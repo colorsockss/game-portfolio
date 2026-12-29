@@ -78,6 +78,15 @@ public:
 	/** 알림 층에 잠깐 글을 띄운다. */
 	void ShowNotice(const FText& Message, EMmoNoticeTone Tone = EMmoNoticeTone::Info);
 
+	/** 얻은 아이템·골드·경험치(ItemId 0)를 그림과 함께 한 줄로 띄운다(UMmoNoticeWidget::ShowGain). */
+	void ShowGain(uint32 ItemId, int64 Amount);
+
+	/** 개발용: -MmoOpen, -MmoTour, 콘솔의 Mmo.Open이 적은 이름의 화면을 연다. */
+	void OpenNamed(const FString& Screen);
+
+	/** 화면 가운데 위에 큰 글을 잠깐 띄운다. */
+	void ShowBanner(const FText& Title, const FText& Detail, EMmoNoticeTone Tone = EMmoNoticeTone::Info);
+
 	/** 예·아니요를 묻는 팝업. 예를 누르면 OnYes를, 아니요를 누르면 OnNo(있으면)를 부른다. 버튼 글은 Strings의 키로 바꿀 수 있다(파티 초대의 수락·거절. 42). */
 	int32 Confirm(const FText& Message, TFunction<void()> OnYes, TFunction<void()> OnNo = nullptr, const TCHAR* YesKey = TEXT("common.yes"), const TCHAR* NoKey = TEXT("common.no"));
 
@@ -137,9 +146,6 @@ private:
 	/** 개발용 명령줄 옵션으로 화면을 열고 찍는다(MmoUiDev.cpp). */
 	void OpenFromCommandLine();
 
-	/** 개발용: -MmoOpen과 -MmoTour가 적은 이름의 화면을 연다. */
-	void OpenNamed(const FString& Screen);
-
 	/** 개발용: 명령줄의 -MmoShot이 있으면 Delay초 뒤 화면을 한 번 찍는다. */
 	void ShootFromCommandLine(float Delay);
 	void HandlePacket(const portfolio::mmo::Packet& Packet);
@@ -165,6 +171,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UMmoNoticeWidget> Notice;
+
+	/** 알림 위젯을 (처음이면 불러와) 넘겨준다. */
+	void WithNotice(TFunction<void(UMmoNoticeWidget&)> Use);
 
 	/** 이름표와 피해 숫자의 층. HUD와 알림이 생기면 그 자리를 피하도록 알린다. */
 	UPROPERTY()

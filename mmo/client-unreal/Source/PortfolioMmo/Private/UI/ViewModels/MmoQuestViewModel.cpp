@@ -2,11 +2,14 @@
 #include "Screen/MmoScreens.h"
 
 #include "Game/MmoCoordinates.h"
+#include "Game/MmoCueSubsystem.h"
 #include "Game/MmoPlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoText.h"
+#include "UI/MmoUiFlow.h"
 #include "UiScreenManager.h"
+#include "UI/ViewModels/MmoItemSlotViewModel.h"
 
 namespace
 {
@@ -58,6 +61,12 @@ namespace
 	}
 }
 
+UMmoQuestViewModel::UMmoQuestViewModel()
+{
+	GoldTile = CreateDefaultSubobject<UMmoItemSlotViewModel>(TEXT("GoldTile"));
+	ItemTile = CreateDefaultSubobject<UMmoItemSlotViewModel>(TEXT("ItemTile"));
+}
+
 void UMmoQuestViewModel::RefreshView(UMmoSession& InSession)
 {
 	const uint32 Level = MyLevel(InSession);
@@ -80,6 +89,23 @@ void UMmoQuestViewModel::RefreshView(UMmoSession& InSession)
 	const MmoWorld::EQuestMark Mark = State.Mark(Data, InSession.Inventory(), Level);
 	const bool bReport = Mark == MmoWorld::EQuestMark::CanComplete;
 	const FString Giver = GiverOf(&InSession, Data);
+	// 받기 전이거나 월드에 막 들어온 때는 기준만 잡고 알리지 않는다.
+	if (State.IsAccepted() && Level > 0)
+	{
+		if (bReport && LastReport.IsSet() && LastReport->Key == State.Completed() && !LastReport->Value)
+		{
+			Flow().ShowBanner(MmoText::Get(&InSession, TEXT("banner.questGoal")), MmoText::Format(&InSession, TEXT("quest.report"), { Giver }), EMmoNoticeTone::Reward);
+			if (UMmoCueSubsystem* Cues = Player ? Player->GetWorld()->GetSubsystem<UMmoCueSubsystem>() : nullptr)
+			{
+				Cues->PlayUi(EMmoCue::UiQuest);
+			}
+		}
+		LastReport = TPair<uint32, bool>(State.Completed(), bReport);
+	}
+	else
+	{
+		LastReport.Reset();
+	}
 	UI_SET(LineColor, FSlateColor(bReport ? FLinearColor(1.0f, 0.82f, 0.3f) : FLinearColor::White));
 	UI_SET_TEXT(Line, bReport ? MmoText::Format(&InSession, TEXT("quest.report"), { Giver })
 		: Current ? MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Current), FString::FromInt(Progress.Have), FString::FromInt(Progress.Need) })
@@ -95,6 +121,8 @@ void UMmoQuestViewModel::RefreshView(UMmoSession& InSession)
 	{
 		UI_SET_TEXT(Name, MmoText::Get(&InSession, TEXT("quest.allDone")));
 		UI_SET(GoalVisibility, ESlateVisibility::Collapsed);
+		UI_SET(GoldVisibility, ESlateVisibility::Collapsed);
+		UI_SET(ItemVisibility, ESlateVisibility::Collapsed);
 		UI_SET(AcceptVisibility, ESlateVisibility::Collapsed);
 		UI_SET(CompleteVisibility, ESlateVisibility::Collapsed);
 		return;
@@ -102,6 +130,16 @@ void UMmoQuestViewModel::RefreshView(UMmoSession& InSession)
 	UI_SET_TEXT(Name, State.IsAccepted() ? MmoText::Get(&InSession, Quest->name_key()) : MmoText::Format(&InSession, TEXT("quest.next"), { MmoText::Get(&InSession, Quest->name_key()).ToString() }));
 	UI_SET_TEXT(Description, MmoText::Get(&InSession, Quest->description_key()));
 	UI_SET_TEXT(Condition, MmoText::Format(&InSession, TEXT("quest.progress"), { ConditionOf(&InSession, Data, *Quest), FString::FromInt(Progress.Have), FString::FromInt(Quest->count()) }));
+	UI_SET(ConditionRatio, Quest->count() > 0 ? FMath::Min(1.f, static_cast<float>(Progress.Have) / Quest->count()) : 0.f);
+	const auto ShowTile = [&InSession](UMmoItemSlotViewModel& Tile, uint32 ItemId, uint32 Amount)
+	{
+		Tile.ItemId = ItemId;
+		Tile.Amount = Amount;
+		Tile.Refresh(InSession);
+		return Amount > 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+	};
+	UI_SET(GoldVisibility, ShowTile(*GoldTile, UMmoItemSlotViewModel::GoldItemId, Quest->reward_gold()));
+	UI_SET(ItemVisibility, ShowTile(*ItemTile, Quest->reward_item_id(), Quest->has_reward_item_id() ? Quest->reward_item_count() : 0));
 	TArray<FString> Rewards;
 	if (Quest->reward_gold() > 0)
 	{

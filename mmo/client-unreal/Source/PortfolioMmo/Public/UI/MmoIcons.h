@@ -14,6 +14,10 @@ enum class EMmoIconKind : uint8
 	Skill,
 	Effect,
 	Item,
+	/** NPC 머리 위의 표식. 번호는 NpcRole이고, 퀘스트를 받을 수 있으면 10, 끝낼 수 있으면 11이다. */
+	Npc,
+	/** 직업의 초상. 번호는 CharacterClass다. */
+	Class,
 };
 
 /** 아이콘 표의 줄 하나: (종류, 번호) → 그림. */

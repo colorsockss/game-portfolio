@@ -24,11 +24,17 @@ public:
 	/** 입은 장비의 칸이다(SlotIndex는 장비 칸 번호. 34). */
 	bool bEquipment = false;
 
+	/** 골드의 그림을 가진 항목. */
+	static constexpr uint32 GoldItemId = 4001;
+
 	/** 창고의 칸이다(SlotIndex는 창고 칸 번호. 75). */
 	bool bStorage = false;
 
 	/** 0이 아니면 칸이 아니라 그 아이템을 수 없이 그린다(상점의 사기 목록. 37). */
 	uint32 ItemId = 0;
+
+	/** ItemId와 함께 보일 수(퀘스트의 보상). 0이면 수를 쓰지 않는다. */
+	uint32 Amount = 0;
 
 	/** 가리키는 칸을 모델에서 다시 읽는다. 아이템, 수, 언어가 그대로면 아무것도 알리지 않는다. */
 	virtual void Refresh(UMmoSession& Session) override;
@@ -50,10 +56,13 @@ public:
 	/** 등급의 이름 색(일반 회색, 고급 초록, 희귀 파랑, 영웅 보라). */
 	static FLinearColor GradeColor(int32 Grade);
 
+	/** 칸의 바탕에 곱하는 등급의 색. 이름 색보다 짙어 가운데가 밝은 칸 그림에서 등급이 바로 보인다. */
+	static FLinearColor GradeFill(int32 Grade);
+
 public:
 	/** 칸의 테두리 색: 등급의 색. 일반 등급과 빈 칸은 어두운 회색이다. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
-	FLinearColor Grade = FLinearColor(0.055f, 0.057f, 0.065f);
+	FLinearColor Grade = FLinearColor(0.045f, 0.047f, 0.054f);
 
 	/** 아이콘 표의 그림. 없으면 IconVisibility가 감춘다. */
 	UPROPERTY(BlueprintReadOnly, FieldNotify)

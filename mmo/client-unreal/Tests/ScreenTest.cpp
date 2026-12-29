@@ -169,6 +169,10 @@ namespace
 		Expect(Beside.X == 330. && Beside.Y == 204., "keep the usable space beside the minimap");
 		const auto Corner = Layout.Place({ 70., 42., 126., 35. }, false, false, true);
 		Expect(!Corner.Width || !Corner.Overlaps(Bars), "no partial ambient tags across the player bars");
+		const auto NextToSlots = Layout.Place({ 910., 690., 100., 35. }, false, false, true);
+		Expect(NextToSlots.Width == 0., "ambient tags are hidden rather than pushed off their monster");
+		const auto AtEdge = Layout.Place({ 900., 8., 100., 35. }, false, false, true);
+		Expect(AtEdge.Width == 0., "ambient tags are not pulled down over the monster's body");
 		const auto Outside = Layout.Place({ -4., 344., 108., 37. }, false, false, true);
 		Expect(Outside.Width == 0., "offscreen monsters are not pulled into the viewport");
 		const auto Right = Layout.Place({ 1278., 10., 120., 37. });

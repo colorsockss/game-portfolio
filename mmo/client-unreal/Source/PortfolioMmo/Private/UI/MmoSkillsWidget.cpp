@@ -1,6 +1,7 @@
 #include "UI/MmoSkillsWidget.h"
 #include "Screen/MmoScreens.h"
 
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Blueprint/WidgetTree.h"
 #include "Engine/LocalPlayer.h"
@@ -42,6 +43,8 @@ void UMmoSkillsWidget::Bind(UMmoSkillsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
+	UI_BIND(Model, Cost, UiBind::Find<UTextBlock>(*this, TEXT("CostText")), SetText);
+	UI_BIND(Model, Picture, UiBind::Find<UImage>(*this, TEXT("PictureImage")), SetBrushFromTexture);
 	UI_BIND(Model, Detail, UiBind::Find<UTextBlock>(*this, TEXT("DetailText")), SetText);
 	UI_BIND(Model, Hint, UiBind::Find<UTextBlock>(*this, TEXT("HintText")), SetText);
 }
@@ -51,6 +54,7 @@ void UMmoSkillsWidget::Bind(UMmoSkillCellViewModel& Model, int32 Index)
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	UI_BIND(Model, Label, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetLabel);
 	UI_BIND(Model, Icon, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSideIcon);
+	UI_BIND(Model, Note, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSideNote);
 	UI_BIND(Model, Visibility, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetVisibility);
 	UI_BIND(Model, bSelected, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetSelected);
 	UI_BIND(Model, Opacity, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Skill%d"), Index)), SetRenderOpacity);

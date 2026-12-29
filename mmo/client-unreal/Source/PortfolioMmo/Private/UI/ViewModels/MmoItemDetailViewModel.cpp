@@ -21,6 +21,11 @@ namespace
 	}
 }
 
+UMmoItemDetailViewModel::UMmoItemDetailViewModel()
+{
+	Picture = CreateDefaultSubobject<UMmoItemSlotViewModel>(TEXT("Picture"));
+}
+
 bool UMmoItemDetailViewModel::Show(UMmoSession& InSession, uint32 InSlotIndex, bool bInEquipment)
 {
 	const std::optional<MmoScreen::FItemDetailView> View = MmoScreen::ItemDetail(InSession.Data(), InSession.Inventory(), InSession.World().SelfEntity(), InSlotIndex, bInEquipment);
@@ -32,6 +37,8 @@ bool UMmoItemDetailViewModel::Show(UMmoSession& InSession, uint32 InSlotIndex, b
 	SlotIndex = InSlotIndex;
 	bEquipment = bInEquipment;
 	ItemId = View->Item->id();
+	Picture->SlotIndex = static_cast<int32>(InSlotIndex);
+	Picture->bEquipment = bInEquipment;
 	ForgetRequest();
 	ShownVersion = MAX_uint32;
 	Refresh(InSession);
@@ -69,9 +76,12 @@ void UMmoItemDetailViewModel::RefreshView(UMmoSession& InSession)
 	const portfolio::mmo::data::ItemsRow& Item = *View->Item;
 	const auto Text = [&InSession](const FString& Key) { return MmoText::Get(&InSession, Key); };
 
+	Picture->Refresh(InSession);
 	UI_SET_TEXT(Name, MmoItemText::Name(InSession, Item, View->Enchant));
 	UI_SET(NameColor, FSlateColor(UMmoItemSlotViewModel::GradeColor(Item.grade())));
 	TArray<FString> Lines = MmoItemText::Facts(InSession, *View);
+	UI_SET_TEXT(GradeName, FText::FromString(Lines[0]));
+	Lines.RemoveAt(0);
 	Lines.Add(MmoText::Format(&InSession, TEXT("detail.sell"), { FString::FromInt(Item.sell_price()) }).ToString());
 	UI_SET_TEXT(Info, FText::FromString(FString::Join(Lines, TEXT("\n"))));
 	UI_SET_TEXT(Description, MmoItemText::Description(InSession, Item));

@@ -27,6 +27,13 @@ enum class EMmoTrim : uint8
 	Circle,
 	Notice,
 	Belt,
+	/** HUD의 글과 바 뒤에서 화면 안쪽으로 녹는 그늘(왼쪽 끝, 오른쪽 끝). */
+	Soft,
+	SoftRight,
+	/** 화면 가운데 위의 큰 글 뒤: 가장자리가 녹는 그늘과 위아래의 금빛 선. */
+	Banner,
+	/** 원진에 올린 것 위에서 터지는 빛: 성공은 빛살과 불티, 실패는 조각난 장비. SetBurst가 지난 시간을 준다. */
+	Burst,
 };
 
 /** 판의 바탕, 그림자, 가는 선. 아래쪽 위젯의 크기에 맞춰 그리며 입력은 받지 않는다. */
@@ -39,6 +46,16 @@ public:
 	UPROPERTY()
 	EMmoTrim Kind = EMmoTrim::Window;
 
+	/** Burst의 지난 시간(초)과 색. Broken에 그림이 있으면 그 그림이 조각나 흩어진다(강화 실패). */
+	void SetBurst(float Age, const FLinearColor& Color, const FSlateBrush& Broken);
+
+	/** 만드는 동안 원진이 차오르는 비율(0이면 그리지 않는다). 터지는 빛이 나오면 그것이 앞선다. */
+	void SetCharge(float Ratio);
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void ReleaseSlateResources(bool bReleaseChildren) override;
+
+private:
+	TSharedPtr<SWidget> Painted;
 };

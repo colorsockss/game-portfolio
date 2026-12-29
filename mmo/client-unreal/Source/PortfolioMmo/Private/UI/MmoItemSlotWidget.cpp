@@ -21,10 +21,15 @@ void UMmoItemSlotWidget::NativeOnInitialized()
 
 void UMmoItemSlotWidget::NativeOnListItemObjectSet(UObject* ListItemObject)
 {
+	Show(*CastChecked<UMmoItemSlotViewModel>(ListItemObject));
+}
+
+void UMmoItemSlotWidget::Show(UMmoItemSlotViewModel& Model)
+{
 	// 목록이 이 칸 위젯을 다른 항목에 다시 쓴다: 옛 항목의 구독을 떼고 새 항목에 묶는다.
 	NativeOnEntryReleased();
-	Shown = CastChecked<UMmoItemSlotViewModel>(ListItemObject);
-	Bind(*Shown);
+	Shown = &Model;
+	Bind(Model);
 }
 
 void UMmoItemSlotWidget::NativeOnEntryReleased()

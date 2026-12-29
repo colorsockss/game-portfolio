@@ -5,6 +5,7 @@
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
+#include "UI/MmoItemSlotWidget.h"
 #include "UiScreenManager.h"
 #include "UI/ViewModels/MmoItemSlotViewModel.h"
 #include "UI/ViewModels/MmoTradeViewModels.h"
@@ -64,6 +65,7 @@ void UMmoShopWidget::HandleCloseClicked()
 void UMmoShopWidget::Bind(UMmoShopViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
+	UiBind::Find<UMmoItemSlotWidget>(*this, TEXT("PictureTile"))->Show(Model.GetPicture());
 	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
 	UI_BIND(Model, NameColor, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
 	UI_BIND(Model, Info, UiBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);

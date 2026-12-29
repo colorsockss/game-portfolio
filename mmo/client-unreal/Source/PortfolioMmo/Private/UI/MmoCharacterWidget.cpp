@@ -3,10 +3,14 @@
 
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/MmoButtonWidget.h"
+#include "UI/MmoUiFlow.h"
 #include "UiScreenManager.h"
 #include "UI/ViewModels/MmoCharacterViewModels.h"
+#include "UI/ViewModels/MmoInventoryViewModel.h"
+#include "UI/ViewModels/MmoItemSlotViewModel.h"
 
 void UMmoCharacterWidget::NativeOnInitialized()
 {
@@ -15,6 +19,17 @@ void UMmoCharacterWidget::NativeOnInitialized()
 	Bind(*ViewModel);
 	CloseButton->OnClicked().AddUObject(this, &UMmoCharacterWidget::HandleCloseClicked);
 	PetButton->OnClicked().AddUObject(ViewModel, &UMmoCharacterViewModel::TogglePet);
+	// 입은 장비는 가방 창과 같은 항목이다. 누르면 상세를 연다.
+	UTileView* Worn = UiBind::Find<UTileView>(*this, TEXT("EquipGrid"));
+	Worn->SetListItems(GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>()->ViewModel<UMmoInventoryViewModel>()->GetWorn());
+	Worn->OnItemClicked().AddWeakLambda(this, [this](UObject* Item)
+	{
+		const UMmoItemSlotViewModel* Entry = CastChecked<UMmoItemSlotViewModel>(Item);
+		if (Entry->ShownItem() != 0)
+		{
+			GetOwningLocalPlayer()->GetSubsystem<UMmoUiFlow>()->ShowItemDetail(static_cast<uint32>(Entry->SlotIndex), true);
+		}
+	});
 }
 
 void UMmoCharacterWidget::HandleCloseClicked()
