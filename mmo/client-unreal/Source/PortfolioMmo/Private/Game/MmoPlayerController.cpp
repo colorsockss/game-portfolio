@@ -13,6 +13,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Game/MmoCharacter.h"
 #include "Game/MmoCoordinates.h"
+#include "Game/MmoCueSubsystem.h"
 #include "DrawDebugHelpers.h"
 #include "Game/MmoEntityActor.h"
 #include "Game/MmoEntitySubsystem.h"
@@ -311,6 +312,8 @@ void AMmoPlayerController::HandleReconnecting(bool bReconnecting)
 void AMmoPlayerController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
+	// 소리의 크기는 카메라가 아니라 내 캐릭터에서 잰다. 카메라에서 재면 기본 거리(36.5 m)에서 19%, 보스전(47.5 m)에서는 0이 된다. 좌우는 그대로 카메라를 따른다.
+	SetAudioListenerAttenuationOverride(InPawn->GetRootComponent(), FVector::ZeroVector);
 	MoveSender.Reset();
 	// 캐릭터가 보던 쪽과 상관없이 북동쪽이 화면 위인 대각선 시점이다(97. 미니맵은 북쪽이 위라 45° 어긋남).
 	SetControlRotation(FRotator(DefaultPitch, DefaultYaw, 0.0));
@@ -823,7 +826,7 @@ void AMmoPlayerController::HandleMove(const FInputActionValue& Value)
 	if (!Axis.IsNearlyZero())
 	{
 		NoteManual();
-		Intent.Stop(Session().Combat());
+		Intent.Steer(Session().Combat());
 	}
 	const FRotationMatrix Facing(FRotator(0.0, GetControlRotation().Yaw, 0.0));
 	Self->AddMovementInput(Facing.GetUnitAxis(EAxis::X), Axis.Y);
@@ -962,7 +965,15 @@ void AMmoPlayerController::HandlePacket(const portfolio::mmo::Packet& Packet)
 	{
 		const portfolio::mmo::PositionReset& Reset = Packet.position_reset();
 		UE_LOG(LogMmoNet, Display, TEXT("PositionReset to (%d, %d), ack %u"), Reset.x(), Reset.z(), Reset.ack());
-		Self->Teleport(MmoCoordinates::ToWorld(Reset.x(), Reset.z()));
+		const FVector Spot = MmoCoordinates::ToWorld(Reset.x(), Reset.z());
+		// 어긋난 이동의 되돌림은 몇 m 안이고, 부활에는 제 연출이 있다.
+		constexpr double Far = 1000.;
+		const bool bArrives = FVector::Dist2D(Self->GetActorLocation(), Spot) > Far && !Session().World().SelfState().bDead;
+		Self->Teleport(Spot);
+		if (bArrives)
+		{
+			GetWorld()->GetSubsystem<UMmoCueSubsystem>()->Play(EMmoCue::Arrive, 0, 0, Spot + FVector(0., 0., 100.));
+		}
 		// 귀환처럼 사냥하던 자리에서 멀리 옮겨지면 끈다. 켠 채로 두면 둘레에 후보가 없어 켜진 표시만 남는다.
 		const MmoWorld::FPoint Origin = AutoHunt.Origin();
 		if (AutoHunt.IsOn() && FVector2D::Distance(FVector2D(Reset.x(), Reset.z()), FVector2D(Origin.X, Origin.Z)) > Session().Data().Constants.auto_hunt_range() * MmoWorld::Units::PerMeter)
@@ -1033,7 +1044,8 @@ void AMmoPlayerController::UpdateAutoHunt()
 	const MmoWorld::FPoint Here{ MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) };
 	MmoWorld::FCombatState& Combat = Net.Combat();
 	const MmoWorld::FAutoHuntInput Input{ Net.World(), Net.Data(), *Field, Net.Inventory(), Net.Skills(), Combat.Cooldowns(), Here, AutoHunt.Origin(), Combat.Target(),
-		Combat.IsAttacking(), Combat.IsSkillBusy() || Net.Inventory().HasWaiting(), Now, Net.World().Clock().Now(Now), AutoHunt.Excluded(Now), Net.Party().Id() };
+		Combat.IsAttacking(), Combat.IsSkillBusy() || Net.Inventory().HasWaiting(), Now, Net.World().Clock().Now(Now), AutoHunt.Excluded(Now), Net.Party().Id(),
+		Combat.IsActing(Net.World(), Now) };
 	const MmoWorld::FAutoDecision Decision = MmoWorld::FAutoHunt::Decide(Input);
 
 	const auto Target = Net.World().Entities().find(Decision.Id);

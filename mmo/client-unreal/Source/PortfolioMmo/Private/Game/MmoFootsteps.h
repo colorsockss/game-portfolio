@@ -41,6 +41,8 @@ public:
 	void BeginFrame(float DeltaTime, const FVector& Focus, bool bEnabled);
 	void Touch(const FVector& Sole, const FVector& Forward, int32 Foot, float Size, float Weight);
 	void Follow(const USkeletalMeshComponent& Body, TConstArrayView<FMmoFootContact> Pairs, float Size, float Weight);
+	/** 스킬이 물 위에서 터진 자리에서 퍼지는 물결 세 겹. 물이 없는 맵에서는 아무것도 하지 않는다. Radius는 cm. */
+	void Ripple(const FVector& At, double Radius, float Delay);
 	void Flush();
 
 private:

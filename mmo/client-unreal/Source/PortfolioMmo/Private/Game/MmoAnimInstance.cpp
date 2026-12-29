@@ -8,7 +8,7 @@ const FName UMmoAnimInstance::SlotName(TEXT("DefaultSlot"));
 const FName UMmoAnimInstance::UpperSlotName(TEXT("UpperBody"));
 const FName UMmoAnimInstance::UpperBodyBone(TEXT("Abdomen"));
 
-void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop, float EntrySeconds, float From)
+void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop, float EntrySeconds, float From, const MmoStrikes::FPace& Pace)
 {
 	if (Sequence && !DeathMontage)
 	{
@@ -17,7 +17,10 @@ void UMmoAnimInstance::PlayAction(UAnimSequenceBase* Sequence, bool bLoop, float
 		bActionLoop = bLoop;
 		bAreaAction = false;
 		ActionSequence = Sequence;
-		ActionMontage = PlaySlotAnimationAsDynamicMontage(Sequence, bActionFullBody ? SlotName : UpperSlotName, 0.1f, 0.15f, 1.0f, bLoop ? MAX_int32 : 1, -1.f, From);
+		WindupSeconds = Pace.Ready;
+		RecoveryRate = Pace.Recovery;
+		ActionRate = From < Pace.Ready ? Pace.Rate : Pace.Recovery;
+		ActionMontage = PlaySlotAnimationAsDynamicMontage(Sequence, bActionFullBody ? SlotName : UpperSlotName, 0.1f / ActionRate, 0.15f, ActionRate, bLoop ? MAX_int32 : 1, -1.f, From);
 	}
 }
 
@@ -137,6 +140,11 @@ void UMmoAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	{
 		SetCharge(0.f);
 	}
+	if (ActionRate != RecoveryRate && ActionMontage && Montage_IsPlaying(ActionMontage) && Montage_GetPosition(ActionMontage) >= WindupSeconds)
+	{
+		ActionRate = RecoveryRate;
+		Montage_SetPlayRate(ActionMontage, ActionRate);
+	}
 	// 온몸으로 트는 동작 중에 움직이기 시작하면 다리가 미끄러지지 않게 같은 자리부터 상체 슬롯으로 넘긴다(한 그룹이라 온몸의 것은 섞여 꺼짐).
 	// 정지할 때는 더 낮은 기준으로 되돌려 보간 오차로 두 슬롯을 반복 전환하지 않는다.
 	const bool bWantsFullBody = Speed < (bActionFullBody ? StandingSpeed : StandingSpeed * .45f);
@@ -148,7 +156,7 @@ void UMmoAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		{
 			bActionFullBody = bWantsFullBody;
 			ActionMontage = PlaySlotAnimationAsDynamicMontage(ActionSequence, bActionFullBody ? SlotName : UpperSlotName,
-				.1f, .15f, 1.f, bActionLoop ? MAX_int32 : 1, -1.f, Position);
+				.1f, .15f, ActionRate, bActionLoop ? MAX_int32 : 1, -1.f, Position);
 		}
 	}
 }

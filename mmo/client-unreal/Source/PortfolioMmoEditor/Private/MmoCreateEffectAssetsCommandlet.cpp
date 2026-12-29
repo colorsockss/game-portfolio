@@ -10,6 +10,7 @@
 #include "Materials/Material.h"
 #include "MaterialShared.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialExpressionAppendVector.h"
 #include "Materials/MaterialExpressionCameraVectorWS.h"
 #include "Materials/MaterialExpressionConstant3Vector.h"
 #include "Materials/MaterialExpressionCustom.h"
@@ -199,6 +200,8 @@ namespace
 			return nullptr;
 		}
 		Texture->LODGroup = TEXTUREGROUP_Effects;
+		// 이펙트는 1초 안에 끝난다. 스트리밍하면 처음 쓸 때 낮은 밉으로 뭉개진 그림이 끝날 무렵에야 또렷해진다.
+		Texture->NeverStream = true;
 		return Save(Texture->GetPackage(), Texture, Filename) ? Texture : nullptr;
 	}
 
@@ -260,6 +263,9 @@ namespace
 		return Save(Package, System, Filename) ? System : nullptr;
 	}
 
+	/** 자동 노출이 내려간 만큼의 배율(셰이더). 1보다 밝은 맵은 그대로 둔다. */
+	constexpr const TCHAR* ExposureRegain = TEXT("clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)");
+
 	/**
 	 * 모양 겹의 머티리얼(104): 흰 그림의 밝기 × 색(커스텀 프리미티브 데이터 0–2) × 불투명도(3)를 빛으로 더한다. 인스턴스가 그림(Sprite),
 	 * 그림이 세로로 흐르는 속도(PanV. 기둥), 판의 네 가장자리를 흐리는 정도(EdgeFade. 기둥), 가장자리만 밝히는 정도(Fresnel. 방패, 운석)를 정한다.
@@ -301,7 +307,7 @@ namespace
 		// 칼날의 띠(V의 바깥쪽이 가장 밝음)를 그림 대신 그린다.
 		UMaterialExpressionCustom* Custom = NewObject<UMaterialExpressionCustom>(Material);
 		Custom->OutputType = CMOT_Float3;
-		Custom->Code = TEXT(
+		Custom->Code = FString(TEXT("float Regain = ")) + ExposureRegain + TEXT(";\n"
 			"float2 Flow = (Texture2DSample(Noise, NoiseSampler, UV * 0.9 + Time * float2(0.11, 0.17)).rg - 0.5) * Distort;\n"
 			"float2 Moved = UV + Flow + float2(0.0, Time * PanV);\n"
 			"float Mottle = Texture2DSample(Noise, NoiseSampler, Moved * 2.3 + Time * float2(0.04, -0.06)).b;\n"
@@ -321,7 +327,7 @@ namespace
 			"float Cut = (1.0 - Opacity) * 1.2 - 0.1;\n"
 			"float Eaten = smoothstep(Cut, Cut + 0.1, Grain);\n"
 			"float Burn = saturate(1.0 - abs(Grain - Cut - 0.05) * 8.0) * saturate((1.0 - Opacity) * 6.0);\n"
-			"return Tint * Shape * Edge * Rim * Eaten * (1.0 + Burn);");
+			"return Tint * Shape * Edge * Rim * Eaten * (1.0 + Burn) * Regain;");
 		Custom->Inputs.Empty();
 		TArray<UMaterialExpression*> Expressions = { Sprite, Tint, Custom };
 		const auto Input = [&](const TCHAR* Name, UMaterialExpression* Source, int32 Output)
@@ -441,7 +447,10 @@ namespace
 		auto* Shape = NewObject<UMaterialExpressionCustom>(Material);
 		Shape->OutputType = CMOT_Float4;
 		// 냉기에 느려진 몸의 서리(Frost 0–1). 자세를 잡기 전의 자리로 무늬를 붙여 움직여도 미끄러지지 않는다. 발에서 위로 번지고 위를 본 면과 윤곽에 두껍다.
-		Shape->Code = Code + TEXT("\nif (Frost <= 0.) return float4(gleam, intensity);\n"
+		// 스킬에 맞은 몸은 그 스킬의 색으로 달아올랐다가 식는다(Glow의 A가 1에서 0으로).
+		Shape->Code = Code + TEXT("\nfloat ember = saturate(Glow.a*(.16+1.5*rim)); float whole = ember+intensity*(1.-ember);\n"
+			"gleam = (gleam*intensity*(1.-ember)+Glow.rgb*(.55+1.9*rim*Glow.a)*ember)/max(whole,.001); intensity = whole;")
+			+ TEXT("\nif (Frost <= 0.) return float4(gleam*") + ExposureRegain + TEXT(", intensity);\n"
 			"float3 P = (Rest.xyz-Low)/max(Tall.z,1e-3), W = normalize(N), B = pow(abs(normalize(RestN.xyz)),4.); B /= dot(B,1.);\n"
 			// 세 방향에서 입혀 비스듬한 면에서도 무늬가 늘어나지 않는다.
 			"float3 wide = Texture2DSample(Noise,NoiseSampler,P.yz*1.2).rgb*B.x+Texture2DSample(Noise,NoiseSampler,P.xz*1.2+.2).rgb*B.y+Texture2DSample(Noise,NoiseSampler,P.xy*1.2+.4).rgb*B.z;\n"
@@ -472,6 +481,14 @@ namespace
 		Input(TEXT("Flash"), Opacity);
 		Input(TEXT("N"), NewObject<UMaterialExpressionVertexNormalWS>(Material));
 		Input(TEXT("V"), NewObject<UMaterialExpressionCameraVectorWS>(Material));
+		auto* Glow = NewObject<UMaterialExpressionVectorParameter>(Material);
+		Glow->ParameterName = TEXT("Glow");
+		Glow->DefaultValue = FLinearColor(0.f, 0.f, 0.f, 0.f);
+		auto* GlowAll = NewObject<UMaterialExpressionAppendVector>(Material);
+		GlowAll->A.Connect(0, Glow);
+		GlowAll->B.Connect(4, Glow);
+		Material->GetExpressionCollection().AddExpression(Glow);
+		Input(TEXT("Glow"), GlowAll);
 		auto* Frost = NewObject<UMaterialExpressionScalarParameter>(Material);
 		Frost->ParameterName = TEXT("Frost");
 		Frost->DefaultValue = 0.f;
@@ -589,13 +606,15 @@ namespace
 			"float3 p3 = (t<1.) ? c : d;\n"
 			"t -= min(floor(t),2.);\n"
 			"float3 pos = lerp(p1,p2,t*t*(3.-2.*t)) + .5*t*(1.-t)*((p2-p0)*(1.-t)-(p3-p1)*t);\n"
-			"return pos - float3((UV.x-.5)*400.,(UV.y-.5)*400.,(UV.y-.5)*360.);");
+			// 칼끝은 맞는 몸속을 지난다. 카메라 쪽으로 당겨 큰 몬스터에 가려지지 않게 한다.
+			"return pos - 160.*ResolvedView.ViewForward - float3((UV.x-.5)*400.,(UV.y-.5)*400.,(UV.y-.5)*360.);");
 		Material.GetExpressionCollection().AddExpression(Position);
 		Material.GetEditorOnlyData()->WorldPositionOffset.Connect(0, Position);
 	}
 
 	/** 띠 묶음(MakeSwarm)의 가닥마다의 난수 넷. id는 가닥의 번호다. */
-	const FString SwarmRandom = TEXT("float4 r = frac(sin((id+1.)*float4(12.9898,78.233,37.719,93.989))*4375.8545);\n");
+	// Salt는 재생할 때마다 달라지는 정수다(MmoFxActor). 같은 타격을 되풀이해도 불티와 결의 무늬가 겹치지 않는다. 정하지 않은 메시는 0이다.
+	const FString SwarmRandom = TEXT("float4 r = frac(sin((id+1.+37.*Salt)*float4(12.9898,78.233,37.719,93.989))*4375.8545);\n");
 
 	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, bool bSword = false, EBlendMode Blend = BLEND_Additive,
 		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false, float SoftEdge = 0.f,
@@ -614,6 +633,10 @@ namespace
 		Progress->ParameterName = TEXT("Progress");
 		Progress->bUseCustomPrimitiveData = true;
 		Progress->PrimitiveDataIndex = 4;
+		auto* Salt = NewObject<UMaterialExpressionScalarParameter>(Material);
+		Salt->ParameterName = TEXT("Salt");
+		Salt->bUseCustomPrimitiveData = true;
+		Salt->PrimitiveDataIndex = 5;
 		auto* UV = NewObject<UMaterialExpressionTextureCoordinate>(Material);
 		auto* Shader = NewObject<UMaterialExpressionCustom>(Material);
 		Shader->OutputType = Blend == BLEND_AlphaComposite ? CMOT_Float4 : CMOT_Float3;
@@ -638,7 +661,9 @@ namespace
 		if (!bSword)
 		{
 			Pin(TEXT("Phase"), Progress);
+			Pin(TEXT("Salt"), Salt);
 			Material->GetExpressionCollection().AddExpression(Progress);
+			Material->GetExpressionCollection().AddExpression(Salt);
 		}
 		if (bWorldTravel)
 		{
@@ -652,7 +677,7 @@ namespace
 				Source->OutputType = CMOT_Float4;
 				Source->Code = Body;
 				Source->Inputs.Empty();
-				for (const auto& [Key, Node] : { TPair<const TCHAR*, UMaterialExpression*>(TEXT("UV"), UV), TPair<const TCHAR*, UMaterialExpression*>(TEXT("Phase"), Progress) })
+				for (const auto& [Key, Node] : { TPair<const TCHAR*, UMaterialExpression*>(TEXT("UV"), UV), TPair<const TCHAR*, UMaterialExpression*>(TEXT("Phase"), Progress), TPair<const TCHAR*, UMaterialExpression*>(TEXT("Salt"), Salt) })
 				{
 					FCustomInput& Entry = Source->Inputs.AddDefaulted_GetRef();
 					Entry.InputName = Key;
@@ -692,6 +717,9 @@ namespace
 			FCustomInput& Time = Motion->Inputs.AddDefaulted_GetRef();
 			Time.InputName = TEXT("Phase");
 			Time.Input.Connect(0, Progress);
+			FCustomInput& Dice = Motion->Inputs.AddDefaulted_GetRef();
+			Dice.InputName = TEXT("Salt");
+			Dice.Input.Connect(0, Salt);
 			Material->GetExpressionCollection().AddExpression(Motion);
 			if (bWorldTravel)
 			{
@@ -757,7 +785,16 @@ namespace
 		}
 		else
 		{
-			Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Shader);
+			auto* Regain = NewObject<UMaterialExpressionCustom>(Material);
+			Regain->OutputType = CMOT_Float1;
+			Regain->Code = FString(TEXT("return ")) + ExposureRegain + TEXT(";");
+			Regain->Inputs.Empty();
+			auto* Lit = NewObject<UMaterialExpressionMultiply>(Material);
+			Lit->A.Connect(0, Shader);
+			Lit->B.Connect(0, Regain);
+			Material->GetExpressionCollection().AddExpression(Regain);
+			Material->GetExpressionCollection().AddExpression(Lit);
+			Material->GetEditorOnlyData()->EmissiveColor.Connect(0, Lit);
 		}
 		Material->PostEditChange();
 		return SaveSimple(Material) ? Material : nullptr;
@@ -1193,23 +1230,11 @@ namespace
 	/** 타격이 확정된 줄만 다룬다. 발사·시전·광역 예고의 시점과 범위는 건드리지 않는다. */
 	bool RefineSword(UMmoCues& Cues)
 	{
-		UTexture2D* Noise = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Environment/Ground/noise"));
-		if (!Noise)
-		{
-			UE_LOG(LogMmoCreateEffectAssets, Error, TEXT("Run create_content.py first: the ground noise texture is missing"));
-			return false;
-		}
-		UMaterial* Light = MakeStreakMaterial(TEXT("M_SwordWake"), TEXT(
-			"float u = saturate(UV.x), v = saturate(UV.y);\n"
-			// 호를 따라 길게 늘어난 결. 뒤로 갈수록, 안쪽일수록 먼저 끊어져 바람에 찢긴 자락이 된다.
-			"float n = Texture2DSample(Noise,NoiseSampler,float2(u*.35,v*1.9)).r*.6+Texture2DSample(Noise,NoiseSampler,float2(u*.8+.37,v*5.3)).b*.4;\n"
-			"float torn = smoothstep(-.10,.35,saturate((n-.35)*3.3)-.15-.45*u-.35*(1.-v));\n"
-			"float body = torn*smoothstep(.10,.85,v)*(1.-smoothstep(.95,1.,v));\n"
-			// 바깥 날은 가늘고 하얗게 달고 뒤로 갈수록 색만 남는다.
-			"float rim = exp2(-1500.*(v-.95)*(v-.95)), halo = exp2(-420.*(v-.93)*(v-.93));\n"
-			"float hot = pow(1.-u,1.6), tail = (1.-smoothstep(.55,1.,u))*smoothstep(-.02,.02,u);\n"
-			"float3 light = Tint*(body*(.12+.46*hot)+halo*(.14+.34*hot)*(.4+.6*torn))+(Tint*.6+float3(6.4,5.4,3.8))*rim*(.20+1.05*hot);\n"
-			"return Power*tail*float4(light,saturate(.36*body+.30*halo));"), 0.f, true, BLEND_AlphaComposite, Noise);
+		UTexture2D* Streaks = ImportParticle(TEXT("streaks"));
+		// 실제 칼끝이 지나간 자리다. U는 칼날(0)에서 꼬리(1)로 간다.
+		UMaterial* Light = Streaks ? MakeStreakMaterial(TEXT("M_SwordWake"), *Blade(TEXT(
+			"float u = saturate(UV.x), v = saturate(UV.y), age = u, late = u*.9, fresh = 1.-u, flow = 0.;\n"
+			"float show = (1.-smoothstep(.55,1.,u))*smoothstep(-.02,.02,u);\n")), 0.f, true, BLEND_AlphaComposite, Streaks) : nullptr;
 		if (!Light)
 		{
 			return false;
@@ -1639,6 +1664,12 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 		{
 			return 1;
 		}
+		if (bPlayerVfx)
+		{
+			USoundClass* Class = LoadObject<USoundClass>(nullptr, TEXT("/Game/Effects/SC_Effects.SC_Effects"));
+			USoundAttenuation* Falloff = LoadObject<USoundAttenuation>(nullptr, TEXT("/Game/Effects/SA_Effects.SA_Effects"));
+			AssignSounds(*Saved, [&](const FString& Name) { return SourceOf(*Name).IsEmpty() ? nullptr : CreateSound(*Name, {}, Class, Falloff, false); });
+		}
 		UPackage* Package = Saved->GetPackage();
 		const FString Filename = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
 		FSavePackageArgs Args;
@@ -1650,7 +1681,7 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	// 효과음은 짧으므로 미리 올려 둔다. 처음 틀 때 읽기 시작하면 불러오는 중에 누른 버튼 소리가 1.5초 늦는다. 긴 배경 음악은 흘려 읽는다.
 	Effects->Properties.LoadingBehavior = ESoundWaveLoadingBehavior::RetainOnLoad;
 	USoundAttenuation* Attenuation = CreateSimple<USoundAttenuation>(TEXT("SA_Effects"));
-	// 4 m 안은 그대로, 그 밖은 40 m까지 줄어든다(카메라 거리 13–36 m).
+	// 내 캐릭터에서 4 m 안은 그대로, 그 밖은 40 m까지 줄어든다(거리는 AMmoPlayerController가 캐릭터에서 재게 한다).
 	Attenuation->Attenuation.AttenuationShapeExtents = FVector(400.0, 0.0, 0.0);
 	Attenuation->Attenuation.FalloffDistance = 4000.0f;
 	if (!SaveSimple(Effects) || !SaveSimple(Music) || !SaveSimple(Attenuation))
@@ -1796,6 +1827,11 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	{
 		return 1;
 	}
-	return RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) && RefineSword(*Cues) &&
-		RefineConditions(*Cues) && RefinePlayerVfx(*Cues) && BuildZoneAir() && SaveSimple(Cues) ? 0 : 1;
+	const bool bRefined = RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) && RefineSword(*Cues) &&
+		RefineConditions(*Cues) && RefinePlayerVfx(*Cues);
+	if (bRefined)
+	{
+		AssignSounds(*Cues, [&](const FString& Name) { return SourceOf(*Name).IsEmpty() ? nullptr : CreateSound(*Name, {}, Effects, Attenuation, false); });
+	}
+	return bRefined && BuildZoneAir() && SaveSimple(Cues) ? 0 : 1;
 }

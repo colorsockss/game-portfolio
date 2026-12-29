@@ -25,14 +25,14 @@ void UMmoSwordWake::BeginSwing(UAnimSequenceBase* Sequence, uint32 SkillId)
 	Motion = Sequence;
 	bSlashing = SkillId != 0;
 	// 잔상의 색과 길이를 스킬의 참격 이펙트에 맞춘다.
-	Color = SkillId == 105 ? FLinearColor(6.f, 0.f, .34f) : SkillId == 104 ? FLinearColor(5.8f, .9f, 0.f) : FLinearColor(5.8f, 1.35f, 0.f);
+	Color = SkillId == 105 ? FLinearColor(9.f, .95f, .85f) : SkillId == 104 ? FLinearColor(9.f, 3.f, .9f) : FLinearColor(10.f, 5.2f, 1.8f);
 	Reach = bSlashing ? 1.42 : 1.26;
 	// 기본 공격은 준비가 끝난 뒤 오른손 내려베기 한 번만 따라간다. 검을 거두기 전에 궤적을 고정한다.
 	if (!bSlashing)
 	{
 		Start = 11.f / 30.f;
 		TraceEnd = 15.f / 30.f;
-		End = 17.5f / 30.f;
+		End = 21.f / 30.f;
 	}
 	else if (SkillId == 104)
 	{
@@ -92,11 +92,9 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		{
 			return;
 		}
-		// 한손 내려베기는 30fps에서 검끝만 한 프레임에 2m 이상 이동한다.
-		// 본체 이동으로 순간이동을 판정하고 스킬의 기존 검끝 제한은 유지한다.
-		const bool bJump = FVector::DistSquared(BodyLocation, Previous.BodyLocation) > FMath::Square(152.)
-			|| (bSlashing && FVector::DistSquared(Tip, Previous.Tip) > FMath::Square(152.));
-		if (Time < Previous.Time || Time - Previous.Time > .11f || bJump)
+		// 검끝은 30fps에서 한 프레임에 2m 넘게 움직이므로 순간이동은 본체의 이동으로 가린다.
+		const bool bJump = FVector::DistSquared(BodyLocation, Previous.BodyLocation) > FMath::Square(152.);
+		if (Time < Previous.Time || Time - Previous.Time > .2f || bJump)
 		{
 			History.Reset();
 			SetVisibility(false);

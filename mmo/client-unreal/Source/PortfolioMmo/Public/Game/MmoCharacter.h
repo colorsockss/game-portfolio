@@ -21,11 +21,15 @@ class AMmoCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
+	/** 캐릭터 창에서 가까이 보는 정도(0 평소 ~ 1 가까이). 이름표 층이 그만큼 흐려진다. */
+	float PortraitAmount() const { return Portrait; }
+
 	AMmoCharacter();
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void CalcCamera(float DeltaSeconds, FMinimalViewInfo& View) override;
 
 	/** 카메라를 당기거나 민다. 양수가 가까이다. */
 	void Zoom(float Amount);
@@ -35,12 +39,14 @@ public:
 
 	/** 카메라를 흔든다(내가 맞음은 기본 세기, 큰 스킬의 착지는 연출 표의 세기. 105). 콘솔 변수 Mmo.CameraShake가 0이면 흔들지 않는다. */
 	void Shake(float Strength = 12.0f);
+	/** 스킬이 터진 자리의 풀을 바깥으로 눕힌다. Radius(cm)까지 퍼졌다가 다시 선다. Delay초 뒤에 시작한다. */
+	void Gust(const FVector& At, double Radius, float Delay);
 
 	/** 필드에서 내 캐릭터와 손에 든 장비만 받는 측면 반사광을 카메라 방향에 맞춘다. */
 	void UpdateSideLight(bool bHigh, UStaticMeshComponent* Weapon);
 
 	/** 전투 표식과 같은 대상의 몸통을 카메라에서 볼 수 있게 한다. */
-	void SetCombatCenter(const TOptional<FVector>& Center) { CombatCenter = Center; }
+	void SetCombatCenter(const TOptional<FVector>& Center, float Size) { CombatCenter = Center; CombatSize = Size; }
 
 	/** 전투 대상과 독립적으로, 화면에 그리는 근접 몬스터의 가슴 위치만 전달한다. */
 	void SetNearbyBodies(TConstArrayView<FVector> Bodies) { NearbyBodies.Reset(Bodies.Num()); NearbyBodies.Append(Bodies); }
@@ -66,6 +72,8 @@ private:
 	TObjectPtr<UMaterialParameterCollection> FieldTouch;
 	FVector3f TargetBend = FVector3f::ZeroVector;
 	TOptional<FVector> CombatCenter;
+	/** 노리는 대상의 키를 사람 키로 나눈 값(1 이상). 큰 몸은 가린 것을 그만큼 넓게 걷는다. */
+	float CombatSize = 1.f;
 	TArray<FVector> NearbyBodies;
 	TMap<TWeakObjectPtr<UStaticMeshComponent>, FOpenings> Occluders;
 
@@ -78,8 +86,17 @@ private:
 	/** 고른 카메라 거리(휠과 두 손가락). 카메라가 놓일 자리가 막는 것 안이면 그보다 당긴다. */
 	float WantedArmLength = 0.0f;
 
+	/** 캐릭터 창을 열고 서 있는 동안 앞에서 가까이 보는 정도(0 평소 ~ 1 가까이)와 그 시선의 방향. */
+	float Portrait = 0.0f;
+	bool bAlone = false;
+	FRotator PortraitView = FRotator::ZeroRotator;
+	double LastCombat = -100.0;
+
 	/** 흔들림이 끝나는 때(초, FPlatformTime)와 그 세기(cm). */
 	double ShakeUntil = 0.0;
+	FVector GustAt = FVector::ZeroVector;
+	double GustRadius = 0.;
+	float GustAge = 1.f;
 	float ShakeStrength = 0.0f;
 
 	/** 모습을 불러오는 동안 보이는 단순한 메시. */

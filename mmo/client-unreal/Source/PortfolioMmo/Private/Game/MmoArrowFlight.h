@@ -36,15 +36,15 @@ namespace MmoArrowFlight
 		return FTransform(Axis.Rotation(), Start + First, FVector(Axis.Size() / 100., 1., 1.));
 	}
 
-	// 화살비 전용 동작은 30fps로 12번째 자세에서 놓고 16번째 자세에서 첫 화살이 떨어진다.
+	// 화살비 전용 동작은 11/30초의 자세에서 놓는다. 화살은 하늘로 사라지고, 한 박자 쉰 뒤에 비로 쏟아진다.
 	// 시위에서 화살촉까지의 메시 공간 벡터다. 블렌더에서 잰 m 단위를 cm로 바꾸고 전방 축을 반전한다.
 	inline const FVector RainDraw(-.031, 33.902, 63.557);
-	inline constexpr double RiseSeconds = 4. / 30.;
+	inline constexpr double RiseSeconds = .2;
 	inline FPath Rise(const FVector& Aim, double Elapsed)
 	{
 		const double T = FMath::Clamp(Elapsed, 0., RiseSeconds);
-		// 발사 자세의 시위 방향으로 첫 낙하 전까지 약 5.1m 올라간다.
-		const FVector Velocity = Aim.GetSafeNormal() * 4510.;
+		// 발사 자세의 시위 방향으로 화면 위까지 약 13m 올라간다.
+		const FVector Velocity = Aim.GetSafeNormal() * 7520.;
 		return { Velocity * T - FVector::UpVector * (490. * T * T), Velocity - FVector::UpVector * (980. * T) };
 	}
 

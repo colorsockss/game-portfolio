@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "Game/MmoStrikes.h"
 
 #include "MmoAnimInstance.generated.h"
 
@@ -41,8 +42,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Mmo")
 	float StrideRate = 1.f;
 
-	/** 현재 동작을 끊고 From초부터 재생한다. 진입 보폭을 직접 담은 동작은 EntrySeconds까지 이동 중에도 온몸으로 재생한다. */
-	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f, float From = 0.f);
+	/** 현재 동작을 끊고 From초(동작의 자리)부터 재생한다. 진입 보폭을 직접 담은 동작은 EntrySeconds까지 이동 중에도 온몸으로 재생한다. Windup초까지는 Rate배로 틀고, 맞은 뒤에는 원래 빠르기로 돌아온다. */
+	void PlayAction(UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f, float From = 0.f, const MmoStrikes::FPace& Pace = {});
 
 	/** 범위기의 적중은 전용 클립의 중간이다. 남은 시간에 따라 준비 자세부터 한 번만 튼다. */
 	void PrepareAreaStrike(UAnimSequenceBase* Sequence, float Remaining);
@@ -81,6 +82,9 @@ private:
 	bool bActionFullBody = false;
 	float FullBodyEntrySeconds = 0.f;
 	bool bActionLoop = false;
+	float WindupSeconds = 0.f;
+	float ActionRate = 1.f;
+	float RecoveryRate = 1.f;
 	bool bAreaAction = false;
 	bool bCharging = false;
 	void SetCharge(float Amount);

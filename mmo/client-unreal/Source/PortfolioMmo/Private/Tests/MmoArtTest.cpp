@@ -1303,7 +1303,7 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 		const UStaticMesh* Mark = State->Layers[0].Mesh.LoadSynchronous();
 		TestTrue(TEXT("Condition geometry and shader"), Mark && Mark->GetMaterial(0) &&
 			Mark->GetMaterial(0) == State->Layers[0].Material.LoadSynchronous() &&
-			Mark->GetNumTriangles(0) == (Cue == EMmoCue::Snared ? 216 : 12));
+			Mark->GetNumTriangles(0) == (Cue == EMmoCue::Snared ? 176 : 12));
 		if (!Mark || !Mark->GetRenderData())
 		{
 			return false;
@@ -1492,7 +1492,7 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 			};
 			TestTrue(TEXT("Critical reaches farther with a brief flash in the class color"), Reach(*Critical) > 1.5 * Reach(*Hit) &&
 				Critical->Layers[0].Duration <= .3f && Critical->Layers[0].Color == Hit->Layers[0].Color);
-			TestTrue(TEXT("Critical keeps the hit sound"), !Critical->Sound.IsNull() && Critical->Sound == Hit->Sound);
+			TestTrue(TEXT("Critical has its own sound"), !Critical->Sound.IsNull() && Critical->Sound != Hit->Sound);
 			continue;
 		}
 		int32 Count = 0;

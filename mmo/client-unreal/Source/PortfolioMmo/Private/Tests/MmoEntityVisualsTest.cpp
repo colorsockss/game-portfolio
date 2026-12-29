@@ -5,9 +5,13 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Animation/AnimSequence.h"
+#include "Data/GameData.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StreamableManager.h"
 #include "Game/MmoEntityVisuals.h"
+#include "Game/MmoStrikes.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMmoLookPathsTest, "Mmo.Look.Paths", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -80,6 +84,26 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 					AddError(TEXT("Missing player animation"));
 				}
 			}
+		}
+	}
+
+	// 동작은 데이터의 맞는 때와 끝나는 때에 맞춰 튼다. 둘이 크게 벌어지면 너무 빨리 감기거나 늘어진다.
+	TArray<uint8> Bytes;
+	portfolio::mmo::data::Skills Skills;
+	TestTrue(TEXT("The skills table loads"), FFileHelper::LoadFileToArray(Bytes, *(FPaths::ProjectDir() / TEXT("../shared/data/files/Skills.bytes"))) &&
+		Skills.ParseFromArray(Bytes.GetData(), Bytes.Num()));
+	for (const portfolio::mmo::data::SkillsRow& Skill : Skills.rows())
+	{
+		const FMmoEntityVisual* Look = Skill.has_class_() ? Visuals->Find(UMmoEntityVisuals::PlayerKind(), Skill.class_()) : nullptr;
+		const UAnimSequence* Dedicated = Look ? Look->SkillMotions.FindRef(Skill.id()).LoadSynchronous() : nullptr;
+		if (const UAnimSequence* Motion = Dedicated ? Dedicated : Look ? Look->Skill.LoadSynchronous() : nullptr)
+		{
+			// 화살과 불덩이는 손을 떠나는 때가 동작의 때다.
+			const float Hit = (Skill.cast_ms() + Skill.hit_delay_ms()) * .001f - MmoStrikes::Flight(Skill.id());
+			const MmoStrikes::FPace Pace = MmoStrikes::Pace(MmoStrikes::Authored(0, Skill.id()), Motion->GetPlayLength(), Hit, (Skill.cast_ms() + Skill.action_ms()) * .001f);
+			TestTrue(FString::Printf(TEXT("Skill %u keeps a believable pace (%.2f, %.2f)"), Skill.id(), Pace.Rate, Pace.Recovery), Pace.Rate >= 1.f && Pace.Rate <= 2.6f && Pace.Recovery >= .95f && Pace.Recovery <= 1.5f);
+			TestTrue(FString::Printf(TEXT("Skill %u strikes on its authored pose"), Skill.id()), FMath::IsNearlyEqual(Pace.At(Hit), MmoStrikes::Authored(0, Skill.id()), .001f));
+			TestTrue(FString::Printf(TEXT("Skill %u settles when the next one may start"), Skill.id()), FMath::IsNearlyEqual(Pace.At((Skill.cast_ms() + Skill.action_ms()) * .001f), Motion->GetPlayLength() - MmoStrikes::Settle, .001f));
 		}
 	}
 

@@ -112,11 +112,11 @@ namespace MmoCharacterLook
 		}
 	}
 
-	void PlayAction(USkeletalMeshComponent& Mesh, UAnimSequenceBase* Sequence, bool bLoop, float EntrySeconds, float From)
+	void PlayAction(USkeletalMeshComponent& Mesh, UAnimSequenceBase* Sequence, bool bLoop, float EntrySeconds, float From, const MmoStrikes::FPace& Pace)
 	{
 		if (UMmoAnimInstance* Instance = Cast<UMmoAnimInstance>(Mesh.GetAnimInstance()))
 		{
-			Instance->PlayAction(Sequence, bLoop, EntrySeconds, From);
+			Instance->PlayAction(Sequence, bLoop, EntrySeconds, From, Pace);
 		}
 	}
 

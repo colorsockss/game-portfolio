@@ -49,9 +49,12 @@ public:
 
 	/**
 	 * 한 번 트는 연출(이펙트와 3D 소리)을 Location에 튼다. Facing은 모양 겹의 방향(시전자가 대상을 보는 쪽), Hold는 시전 동안 남는 겹의
-	 * 시간(초)이다. 모양 액터를 띄웠으면 그것을(시전의 연출을 끊을 때 Finish), 아니면 nullptr.
+	 * 시간(초), Hue는 겹의 빛깔을 바꿀 색(투명이면 그대로)이다. 모양 액터를 띄웠으면 그것을(시전의 연출을 끊을 때 Finish), 아니면 nullptr.
 	 */
-	AMmoFxActor* Play(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location, const FRotator& Facing = FRotator::ZeroRotator, float Hold = 0.0f);
+	AMmoFxActor* Play(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location, const FRotator& Facing = FRotator::ZeroRotator, float Hold = 0.0f,
+		const FLinearColor& Hue = FLinearColor::Transparent);
+	/** Play에서 소리만 낸다. */
+	void PlaySound(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location);
 
 	/** 화살 또는 발광탄을 하나 생성한다. 잔상을 포함해 연출 상한에 한 개로 센다. */
 	AMmoFxActor* StartProjectile(int32 Kind, int32 Key, const FMmoEntityVisual* Look, const FVector& Location);
@@ -67,6 +70,9 @@ public:
 
 	/** 피격 번쩍임의 머티리얼(연출 표의 HitFlash). 표가 없으면 nullptr. */
 	UMaterialInterface* HitFlashMaterial();
+
+	/** 스킬에 맞은 몸이 달아오르는 색. 맞는 연출의 빛과 같은 색이고 가장 밝은 성분이 1이다. */
+	FLinearColor GlowOf(int32 Skill);
 	UStaticMesh* SwordRibbon();
 
 	virtual void Tick(float DeltaTime) override;
@@ -84,6 +90,8 @@ private:
 
 	/** 내 캐릭터가 있는 구역의 종류(월드에 없으면 0). */
 	int32 MyZoneKind() const;
+	/** 그 자리의 땅에서 이는 먼지의 색. 흙이면 투명(표의 색을 그대로 쓴다). */
+	FLinearColor GroundDust(const FVector& Location) const;
 
 	UPROPERTY()
 	TObjectPtr<UMmoCues> Cues;

@@ -109,7 +109,7 @@ void UMmoFootsteps::Touch(const FVector& Sole, const FVector& Forward, int32 Foo
 	{
 		return;
 	}
-	const double Span = FMath::Clamp(Size * .88, .57, 1.47);
+	const double Span = FMath::Clamp(Size * .88, .57, 1.47) * 1.6;
 	const FVector Position(Sole.X, Sole.Y, 11.);
 	Transforms.Emplace(FRotator(0., Forward.Rotation().Yaw, 0.), Position, FVector(Span * 1.14, Span, 1.));
 	// 음수 수명은 발목 단면을 뜻한다. 이동 중 무늬가 미끄러지지 않도록 발마다 위상을 고정한다.
@@ -218,6 +218,20 @@ void UMmoFootsteps::Follow(const USkeletalMeshComponent& Body, TConstArrayView<F
 	}
 }
 
+void UMmoFootsteps::Ripple(const FVector& At, double Radius, float Delay)
+{
+	if (!Active || LeavesPrints(Active))
+	{
+		return;
+	}
+	for (int32 I = 0; I < 3 && Marks.Num() < 48; ++I)
+	{
+		// 나이가 0이 될 때까지는 그리지 않는다. 뒤따르는 물결일수록 좁고 약하다.
+		const double Span = Radius * .02 * (1. - .24 * I);
+		Marks.Add({ FTransform(FRotator(0., At.X + I * 67., 0.), FVector(At.X, At.Y, 2.2 + I * .1), FVector(Span, Span, 1.)), 2.4f - .6f * I, -Delay - .17f * I, FMath::Frac(I * .618034f) });
+	}
+}
+
 void UMmoFootsteps::Flush()
 {
 	if (Marks.IsEmpty() && Transforms.IsEmpty())
@@ -230,6 +244,10 @@ void UMmoFootsteps::Flush()
 	}
 	for (const FMark& Mark : Marks)
 	{
+		if (Mark.Age < 0.f)
+		{
+			continue;
+		}
 		Transforms.Add(Mark.Transform);
 		Attributes.Add(Mark.Age);
 		Attributes.Add(Mark.Weight);

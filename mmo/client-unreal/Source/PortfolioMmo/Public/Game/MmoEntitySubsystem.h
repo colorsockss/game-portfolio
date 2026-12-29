@@ -6,6 +6,7 @@
 #include "World/BossWatch.h"
 #include "World/CombatState.h"
 #include "World/DrawSelection.h"
+#include "World/Inventory.h"
 #include "World/PathFinder.h"
 
 #include "MmoEntitySubsystem.generated.h"
@@ -106,6 +107,12 @@ struct FMmoEntityView
 	TObjectPtr<UMaterialInstanceDynamic> FlashMaterial;
 	TOptional<double> FlashUntil;
 	float FlashPeak = 0.f;
+	/** 섬광 뒤에 스킬의 색으로 식는 시간(초. 평타면 0)과 그 색. */
+	double GlowSeconds = 0.;
+	FLinearColor Glow = FLinearColor::Transparent;
+	/** 이 개체가 쓴 스킬과, 그 스킬의 피해로 보는 마지막 때(초). 피해 사건에는 직선 발사체의 스킬만 번호가 실린다. */
+	uint32 StrikingSkill = 0;
+	double StrikingUntil = 0.;
 
 	/** 보이는 정도(0 안 보임 ~ 1 다 보임). 처음 그리기 전에는 비어 있고, 내 캐릭터는 쓰지 않는다(59). */
 	TOptional<float> Shown;
@@ -115,6 +122,11 @@ struct FMmoEntityView
 
 	/** 시전 동작을 트는 동안 그 시전이 끝나는 서버 틱(틀지 않으면 비어 있음). */
 	TOptional<uint32> CastEnd;
+
+	/** 채집이나 제작을 하는 동안 손놀림의 종류(EMmoCue::Work의 키), 손이 닿는 자리, 다음 손놀림의 때. */
+	TOptional<int32> Work;
+	FVector WorkPoint = FVector::ZeroVector;
+	double NextWork = 0.;
 
 	/** 그 시전의 연출(104. 시전이 끝나거나 끊기거나 개체가 나가면 흐리고 끝냄): 발밑의 문양과 손에 모이는 빛. */
 	TWeakObjectPtr<AMmoFxActor> ChargeSeal;
@@ -215,6 +227,9 @@ private:
 	/** 몸에 덮는 섬광과 서리의 재질. 처음 쓸 때 만들고, 연출 표가 아직 없으면 nullptr. */
 	UMaterialInstanceDynamic* BodyOverlay(FMmoEntityView& View);
 
+	/** 내가 든 무기의 강화 단계에 맞춘 빛. 늘 성공하는 +3까지는 없다(nullptr). */
+	UMaterialInterface* AuraOf(const MmoWorld::FInventory& Inventory);
+
 	/**
 	 * 펫(96): 나와 있는 펫이 0이 아닌 플레이어마다 펫 액터를 두고 MmoWorld::NextPetPosition의 자리에 놓는다. 내 펫은 줍는 거리 안의
 	 * 주울 수 있는 드롭 쪽을 향한다. 그래픽 품질 낮음에서는 남의 펫을 그리지 않는다. 충돌이 없어 누를 수 없다.
@@ -269,10 +284,13 @@ private:
 	void DrawFacingAndFlashes(double Now, float DeltaTime, const MmoData::FGameData& Data, const AActor* Viewer, uint32 Selected);
 
 	/** 맞은 개체를 0.1초 번쩍인다(보이는 메시에 번쩍임 머티리얼을 덮음). */
-	void FlashHit(uint32 Id, double Now, float Peak);
+	void FlashHit(uint32 Id, uint32 Skill, double Now, float Peak);
 
 	/** 바닥에 겹치는 전투 표시는 외곽, 진행도, 선택 표식 순으로 그린다. */
 	AStaticMeshActor* SpawnMarker(const TCHAR* MaterialPath, int32 SortPriority);
+
+	/** 윤곽선을 이 몸에 두른다. nullptr이면 감춘다. */
+	void OutlineTarget(USkeletalMeshComponent* Body);
 
 	/** 펫 액터를 만든다. 표에 그 펫의 줄이 있으면 모습을 입히고, 없으면 펫마다 색이 다른 작은 구다. 그림자는 드리우지 않는다. */
 	AActor* SpawnPet(uint32 PetId, const FVector& Location);
@@ -299,6 +317,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<AStaticMeshActor> TargetMarker;
 
+	/** 고른 대상의 몸을 따라 움직이는 윤곽선. TargetMarker의 것이라 표식과 함께 숨는다. */
+	UPROPERTY()
+	TObjectPtr<USkeletalMeshComponent> TargetOutline;
+
 	/** 내 캐릭터를 소유자로 삼아 월드 이탈 시 함께 사라지는 접촉 그림자 묶음. */
 	UPROPERTY()
 	TObjectPtr<UMmoGroundContacts> GroundContacts;
@@ -306,6 +328,13 @@ private:
 	/** 가까운 몬스터가 가린 내 캐릭터의 윤곽과 피격 섬광을 한 번에 그린다. */
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> OccludedPlayer;
+
+	/** 내가 든 강화한 무기의 빛(M_WeaponAura). 처음 필요할 때 만든다. */
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> WeaponAura;
+
+	/** WeaponAura에 넣어 둔 강화 단계. */
+	uint32 AuraEnchant = 0;
 
 	/** 시야에서 공격자가 나가도 이미 날아간 화살과 발광탄은 도착까지 유지한다. */
 	UPROPERTY()
@@ -323,12 +352,12 @@ private:
 		uint32 Anchor = 0;
 		uint32 Caster = 0;
 
-		// 화살비의 첫 화살은 발사 지점에서 손을 떠나며 낙하가 시작될 때 사라진다.
-		TWeakObjectPtr<AMmoFxActor> RisingArrow = nullptr;
+		// 손을 떠난 화살이나 불덩이. 닿을 때(화살비는 하늘로 사라질 때) 없앤다.
+		TWeakObjectPtr<AMmoFxActor> Shot = nullptr;
 		FVector Origin = FVector::ZeroVector;
 		FVector Aim = FVector::ZeroVector;
 	};
-	void DrawRisingArrow(FPendingHit& Hit, double Remaining);
+	void DrawFlight(FPendingHit& Hit, double Remaining);
 	void DrawArrowEcho(FMmoEntityView& View);
 	TArray<FPendingHit> PendingHits;
 
@@ -346,6 +375,9 @@ private:
 
 	/** PreviewEffects의 남은 스킬과 다음 차례의 때(초), 지금 스킬의 쓰기·맞기 때. */
 	TArray<int32> PreviewSkills;
+	/** 접속하거나 옮겨 간 뒤에는 둘레의 몬스터가 한꺼번에 들어온다. 이 시각까지는 나타나는 연출(Emerge)을 내지 않는다. */
+	double SettledAt = 0.0;
+	FVector SettledSpot = FVector::ZeroVector;
 	double PreviewNext = 0.0;
 	double PreviewCastAt = -1.0;
 	double PreviewHitAt = -1.0;

@@ -27,8 +27,15 @@ public:
 	/** 땅에 눕는 겹은 가슴(땅에서 1 m)에 둔 액터를 기준으로 놓였다. 다른 높이에 둔 연출은 그 차이(cm)만큼 옮겨 땅에 붙인다. */
 	void LiftGround(double Offset) { GroundLift += Offset; }
 
+	/** 큰 몸에 파묻히지 않게 발밑(가슴에서 94 cm 아래)을 기준으로 키운다. MoveImpact보다 먼저 부른다. */
+	void Fit(double Scale)
+	{
+		SetActorLocation(GetActorLocation() + FVector(0., 0., 94. * (Scale - 1.)));
+		SetActorScale3D(FVector(Scale));
+	}
+
 	/** 맞은 자리에서 터지는 겹(bImpact)만 그 자리(월드)로 옮긴다. */
-	void MoveImpact(const FVector& Place) { ImpactShift = GetActorTransform().InverseTransformPositionNoScale(Place); }
+	void MoveImpact(const FVector& Place) { ImpactShift = GetActorTransform().InverseTransformPosition(Place); }
 
 	/** 발사체는 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
 	/** Aura가 있으면(연출 표의 Projectile 줄) 화살촉에서 뒤로 꼬이는 빛을 두른다. */
@@ -42,12 +49,16 @@ public:
 	/** 남은 겹을 FinishSeconds 동안 흐리고 끝낸다(시전이 끝나거나 끊김). */
 	void Finish();
 
+	/** 투사체가 닿았다. 지나온 길에 식은 연기 가닥을 잠깐 남기고 사라진다. */
+	void Land();
+
 	/** 낙하 효과에서 꼬리와 불티를 뺀 첫 번째 겹의 현재 외곽. */
 	bool LeadingSphere(FVector& Center, double& Radius) const;
 
 	virtual void Tick(float DeltaSeconds) override;
 
 	static constexpr float FinishSeconds = 0.2f;
+	static constexpr float WakeSeconds = .5f;
 
 private:
 	struct FLive
@@ -91,4 +102,7 @@ private:
 	float Age = 0.0f;
 	/** Finish가 불린 때의 Age(아니면 음수). */
 	float FinishedAt = -1.0f;
+
+	/** 닿은 투사체가 날아온 거리(m). 0이면 날고 있거나 투사체가 아니다. */
+	float WakeLength = 0.f;
 };

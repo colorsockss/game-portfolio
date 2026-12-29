@@ -24,6 +24,15 @@
 
 namespace
 {
+	/** 이펙트 표가 흙먼지와 흙 파편에 쓰는 색(MmoPlayerVfxCues.inl의 Dust). 이 빛깔인 겹만 맵의 땅 색으로 바꾼다. */
+	const FLinearColor EarthDust(.62f, .5f, .36f);
+
+	bool IsEarth(const FLinearColor& Color)
+	{
+		const float Share = Color.R / EarthDust.R;
+		return Share > 0.f && FMath::IsNearlyEqual(Color.G, EarthDust.G * Share, .001f) && FMath::IsNearlyEqual(Color.B, EarthDust.B * Share, .001f);
+	}
+
 	/** 배경음을 바꿀 때 줄이고 키우는 시간(초). */
 	constexpr float MusicFadeSeconds = 1.5f;
 }
@@ -45,6 +54,20 @@ UMaterialInterface* UMmoCueSubsystem::HitFlashMaterial()
 		Cues = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
 	}
 	return Cues ? Cues->HitFlash.Get() : nullptr;
+}
+
+FLinearColor UMmoCueSubsystem::GlowOf(int32 Skill)
+{
+	// 맞는 효과에 빛이 없는 스킬(강화, 몸 둘레를 치는 스킬)은 쓰는 효과의 빛을 쓴다.
+	for (const EMmoCue Cue : { EMmoCue::SkillHit, EMmoCue::SkillCast })
+	{
+		const FMmoCueRow* Row = HitFlashMaterial() ? Cues->Find(Cue, 0, Skill) : nullptr;
+		if (Row && Row->Key == Skill && Row->Light.Intensity > 0.f)
+		{
+			return Row->Light.Color / FMath::Max(Row->Light.Color.GetMax(), 1.f);
+		}
+	}
+	return FLinearColor::Transparent;
 }
 
 UStaticMesh* UMmoCueSubsystem::SwordRibbon()
@@ -178,7 +201,42 @@ int32 UMmoCueSubsystem::ActiveEffects()
 	return Active.Num() + Shapes.Num();
 }
 
-AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location, const FRotator& Facing, float Hold)
+void UMmoCueSubsystem::PlaySound(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location)
+{
+	const FMmoCueRow* Found = Row(Cue, Kind, Key);
+	if (USoundBase* Sound = Found ? Found->Sound.Get() : nullptr)
+	{
+		// 같은 소리가 기계처럼 되풀이되어 들리지 않게 높낮이를 조금씩 바꾼다.
+		const float Pitch = Cue == EMmoCue::Hit || Cue == EMmoCue::Critical || Cue == EMmoCue::Death || Cue == EMmoCue::Work ? FMath::FRandRange(.94f, 1.06f) : 1.f;
+		UGameplayStatics::PlaySoundAtLocation(GetWorld(), Sound, Location, FRotator::ZeroRotator, 1.0f, Pitch, 0.0f, nullptr, ConcurrencyFor(Sound));
+	}
+}
+
+FLinearColor UMmoCueSubsystem::GroundDust(const FVector& Location) const
+{
+	const UMmoSession* Session = GetWorld()->GetGameInstance() ? GetWorld()->GetGameInstance()->GetSubsystem<UMmoSession>() : nullptr;
+	const MmoWorld::FFieldMap* Field = Session ? Session->Field() : nullptr;
+	const uint32 Zone = Field ? Field->ZoneAt(MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location)) : 0;
+	if (Zone == 0)
+	{
+		return FLinearColor::Transparent;
+	}
+	for (const portfolio::mmo::data::ZonesRow& Row : Session->Data().Zones.rows())
+	{
+		if (Row.id() == Zone)
+		{
+			// 물보라, 늪물, 눈, 모래, 화산재. 나머지 맵의 땅은 흙이라 표의 색 그대로다.
+			return Row.name_key() == "zone.battle04" ? FLinearColor(1.7f, 2.2f, 2.4f)
+				: Row.name_key() == "zone.battle06" ? FLinearColor(.50f, .38f, .74f)
+				: Row.name_key() == "zone.battle07" ? FLinearColor(.86f, .95f, 1.08f)
+				: Row.name_key() == "zone.battle08" ? FLinearColor(1.02f, .76f, .45f)
+				: Row.name_key() == "zone.battle09" ? FLinearColor(.24f, .20f, .19f) : FLinearColor::Transparent;
+		}
+	}
+	return FLinearColor::Transparent;
+}
+
+AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location, const FRotator& Facing, float Hold, const FLinearColor& Hue)
 {
 	const FMmoCueRow* Found = Row(Cue, Kind, Key);
 	if (!Found)
@@ -189,14 +247,19 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 	{
 		Active.Add(UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), System, Location, FRotator::ZeroRotator, FVector::OneVector, true, true, ENCPoolMethod::AutoRelease));
 	}
-	if (USoundBase* Sound = Found->Sound.Get())
+	USoundBase* Sound = Found->Sound.Get();
+	// 시전의 소리는 시전이 끊기면 함께 멎어야 하므로 아래에서 모양에 붙인다.
+	// 도중에 끊기는 일의 소리는 겹에 붙여 함께 멈춘다.
+	const bool bBreaks = Cue == EMmoCue::SkillCharge || Cue == EMmoCue::Recall;
+	if (!bBreaks)
 	{
-		UGameplayStatics::PlaySoundAtLocation(GetWorld(), Sound, Location, FRotator::ZeroRotator, 1.0f, 1.0f, 0.0f, nullptr, ConcurrencyFor(Sound));
+		PlaySound(Cue, Kind, Key, Location);
 	}
 	if (AMmoCharacter* Self = Found->Shake > 0.0f ? Cast<AMmoCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)) : nullptr;
 		Self && FVector::DistSquared2D(Self->GetActorLocation(), Location) < FMath::Square(ShakeRange))
 	{
 		Self->Shake(Found->Shake);
+		Self->Gust(Location, Found->Light.Radius * 45., Found->Light.Delay);
 	}
 	if (Found->Layers.IsEmpty() || ActiveEffects() >= MaxActiveEffects)
 	{
@@ -207,13 +270,49 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 	{
 		return nullptr;
 	}
-	Shape->Start(Found->Layers, Hold, Found->Light, Cue == EMmoCue::SkillApproach);
+	const FLinearColor Ground = GroundDust(Location);
+	if (Hue.A > 0.f || Ground.A > 0.f)
+	{
+		TArray<FMmoFxLayer> Layers = Found->Layers;
+		FMmoFxLight Light = Found->Light;
+		// 물에서는 흙먼지가 일지 않는다. 물보라 빛으로 칠하면 솜구름이 되므로 튀는 물방울만 남긴다.
+		if (Ground.B > 2.f)
+		{
+			Layers.RemoveAll([](const FMmoFxLayer& Layer) { return IsEarth(Layer.Color) && Layer.Material.GetAssetName() == TEXT("M_VfxDust"); });
+		}
+		for (FMmoFxLayer& Layer : Layers)
+		{
+			if (Hue.A > 0.f)
+			{
+				// 밝기는 겹마다 그대로 두고 빛깔만 스킬의 것으로 바꾼다.
+				Layer.Color = Hue * Layer.Color.GetMax();
+			}
+			else if (IsEarth(Layer.Color))
+			{
+				Layer.Color = Ground * (Layer.Color.R / EarthDust.R);
+			}
+		}
+		if (Hue.A > 0.f)
+		{
+			Light.Color = Hue * Light.Color.GetMax();
+		}
+		Shape->Start(Layers, Hold, Light, Cue == EMmoCue::SkillApproach);
+	}
+	else
+	{
+		Shape->Start(Found->Layers, Hold, Found->Light, Cue == EMmoCue::SkillApproach);
+	}
 	if (!IsValid(Shape))
 	{
 		// 겹의 에셋을 아직 불러오지 않아 그릴 것이 없었다.
 		return nullptr;
 	}
 	Shapes.Add(Shape);
+	if (Sound && bBreaks)
+	{
+		UGameplayStatics::SpawnSoundAttached(Sound, Shape->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true,
+			1.f, 1.f, 0.f, nullptr, ConcurrencyFor(Sound));
+	}
 	return Shape;
 }
 
@@ -249,6 +348,11 @@ AMmoFxActor* UMmoCueSubsystem::StartProjectile(int32 Kind, int32 Key, const FMmo
 			Shape->StartBolt(*Bolt);
 		}
 		Shapes.Add(Shape);
+		const FMmoCueRow* Shot = Row(EMmoCue::Projectile, Kind, Key);
+		if (USoundBase* Release = Shot ? Shot->Sound.Get() : nullptr)
+		{
+			UGameplayStatics::PlaySoundAtLocation(GetWorld(), Release, Location, FRotator::ZeroRotator, 1.f, FMath::FRandRange(.95f, 1.05f), 0.f, nullptr, ConcurrencyFor(Release));
+		}
 	}
 	return Shape;
 }

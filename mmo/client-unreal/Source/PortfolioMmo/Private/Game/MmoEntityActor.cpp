@@ -1,6 +1,7 @@
 #include "Game/MmoEntityActor.h"
 
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -45,13 +46,13 @@ void AMmoEntityActor::FitLootPick()
 	Pick->SetRelativeLocation(FVector(0., 0., 27.));
 }
 
-void AMmoEntityActor::Gleam(const FLinearColor& Color, bool bBeam)
+UStaticMeshComponent* AMmoEntityActor::Wrap(const TCHAR* Model, const TCHAR* Path, const FLinearColor& Color, float Phase)
 {
-	UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Effects/SM_VfxDots.SM_VfxDots"));
-	UMaterialInterface* Surface = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_VfxLoot.M_VfxLoot"));
+	UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, Model);
+	UMaterialInterface* Surface = LoadObject<UMaterialInterface>(nullptr, Path);
 	if (!Shape || !Surface)
 	{
-		return;
+		return nullptr;
 	}
 	UStaticMeshComponent* Glow = NewObject<UStaticMeshComponent>(this);
 	Glow->SetupAttachment(GetRootComponent());
@@ -63,6 +64,43 @@ void AMmoEntityActor::Gleam(const FLinearColor& Color, bool bBeam)
 	Glow->SetMaterial(0, Surface);
 	Glow->RegisterComponent();
 	Glow->SetCustomPrimitiveDataVector3(0, FVector(Color.R, Color.G, Color.B));
-	// 소수부는 물체마다 어긋나는 시차다.
-	Glow->SetCustomPrimitiveDataFloat(4, FMath::Frac(EntityId * .618f) * .98f + (bBeam ? 1.f : 0.f));
+	Glow->SetCustomPrimitiveDataFloat(4, Phase);
+	return Glow;
+}
+
+void AMmoEntityActor::Gleam(const FLinearColor& Color, int32 Rank)
+{
+	// 정수부는 등급의 순서, 소수부는 물체마다 어긋나는 시차다.
+	Wrap(TEXT("/Game/Effects/SM_VfxDots.SM_VfxDots"), TEXT("/Game/Effects/M_VfxLoot.M_VfxLoot"), Color, FMath::Frac(EntityId * .618f) * .98f + Rank);
+}
+
+void AMmoEntityActor::Loom(bool bOn)
+{
+	if (bOn && !Aura)
+	{
+		const FLinearColor Blaze(1.f, .045f, .018f);
+		Aura = Wrap(TEXT("/Game/Effects/SM_VfxStrands.SM_VfxStrands"), TEXT("/Game/Effects/M_VfxMenace.M_VfxMenace"), Blaze, 0.f);
+		UStaticMeshComponent* Embers = Wrap(TEXT("/Game/Effects/SM_VfxDots.SM_VfxDots"), TEXT("/Game/Effects/M_VfxMenaceEmber.M_VfxMenaceEmber"), Blaze, 0.f);
+		if (!Aura || !Embers)
+		{
+			return;
+		}
+		Embers->AttachToComponent(Aura, FAttachmentTransformRules::KeepRelativeTransform);
+		UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->SetIntensityUnits(ELightUnits::Unitless);
+		Light->bUseInverseSquaredFalloff = false;
+		Light->LightFalloffExponent = 2.f;
+		Light->SetIntensity(11.f);
+		Light->SetLightColor(FLinearColor(1.f, .10f, .04f));
+		Light->SetAttenuationRadius(860.f);
+		Light->SetCastShadows(false);
+		Light->SetRelativeLocation(FVector(0., 0., 110.));
+		Light->SetupAttachment(Aura);
+		Light->RegisterComponent();
+	}
+	if (Aura)
+	{
+		Aura->SetVisibility(bOn, true);
+	}
 }

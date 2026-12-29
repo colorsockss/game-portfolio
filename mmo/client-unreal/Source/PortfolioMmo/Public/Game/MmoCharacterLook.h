@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Game/MmoStrikes.h"
 
 class UAnimSequenceBase;
 class UMmoEntityVisuals;
@@ -37,7 +38,7 @@ namespace MmoCharacterLook
 	constexpr int32 PlaceholderFadeIndex = 3;
 	/** 직업 선택 화면에서 처음 눈을 깜박이는 월드 시각. 0이면 눈을 뜬다. */
 	constexpr int32 BlinkStartIndex = 4;
-	/** 보조 광원이 없는 품질에서 내 캐릭터와 무기를 재질로 밝히는 세기. */
+	/** 보조 광원이 없는 품질에서 내 캐릭터와 무기를 재질로 밝히는 세기. 1을 넘는 만큼은 캐릭터 창의 가까운 시점에서 앞을 비춘다. */
 	constexpr int32 HeroLightIndex = 5;
 
 	/**
@@ -59,8 +60,8 @@ namespace MmoCharacterLook
 	/** 속도(언리얼 단위/초)로 대기와 달리기를 섞는다. 0이 대기, 600(6 m/s)이 달리기다. */
 	void SetSpeed(USkeletalMeshComponent& Mesh, double Speed);
 
-	/** 공격·피격 같은 동작을 한 번 튼다. EntrySeconds까지는 움직이는 중에도 온몸으로 튼다. 모습을 아직 입히지 않았으면(자리 표시) 아무것도 하지 않는다. */
-	void PlayAction(USkeletalMeshComponent& Mesh, UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f, float From = 0.f);
+	/** 공격·피격 같은 동작을 한 번 튼다. EntrySeconds까지는 움직이는 중에도 온몸으로 튼다. 맞는 자리(Windup초)까지는 Rate배로 튼다. 모습을 아직 입히지 않았으면(자리 표시) 아무것도 하지 않는다. */
+	void PlayAction(USkeletalMeshComponent& Mesh, UAnimSequenceBase* Sequence, bool bLoop = false, float EntrySeconds = 0.f, float From = 0.f, const MmoStrikes::FPace& Pace = {});
 
 	/** 트는 동작을 끊는다(시전의 끝과 취소). */
 	void StopAction(USkeletalMeshComponent& Mesh);

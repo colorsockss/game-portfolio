@@ -1,11 +1,17 @@
 #include "Game/MmoCharacter.h"
+#include "Screen/MmoScreens.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Game/MmoCharacterLook.h"
+#include "Game/MmoEntityActor.h"
+#include "Game/MmoFootsteps.h"
 #include "Game/MmoMapObject.h"
 #include "Game/MmoPlayerCover.h"
 #include "GameFramework/PlayerController.h"
@@ -17,6 +23,7 @@
 #include "HAL/PlatformTime.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "UiScreenManager.h"
 #include "World/Units.h"
 
 namespace
@@ -136,7 +143,7 @@ void AMmoCharacter::UpdateSideLight(bool bHigh, UStaticMeshComponent* Weapon)
 	static const bool bCompare = MmoDev::Has(TEXT("MmoNoSideLight"));
 	const bool bEnabled = bHigh && !bCompare && GetWorld()->GetFeatureLevel() >= ERHIFeatureLevel::SM5 && GetMesh()->IsVisible();
 	GetMesh()->SetLightingChannels(true, bEnabled, false);
-	const float Painted = bEnabled || bCompare ? 0.f : 1.f;
+	const float Painted = FMath::Lerp(bEnabled || bCompare ? 0.f : 1.f, 2.f, Portrait);
 	GetMesh()->SetCustomPrimitiveDataFloat(MmoCharacterLook::HeroLightIndex, Painted);
 	if (Weapon)
 	{
@@ -174,10 +181,21 @@ void AMmoCharacter::UpdateSideLight(bool bHigh, UStaticMeshComponent* Weapon)
 		SideLight->RegisterComponent();
 	}
 	// 캐릭터가 도는 동안 광원까지 함께 돌지 않게 시선의 수평각만 쓴다.
-	const FRotator Heading(0., GetControlRotation().Yaw, 0.);
+	const FRotator Heading(0., FMath::Lerp(GetControlRotation(), PortraitView, Portrait).Yaw, 0.);
 	const FVector Offset = Heading.RotateVector(FVector(93., 144., 75.));
 	SideLight->SetWorldLocationAndRotation(GetActorLocation() + Offset, (FVector(0., 0., 34.) - Offset).Rotation());
 	SideLight->SetVisibility(true);
+}
+
+void AMmoCharacter::Gust(const FVector& At, double Radius, float Delay)
+{
+	GustAt = At;
+	GustRadius = Radius;
+	GustAge = -Delay;
+	if (UMmoFootsteps* Water = FindComponentByClass<UMmoFootsteps>())
+	{
+		Water->Ripple(At, Radius, Delay);
+	}
 }
 
 void AMmoCharacter::Shake(float Strength)
@@ -190,6 +208,57 @@ void AMmoCharacter::Shake(float Strength)
 	const double Left = FMath::Max(0.0, ShakeUntil - FPlatformTime::Seconds()) / ShakeSeconds;
 	ShakeStrength = FMath::Max(Strength, static_cast<float>(ShakeStrength * Left));
 	ShakeUntil = FPlatformTime::Seconds() + ShakeSeconds;
+}
+
+void AMmoCharacter::CalcCamera(float DeltaSeconds, FMinimalViewInfo& View)
+{
+	Super::CalcCamera(DeltaSeconds, View);
+	APlayerController* Player = Cast<APlayerController>(GetController());
+	const ULocalPlayer* Local = Player ? Player->GetLocalPlayer() : nullptr;
+	// 걷거나 싸우는 동안은 둘레가 보여야 하므로 평소 시점으로 둔다. 자동 사냥이 다음 적을 고르는 틈에 카메라가 움찔하지 않게 조금 기다린다.
+	const double Now = FPlatformTime::Seconds();
+	if (CombatCenter.IsSet())
+	{
+		LastCombat = Now;
+	}
+	const bool bShow = Local && Local->GetSubsystem<UUiScreenManager>()->IsOpen(MmoScreen::EScreen::Character)
+		&& GetVelocity().IsNearlyZero() && Now - LastCombat > 3.0;
+	if (bShow && Portrait <= 0.f)
+	{
+		// 지평선이 들어오지 않게 내려다본다. 먼 곳을 그리지 않아 휴대폰에서도 평소보다 무겁지 않다.
+		PortraitView = FRotator(-20., GetActorRotation().Yaw + 160., 0.);
+	}
+	Portrait = FMath::FInterpConstantTo(Portrait, bShow ? 1.f : 0.f, DeltaSeconds, 1.f / .55f);
+	if (Player && (bAlone || Portrait > .35f))
+	{
+		// 가까이 볼 때는 둘레의 몬스터와 주민이 내 모습을 가리지 않게 이 화면에서만 뺀다.
+		bAlone = Portrait > .35f;
+		Player->HiddenActors.Reset();
+		if (bAlone)
+		{
+			for (TActorIterator<AMmoEntityActor> It(GetWorld()); It; ++It)
+			{
+				Player->HiddenActors.Add(*It);
+			}
+		}
+	}
+	if (Portrait <= 0.f)
+	{
+		return;
+	}
+	const float Near = FMath::SmoothStep(0.f, 1.f, Portrait);
+	const float Far = CameraArm->TargetArmLength;
+	// 창이 오른쪽을 덮으므로 몸을 화면 가운데보다 조금 왼쪽에 둔다.
+	const FVector Body = GetActorLocation() + FVector(0., 0., 4.) + FRotationMatrix(PortraitView).GetUnitAxis(EAxis::Y) * 32.;
+	FHitResult Wall;
+	const bool bWall = GetWorld()->SweepSingleByChannel(Wall, Body, Body - PortraitView.Vector() * 690., FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f),
+		FCollisionQueryParams(NAME_None, false, this));
+	const float Distance = FMath::Lerp(Far, bWall ? FMath::Max(Wall.Distance, 260.f) : 690.f, Near);
+	const FVector Pivot = FMath::Lerp(View.Location + View.Rotation.Vector() * Far, Body, Near);
+	const FRotator Look = FMath::Lerp(View.Rotation, PortraitView, Near);
+	View.Location = Pivot - Look.Vector() * Distance;
+	View.Rotation = Look;
+	View.PostProcessSettings.DepthOfFieldFocalDistance = Distance;
 }
 
 void AMmoCharacter::Zoom(float Amount)
@@ -270,7 +339,19 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 			TargetBend.X = Target.X;
 			TargetBend.Y = Target.Y;
 		}
-		Contact->SetVectorParameterValue(TargetBrush, FLinearColor(TargetBend.X, TargetBend.Y, TargetBend.Z));
+		// 스킬의 바람이 0.2초에 퍼져 풀을 눕히고, 풀은 0.6초에 걸쳐 되튀며 일어선다. 그동안 대상의 발밑 대신 그린다.
+		constexpr float Spread = .2f, Settle = .6f;
+		GustAge = FMath::Min(GustAge + DeltaSeconds, Spread + Settle);
+		const float Left = 1.f - FMath::Max(GustAge - Spread, 0.f) / Settle;
+		if (GustAge > 0.f && Left > 0.f)
+		{
+			const double Front = GustRadius * (1. - FMath::Square(1. - FMath::Min(GustAge / Spread, 1.f)));
+			Contact->SetVectorParameterValue(TargetBrush, FLinearColor(GustAt.X, GustAt.Y, Left * Left * (1.f + .35f * FMath::Sin(18.f * (1.f - Left))), Front));
+		}
+		else
+		{
+			Contact->SetVectorParameterValue(TargetBrush, FLinearColor(TargetBend.X, TargetBend.Y, TargetBend.Z, 0.f));
+		}
 	}
 	FadeOccluders(DeltaSeconds);
 }
@@ -342,7 +423,7 @@ void AMmoCharacter::FadeOccluders(float DeltaSeconds)
 		if (Offset.IsSet())
 		{
 			FCollisionQueryParams ToTarget(SCENE_QUERY_STAT(MmoTargetOccluders), false, this);
-			FindBlockers(CombatCenter.GetValue(), 66.f, BlockingTarget, ToTarget);
+			FindBlockers(CombatCenter.GetValue(), 66.f * CombatSize, BlockingTarget, ToTarget);
 		}
 	}
 
@@ -439,7 +520,8 @@ void AMmoCharacter::FadeOccluders(float DeltaSeconds)
 		}
 		// 가림이 끝난 메시에서는 마지막으로 보이던 위치에서 닫아 다른 적에게 구멍이 옮겨 가지 않게 한다.
 		const bool bCover = BlockingTarget.Contains(Mesh);
-		const float Amount = FMath::FInterpConstantTo(State.Enemy.Z, bCover ? OccluderFade : 0.f, DeltaSeconds, Speed);
+		// 1까지는 걷히는 정도, 1을 넘는 만큼은 구멍의 크기다(configure_aperture).
+		const float Amount = FMath::FInterpConstantTo(State.Enemy.Z, bCover ? OccluderFade * CombatSize : 0.f, DeltaSeconds, Speed * CombatSize);
 		const FVector3f Enemy = bCover ? FVector3f(Offset.GetValue().X, Offset.GetValue().Y, Amount)
 			: FVector3f(State.Enemy.X, State.Enemy.Y, Amount);
 		if (Enemy != State.Enemy)

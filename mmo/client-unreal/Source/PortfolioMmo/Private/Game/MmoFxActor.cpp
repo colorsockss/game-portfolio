@@ -32,6 +32,8 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		Component->SetReceivesDecals(false);
 		Component->SetupAttachment(GetRootComponent());
 		Component->SetVisibility(false);
+		// 같은 연출을 되풀이해도 알갱이와 결의 무늬가 달라지게 하는 수.
+		Component->SetCustomPrimitiveDataFloat(5, static_cast<float>(FMath::RandRange(0, 31)));
 		Component->RegisterComponent();
 		Live.Add({ Layer, Layer.bHold ? FMath::Max(Layer.Duration, Hold) : Layer.Duration, Component });
 		if (bEndAtHold)
@@ -69,8 +71,8 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		LightComponent->bUseInverseSquaredFalloff = false;
 		LightComponent->LightFalloffExponent = 2.0f;
 		LightComponent->SetIntensity(0.0f);
-		// 원색 빛은 풀밭을 통째로 형광색으로 물들인다. 색은 이펙트가 내고 땅에는 바랜 빛만 비춘다.
-		LightComponent->SetLightColor(Light.Color.Desaturate(.42f));
+		// 원색에 가까운 빛이라야 초록 풀밭이 스킬의 색으로 물든다. 조금만 바래게 해 형광색을 피한다.
+		LightComponent->SetLightColor(Light.Color.Desaturate(.26f));
 		LightComponent->SetAttenuationRadius(Light.Radius * 100.0f);
 		LightComponent->SetCastShadows(false);
 		LightComponent->SetupAttachment(GetRootComponent());
@@ -203,18 +205,48 @@ void AMmoFxActor::Finish()
 	}
 }
 
+void AMmoFxActor::Land()
+{
+	if (WakeLength > 0.f)
+	{
+		return;
+	}
+	UStaticMeshComponent* Wake = ArrowAura ? ArrowAura.Get() : BoltBody.Get();
+	// 식는 모양은 혜성 꼬리의 재질만 안다.
+	if (!Wake || !Wake->GetMaterial(0) || Wake->GetMaterial(0)->GetName() != TEXT("M_VfxComet"))
+	{
+		Destroy();
+		return;
+	}
+	const TArray<float>& Data = Wake->GetCustomPrimitiveData().Data;
+	WakeLength = FMath::Max(FMath::CeilToFloat(Data.IsValidIndex(4) ? Data[4] : 1.f), 1.f);
+	for (USceneComponent* Part : GetRootComponent()->GetAttachChildren())
+	{
+		Part->SetVisibility(Part == Wake);
+	}
+	Age = 0.f;
+	SetLifeSpan(WakeSeconds);
+	SetActorTickEnabled(true);
+}
+
 void AMmoFxActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Age += DeltaSeconds;
+	if (WakeLength > 0.f)
+	{
+		// 음수의 정수부는 날아온 거리, 소수부는 식은 정도다(MmoPlayerVfx.inl의 Comet).
+		(ArrowAura ? ArrowAura : BoltBody)->SetCustomPrimitiveDataFloat(4, -(WakeLength + FMath::Min(Age / WakeSeconds, .999f)));
+		return;
+	}
 	const float Ending = FinishedAt < 0.0f ? 1.0f : 1.0f - (Age - FinishedAt) / FinishSeconds;
 	bool bAny = false;
 	if (LightComponent)
 	{
-		// 0.05초에 켜지고 남은 시간의 제곱으로 꺼진다.
+		// 0.05초에 켜져 번쩍인 뒤, 낮은 빛이 남은 시간의 제곱으로 천천히 꺼진다.
 		const float Local = Age - Light.Delay;
 		const float Left = Local < 0.0f ? 0.0f : 1.0f - Local / Light.Duration;
-		const float Glow = Left <= 0.0f ? 0.0f : FMath::Min(Local / 0.05f, 1.0f) * FMath::Square(Left) * FMath::Max(Ending, 0.0f);
+		const float Glow = Left <= 0.0f ? 0.0f : FMath::Min(Local / 0.05f, 1.0f) * FMath::Square(Left) * (.42f + .58f * FMath::Exp(-8.f * Local)) * FMath::Max(Ending, 0.0f);
 		LightComponent->SetIntensity(Light.Intensity * Glow);
 		bAny |= Left > 0.0f && Ending > 0.0f;
 	}
