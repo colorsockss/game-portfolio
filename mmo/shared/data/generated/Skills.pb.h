@@ -247,6 +247,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
     kEffectFieldNumber = 16,
     kSummonMonsterFieldNumber = 17,
     kSummonMsFieldNumber = 18,
+    kActionMsFieldNumber = 19,
   };
   // string name_key = 2;
   void clear_name_key() ;
@@ -440,11 +441,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
   void _internal_set_summon_ms(::uint32_t value);
 
   public:
+  // uint32 action_ms = 19;
+  void clear_action_ms() ;
+  [[nodiscard]] ::uint32_t action_ms() const;
+  void set_action_ms(::uint32_t value);
+
+  private:
+  ::uint32_t _internal_action_ms() const;
+  void _internal_set_action_ms(::uint32_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:portfolio.mmo.data.SkillsRow)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<5, 18,
+      ::google::protobuf::internal::TcParseTable<5, 19,
                           0, 61,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -491,6 +502,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
     ::uint32_t effect_;
     ::uint32_t summon_monster_;
     ::uint32_t summon_ms_;
+    ::uint32_t action_ms_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -1222,6 +1234,30 @@ inline ::uint32_t SkillsRow::_internal_summon_ms() const {
 inline void SkillsRow::_internal_set_summon_ms(::uint32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.summon_ms_ = value;
+}
+
+// uint32 action_ms = 19;
+inline void SkillsRow::clear_action_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.action_ms_ = 0u;
+  ClearHasBit(_impl_._has_bits_[0], 0x00040000U);
+}
+inline ::uint32_t SkillsRow::action_ms() const {
+  // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.action_ms)
+  return _internal_action_ms();
+}
+inline void SkillsRow::set_action_ms(::uint32_t value) {
+  _internal_set_action_ms(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00040000U);
+  // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.action_ms)
+}
+inline ::uint32_t SkillsRow::_internal_action_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.action_ms_;
+}
+inline void SkillsRow::_internal_set_action_ms(::uint32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.action_ms_ = value;
 }
 
 // -------------------------------------------------------------------

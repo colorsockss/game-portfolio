@@ -80,8 +80,11 @@ namespace MmoWorld
 		/** 따라가는 길의 꺾이는 점(개발용 표시). */
 		const std::vector<FPoint>& Path() const { return Points; }
 
-		/** 하던 일과 길, 누른 스킬을 버린다(손 이동 입력, 죽음, 가까워지지 못한 자동 사냥의 대상). */
+		/** 하던 일과 길, 누른 스킬을 버린다(죽음, 가까워지지 못한 자동 사냥의 대상). */
 		void Stop(FCombatState& Combat);
+
+		/** 손으로 움직인다: 하던 일과 길을 버리되, 앞 스킬이 끝나기를 기다리는 스킬은 남긴다. */
+		void Steer(FCombatState& Combat);
 
 		/**
 		 * 땅의 자리까지 걷는다. 하던 일과 누른 스킬을 버린다. 대상은 그대로다.

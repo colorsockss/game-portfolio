@@ -274,6 +274,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Constants final : public ::google::
     kMoveStopMsFieldNumber = 53,
     kMoveGoalMsFieldNumber = 54,
     kViewPlayerLimitFieldNumber = 55,
+    kAttackAfterSkillMsFieldNumber = 56,
   };
   // uint32 field_size = 1;
   void clear_field_size() ;
@@ -815,11 +816,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Constants final : public ::google::
   void _internal_set_view_player_limit(::uint32_t value);
 
   public:
+  // uint32 attack_after_skill_ms = 56;
+  void clear_attack_after_skill_ms() ;
+  [[nodiscard]] ::uint32_t attack_after_skill_ms() const;
+  void set_attack_after_skill_ms(::uint32_t value);
+
+  private:
+  ::uint32_t _internal_attack_after_skill_ms() const;
+  void _internal_set_attack_after_skill_ms(::uint32_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:portfolio.mmo.data.Constants)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<5, 54,
+      ::google::protobuf::internal::TcParseTable<5, 55,
                           0, 0,
                           9>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -902,6 +913,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Constants final : public ::google::
     ::uint32_t move_stop_ms_;
     ::uint32_t move_goal_ms_;
     ::uint32_t view_player_limit_;
+    ::uint32_t attack_after_skill_ms_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -2218,6 +2230,30 @@ inline ::uint32_t Constants::_internal_view_player_limit() const {
 inline void Constants::_internal_set_view_player_limit(::uint32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.view_player_limit_ = value;
+}
+
+// uint32 attack_after_skill_ms = 56;
+inline void Constants::clear_attack_after_skill_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.attack_after_skill_ms_ = 0u;
+  ClearHasBit(_impl_._has_bits_[1], 0x00400000U);
+}
+inline ::uint32_t Constants::attack_after_skill_ms() const {
+  // @@protoc_insertion_point(field_get:portfolio.mmo.data.Constants.attack_after_skill_ms)
+  return _internal_attack_after_skill_ms();
+}
+inline void Constants::set_attack_after_skill_ms(::uint32_t value) {
+  _internal_set_attack_after_skill_ms(value);
+  SetHasBit(_impl_._has_bits_[1], 0x00400000U);
+  // @@protoc_insertion_point(field_set:portfolio.mmo.data.Constants.attack_after_skill_ms)
+}
+inline ::uint32_t Constants::_internal_attack_after_skill_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.attack_after_skill_ms_;
+}
+inline void Constants::_internal_set_attack_after_skill_ms(::uint32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.attack_after_skill_ms_ = value;
 }
 
 #ifdef __GNUC__

@@ -115,7 +115,7 @@ namespace PortfolioMmo.Server.Tests
             Assert.Equal(new uint[] { 1, 2, 3 }, data.Classes.Rows.Select(row => row.Id));
             Assert.False(data.Classes.Rows[0].HasProjectileSpeed);
             Assert.True(data.Classes.Rows[1].HasProjectileSpeed);
-            Assert.Equal(430u, data.Classes.Rows[0].HitDelayMs);
+            Assert.Equal(250u, data.Classes.Rows[0].HitDelayMs);
 
             for (uint level = 1; level <= 30; level++)
             {
@@ -385,10 +385,11 @@ namespace PortfolioMmo.Server.Tests
             Assert.Equal(new[] { 204u }, data.Skills.Rows.Where(skill => skill.Effect == 5).Select(skill => skill.Id));
             Assert.Equal(new uint[] { 1, 5, 10, 14, 17, 20 }, knight.Select(skill => skill.Level));
             Assert.Equal(new uint[] { 1, 5, 10, 14, 17, 20 }, mage.Select(skill => skill.Level));
-            Assert.Equal(new uint[] { 1500, 1000, 2000, 2000 }, data.Skills.Rows.Where(skill => skill.CastMs > 0).Select(skill => skill.CastMs));
+            Assert.Equal(new uint[] { 600, 400, 800, 1000 }, data.Skills.Rows.Where(skill => skill.CastMs > 0).Select(skill => skill.CastMs));
             Assert.Equal(new[] { mage[1], mage[2], mage[4], mage[5] }, data.Skills.Rows.Where(skill => skill.CastMs > 0));
             Assert.Equal((MonsterKind.Summon, 180000u), (data.Monster(mage[5].SummonMonster).Kind, mage[5].SummonMs));
-            Assert.All(data.Skills.Rows.Where(skill => skill.CastMs > 0), skill => Assert.Equal(0u, skill.HitDelayMs));
+            // 시전이 있는 스킬은 발동하는 틱에 결과가 난다. 불덩이가 날아가는 화염구만 늦다.
+            Assert.Equal(new uint[] { 0, 0, 200, 0 }, data.Skills.Rows.Where(skill => skill.CastMs > 0).Select(skill => skill.HitDelayMs));
             Assert.True(mage[4].Coefficient > mage[0].Coefficient);
             Assert.Equal((knight[0].Id, mage[0].Id), (data.Class(CharacterClass.Knight).FirstSkill, data.Class(CharacterClass.Mage).FirstSkill));
         }

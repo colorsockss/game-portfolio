@@ -335,10 +335,10 @@ R
 fail.unusableItem"쓸 수 없는 아이템입니다.That item cannot be used.
 N
 fail.inCombat&전투 중에는 쓸 수 없습니다.Not usable in combat.
-?
-notice.gainItem{0} {1}개를 얻었습니다Got {0} ×{1}
->
-notice.gainGold골드 {0}을 얻었습니다Got {0} gold
+'
+notice.gainItem	{0} ×{1}	{0} ×{1}
+)
+notice.gainGold골드 +{0}	+{0} Gold
 !
 progress.recall귀환Recall
 L
@@ -797,14 +797,6 @@ w
 skills.fromMonster3{0}(Lv {1}) 등이 스킬북을 떨어뜨립니다.,{0} (Lv {1}) and others drop its skill book.
 0
 npc.merchant상인 보리Bori the Merchant
-
-npcRole.shop상점Shop
-"
-npcRole.storage창고Storage
-!
-npcRole.craft제작Crafting
-"
-npcRole.quest	퀘스트Quests
 !
 npcRole.guard	경비병Guard
 
@@ -1288,10 +1280,6 @@ Defeat {0}
 quest.rewardItem
 {0} × {1}
 {0} × {1}
-
-quest.markAccept!!
-
-quest.markComplete??
 
 equipSlot.1무기Weapon
 
@@ -1447,3 +1435,49 @@ C
 monster.zenithWarden천구의 파수자Zenith Warden
 3
 monster.orbitHound유성 추적견Orbit Hound
+&
+combat.critical	치명타CRITICAL
+&
+banner.levelUp
+레벨 업LEVEL UP
+/
+banner.boss필드 보스 출현
+Field Boss
+E
+banner.zoneLevel권장 레벨 {0}–{1}Recommended Lv {0}–{1}
+8
+banner.questAccepted퀘스트 수락QUEST ACCEPTED
+8
+banner.questComplete퀘스트 완료QUEST COMPLETE
+/
+banner.questGoal목표 달성GOAL REACHED
+!
+create.trait.hp체력Health
+(
+create.trait.attack	공격력Attack
+*
+create.trait.defense	방어력Defense
+&
+create.trait.range	사거리Range
+i
+loading.tip17지도를 누르면 그곳으로 순간이동합니다. Press the map to teleport there.
+�
+loading.tip2Z강화에 실패하면 장비가 사라집니다. 예비 장비를 먼저 마련하세요.7A failed enchant destroys the item. Keep a spare first.
+�
+loading.tip3W쓰러지면 경험치를 잃습니다. 체력 물약을 퀵슬롯에 올려 두세요.7Dying costs experience. Keep HP potions on a quickslot.
+t
+loading.tip4<펫을 부르면 떨어진 아이템을 대신 줍습니다.&A summoned pet picks up drops for you.
+�
+loading.tip5K스킬북은 마을 상점과 사냥터의 몬스터에게서 얻습니다.6Skill books come from the town shop and from monsters.
+�
+loading.tip6T가방에서 장비를 고르면 입은 것과 능력치를 견줄 수 있습니다.9Pick an item in the bag to compare it with what you wear.
+|
+loading.tip75마을은 안전 지대라 공격받지 않습니다.5The town is a safe zone. No one can attack you there.
+�
+loading.tip8P채집한 재료로 제작대에서 물약과 장비를 만들 수 있습니다.,Craft potions and gear from what you gather.
+�
+npc.merchant.lineB어서 오세요. 먼 길에 필요한 물건은 다 있습니다.1Welcome. I have everything you need for the road.
+|
+npc.keeper.lineB맡기신 물건은 하나도 빠짐없이 지키고 있습니다.%Every item you leave is safe with me.
+^
+npc.questGiver.line$잘 왔네. 맡길 일이 있다네.!Good timing. I have work for you.

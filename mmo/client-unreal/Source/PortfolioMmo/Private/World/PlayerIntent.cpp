@@ -19,6 +19,12 @@ namespace MmoWorld
 		Combat.CancelSkill();
 	}
 
+	void FPlayerIntent::Steer(FCombatState& Combat)
+	{
+		Become(EIntent::None);
+		Combat.CancelApproach();
+	}
+
 	bool FPlayerIntent::FindPath(const FFieldMap& Field, FPoint From, FPoint To)
 	{
 		if (!Finder)
@@ -112,7 +118,8 @@ namespace MmoWorld
 		{
 			UpdateInteraction(Frame, Step);
 		}
-		else if (Frame.Combat.PendingSkill() != 0)
+		// 앞 스킬이 끝나지 않았으면 누른 스킬은 두고 하던 대로 걷거나 쫓는다.
+		else if (Frame.Combat.PendingSkill() != 0 && !Frame.Combat.IsActing(Frame.World, Frame.NowSeconds))
 		{
 			UpdateSkill(Frame, Step);
 		}

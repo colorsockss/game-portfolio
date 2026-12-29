@@ -284,6 +284,11 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
+        /// 쓴 스킬의 동작이 끝나는 틱. 그 틱부터 다음 스킬을 쓸 수 있다.
+        /// </summary>
+        internal uint SkillReadyTick { get; set; }
+
+        /// <summary>
         /// 스킬의 쿨다운이 끝나는 틱. 쓴 적이 없으면 0.
         /// </summary>
         public uint CooldownEnd(uint skillId)

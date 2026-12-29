@@ -238,7 +238,7 @@ namespace
 		const MmoWorld::FFieldMap Map = Field(32);
 		FScene Scene;
 		const MmoWorld::FSkillFire Fire = Scene.Fire(101, Map);
-		Expect(Fire.Packets.size() == 1 && Fire.Packets[0].use_skill().skill_id() == 101 && Fire.Packets[0].use_skill().target_id() == Monster, "the skill is sent at the target");
+		Expect(Fire.Packets.size() == 2 && Fire.Packets[1].use_skill().skill_id() == 101 && Fire.Packets[1].use_skill().target_id() == Monster, "the skill is sent at the target");
 		Expect(Scene.Combat.Cooldowns().End(101) == Start + 20, "the cooldown turns when the skill is sent");
 		Expect(Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_BUSY, "a second skill waits for the answer");
 		Scene.Apply(Failed(portfolio::mmo::REQUEST_KIND_ATTACK));
@@ -255,6 +255,74 @@ namespace
 		Expect(Scene.Combat.Cooldowns().End(101) == Start + 30, "the server's cooldown wins over the prediction");
 		Expect(Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_COOLDOWN, "the cooldown blocks the skill");
 		Expect(Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 30.0 / 20) == portfolio::mmo::FAIL_REASON_NONE, "the skill is ready at its end tick");
+	}
+
+	/** 앞 스킬이 끝나기 전에 누른 스킬은 마지막 것 하나만 기다렸다가 동작이 끝나는 틱에 나간다. 손으로 움직여도 남고, 그사이 마나가 모자라게 됐으면 알리고 버린다. */
+	void TheNextSkillWaitsForTheCurrentOne()
+	{
+		const MmoWorld::FFieldMap Map = Field(32);
+		const auto Row = [](FScene& Scene, uint32_t Id)
+		{
+			for (portfolio::mmo::data::SkillsRow& Skill : *Scene.GameData.Skills.mutable_rows())
+			{
+				if (Skill.id() == Id)
+				{
+					Skill.set_action_ms(500);
+				}
+			}
+		};
+		FScene Scene;
+		Row(Scene, 101);
+		Scene.Fire(101, Map);
+		Expect(Scene.Combat.IsActing(Scene.World, 0), "a sent skill is acting");
+		Expect(Scene.Combat.PressSkill(103, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_NONE, "another skill is taken while the first acts");
+		Scene.Apply(Used(Me, 101, Monster));
+		Expect(Scene.Combat.IsActing(Scene.World, 9.0 / 20) && !Scene.Combat.IsActing(Scene.World, 10.0 / 20), "the action lasts its data time");
+		Expect(Scene.Combat.PressSkill(104, Scene.World, Scene.GameData, 5.0 / 20) == portfolio::mmo::FAIL_REASON_NONE && Scene.Combat.PendingSkill() == 104, "the last pressed skill waits");
+		Scene.Combat.CancelApproach();
+		Expect(Scene.Combat.PendingSkill() == 104, "steering keeps the waiting skill");
+		MmoWorld::FMoveSender Sender;
+		Expect(Scene.Combat.UpdateSkill(Scene.World, Map, Scene.GameData, 0, 0).Kind == FSkillStep::EKind::Fire, "the waiting skill fires in place");
+		Packet Vitals;
+		Vitals.mutable_self_vitals()->set_hp(100);
+		Vitals.mutable_self_vitals()->set_mp(5);
+		Scene.Apply(Vitals);
+		Expect(Scene.Combat.FireSkill(Scene.World, Scene.GameData, Sender, 0, 0, 0, false, 10.0 / 20).Packets.empty() && Scene.Combat.PendingSkill() == 0
+			&& Scene.Combat.TakeNotices() == std::vector<portfolio::mmo::FailReason>{ portfolio::mmo::FAIL_REASON_NOT_ENOUGH_MP }, "a waiting skill without mana is dropped with its reason");
+
+		FScene Caster(5);
+		Row(Caster, 205);
+		Caster.Fire(205, Map);
+		Caster.Apply(Cast(Me, 205, Start + 40));
+		Expect(Caster.Combat.PressSkill(205, Caster.World, Caster.GameData, 0) == portfolio::mmo::FAIL_REASON_BUSY, "the skill being cast is not taken again");
+		Expect(Caster.Combat.PressSkill(201, Caster.World, Caster.GameData, 0) == portfolio::mmo::FAIL_REASON_NONE, "another skill waits for the cast");
+		Expect(Caster.Combat.IsActing(Caster.World, 41.0 / 20), "a cast acts until its answer");
+		Caster.Apply(Used(Me, 205, Monster), 2);
+		Expect(Caster.Combat.IsActing(Caster.World, 49.0 / 20) && !Caster.Combat.IsActing(Caster.World, 50.0 / 20), "the action starts when the cast fires");
+
+		// 스킬이 끝나고 다음 스킬이 끼어들 틈(150 ms)이 지나기 전에 켠 기본 공격은 미리 휘두르지 않고, 미리 휘두른 뒤 스킬이 먼저 나갔으면 나중에 온 AttackSwing이 새 동작이다.
+		Packet Swing;
+		Swing.mutable_attack_swing()->set_attacker_id(Me);
+		Swing.mutable_attack_swing()->set_target_id(Monster);
+		FScene Blow;
+		Row(Blow, 101);
+		Blow.GameData.Constants.set_attack_after_skill_ms(150);
+		Blow.Fire(101, Map);
+		Blow.Apply(Used(Me, 101, Monster));
+		Blow.Combat.TakeEvents();
+		Expect(Blow.Combat.StartAttack(Blow.World, 12.0 / 20).has_value() && Blow.Combat.TakeEvents().empty(), "an attack started during a skill is sent without a swing");
+		Blow.Combat.StopAttack();
+		Blow.Combat.StartAttack(Blow.World, 13.1 / 20);
+		Expect(Blow.Combat.TakeEvents().size() == 1 && Blow.Combat.IsPredicted(), "the swing is predicted once the skill ends");
+		Blow.Apply(Used(Me, 101, Monster), 13.1 / 20);
+		Blow.Combat.TakeEvents();
+		Blow.Apply(Swing, 1);
+		Expect(Blow.Combat.TakeEvents().size() == 1, "a swing held back by a skill plays when it comes");
+
+		FScene Far(8);
+		Far.Combat.PressSkill(101, Far.World, Far.GameData, 0);
+		Far.Combat.CancelApproach();
+		Expect(Far.Combat.PendingSkill() == 0, "steering cancels a skill I walk to use");
 	}
 
 	/** 내 스킬의 동작은 보낼 때 한 번만 쌓이고 SkillUsed나 Progress가 와도 다시 쌓이지 않는다. 남의 사건과 ProgressCancelled는 쌓인다. */
@@ -368,11 +436,11 @@ namespace
 
 		FScene Far20(20);
 		const MmoWorld::FSkillFire Area = Far20.Fire(104, Map);
-		Expect(Area.Packets.size() == 1 && Area.Packets[0].use_skill().target_id() == 0, "a self centered area skill fires in place without a target");
+		Expect(Area.Packets.size() == 2 && Area.Packets[1].use_skill().target_id() == 0, "a self centered area skill fires in place without a target");
 		Far20.Apply(Cooldown(104, 0));
 		Far20.Apply(Used(Me, 104, Me));
 		const MmoWorld::FSkillFire Buff = Far20.Fire(103, Map);
-		Expect(Buff.Packets.size() == 1 && Buff.Packets[0].use_skill().target_id() == Monster, "a buff fires in place with the target held");
+		Expect(Buff.Packets.size() == 2 && Buff.Packets[1].use_skill().target_id() == Monster, "a buff fires in place with the target held");
 
 		FScene None;
 		None.Combat.SetTarget(0, None.World);
@@ -396,17 +464,17 @@ namespace
 			&& Scene.Combat.TakeForceNotice() && Scene.Combat.TakeNotices().empty(), "a damage skill on a player waits for force and shows its own notice");
 
 		const MmoWorld::FSkillFire Heal = Scene.Fire(203, Map);
-		Expect(Heal.Packets.size() == 1 && !Heal.Packets[0].use_skill().force_attack(), "a heal is sent without force");
+		Expect(Heal.Packets.size() == 2 && !Heal.Packets[1].use_skill().force_attack(), "a heal is sent without force");
 		Scene.Apply(Used(Me, 203, Me));
 		const MmoWorld::FSkillFire Area = Scene.Fire(104, Map);
-		Expect(Area.Packets.size() == 1 && Area.Packets[0].use_skill().target_id() == 0 && !Area.Packets[0].use_skill().force_attack(),
+		Expect(Area.Packets.size() == 2 && Area.Packets[1].use_skill().target_id() == 0 && !Area.Packets[1].use_skill().force_attack(),
 			"a self centered area skill fires in place without force");
 		Scene.Apply(Used(Me, 104, Me));
 
 		Scene.Combat.SetForceAttack(true);
 		Expect(Scene.Combat.MayAttack(Scene.World, Other) && !Scene.Combat.TakeForceNotice(), "force allows attacking a player");
 		const MmoWorld::FSkillFire Hit = Scene.Fire(101, Map);
-		Expect(Hit.Packets.size() == 1 && Hit.Packets[0].use_skill().target_id() == Other && Hit.Packets[0].use_skill().force_attack(), "the skill carries the force flag");
+		Expect(Hit.Packets.size() == 2 && Hit.Packets[1].use_skill().target_id() == Other && Hit.Packets[1].use_skill().force_attack(), "the skill carries the force flag");
 		Scene.Combat.Reset();
 		Expect(!Scene.Combat.IsForceAttack() && !Scene.Combat.MayAttack(Scene.World, Other), "force does not carry over to the next character");
 	}
@@ -515,6 +583,19 @@ namespace
 		Scene.Apply(Dead);
 		Expect(Scene.World.SelfState().bDead && Scene.World.TakeDiedOnEnter() && !Scene.World.TakeDiedOnEnter(), "a dead self entity starts the death screen once");
 		Expect(!Scene.Combat.StartAttack(Scene.World, 0) && Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_DEAD, "a dead takeover sends no requests");
+	}
+
+	/** 다가가다 사거리에 들어 쓴 근접 스킬은 걷던 채로 그 자리를 먼저 보낸다. 서버가 한 간격 전의 자리로 재면 "사거리 밖"이 된다. */
+	void AMeleeSkillSendsTheReachedPositionFirst()
+	{
+		FScene Scene;
+		MmoWorld::FMoveSender Sender;
+		Packet Move;
+		Sender.Update(1, 0, 0, 0, true, 0, *Move.mutable_move());
+		Scene.Combat.PressSkill(101, Scene.World, Scene.GameData, 0);
+		const MmoWorld::FSkillFire Fire = Scene.Combat.FireSkill(Scene.World, Scene.GameData, Sender, 6, 0, 0, true, 0);
+		Expect(!Fire.bStop && Fire.Packets.size() == 2 && Fire.Packets[0].move().x() == 6 && Fire.Packets[0].move().moving() && Fire.Packets[1].use_skill().skill_id() == 101,
+			"a melee skill sends the reached position before UseSkill");
 	}
 
 	/** 이동 입력을 쥔 채 시전 시간이 있는 스킬을 보내면 세우고 밀린 위치를 먼저 보내며, 쥐고 있던 입력은 한 번 놓을 때까지 막는다. */
@@ -803,6 +884,8 @@ int main(int ArgumentCount, char** Arguments)
 
 	MatchesTheServerVectors(Arguments[2]);
 	PredictedCooldownsRevertOnlyOnSkillFailures();
+	AMeleeSkillSendsTheReachedPositionFirst();
+	TheNextSkillWaitsForTheCurrentOne();
 	MySkillMotionStartsOnce();
 	EffectsAndProgressExpireOnTheirOwn();
 	MySlowAndStunAreAnswered();

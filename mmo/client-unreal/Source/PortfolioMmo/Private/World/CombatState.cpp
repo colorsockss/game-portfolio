@@ -47,8 +47,8 @@ namespace MmoWorld
 
 		bAttacking = true;
 		Self = SelfId;
-		// 간격이 남았으면 서버도 그만큼 기다렸다 친다. 미리 휘두르면 헛동작이 되고 진짜 타격에는 동작이 없다.
-		bPredicted = NowSeconds >= NextSwingSeconds;
+		// 간격이나 스킬의 동작이 남았으면 서버도 그만큼 기다렸다 친다. 미리 휘두르면 헛동작이 되고 진짜 타격에는 동작이 없다.
+		bPredicted = NowSeconds >= NextSwingSeconds && !IsActing(World, NowSeconds);
 		if (bPredicted)
 		{
 			Events.push_back({ ECombatEventKind::Swing, SelfId, TargetId, 0, false, true });
@@ -141,6 +141,7 @@ namespace MmoWorld
 				bPredicted = false;
 				TargetId = 0;
 				Pending = 0;
+				Casting = 0;
 				DropAwaiting(Me);
 			}
 			else if (Packet.died().id() == TargetId)
@@ -215,6 +216,15 @@ namespace MmoWorld
 		{
 			const portfolio::mmo::SkillUsed& Used = Packet.skill_used();
 			LastSkills[Used.caster_id()] = Used.skill_id();
+			if (const portfolio::mmo::data::SkillsRow* Skill = Used.caster_id() == Me ? Data.Skill(Used.skill_id()) : nullptr)
+			{
+				// 받은 때는 서버가 쓴 틱보다 이르지 않으므로, 이 틱에 보낸 다음 스킬은 서버에서도 동작이 끝난 뒤다.
+				Casting = 0;
+				// 미리 휘두른 평타의 답이 아직이면 스킬이 먼저 나간 것이다. 스킬이 끝난 뒤에 올 평타는 새 동작으로 보인다.
+				bPredicted = false;
+				ActionEndTick = FCooldowns::EndTick(static_cast<uint32_t>(std::ceil(World.Clock().Now(NowSeconds))), Skill->action_ms());
+				NextSwingSeconds = std::max(NextSwingSeconds, NowSeconds + (Skill->action_ms() + Data.Constants.attack_after_skill_ms()) / 1000.0);
+			}
 			// 미리 시작한 내 스킬의 답이면 동작을 다시 시작하지 않는다.
 			if (Awaiting != 0 && Used.caster_id() == Me && Used.skill_id() == Awaiting)
 			{
@@ -229,6 +239,11 @@ namespace MmoWorld
 		case portfolio::mmo::Packet::kProgress:
 		{
 			const portfolio::mmo::Progress& Progress = Packet.progress();
+			if (Progress.id() == Me && Progress.state().kind() == portfolio::mmo::PROGRESS_KIND_CAST)
+			{
+				Casting = Progress.state().id();
+				bPredicted = false;
+			}
 			if (Awaiting != 0 && Progress.id() == Me && Progress.state().kind() == portfolio::mmo::PROGRESS_KIND_CAST && Progress.state().id() == Awaiting)
 			{
 				Awaiting = 0;
@@ -240,6 +255,10 @@ namespace MmoWorld
 			break;
 		}
 		case portfolio::mmo::Packet::kProgressCancelled:
+			if (Packet.progress_cancelled().id() == Me)
+			{
+				Casting = 0;
+			}
 			// 중간에 취소된 것은 내가 움직였거나 맞은 것이라 알리지 않고, 끝나는 틱의 확인에서 걸린 것만 알린다.
 			if (Packet.progress_cancelled().id() == Me && Packet.progress_cancelled().reason() != portfolio::mmo::FAIL_REASON_CANCELLED)
 			{
@@ -332,6 +351,8 @@ namespace MmoWorld
 		NextSwingSeconds = 0;
 		Pending = 0;
 		Awaiting = 0;
+		Casting = 0;
+		ActionEndTick = 0;
 		bHoldMove = false;
 		// 켜 둔 강제 공격이 다음 캐릭터에게 넘어가면 모르고 다른 플레이어를 때린다.
 		bForceAttack = false;
@@ -385,6 +406,11 @@ namespace MmoWorld
 		return Skill.has_projectile_speed();
 	}
 
+	bool FCombatState::IsActing(const FWorldState& World, double NowSeconds) const
+	{
+		return Awaiting != 0 || Casting != 0 || World.Clock().Now(NowSeconds) < ActionEndTick;
+	}
+
 	portfolio::mmo::FailReason FCombatState::PressSkill(uint32_t SkillId, const FWorldState& World, const MmoData::FGameData& Data, double NowSeconds)
 	{
 		const portfolio::mmo::FailReason Reason = CheckSkill(SkillId, World, Data, NowSeconds);
@@ -400,6 +426,7 @@ namespace MmoWorld
 			return portfolio::mmo::FAIL_REASON_INVALID_TARGET;
 		}
 		Pending = SkillId;
+		bQueued = IsActing(World, NowSeconds);
 		return Reason;
 	}
 
@@ -415,7 +442,8 @@ namespace MmoWorld
 		{
 			return portfolio::mmo::FAIL_REASON_STUNNED;
 		}
-		if (Me->Info.has_progress() || Awaiting != 0)
+		// 내 스킬이 나가는 중이면 다음 스킬로 받아 둔다. 같은 스킬을 거듭 누른 것은 받지 않는다.
+		if ((Me->Info.has_progress() && Casting == 0 && Awaiting == 0) || SkillId == Awaiting || SkillId == Casting)
 		{
 			return portfolio::mmo::FAIL_REASON_BUSY;
 		}
@@ -440,6 +468,7 @@ namespace MmoWorld
 
 	FSkillStep FCombatState::UpdateSkill(const FWorldState& World, const FFieldMap& Field, const MmoData::FGameData& Data, int32_t X, int32_t Z, const FParty* Party)
 	{
+		bQueued = false;
 		const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Pending);
 		if (!Skill)
 		{
@@ -486,6 +515,13 @@ namespace MmoWorld
 		{
 			return Fire;
 		}
+		if (const portfolio::mmo::FailReason Reason = CheckSkill(Skill->id(), World, Data, NowSeconds);
+			Reason == portfolio::mmo::FAIL_REASON_COOLDOWN || Reason == portfolio::mmo::FAIL_REASON_NOT_ENOUGH_MP)
+		{
+			Notices.push_back(Reason);
+			Pending = 0;
+			return Fire;
+		}
 
 		if (Skill->cast_ms() > 0)
 		{
@@ -496,14 +532,11 @@ namespace MmoWorld
 		{
 			SkillCooldowns.Predict(Skill->id(), static_cast<uint32_t>(std::max(0.0, std::floor(World.Clock().Now(NowSeconds)))), Skill->cooldown_ms());
 		}
-		// 서버가 보는 자리와 쪽을 화면과 같게 한다(시전은 선 자리, 직선 발사체는 대상이 없을 때 쏘는 쪽).
-		if (Skill->cast_ms() > 0 || Launches(*Skill))
+		// 서버가 보는 자리와 쪽을 화면과 같게 한다. 다가가다 사거리에 들자마자 쓴 스킬이 한 간격 전의 자리로 "사거리 밖"이 되지 않는다.
+		portfolio::mmo::Packet Move;
+		if (Sender.Flush(X, Z, Yaw, bMoving && !Fire.bStop, World.Ack(), *Move.mutable_move()))
 		{
-			portfolio::mmo::Packet Move;
-			if (Sender.Flush(X, Z, Yaw, bMoving && !Fire.bStop, World.Ack(), *Move.mutable_move()))
-			{
-				Fire.Packets.push_back(Move);
-			}
+			Fire.Packets.push_back(Move);
 		}
 
 		// 그 자리에서 쓰는 스킬도 대상을 싣는다(파티원에게 쓰는 회복과 강화는 42). 자기 중심의 범위 피해는 대상이 없다.

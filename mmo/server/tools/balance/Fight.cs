@@ -51,6 +51,11 @@ namespace PortfolioMmo.Balance
         private readonly ClassesRow _class;
         private readonly LevelsRow _level;
         private readonly SkillsRow[] _skills;
+
+        // 앞 스킬의 동작이 끝나 다음 스킬을 쓸 수 있는 틱.
+        private uint _skillReady;
+        private uint _nextAttack;
+
         private readonly Dictionary<uint, uint> _cooldownEnd = new Dictionary<uint, uint>();
         private uint _tick;
 
@@ -90,7 +95,7 @@ namespace PortfolioMmo.Balance
             uint hits = 0;
             double distance = _class.AttackRange;
             bool engaged = false;
-            uint nextAttack = _tick;
+            _nextAttack = _tick;
             uint nextMonsterAttack = 0;
             uint castEnd = 0;
             SkillsRow? casting = null;
@@ -106,7 +111,7 @@ namespace PortfolioMmo.Balance
 
                 if (casting == null)
                 {
-                    if (Ready(distance) is SkillsRow skill)
+                    if (_skillReady <= _tick && Ready(distance) is SkillsRow skill)
                     {
                         if (skill.CastMs > 0)
                         {
@@ -120,10 +125,10 @@ namespace PortfolioMmo.Balance
                         }
                     }
 
-                    if (casting == null && nextAttack <= _tick && distance <= _class.AttackRange)
+                    if (casting == null && _nextAttack <= _tick && distance <= _class.AttackRange)
                     {
                         pending.Add((_tick + Units.TicksFromMilliseconds(_class.HitDelayMs) + Travel(_class.HasProjectileSpeed ? _class.ProjectileSpeed : 0, distance), true, 1));
-                        nextAttack = _tick + Units.TicksFromMilliseconds(_class.AttackIntervalMs);
+                        _nextAttack = _tick + Units.TicksFromMilliseconds(_class.AttackIntervalMs);
                     }
                 }
 
@@ -211,6 +216,8 @@ namespace PortfolioMmo.Balance
         {
             Mp -= skill.Mp;
             _cooldownEnd[skill.Id] = _tick + Units.TicksFromMilliseconds(skill.CooldownMs);
+            _skillReady = _tick + Units.TicksFromMilliseconds(skill.ActionMs);
+            _nextAttack = Math.Max(_nextAttack, _skillReady + Units.TicksFromMilliseconds(_data.Constants.AttackAfterSkillMs));
         }
 
         private static uint Travel(double speed, double distance)

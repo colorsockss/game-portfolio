@@ -24,7 +24,7 @@ namespace PortfolioMmo.Data {
     static ConstantsReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "Cg9Db25zdGFudHMucHJvdG8SEnBvcnRmb2xpby5tbW8uZGF0YSLACwoJQ29u",
+            "Cg9Db25zdGFudHMucHJvdG8SEnBvcnRmb2xpby5tbW8uZGF0YSLfCwoJQ29u",
             "c3RhbnRzEhIKCmZpZWxkX3NpemUYASABKA0SGgoSY29tYmF0X2R1cmF0aW9u",
             "X21zGAIgASgNEhUKDXJlZ2VuX3BlcmNlbnQYAyABKA0SHAoUY29tYmF0X3Jl",
             "Z2VuX3BlcmNlbnQYBCABKA0SEwoLY3JpdF9jaGFuY2UYBSABKAESFwoPY3Jp",
@@ -57,12 +57,12 @@ namespace PortfolioMmo.Data {
             "EhMKC3ZpZXdfbWFyZ2luGDEgASgBEhUKDW1vdmVfdHVybl95YXcYMiABKA0S",
             "FAoMbW92ZV90dXJuX21zGDMgASgNEhcKD21vdmVfY29uZmlybV9tcxg0IAEo",
             "DRIUCgxtb3ZlX3N0b3BfbXMYNSABKA0SFAoMbW92ZV9nb2FsX21zGDYgASgN",
-            "EhkKEXZpZXdfcGxheWVyX2xpbWl0GDcgASgNQhSqAhFQb3J0Zm9saW9NbW8u",
-            "RGF0YWIGcHJvdG8z"));
+            "EhkKEXZpZXdfcGxheWVyX2xpbWl0GDcgASgNEh0KFWF0dGFja19hZnRlcl9z",
+            "a2lsbF9tcxg4IAEoDUIUqgIRUG9ydGZvbGlvTW1vLkRhdGFiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.Constants), global::PortfolioMmo.Data.Constants.Parser, new[]{ "FieldSize", "CombatDurationMs", "RegenPercent", "CombatRegenPercent", "CritChance", "CritMultiplier", "PlayerRadius", "UnreachableMs", "RepathDistance", "ReturnRangeMargin", "ReturnRegenPercent", "WanderPauseMinMs", "WanderPauseMaxMs", "ReviveHpPercent", "DeadMonsterMs", "InteractRange", "InteractPickRange", "RateLimitTokens", "RateLimitRefillPerSecond", "RateLimitKickMs", "RateLimitResetMs", "InventorySlots", "DropLifetimeMs", "OwnerOnlyMs", "DropScatter", "AutoHuntRange", "AutoHuntHpPercent", "AutoHuntMpPercent", "AutoHuntExcludeMs", "AutoHuntStallMs", "AutoHuntManualPauseMs", "StorageSlots", "ChatMaxBytes", "ChatPerSecond", "PartyExpBonusPercent", "PartyInviteMs", "AggressorMs", "PkMinLevel", "KarmaKillPenalty", "KarmaMonsterGain", "DeathExpPercent", "OutlawDeathExpPercent", "OutlawDropInventoryPercent", "OutlawDropEquipmentPercent", "SummonFollowDistance", "SummonLeashDistance", "PetPickIntervalMs", "ViewMargin", "MoveTurnYaw", "MoveTurnMs", "MoveConfirmMs", "MoveStopMs", "MoveGoalMs", "ViewPlayerLimit" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.Constants), global::PortfolioMmo.Data.Constants.Parser, new[]{ "FieldSize", "CombatDurationMs", "RegenPercent", "CombatRegenPercent", "CritChance", "CritMultiplier", "PlayerRadius", "UnreachableMs", "RepathDistance", "ReturnRangeMargin", "ReturnRegenPercent", "WanderPauseMinMs", "WanderPauseMaxMs", "ReviveHpPercent", "DeadMonsterMs", "InteractRange", "InteractPickRange", "RateLimitTokens", "RateLimitRefillPerSecond", "RateLimitKickMs", "RateLimitResetMs", "InventorySlots", "DropLifetimeMs", "OwnerOnlyMs", "DropScatter", "AutoHuntRange", "AutoHuntHpPercent", "AutoHuntMpPercent", "AutoHuntExcludeMs", "AutoHuntStallMs", "AutoHuntManualPauseMs", "StorageSlots", "ChatMaxBytes", "ChatPerSecond", "PartyExpBonusPercent", "PartyInviteMs", "AggressorMs", "PkMinLevel", "KarmaKillPenalty", "KarmaMonsterGain", "DeathExpPercent", "OutlawDeathExpPercent", "OutlawDropInventoryPercent", "OutlawDropEquipmentPercent", "SummonFollowDistance", "SummonLeashDistance", "PetPickIntervalMs", "ViewMargin", "MoveTurnYaw", "MoveTurnMs", "MoveConfirmMs", "MoveStopMs", "MoveGoalMs", "ViewPlayerLimit", "AttackAfterSkillMs" }, null, null, null, null)
           }));
     }
     #endregion
@@ -158,6 +158,7 @@ namespace PortfolioMmo.Data {
       moveStopMs_ = other.moveStopMs_;
       moveGoalMs_ = other.moveGoalMs_;
       viewPlayerLimit_ = other.viewPlayerLimit_;
+      attackAfterSkillMs_ = other.attackAfterSkillMs_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -977,6 +978,21 @@ namespace PortfolioMmo.Data {
       }
     }
 
+    /// <summary>Field number for the "attack_after_skill_ms" field.</summary>
+    public const int AttackAfterSkillMsFieldNumber = 56;
+    private uint attackAfterSkillMs_;
+    /// <summary>
+    /// 스킬의 동작이 끝난 뒤 켜 둔 기본 공격이 나가기까지의 시간(ms). 이어 누른 스킬이 통신 시간만큼 늦게 닿아도 막 시작한 평타를 끊지 않고 먼저 나간다. 대기 자세로 풀리는 시간과 같다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint AttackAfterSkillMs {
+      get { return attackAfterSkillMs_; }
+      set {
+        attackAfterSkillMs_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1046,6 +1062,7 @@ namespace PortfolioMmo.Data {
       if (MoveStopMs != other.MoveStopMs) return false;
       if (MoveGoalMs != other.MoveGoalMs) return false;
       if (ViewPlayerLimit != other.ViewPlayerLimit) return false;
+      if (AttackAfterSkillMs != other.AttackAfterSkillMs) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1107,6 +1124,7 @@ namespace PortfolioMmo.Data {
       if (MoveStopMs != 0) hash ^= MoveStopMs.GetHashCode();
       if (MoveGoalMs != 0) hash ^= MoveGoalMs.GetHashCode();
       if (ViewPlayerLimit != 0) hash ^= ViewPlayerLimit.GetHashCode();
+      if (AttackAfterSkillMs != 0) hash ^= AttackAfterSkillMs.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -1341,6 +1359,10 @@ namespace PortfolioMmo.Data {
         output.WriteRawTag(184, 3);
         output.WriteUInt32(ViewPlayerLimit);
       }
+      if (AttackAfterSkillMs != 0) {
+        output.WriteRawTag(192, 3);
+        output.WriteUInt32(AttackAfterSkillMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1567,6 +1589,10 @@ namespace PortfolioMmo.Data {
         output.WriteRawTag(184, 3);
         output.WriteUInt32(ViewPlayerLimit);
       }
+      if (AttackAfterSkillMs != 0) {
+        output.WriteRawTag(192, 3);
+        output.WriteUInt32(AttackAfterSkillMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1738,6 +1764,9 @@ namespace PortfolioMmo.Data {
       }
       if (ViewPlayerLimit != 0) {
         size += 2 + pb::CodedOutputStream.ComputeUInt32Size(ViewPlayerLimit);
+      }
+      if (AttackAfterSkillMs != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeUInt32Size(AttackAfterSkillMs);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1912,6 +1941,9 @@ namespace PortfolioMmo.Data {
       }
       if (other.ViewPlayerLimit != 0) {
         ViewPlayerLimit = other.ViewPlayerLimit;
+      }
+      if (other.AttackAfterSkillMs != 0) {
+        AttackAfterSkillMs = other.AttackAfterSkillMs;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2148,6 +2180,10 @@ namespace PortfolioMmo.Data {
             ViewPlayerLimit = input.ReadUInt32();
             break;
           }
+          case 448: {
+            AttackAfterSkillMs = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -2381,6 +2417,10 @@ namespace PortfolioMmo.Data {
           }
           case 440: {
             ViewPlayerLimit = input.ReadUInt32();
+            break;
+          }
+          case 448: {
+            AttackAfterSkillMs = input.ReadUInt32();
             break;
           }
         }

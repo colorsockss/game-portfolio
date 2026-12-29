@@ -140,12 +140,12 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 요청의 확인을 차례대로 본다: 진행 중, 배웠는지, 쿨다운, 마나, 대상과 사거리와 선. targetId는 스킬을 쓸 개체다.
+        /// 요청의 확인을 차례대로 본다: 진행 중(앞 스킬의 동작이 끝나지 않은 것도), 배웠는지, 쿨다운, 마나, 대상과 사거리와 선. targetId는 스킬을 쓸 개체다.
         /// </summary>
         private FailReason Check(Player player, SkillsRow skill, uint requested, uint tick, out uint targetId)
         {
             targetId = player.Id;
-            if (player.Progress != null)
+            if ((player.Progress != null) || !Ready(player.SkillReadyTick, tick))
             {
                 return FailReason.Busy;
             }
@@ -238,11 +238,14 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 비용: 마나를 빼고 쿨다운이 끝나는 틱을 두며 바뀐 쿨다운을 본인에게 보낸다. 체력·마나는 이 틱의 VitalsSystem이 보낸다.
+        /// 비용: 마나를 빼고 쿨다운과 동작이 끝나는 틱을 두며 바뀐 쿨다운을 본인에게 보낸다. 켜 둔 기본 공격은 동작이 끝나고 조금 더
+        /// 지나야 나간다(그사이에 닿은 다음 스킬이 막 시작한 평타를 끊지 않게). 체력·마나는 이 틱의 VitalsSystem이 보낸다.
         /// </summary>
         private void Pay(Player player, SkillsRow skill, uint tick)
         {
             player.Mp -= skill.Mp;
+            player.SkillReadyTick = CooldownEndTick(tick, skill.ActionMs);
+            player.NextAttackTick = Math.Max(player.NextAttackTick, CooldownEndTick(player.SkillReadyTick, _data.Constants.AttackAfterSkillMs));
             player.SetCooldown(skill.Id, CooldownEndTick(tick, skill.CooldownMs));
         }
 
@@ -336,6 +339,7 @@ namespace PortfolioMmo.Server
 
         /// <summary>
         /// 결과. 대상에게 쓰는 스킬은 대상이 결과를 받을 수 없게 됐으면(죽음, 월드에서 빠짐, CanAttack 거짓, 복귀 중) 아무것도 하지 않는다.
+        /// 범위 피해는 대상이 월드에 있으면(주검이라도) 그 자리에서 난다.
         /// 직선 발사체의 스킬은 발사체를 내고, 결과는 발사체가 닿을 때 준다.
         /// </summary>
         private void Apply(Creature caster, SkillsRow skill, uint targetId, bool force, uint tick)
@@ -397,7 +401,8 @@ namespace PortfolioMmo.Server
         /// </summary>
         private void Area(Creature caster, SkillsRow skill, uint targetId, bool force, uint tick)
         {
-            Creature? center = skill.Center == SkillCenter.Self ? caster : _combat.Hittable(caster, targetId);
+            // 화살비처럼 늦게 떨어지는 범위는 그사이에 대상이 죽어도 그 자리에 떨어진다.
+            Creature? center = skill.Center == SkillCenter.Self ? caster : _entities.Find(targetId) as Creature;
             if (center == null)
             {
                 return;

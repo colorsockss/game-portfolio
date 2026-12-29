@@ -25,7 +25,7 @@ namespace PortfolioMmo.Data {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
             "CgxTa2lsbHMucHJvdG8SEnBvcnRmb2xpby5tbW8uZGF0YRoLRW51bXMucHJv",
-            "dG8ijAQKCVNraWxsc1JvdxIKCgJpZBgBIAEoDRIQCghuYW1lX2tleRgCIAEo",
+            "dG8inwQKCVNraWxsc1JvdxIKCgJpZBgBIAEoDRIQCghuYW1lX2tleRgCIAEo",
             "CRISCgVjbGFzcxgDIAEoDUgAiAEBEisKBGtpbmQYBCABKA4yHS5wb3J0Zm9s",
             "aW8ubW1vLmRhdGEuU2tpbGxLaW5kEhMKC2NvZWZmaWNpZW50GAUgASgBEg0K",
             "BXJhbmdlGAYgASgBEhMKBnJhZGl1cxgHIAEoAUgBiAEBEi8KBmNlbnRlchgI",
@@ -34,15 +34,16 @@ namespace PortfolioMmo.Data {
             "cxgLIAEoDRIUCgd3YXJuX21zGAwgASgNSAKIAQESCgoCbXAYDSABKA0SDQoF",
             "bGV2ZWwYDiABKA0SHQoQcHJvamVjdGlsZV9zcGVlZBgPIAEoAUgDiAEBEhMK",
             "BmVmZmVjdBgQIAEoDUgEiAEBEhsKDnN1bW1vbl9tb25zdGVyGBEgASgNSAWI",
-            "AQESFgoJc3VtbW9uX21zGBIgASgNSAaIAQFCCAoGX2NsYXNzQgkKB19yYWRp",
-            "dXNCCgoIX3dhcm5fbXNCEwoRX3Byb2plY3RpbGVfc3BlZWRCCQoHX2VmZmVj",
-            "dEIRCg9fc3VtbW9uX21vbnN0ZXJCDAoKX3N1bW1vbl9tcyI1CgZTa2lsbHMS",
-            "KwoEcm93cxgBIAMoCzIdLnBvcnRmb2xpby5tbW8uZGF0YS5Ta2lsbHNSb3dC",
-            "FKoCEVBvcnRmb2xpb01tby5EYXRhYgZwcm90bzM="));
+            "AQESFgoJc3VtbW9uX21zGBIgASgNSAaIAQESEQoJYWN0aW9uX21zGBMgASgN",
+            "QggKBl9jbGFzc0IJCgdfcmFkaXVzQgoKCF93YXJuX21zQhMKEV9wcm9qZWN0",
+            "aWxlX3NwZWVkQgkKB19lZmZlY3RCEQoPX3N1bW1vbl9tb25zdGVyQgwKCl9z",
+            "dW1tb25fbXMiNQoGU2tpbGxzEisKBHJvd3MYASADKAsyHS5wb3J0Zm9saW8u",
+            "bW1vLmRhdGEuU2tpbGxzUm93QhSqAhFQb3J0Zm9saW9NbW8uRGF0YWIGcHJv",
+            "dG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::PortfolioMmo.Data.EnumsReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.SkillsRow), global::PortfolioMmo.Data.SkillsRow.Parser, new[]{ "Id", "NameKey", "Class", "Kind", "Coefficient", "Range", "Radius", "Center", "CooldownMs", "CastMs", "HitDelayMs", "WarnMs", "Mp", "Level", "ProjectileSpeed", "Effect", "SummonMonster", "SummonMs" }, new[]{ "Class", "Radius", "WarnMs", "ProjectileSpeed", "Effect", "SummonMonster", "SummonMs" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.SkillsRow), global::PortfolioMmo.Data.SkillsRow.Parser, new[]{ "Id", "NameKey", "Class", "Kind", "Coefficient", "Range", "Radius", "Center", "CooldownMs", "CastMs", "HitDelayMs", "WarnMs", "Mp", "Level", "ProjectileSpeed", "Effect", "SummonMonster", "SummonMs", "ActionMs" }, new[]{ "Class", "Radius", "WarnMs", "ProjectileSpeed", "Effect", "SummonMonster", "SummonMs" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.Skills), global::PortfolioMmo.Data.Skills.Parser, new[]{ "Rows" }, null, null, null, null)
           }));
     }
@@ -105,6 +106,7 @@ namespace PortfolioMmo.Data {
       effect_ = other.effect_;
       summonMonster_ = other.summonMonster_;
       summonMs_ = other.summonMs_;
+      actionMs_ = other.actionMs_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -298,7 +300,7 @@ namespace PortfolioMmo.Data {
     public const int HitDelayMsFieldNumber = 11;
     private uint hitDelayMs_;
     /// <summary>
-    /// SkillUsed에서 결과까지의 시간(ms). 시전 시간이 있으면 0
+    /// SkillUsed에서 결과까지의 시간(ms). 손을 떠난 화살과 불덩이가 닿기까지의 시간도 넣는다(날아가는 시간은 클라이언트의 MmoStrikes::Flight). 시전이 있는 스킬은 날아가는 것이 없으면 0
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -489,6 +491,21 @@ namespace PortfolioMmo.Data {
       _hasBits0 &= ~64;
     }
 
+    /// <summary>Field number for the "action_ms" field.</summary>
+    public const int ActionMsFieldNumber = 19;
+    private uint actionMs_;
+    /// <summary>
+    /// 동작 시간(ms). 발동(SkillUsed)부터 이만큼 지나야 다음 스킬을 쓸 수 있다. 클라이언트는 이때 동작이 끝나도록 빠르게 튼다. 0이면 기다리지 않는다(보스)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint ActionMs {
+      get { return actionMs_; }
+      set {
+        actionMs_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -522,6 +539,7 @@ namespace PortfolioMmo.Data {
       if (Effect != other.Effect) return false;
       if (SummonMonster != other.SummonMonster) return false;
       if (SummonMs != other.SummonMs) return false;
+      if (ActionMs != other.ActionMs) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -547,6 +565,7 @@ namespace PortfolioMmo.Data {
       if (HasEffect) hash ^= Effect.GetHashCode();
       if (HasSummonMonster) hash ^= SummonMonster.GetHashCode();
       if (HasSummonMs) hash ^= SummonMs.GetHashCode();
+      if (ActionMs != 0) hash ^= ActionMs.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -637,6 +656,10 @@ namespace PortfolioMmo.Data {
         output.WriteRawTag(144, 1);
         output.WriteUInt32(SummonMs);
       }
+      if (ActionMs != 0) {
+        output.WriteRawTag(152, 1);
+        output.WriteUInt32(ActionMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -719,6 +742,10 @@ namespace PortfolioMmo.Data {
         output.WriteRawTag(144, 1);
         output.WriteUInt32(SummonMs);
       }
+      if (ActionMs != 0) {
+        output.WriteRawTag(152, 1);
+        output.WriteUInt32(ActionMs);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -782,6 +809,9 @@ namespace PortfolioMmo.Data {
       }
       if (HasSummonMs) {
         size += 2 + pb::CodedOutputStream.ComputeUInt32Size(SummonMs);
+      }
+      if (ActionMs != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeUInt32Size(ActionMs);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -848,6 +878,9 @@ namespace PortfolioMmo.Data {
       }
       if (other.HasSummonMs) {
         SummonMs = other.SummonMs;
+      }
+      if (other.ActionMs != 0) {
+        ActionMs = other.ActionMs;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -940,6 +973,10 @@ namespace PortfolioMmo.Data {
             SummonMs = input.ReadUInt32();
             break;
           }
+          case 152: {
+            ActionMs = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -1029,6 +1066,10 @@ namespace PortfolioMmo.Data {
           }
           case 144: {
             SummonMs = input.ReadUInt32();
+            break;
+          }
+          case 152: {
+            ActionMs = input.ReadUInt32();
             break;
           }
         }

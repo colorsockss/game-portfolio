@@ -55,6 +55,47 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 앞 스킬의 동작이 끝나기 전에는 다른 스킬이 "진행 중"으로 실패하고 비용이 그대로이며, 끝나는 틱부터 쓸 수 있다. 같은 틱에 이어 온 요청도 막는다.
+        /// 시전이 있는 스킬은 발동한 틱부터 잰다. 그동안 켠 기본 공격은 실패하지 않고 쉬다가,
+        /// 다음 스킬이 끼어들 틈(150 ms)까지 지나면 나간다.
+        /// </summary>
+        [Fact]
+        public void TheNextSkillWaitsForTheCurrentOneToEnd()
+        {
+            GameData data = TestData.WithMonsters(new[] { TestData.Spawn(1, 0, 0, 2) }, TestData.Draw(64));
+            data.Skill(101)!.ActionMs = 500;
+            data.Skill(205)!.ActionMs = 500;
+            var world = new World(10, spawnHalfExtent: 0, new Random(1), new CharacterStore(":memory:"), data);
+            Monster monster = world.Monsters[0];
+            Session knight = Fighter(world, "hero_01", 1, 0);
+            uint used = world.Tick;
+            UseSkill(world, knight, 101, monster.Id);
+            AssertFails(world, knight, 104, 0, FailReason.Busy);
+            Assert.Equal((40u, 0u), (knight.Player!.Mp, knight.Player.CooldownEnd(104)));
+            Attack(world, knight, monster.Id);
+            StepUntil(world, () => world.Tick == used + 9, 10);
+            AssertFails(world, knight, 104, 0, FailReason.Busy);
+            world.Step();
+            Assert.DoesNotContain(knight.Outbox, IsSwing);
+            UseSkill(world, knight, 104, 0);
+            Assert.Equal(used + 30, knight.Player.CooldownEnd(104));
+            uint end = knight.Player.SkillReadyTick + 3;
+            StepUntil(world, () => world.Tick == end, 40);
+            Assert.DoesNotContain(Take(knight), IsSwing);
+            world.Step();
+            Assert.Contains(Take(knight), packet => IsSwing(packet) && packet.AttackSwing.AttackerId == knight.Player.Id);
+
+            Session mage = Fighter(world, "hero_02", 3, 0, CharacterClass.Mage);
+            uint cast = world.Tick;
+            UseSkill(world, mage, 205, monster.Id);
+            StepUntil(world, () => world.Tick == cast + 49, 60);
+            AssertFails(world, mage, 201, monster.Id, FailReason.Busy);
+            world.Step();
+            UseSkill(world, mage, 201, monster.Id);
+            Assert.Equal(cast + 70, mage.Player!.CooldownEnd(201));
+        }
+
+        /// <summary>
         /// 쿨다운 중, 마나 부족, 다른 직업의 스킬, 사거리 밖, 죽은 대상, 복귀 중인 대상, 사거리 안인데 막힌 대상은 저마다의 이유로 실패하고 끊지 않으며
         /// 마나와 쿨다운이 그대로다. 없는 스킬 번호는 끊는다.
         /// </summary>
@@ -320,6 +361,26 @@ namespace PortfolioMmo.Server.Tests
             UseSkill(cold, mage, 204, 0);
             StepFor(cold, 7);
             Assert.All(cold.Monsters, monster => Assert.Equal(50u, monster.SlowPercent));
+        }
+
+        /// <summary>
+        /// 대상 중심의 범위 피해는 떨어지기 전에 대상이 죽어도 그 자리의 다른 적을 맞힌다.
+        /// </summary>
+        [Fact]
+        public void AreasLandWhereTheTargetFell()
+        {
+            GameData data = TestData.WithMonsters(new[] { TestData.Spawn(1, 0, 0, 2), TestData.Spawn(2, 2, 0, 2) }, TestData.Draw(64));
+            data.Skill(202)!.CastMs = 0;
+            data.Skill(202)!.HitDelayMs = 300;
+            var world = new World(10, spawnHalfExtent: 0, new Random(1), new CharacterStore(":memory:"), data);
+            Monster target = world.Monsters[0], near = world.Monsters[1];
+            Session mage = Fighter(world, "hero_01", 5, 0, CharacterClass.Mage);
+            UseSkill(world, mage, 202, target.Id);
+            world.Step();
+            target.Dead = true;
+            StepFor(world, 7);
+            Assert.Equal(100u, target.Hp);
+            Assert.True(near.Hp < 100);
         }
 
         /// <summary>

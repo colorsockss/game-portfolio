@@ -27,6 +27,10 @@ namespace MmoWorld
 		template <typename FPick>
 		const SkillsRow* SkillOnBar(const FAutoHuntInput& In, FPick Pick)
 		{
+			if (In.bActing)
+			{
+				return nullptr;
+			}
 			const uint32_t Mp = In.World.SelfState().Mp;
 			for (const portfolio::mmo::Quickslot& Slot : In.Skills.Slots())
 			{

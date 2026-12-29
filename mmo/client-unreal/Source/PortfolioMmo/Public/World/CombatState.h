@@ -139,7 +139,7 @@ namespace MmoWorld
 		 */
 		std::optional<portfolio::mmo::Packet> SetTarget(uint32_t Id, const FWorldState& World);
 
-		/** 대상을 공격하기 시작한다(다가간 뒤, 밀린 위치를 보낸 뒤). 이미 공격 중이거나 내가 죽어 있으면 nullopt. 지난 공격의 간격이 지났으면 내 공격 동작을 미리 쌓는다. */
+		/** 대상을 공격하기 시작한다(다가간 뒤, 밀린 위치를 보낸 뒤). 이미 공격 중이거나 내가 죽어 있으면 nullopt. 지난 공격의 간격과 쓴 스킬의 동작이 지났으면 내 공격 동작을 미리 쌓는다. */
 		std::optional<portfolio::mmo::Packet> StartAttack(const FWorldState& World, double NowSeconds);
 
 		/** 공격을 멈춘다. 공격 중이 아니었으면 nullopt. */
@@ -184,8 +184,8 @@ namespace MmoWorld
 		static bool Launches(const portfolio::mmo::data::SkillsRow& Skill);
 
 		/**
-		 * 퀵슬롯의 스킬을 누른다: 죽음, 기절, 진행 중, 쿨다운, 마나, 대상(직선 발사체가 아닌 대상 스킬)을 먼저 보고, 통과하면 그 스킬을 기다리게 둔다
-		 * (UpdateSkill이 이어 감). 어긋나면 그 이유이고 아무것도 보내지 않으며, 이유를 알림으로 쌓는다. 대상에게 쓰는 스킬의 대상이 플레이어인데
+		 * 퀵슬롯의 스킬을 누른다: 죽음, 기절, 진행 중(내 다른 스킬은 아님), 쿨다운, 마나, 대상(직선 발사체가 아닌 대상 스킬)을 먼저 보고, 통과하면 그 스킬을
+		 * 기다리게 둔다(내 스킬이 끝난 뒤 UpdateSkill이 이어 감. 마지막에 누른 하나만 남음). 어긋나면 그 이유이고 아무것도 보내지 않으며, 이유를 알림으로 쌓는다. 대상에게 쓰는 스킬의 대상이 플레이어인데
 		 * 강제 공격이 꺼져 있으면 "공격할 수 없는 대상"이고 그 대신 강제 공격의 알림을 쌓는다(44. 회복·강화와 자기 중심의 범위 스킬은 상관없음).
 		 */
 		portfolio::mmo::FailReason PressSkill(uint32_t SkillId, const FWorldState& World, const MmoData::FGameData& Data, double NowSeconds);
@@ -193,11 +193,17 @@ namespace MmoWorld
 		/** 누른 스킬이 기다리는가(다가가는 중 포함). */
 		uint32_t PendingSkill() const { return Pending; }
 
+		/** 내 스킬이 아직 끝나지 않았다: 답을 기다리거나, 시전 중이거나, 동작 시간이 남았다. 그동안 누른 스킬은 기다렸다가 끝나면 나간다. */
+		bool IsActing(const FWorldState& World, double NowSeconds) const;
+
 		/** 누른 스킬이 기다리거나 보낸 스킬의 답을 기다리는 중이다(자동 사냥이 기다림. 40). */
 		bool IsSkillBusy() const { return Pending != 0 || Awaiting != 0; }
 
-		/** 누른 스킬을 그만둔다(손 이동 입력, 대상을 바꿈). */
+		/** 누른 스킬을 그만둔다(대상을 바꿈, 다른 일을 시작함). */
 		void CancelSkill() { Pending = 0; }
+
+		/** 손으로 움직이면 스킬을 쓰러 다가가던 것을 그만둔다. 앞 스킬이 끝나기를 기다리는 스킬은 남는다(움직이며 싸울 때 이어 쓰기가 끊기지 않게). */
+		void CancelApproach() { Pending = bQueued ? Pending : 0; }
 
 		/**
 		 * 누른 스킬을 (X, Z)에서 할 일: 그 자리에서 쓰는 스킬은 Fire. 대상에게 쓰는 스킬은 지금 자리에서 칠 수 있으면(사거리, 선, 몬스터면 안전 지대 밖)
@@ -209,7 +215,7 @@ namespace MmoWorld
 		 * 누른 스킬을 보낸다: 시전 시간이 있으면 캐릭터를 세우고 밀린 위치를 먼저 보내며(Sender.Flush. 선 것이라 움직이는 중 표시는 끔), 쥐고 있던 이동 입력을 놓을 때까지 무시한다.
 		 * 직선 발사체의 스킬도 밀린 위치와 방향을 먼저 보낸다(대상이 없으면 서버가 보는 쪽으로 쏨). 대상은 살아 있을 때만 싣는다.
 		 * 시전 시간이 없으면 쿨다운을 미리 돌린다. 내 동작(시전이면 ProgressStart, 아니면 Skill)을 미리 쌓고 답을 기다린다.
-		 * 강제 공격이 켜져 있으면 표시를 싣는다(44).
+		 * 강제 공격이 켜져 있으면 표시를 싣는다(44). 기다리는 동안 쿨다운이 돌거나 마나가 모자라게 됐으면 그 이유를 알리고 보내지 않는다.
 		 */
 		FSkillFire FireSkill(const FWorldState& World, const MmoData::FGameData& Data, FMoveSender& Sender, int32_t X, int32_t Z, uint32_t Yaw, bool bMoving, double NowSeconds);
 
@@ -255,7 +261,12 @@ namespace MmoWorld
 		uint32_t Self = 0;
 		/** 누른 스킬(0이면 없음)과, 보내고 답(SkillUsed, Progress, 실패)을 기다리는 스킬. */
 		uint32_t Pending = 0;
+		/** Pending이 앞 스킬이 끝나기를 기다린다(아직 쓰러 가지 않았음). */
+		bool bQueued = false;
 		uint32_t Awaiting = 0;
+		/** 내가 시전 중인 스킬(0이면 없음)과, 마지막으로 쓴 스킬의 동작이 끝나는 서버 틱. */
+		uint32_t Casting = 0;
+		uint32_t ActionEndTick = 0;
 		/** 마지막으로 준 발사체 번호. */
 		uint32_t LastProjectile = 0;
 		/** 시전 시간이 있는 스킬을 보낼 때 쥐고 있던 이동 입력을 놓을 때까지 막는다. */

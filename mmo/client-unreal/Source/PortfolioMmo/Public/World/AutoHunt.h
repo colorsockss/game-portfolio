@@ -67,6 +67,8 @@ namespace MmoWorld
 		const std::set<uint32_t>& Excluded;
 		/** 내 파티 번호(없으면 0). 주인이 내 파티인 드롭도 줍는다(42). */
 		uint32_t PartyId = 0;
+		/** 앞 스킬의 동작이 끝나지 않았다. 그동안 스킬은 고르지 않는다. */
+		bool bActing = false;
 	};
 
 	class FAutoHunt

@@ -28,7 +28,7 @@ message SkillsRow {
   uint32 cooldown_ms = 9;
   // 시전 시간(ms). 0이면 시전 없이 바로 쓴다
   uint32 cast_ms = 10;
-  // SkillUsed에서 결과까지의 시간(ms). 시전 시간이 있으면 0
+  // SkillUsed에서 결과까지의 시간(ms). 손을 떠난 화살과 불덩이가 닿기까지의 시간도 넣는다(날아가는 시간은 클라이언트의 MmoStrikes::Flight). 시전이 있는 스킬은 날아가는 것이 없으면 0
   uint32 hit_delay_ms = 11;
   // 범위 예고 시간(ms). 보스의 범위 공격(43)이 쓴다
   optional uint32 warn_ms = 12;
@@ -44,6 +44,8 @@ message SkillsRow {
   optional uint32 summon_monster = 17;
   // 소환수가 남는 시간(ms. 95)
   optional uint32 summon_ms = 18;
+  // 동작 시간(ms). 발동(SkillUsed)부터 이만큼 지나야 다음 스킬을 쓸 수 있다. 클라이언트는 이때 동작이 끝나도록 빠르게 튼다. 0이면 기다리지 않는다(보스)
+  uint32 action_ms = 19;
 }
 
 message Skills {
