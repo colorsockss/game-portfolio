@@ -143,6 +143,14 @@ struct FMmoFxLayer
 	/** 맞은 자리에서 터지는 겹(섬광, 불꽃, 번개). 한 대상을 맞힌 스킬은 이 겹만 몸의 표면으로 옮기고 나머지는 발밑을 기준으로 둔다. */
 	UPROPERTY(EditAnywhere)
 	bool bImpact = false;
+
+	/** 휘두르는 칼을 따르는 겹. +X가 칼이 지나가는 쪽, +Y가 날 끝이다. 맞은 자리와 땅의 겹은 맞은 순간의 방향으로 굳고, 나머지는 칼끝에 붙어 움직인다. */
+	UPROPERTY(EditAnywhere)
+	bool bSwing = false;
+
+	/** 형체보다 먼저 그려 뒤에 깔리는 겹(번쩍이는 심). 거리로만 순서를 정하면 심이 형체를 덮는다. */
+	UPROPERTY(EditAnywhere)
+	bool bBehind = false;
 };
 
 /**
@@ -206,6 +214,17 @@ struct FMmoCueRow
 	/** 내 캐릭터가 가까이(UMmoCueSubsystem::ShakeRange) 있으면 카메라를 흔드는 세기(cm. 0이면 흔들지 않음. 105). */
 	UPROPERTY(EditAnywhere)
 	float Shake = 0.0f;
+
+	/** 이 줄의 색: 가장 밝은 겹의 색(가장 센 성분이 1). 땅을 비추는 Light는 풀밭이 물들지 않게 다른 색으로 두기도 해서 쓰지 않는다. */
+	FLinearColor Hue() const
+	{
+		FLinearColor Best = FLinearColor::Black;
+		for (const FMmoFxLayer& Layer : Layers)
+		{
+			Best = Layer.Color.GetMax() > Best.GetMax() ? Layer.Color : Best;
+		}
+		return (Best / FMath::Max(Best.GetMax(), 1.f)).CopyWithNewOpacity(1.f);
+	}
 };
 
 /**

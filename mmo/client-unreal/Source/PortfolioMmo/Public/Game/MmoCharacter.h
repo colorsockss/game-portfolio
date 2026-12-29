@@ -39,6 +39,8 @@ public:
 
 	/** 카메라를 흔든다(내가 맞음은 기본 세기, 큰 스킬의 착지는 연출 표의 세기. 105). 콘솔 변수 Mmo.CameraShake가 0이면 흔들지 않는다. */
 	void Shake(float Strength = 12.0f);
+	/** 큰 착지의 순간 화면 전체를 그 색으로 밝혔다가 놓는다. Weight는 0–1이다. 흔들림을 껐으면 이것도 하지 않는다. */
+	void Flash(const FLinearColor& Color, float Weight);
 	/** 스킬이 터진 자리의 풀을 바깥으로 눕힌다. Radius(cm)까지 퍼졌다가 다시 선다. Delay초 뒤에 시작한다. */
 	void Gust(const FVector& At, double Radius, float Delay);
 

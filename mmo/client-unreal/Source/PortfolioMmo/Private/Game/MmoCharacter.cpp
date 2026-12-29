@@ -2,6 +2,7 @@
 #include "Screen/MmoScreens.h"
 
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -89,8 +90,8 @@ AMmoCharacter::AMmoCharacter()
 	Lens.MotionBlurAmount = 0.f;
 	// 스킬의 빛이 튀어 보이려면 둘레가 어두워야 한다. 그림자를 밝히는 국소 노출을 끄고, 암부와 중간 밝기를 눌러 검정을 만든다.
 	// 엔진의 명부는 햇빛 받은 땅(0.5)부터라 그대로 채도를 올리면 모랫길에 샛노란 얼룩이 진다. 땅보다 밝은 스킬의 빛에서 시작하게 옮긴다.
-	Lens.bOverride_LocalExposureShadowContrastScale = true;
 	// 채도는 조금만 올린다. 1.4로 두면 뜨거운 불이 흰색으로 넘어가지 못하고 샛노랑이나 주황 한 색으로 잘려, 이펙트의 결이 물감처럼 평평해진다.
+	Lens.bOverride_LocalExposureShadowContrastScale = true;
 	Lens.LocalExposureShadowContrastScale = 1.05f;
 	Lens.bOverride_LocalExposureHighlightContrastScale = true;
 	Lens.LocalExposureHighlightContrastScale = 1.f;
@@ -218,6 +219,22 @@ void AMmoCharacter::Shake(float Strength)
 	ShakeUntil = FPlatformTime::Seconds() + ShakeSeconds;
 }
 
+void AMmoCharacter::Flash(const FLinearColor& Color, float Weight)
+{
+	const APlayerController* Player = Cast<APlayerController>(GetController());
+	APlayerCameraManager* View = Player ? Player->PlayerCameraManager.Get() : nullptr;
+	if (Weight <= 0.f || !CVarCameraShake.GetValueOnGameThread() || !View)
+	{
+		return;
+	}
+	// 색을 덮으면(카메라 페이드) 어두운 곳까지 떠서 안개처럼 흐려진다. 밝기를 곱하면 어두운 곳은 남고 밝은 곳만 세게 빛난다.
+	// 톤매퍼의 색 표에서 곱하므로 화면을 덮는 판을 따로 그리지 않는다.
+	const FLinearColor Hue = FMath::Lerp(Color / FMath::Max(Color.GetMax(), UE_SMALL_NUMBER), FLinearColor::White, .3f);
+	View->bEnableColorScaling = true;
+	View->ColorScale = FVector::OneVector + FVector(Hue.R, Hue.G, Hue.B) * (1.3 * FMath::Min(Weight, 1.f));
+	View->SetDesiredColorScale(FVector::OneVector, .25f);
+}
+
 void AMmoCharacter::CalcCamera(float DeltaSeconds, FMinimalViewInfo& View)
 {
 	Super::CalcCamera(DeltaSeconds, View);
@@ -331,6 +348,12 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 	}
 	CameraArm->TargetArmLength = FMath::Max(Length, 0.0f);
 	Camera->PostProcessSettings.DepthOfFieldFocalDistance = CameraArm->TargetArmLength;
+	// 안개는 얼마나 확대했든 캐릭터의 바로 앞에서 시작해 뒤로 갈수록 쌓인다.
+	static IConsoleVariable* const FogStart = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LocalFogVolume.GlobalStartDistance"));
+	if (const float Start = CameraArm->TargetArmLength * .9f; FogStart && FogStart->GetFloat() != Start)
+	{
+		FogStart->Set(Start, ECVF_SetByCode);
+	}
 
 	// 식물마다 충돌을 두지 않는다. 거리가 먼 대상으로 전환하면 이전 자리를 먼저 놓아 준다.
 	if (FieldTouch)
@@ -348,12 +371,6 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 			TargetBend.Y = Target.Y;
 		}
 		// 스킬의 바람이 0.2초에 퍼져 풀을 눕히고, 풀은 0.6초에 걸쳐 되튀며 일어선다. 그동안 대상의 발밑 대신 그린다.
-	// 안개는 얼마나 확대했든 캐릭터의 바로 앞에서 시작해 뒤로 갈수록 쌓인다.
-	static IConsoleVariable* const FogStart = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LocalFogVolume.GlobalStartDistance"));
-	if (const float Start = CameraArm->TargetArmLength * .9f; FogStart && FogStart->GetFloat() != Start)
-	{
-		FogStart->Set(Start, ECVF_SetByCode);
-	}
 		constexpr float Spread = .2f, Settle = .6f;
 		GustAge = FMath::Min(GustAge + DeltaSeconds, Spread + Settle);
 		const float Left = 1.f - FMath::Max(GustAge - Spread, 0.f) / Settle;

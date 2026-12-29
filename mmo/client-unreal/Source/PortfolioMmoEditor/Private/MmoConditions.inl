@@ -39,12 +39,13 @@ struct FSkillStrips
 /** 느려진 발을 감는 무거운 그림자. 어떤 스킬에도 어울리게 색을 띠지 않고, 어두운 자락 사이로 가는 찬 빛만 흐른다. */
 UMaterial* BindingSurface(UTexture2D* Streaks)
 {
+	// 노이즈는 sRGB라 여기서 읽는 값은 선형이다(가운데 값 r .06, g .17, b .19). 그림 파일에서 잰 값으로 문턱을 정하면 거의 다 꺼진다.
 	return MakeStreakMaterial(TEXT("M_Binding"), TEXT(
 		"float id = floor(UV.y*.5)-1., v = (UV.y-2.*id-2.)*2.-1., u = UV.x, T = ResolvedView.GameTime;\n"
 		"float3 k = Texture2DSample(Noise,NoiseSampler,float2(u*1.1-T*.42+id*.37,v*.09+id*.21)).rgb, b = Texture2DSample(Noise,NoiseSampler,float2(u*.45-T*.17+id*.61,.3+v*.06)).rgb;\n"
 		"float ends = smoothstep(0.,.28,u)*(1.-smoothstep(.60,1.,u)), side = 1.-v*v;\n"
-		"float veil = ends*side*saturate((k.g*.75+b.g*.85-.22)*1.7), thread = ends*k.r*k.r*exp2(-3.5*v*v)*(.35+b.b);\n"
-		"return Power*float4(Tint*thread*.40,veil*.78);"), 0.f, false, BLEND_AlphaComposite, Streaks);
+		"float veil = ends*side*saturate((k.g*.75+b.g*.85)*2.6-.15), thread = ends*smoothstep(.01,.2,k.r)*exp2(-7.*v*v)*(.4+2.*b.b);\n"
+		"return Power*float4(Tint*thread*(.7+6.*b.r),veil*.78);"), 0.f, false, BLEND_AlphaComposite, Streaks);
 }
 
 UStaticMesh* BuildBinding(UMaterialInterface& Material)
@@ -57,11 +58,13 @@ UStaticMesh* BuildBinding(UMaterialInterface& Material)
 		for (int32 K = 0; K <= Steps; ++K)
 		{
 			const float U = static_cast<float>(K) / Steps;
-			const float A = I * (UE_TWO_PI / 4.f) + 3.6f * U;
+			// 짧게 감아야 넷이 이어져 닫힌 고리로 보이지 않는다.
+			const float A = I * (UE_TWO_PI / 4.f) + 2.1f * U;
 			const FVector3f Axis(FMath::Cos(A), FMath::Sin(A), 0.f);
 			const float R = 78.f - (I % 2 ? 34.f : 20.f) * U;
-			const FVector3f Center = Axis * R + FVector3f(0.f, 0.f, 6.f + (I % 2 ? 40.f : 22.f) * U);
-			Previous = Batch.Pair(Center, Axis * 5.f + FVector3f(0.f, 0.f, 8.5f), U, I, Previous);
+			// 풀이 30 cm라 땅에 붙은 띠는 풀밭에서 가려진다. 무릎까지 올린다.
+			const FVector3f Center = Axis * R + FVector3f(0.f, 0.f, 24.f + (I % 2 ? 46.f : 26.f) * U);
+			Previous = Batch.Pair(Center, Axis * 8.f + FVector3f(0.f, 0.f, 17.f), U, I, Previous);
 		}
 	}
 	return Batch.Finish(TEXT("/Game/Effects/SM_Binding"), Material);
@@ -134,7 +137,7 @@ bool RefineConditions(UMmoCues& Cues)
 		Layer.Mesh = bHead ? Halo : Feet;
 		Layer.Material = bHead ? Stars : Bonds;
 		Layer.Spin = bHead ? 213.f : 0.f;
-		Layer.StartScale = bHead ? FVector(.83) : FVector(1.19, 1.19, .81);
+		Layer.StartScale = bHead ? FVector(.83) : FVector(1.05, 1.05, 1.15);
 		Layer.FadeIn = .064f;
 		Layer.FadeOut = .19f;
 		Layer.Color = bHead ? FLinearColor(7.6f, 5.4f, 2.14f) : FLinearColor(1.5f, 2.1f, 3.4f);

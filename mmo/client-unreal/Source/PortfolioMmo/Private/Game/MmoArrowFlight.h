@@ -26,6 +26,14 @@ namespace MmoArrowFlight
 		return {Launch * (1. - T * T * (3. - 2. * T)), Direction - Launch * (6. * T * (1. - T) / Distance)};
 	}
 
+	// 직선 화살이 앞을 막은 몸의 겉면까지 나아간 거리. 맞았다는 소식은 한두 틱 늦게 오므로 그때까지 겉면에 세워 둔다.
+	inline double Stop(const FVector& Start, const FVector& Direction, const FVector& Body, double Radius, double Travel)
+	{
+		const FVector2D To(Body - Start), Way = FVector2D(Direction).GetSafeNormal();
+		const double Along = To | Way, Half = Radius * Radius - (To.SizeSquared() - Along * Along);
+		return Along <= 0. || Half < 0. ? Travel : FMath::Min(Travel, FMath::Max(Along - FMath::Sqrt(Half), 0.));
+	}
+
 	// 별빛 관통의 두 고리 중심은 로컬 X축의 0 cm와 100 cm다. 투사체가 활을 떠나 처음 두 고리를
 	// 통과하는 위치를 본체와 같은 보간으로 구한다. 쏜 뒤에는 표적을 따라가지 않는다.
 	inline FTransform Lens(const FVector& Start, const FVector& Launch, const FVector& Direction)

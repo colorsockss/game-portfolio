@@ -46,6 +46,8 @@ public:
 
 	/** 줄의 Shake가 내 카메라를 흔드는 거리(언리얼 단위. 105). */
 	static constexpr double ShakeRange = 2000.0;
+	/** 흔들림이 이만큼 센 착지는 화면 전체가 연출의 색으로 한순간 번쩍인다. 10 m에서 사라진다. */
+	static constexpr float FlashShake = 12.0f;
 
 	/**
 	 * 한 번 트는 연출(이펙트와 3D 소리)을 Location에 튼다. Facing은 모양 겹의 방향(시전자가 대상을 보는 쪽), Hold는 시전 동안 남는 겹의
@@ -56,8 +58,8 @@ public:
 	/** Play에서 소리만 낸다. */
 	void PlaySound(EMmoCue Cue, int32 Kind, int32 Key, const FVector& Location);
 
-	/** 화살 또는 발광탄을 하나 생성한다. 잔상을 포함해 연출 상한에 한 개로 센다. */
-	AMmoFxActor* StartProjectile(int32 Kind, int32 Key, const FMmoEntityVisual* Look, const FVector& Location);
+	/** 화살 또는 발광탄을 하나 생성한다. 잔상을 포함해 연출 상한에 한 개로 센다. Skill로 쏜 화살은 그 스킬의 색으로 빛난다(0이면 평타). */
+	AMmoFxActor* StartProjectile(int32 Kind, int32 Key, const FMmoEntityVisual* Look, const FVector& Location, int32 Skill = 0);
 
 	/** UI의 소리(2D)를 튼다. */
 	void PlayUi(EMmoCue Cue);

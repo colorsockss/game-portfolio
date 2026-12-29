@@ -789,6 +789,13 @@ def check_battle_markers():
         if (not marker or marker.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_TRANSLUCENT
                 or marker.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_UNLIT):
             raise RuntimeError(f"Invalid battle marker: {name}")
+        # 경고 원에는 갈라진 금을 넣지 않기로 했다. 흐르는 결 말고 다른 그림이 들어오면 막는다.
+        if name.startswith("M_Warning"):
+            # get_used_textures는 -nullrhi에서 늘 비어 있어 참조 목록을 읽는다.
+            used = unreal.AssetRegistryHelpers.get_asset_registry().get_dependencies("/Game/Effects/" + name, unreal.AssetRegistryDependencyOptions())
+            extra = {str(u) for u in used or () if str(u).startswith("/Game/")} - {"/Game/Effects/Textures/streaks"}
+            if extra:
+                raise RuntimeError(f"Unexpected picture in the attack warning {name}: {sorted(extra)}")
         silhouette = name == "M_OccludedPlayer"
         if (marker.get_editor_property("disable_depth_test") != silhouette
                 or (silhouette and not marker.get_editor_property("used_with_skeletal_mesh"))):

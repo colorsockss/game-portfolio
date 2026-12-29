@@ -24,21 +24,23 @@ void UMmoSwordWake::BeginSwing(UAnimSequenceBase* Sequence, uint32 SkillId)
 	StopSwing();
 	Motion = Sequence;
 	bSlashing = SkillId != 0;
+	bDrawn = Draws(SkillId);
 	// 잔상의 색과 길이를 스킬의 참격 이펙트에 맞춘다.
-	Color = SkillId == 105 ? FLinearColor(9.f, .95f, .85f) : SkillId == 104 ? FLinearColor(9.f, 3.f, .9f) : FLinearColor(10.f, 5.2f, 1.8f);
-	Reach = bSlashing ? 1.42 : 1.26;
+	Color = SkillId == 105 ? FLinearColor(9.f, .8f, .7f) : SkillId == 104 ? FLinearColor(9.f, 2.4f, .9f) : FLinearColor(10.f, 3.5f, 1.6f);
+	Reach = SkillId == 104 ? 1.3 : bSlashing ? 1.42 : 1.26;
 	// 기본 공격은 준비가 끝난 뒤 오른손 내려베기 한 번만 따라간다. 검을 거두기 전에 궤적을 고정한다.
 	if (!bSlashing)
 	{
 		Start = 11.f / 30.f;
 		TraceEnd = 15.f / 30.f;
 		End = 21.f / 30.f;
+		Contact = 12.5f / 30.f;
 	}
 	else if (SkillId == 104)
 	{
 		// 한 바퀴를 도는 내내 따라간다.
 		Start = 6.5f / 30.f;
-		TraceEnd = End = 24.f / 30.f;
+		TraceEnd = End = Contact = 24.f / 30.f;
 	}
 	else
 	{
@@ -47,6 +49,7 @@ void UMmoSwordWake::BeginSwing(UAnimSequenceBase* Sequence, uint32 SkillId)
 		Start = (SkillId == 105 ? 6.f : 6.5f) / 30.f;
 		TraceEnd = (SkillId == 102 ? 10.f : SkillId == 105 ? 12.f : 11.5f) / 30.f;
 		End = 16.5f / 30.f;
+		Contact = .28f;
 	}
 	SetComponentTickEnabled(true);
 }
@@ -57,6 +60,39 @@ void UMmoSwordWake::StopSwing()
 	History.Reset();
 	SetVisibility(false);
 	SetComponentTickEnabled(false);
+}
+
+bool UMmoSwordWake::Blade(FTransform& Out, bool bContact) const
+{
+	if (History.Num() < 2)
+	{
+		return false;
+	}
+	int32 Last = History.Num() - 1;
+	// 아직 닿지 않았다. 칼을 치켜들던 방향을 벤 방향으로 돌려주지 않는다.
+	if (bContact && Contact < End && History[Last].Time < Contact)
+	{
+		return false;
+	}
+	// 피해 소식은 서버의 틱만큼 늦게 온다. 그 사이 칼은 되돌아가므로 닿던 때의 방향을 찾는다.
+	while (bContact && Last > 1 && History[Last - 1].Time >= Contact)
+	{
+		--Last;
+	}
+	const FPair& Now = History[Last];
+	// 고주사율에서는 두 표본이 붙어 방향이 흔들린다. 20 cm를 지나온 곳부터 잰다.
+	int32 Before = Last - 1;
+	while (Before > 0 && FVector::DistSquared(History[Before].Tip, Now.Tip) < FMath::Square(20.))
+	{
+		--Before;
+	}
+	const FVector Path = Now.Tip - History[Before].Tip;
+	if (Path.IsNearlyZero())
+	{
+		return false;
+	}
+	Out = FTransform(FRotationMatrix::MakeFromXY(Path, Now.Tip - Now.Root).ToQuat(), Now.Tip);
+	return true;
 }
 
 void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction)
@@ -107,8 +143,10 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	}
 	// 시간 기준으로 보간해 고주사율에서도 잔상의 길이를 유지한다. 앞뒤 두 점씩 네 줄을 한 번에 보낸다.
 	// 검 끝이 정점을 지날 때에는 짧게, 베고 지나간 직후에는 직전 네 프레임의 호를 남긴다.
-	const float Step = FMath::Lerp(.026f, .047f, FMath::SmoothStep(Start, Start + .147f, Time));
-	while (History.Num() > 2 && History[1].Time < Time - .047f * 3.f)
+	// 스킬의 호는 길게 남긴다. 스킬의 참격은 이 띠가 전부다.
+	const float Longest = bSlashing ? .062f : .047f;
+	const float Step = FMath::Lerp(.026f, Longest, FMath::SmoothStep(Start, Start + .147f, Time));
+	while (History.Num() > 2 && History[1].Time < Time - Longest * 3.f)
 	{
 		History.RemoveAt(0, 1, EAllowShrinking::No);
 	}
@@ -149,5 +187,5 @@ void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		}
 	}
 	SetCustomPrimitiveDataFloatArray(0, MakeArrayView(Points));
-	SetVisibility(true);
+	SetVisibility(bDrawn);
 }

@@ -8,6 +8,7 @@
 
 class UPointLightComponent;
 class UStaticMeshComponent;
+class UMmoSwordWake;
 
 /**
  * 연출 표의 모양 겹(FMmoFxLayer)을 그리는 액터(104). 겹마다 메시 컴포넌트 하나이고, 틱마다 자리·크기·회전과 색·불투명도(커스텀 프리미티브
@@ -35,11 +36,14 @@ public:
 	}
 
 	/** 맞은 자리에서 터지는 겹(bImpact)만 그 자리(월드)로 옮긴다. */
-	void MoveImpact(const FVector& Place) { ImpactShift = GetActorTransform().InverseTransformPosition(Place); }
+	void MoveImpact(const FVector& Place);
+
+	/** 칼을 따르는 겹(bSwing)이 볼 칼. */
+	void Follow(const UMmoSwordWake* Wake, bool bHit = true);
 
 	/** 발사체는 전투 모델이 움직이고 끝낸다. 비행 거리가 짧으면 잔상도 짧게 그린다. */
-	/** Aura가 있으면(연출 표의 Projectile 줄) 화살촉에서 뒤로 꼬이는 빛을 두른다. */
-	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura);
+	/** Aura가 있으면(연출 표의 Projectile 줄) 화살촉에서 뒤로 꼬이는 빛을 두른다. Hue가 있으면 꼬리도 그 색이다(스킬로 쏜 화살). */
+	void StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura, const FLinearColor& Hue);
 	void StartBolt(const FMmoFxLayer& Bolt);
 	void MoveHoming(const FVector& Position, const FVector& Target, double Travel);
 	void SetLaunchOffset(const FVector& Offset);
@@ -81,11 +85,22 @@ private:
 	/** 맞은 자리에서 터지는 겹을 옮기는 거리(액터에 대한 것, cm). */
 	FVector ImpactShift = FVector::ZeroVector;
 
+	TWeakObjectPtr<const UMmoSwordWake> Sword;
+
+	/** 칼이 닿기를 기다리는 중. 그동안 이펙트의 시간이 흐르지 않는다. */
+	bool bAwaitsBlade = false;
+
+	/** 맞은 순간 칼이 지나가던 방향(월드). */
+	FQuat SwingTurn = FQuat::Identity;
+
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> LightComponent;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> ArrowTrail;
+
+	/** 평타의 꼬리는 금빛이다. */
+	FLinearColor TrailColor{ 4.1f, 1.88f, .19f };
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> ArrowAura;

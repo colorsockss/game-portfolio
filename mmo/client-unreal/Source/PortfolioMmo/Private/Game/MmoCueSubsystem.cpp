@@ -8,6 +8,7 @@
 #include "Game/MmoEntitySubsystem.h"
 #include "Game/MmoFxActor.h"
 #include "Game/MmoEntityVisuals.h"
+#include "Game/MmoTerrain.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "HAL/PlatformTime.h"
@@ -58,13 +59,13 @@ UMaterialInterface* UMmoCueSubsystem::HitFlashMaterial()
 
 FLinearColor UMmoCueSubsystem::GlowOf(int32 Skill)
 {
-	// 맞는 효과에 빛이 없는 스킬(강화, 몸 둘레를 치는 스킬)은 쓰는 효과의 빛을 쓴다.
+	// 맞는 효과에 빛이 없는 스킬(강화, 몸 둘레를 치는 스킬)은 쓰는 효과의 색을 쓴다.
 	for (const EMmoCue Cue : { EMmoCue::SkillHit, EMmoCue::SkillCast })
 	{
 		const FMmoCueRow* Row = HitFlashMaterial() ? Cues->Find(Cue, 0, Skill) : nullptr;
 		if (Row && Row->Key == Skill && Row->Light.Intensity > 0.f)
 		{
-			return Row->Light.Color / FMath::Max(Row->Light.Color.GetMax(), 1.f);
+			return Row->Hue();
 		}
 	}
 	return FLinearColor::Transparent;
@@ -259,6 +260,11 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 		Self && FVector::DistSquared2D(Self->GetActorLocation(), Location) < FMath::Square(ShakeRange))
 	{
 		Self->Shake(Found->Shake);
+		// 한 박자 뒤에 터지는 연출(분노의 포효)은 시작할 때 번쩍이면 원인보다 먼저 보인다.
+		if (Found->Shake >= FlashShake && Found->Light.Delay <= 0.f)
+		{
+			Self->Flash(Found->Light.Color, 1.f - static_cast<float>(FVector::Dist2D(Self->GetActorLocation(), Location)) / 1000.f);
+		}
 		Self->Gust(Location, Found->Light.Radius * 45., Found->Light.Delay);
 	}
 	if (Found->Layers.IsEmpty() || ActiveEffects() >= MaxActiveEffects)
@@ -279,6 +285,12 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 		if (Ground.B > 2.f)
 		{
 			Layers.RemoveAll([](const FMmoFxLayer& Layer) { return IsEarth(Layer.Color) && Layer.Material.GetAssetName() == TEXT("M_VfxDust"); });
+			// 물 위에는 갈라지거나 그을린 땅도, 고인 피도 남지 않는다. 여울은 물이 바닥 높이에 고이고 모래톱은 그보다 높다.
+			if (AMmoTerrain::GroundZ(Location.X, Location.Y) < 10.)
+			{
+				static const TSet<FString> Marks = { TEXT("M_VfxRupture"), TEXT("M_VfxCrater"), TEXT("M_VfxScorch"), TEXT("M_VfxSplatter"), TEXT("M_VfxPool") };
+				Layers.RemoveAll([](const FMmoFxLayer& Layer) { return Marks.Contains(Layer.Material.GetAssetName()); });
+			}
 		}
 		for (FMmoFxLayer& Layer : Layers)
 		{
@@ -316,7 +328,7 @@ AMmoFxActor* UMmoCueSubsystem::Play(EMmoCue Cue, int32 Kind, int32 Key, const FV
 	return Shape;
 }
 
-AMmoFxActor* UMmoCueSubsystem::StartProjectile(int32 Kind, int32 Key, const FMmoEntityVisual* Look, const FVector& Location)
+AMmoFxActor* UMmoCueSubsystem::StartProjectile(int32 Kind, int32 Key, const FMmoEntityVisual* Look, const FVector& Location, int32 Skill)
 {
 	if (ActiveEffects() >= MaxActiveEffects)
 	{
@@ -341,7 +353,13 @@ AMmoFxActor* UMmoCueSubsystem::StartProjectile(int32 Kind, int32 Key, const FMmo
 			// 표의 기본 줄(몬스터의 탄)로 물러나지 않게 정확히 맞는 줄만 쓴다.
 			const FMmoCueRow* Aura = Row(EMmoCue::Projectile, Kind, Key);
 			const bool bOwn = Aura && Aura->Kind == Kind && Aura->Key == Key && !Aura->Layers.IsEmpty();
-			Shape->StartArrow(Look->Arrow, Look->ArrowTrail, bOwn ? &Aura->Layers[0] : nullptr);
+			FMmoFxLayer Glow = bOwn ? Aura->Layers[0] : FMmoFxLayer();
+			const FLinearColor Hue = Skill ? GlowOf(Skill) : FLinearColor::Transparent;
+			if (Hue.A > 0.f)
+			{
+				Glow.Color = Hue * Glow.Color.GetMax();
+			}
+			Shape->StartArrow(Look->Arrow, Look->ArrowTrail, bOwn ? &Glow : nullptr, Hue);
 		}
 		else
 		{

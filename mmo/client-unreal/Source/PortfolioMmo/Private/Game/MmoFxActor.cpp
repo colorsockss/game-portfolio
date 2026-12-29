@@ -6,11 +6,14 @@
 #include "Game/MmoTerrain.h"
 #include "World/Units.h"
 #include "Game/MmoArrowFlight.h"
+#include "Game/MmoSwordWake.h"
 #include "Materials/MaterialInterface.h"
 
 AMmoFxActor::AMmoFxActor()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// 칼의 자취와 같은 때에 돈다. 먼저 돌면 휘두르는 칼보다 한 프레임 뒤처진다.
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 }
 
@@ -30,6 +33,7 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Component->SetCastShadow(false);
 		Component->SetReceivesDecals(false);
+		Component->SetTranslucentSortPriority(Layer.bBehind ? -1 : 0);
 		Component->SetupAttachment(GetRootComponent());
 		Component->SetVisibility(false);
 		// 같은 연출을 되풀이해도 알갱이와 결의 무늬가 달라지게 하는 수.
@@ -61,6 +65,8 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 			Reach = FMath::Max(Reach, Item.Mesh->GetStaticMesh()->GetBounds().BoxExtent.X * FMath::Max(Item.Layer.StartScale.X, Item.Layer.EndScale.X));
 		}
 	}
+	// 칼을 볼 수 없을 때에는 오른쪽 어깨 위에서 왼쪽 아래로 벤 것으로 본다.
+	SwingTurn = Facing * FRotationMatrix::MakeFromX(FVector(.2, -.5, -.84)).ToQuat();
 	GroundTilt = Facing.Inverse() * AMmoTerrain::GroundTilt(Location.X, Location.Y, Reach, GroundLift) * Facing;
 	if (InLight.Intensity > 0.0f)
 	{
@@ -77,6 +83,31 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		LightComponent->SetCastShadows(false);
 		LightComponent->SetupAttachment(GetRootComponent());
 		LightComponent->RegisterComponent();
+	}
+}
+
+void AMmoFxActor::MoveImpact(const FVector& Place)
+{
+	ImpactShift = GetActorTransform().InverseTransformPosition(Place);
+	// 빛은 맞은 자리에서 난다. 몸 가운데 두면 화면에서는 타격 아래의 땅만 물든다.
+	if (LightComponent)
+	{
+		LightComponent->SetRelativeLocation(ImpactShift);
+	}
+}
+
+void AMmoFxActor::Follow(const UMmoSwordWake* Wake, bool bHit)
+{
+	Sword = Wake;
+	bAwaitsBlade = bHit && Wake && Wake->AboutToLand();
+	if (Wake)
+	{
+		AddTickPrerequisiteComponent(const_cast<UMmoSwordWake*>(Wake));
+	}
+	FTransform Blade;
+	if (Wake && Wake->Blade(Blade, true))
+	{
+		SwingTurn = Blade.GetRotation();
 	}
 }
 
@@ -102,8 +133,12 @@ void AMmoFxActor::StartBolt(const FMmoFxLayer& Bolt)
 	BoltBody->SetCustomPrimitiveDataVector4(0, FVector4(Bolt.Color.R, Bolt.Color.G, Bolt.Color.B, 1.));
 }
 
-void AMmoFxActor::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura)
+void AMmoFxActor::StartArrow(UStaticMesh* Arrow, UStaticMesh* Trail, const FMmoFxLayer* Aura, const FLinearColor& Hue)
 {
+	if (Hue.A > 0.f)
+	{
+		TrailColor = Hue * TrailColor.GetMax() * 1.6f;
+	}
 	AttachShot(Arrow);
 	ArrowTrail = AttachShot(Trail);
 	// 화살촉이 원점이다. 깃의 끝부분에 잔상의 시작을 고정해 청록색 깃을 가리지 않는다.
@@ -176,7 +211,7 @@ void AMmoFxActor::MoveFlight(const FVector& Position, const FVector& Direction, 
 	const double Length = ArrowTrail->GetStaticMesh()->GetBoundingBox().GetSize().X;
 	// 직선 스킬에는 금빛 중심 바깥에 가느다란 녹색 빛을 두르고, 기본 공격보다 길게 남긴다.
 	const double Width = bLine ? 1.22 : 1.;
-	ArrowTrail->SetCustomPrimitiveDataVector4(0, FVector4(4.1, 1.88, .19, bLine ? 1.7 : 1.));
+	ArrowTrail->SetCustomPrimitiveDataVector4(0, FVector4(TrailColor.R, TrailColor.G, TrailColor.B, bLine ? 1.7 : 1.));
 	ArrowTrail->SetCustomPrimitiveDataFloat(4, static_cast<float>(Travel * .01));
 	if (ArrowAura)
 	{
@@ -232,6 +267,14 @@ void AMmoFxActor::Land()
 void AMmoFxActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bAwaitsBlade)
+	{
+		if (Sword.IsValid() && Sword->AboutToLand())
+		{
+			return;
+		}
+		Follow(Sword.Get());
+	}
 	Age += DeltaSeconds;
 	if (WakeLength > 0.f)
 	{
@@ -270,12 +313,37 @@ void AMmoFxActor::Tick(float DeltaSeconds)
 		const float Grow = 1.0f - FMath::Square(1.0f - T);
 		const float Opacity = FMath::Clamp(FMath::Min(Layer.FadeIn > 0.0f ? Local / Layer.FadeIn : 1.0f,
 			Layer.FadeOut > 0.0f ? (Item.Duration - Local) / Layer.FadeOut : 1.0f), 0.0f, 1.0f) * FMath::Max(Ending, 0.0f);
-		Item.Mesh->SetVisibility(true);
-		Item.Mesh->SetRelativeLocation(FMath::Lerp(Layer.From, Layer.To, T * T) + FVector(0.0, 0.0, Layer.bGround ? GroundLift : 0.0) + (Layer.bImpact ? ImpactShift : FVector::ZeroVector));
+		FVector Place = FMath::Lerp(Layer.From, Layer.To, T * T);
 		const FQuat Turn(FRotator(Layer.Rotation.Pitch, Layer.Rotation.Yaw + Layer.Spin * Local, Layer.Rotation.Roll));
-		Item.Mesh->SetRelativeRotation(Layer.bGround ? GroundTilt * Turn : Turn);
-		// 땅의 판은 위로 솟는 불과 연기보다 먼저 그린다.
-		Item.Mesh->SetTranslucentSortPriority(Layer.bGround ? -1 : 0);
+		if (Layer.bSwing && !Layer.bGround && !Layer.bImpact)
+		{
+			// 칼이 멈추면 마지막 자세로 남는다.
+			FTransform Blade;
+			const bool bBlade = Sword.IsValid() && Sword->Blade(Blade);
+			if (bBlade)
+			{
+				Item.Mesh->SetWorldLocationAndRotation(Blade.TransformPosition(Place), Blade.GetRotation() * Turn);
+			}
+			Item.Mesh->SetVisibility(bBlade || Item.Mesh->IsVisible());
+		}
+		else
+		{
+			FQuat Aim = FQuat::Identity;
+			if (Layer.bSwing)
+			{
+				Aim = GetActorQuat().Inverse() * SwingTurn;
+				if (Layer.bGround)
+				{
+					Aim = FRotator(0., Aim.GetForwardVector().Rotation().Yaw, 0.).Quaternion();
+				}
+				Place = Aim.RotateVector(Place);
+			}
+			Item.Mesh->SetVisibility(true);
+			Item.Mesh->SetRelativeLocation(Place + FVector(0.0, 0.0, Layer.bGround ? GroundLift : 0.0) + (Layer.bImpact ? ImpactShift : FVector::ZeroVector));
+			Item.Mesh->SetRelativeRotation(Layer.bGround ? GroundTilt * Aim * Turn : Aim * Turn);
+		}
+		// 땅의 판은 위로 솟는 불과 연기보다 먼저 그린다. 뒤에 까는 섬광(bBehind)도 어두운 장막이 다른 빛을 덮지 않게 먼저 그린다.
+		Item.Mesh->SetTranslucentSortPriority(Layer.bGround || Layer.bBehind ? -1 : 0);
 		Item.Mesh->SetRelativeScale3D(FMath::Lerp(Layer.StartScale, Layer.EndScale, Grow));
 		Item.Mesh->SetCustomPrimitiveDataVector4(0, FVector4(Layer.Color.R, Layer.Color.G, Layer.Color.B, Opacity));
 		Item.Mesh->SetCustomPrimitiveDataFloat(4, T);

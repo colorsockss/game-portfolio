@@ -394,6 +394,9 @@ private:
 	/** 시전자가 그 개체를 보는 방향(같거나 없으면 시전자의 방향). */
 	FRotator FacingOf(uint32 Caster, uint32 Target) const;
 
+	/** 그 기사가 휘두르는 칼의 자취. 없으면 null이다. */
+	const UMmoSwordWake* SwordOf(uint32 Id) const;
+
 	/** Attacker가 Target(Actor)을 때린 자리. 공격자 쪽 몸의 표면이다. */
 	FVector ImpactOf(uint32 Attacker, uint32 Target, AActor& Actor) const;
 

@@ -38,7 +38,7 @@ float w = clamp(fwidth(r) * .60, .002, .06);
     pin.set_editor_property('input_name', 'Coord')
     pins = [pin]
     if warning:
-        # 바깥 경계는 고정하고 열기와 갈라진 금이 번진 거리만 서버의 진행률로 올린다.
+        # 바깥 경계는 고정하고 열기가 번진 거리만 서버의 진행률로 올린다.
         progress = materials.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -720, 210)
         progress.set_editor_property("parameter_name", "WarningProgress")
         progress.set_editor_property("use_custom_primitive_data", True)
@@ -46,16 +46,15 @@ float w = clamp(fwidth(r) * .60, .002, .06);
         clock = unreal.CustomInput()
         clock.set_editor_property("input_name", "Countdown")
         pins.append(clock)
-        for source in ("cracks", "streaks"):
-            picture = unreal.CustomInput()
-            picture.set_editor_property("input_name", source.capitalize())
-            pins.append(picture)
+        picture = unreal.CustomInput()
+        picture.set_editor_property("input_name", "Streaks")
+        pins.append(picture)
     surface.set_editor_property('inputs', pins)
-    for y, source in enumerate(("cracks", "streaks") if warning else ()):
-        picture = materials.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -720, 330 + y * 200)
-        picture.set_editor_property("texture", unreal.load_asset("/Game/Effects/Textures/" + source))
-        if not materials.connect_material_expressions(picture, "", surface, source.capitalize()):
-            raise RuntimeError(f"Missing warning texture {source}")
+    if warning:
+        picture = materials.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -720, 330)
+        picture.set_editor_property("texture", unreal.load_asset("/Game/Effects/Textures/streaks"))
+        if not materials.connect_material_expressions(picture, "", surface, "Streaks"):
+            raise RuntimeError("Missing warning texture")
     if warning and not materials.connect_material_expressions(progress, "", surface, "Countdown"):
         raise RuntimeError("Missing attack timing input")
     if not materials.connect_material_expressions(uv, '', surface, 'Coord'):
@@ -358,16 +357,12 @@ float3 color = float3(.018,.004,.002)+heat*(lick*float3(1.7,.13,.012)+ember*lerp
 return float4(color,saturate(.52*ash+.5*lick+ember)*(1.-smoothstep(1.-2.*w,1.,r)));
 """, warning=True)
 
-# 가운데에서 갈라진 금이 달아오르며 번지고, 그 끝이 경계에 닿을 때 내려찍는다. 끝나기 직전에 한 번 더 달아올라 피할 때를 알린다.
+# 달아오른 기운이 가운데에서 고르게 번지고, 그 끝이 경계에 닿을 때 내려찍는다. 끝나기 직전에 한 번 더 달아올라 피할 때를 알린다.
+# 갈라진 금은 넣지 않는다. 사용자가 두 번 빼라고 했다(2026-12-28, 2026-12-29). check_environment.py가 다시 들어왔는지 본다.
 build('M_WarningProgress', """
-float T = ResolvedView.GameTime;
-float3 one = Texture2DSample(Cracks,CracksSampler,p*.355+.5).rgb, two = Texture2DSample(Cracks,CracksSampler,float2(p.y,-p.x)*.30+float2(.52,.49)).rgb;
-float3 n = Texture2DSample(Streaks,StreaksSampler,p*.31+float2(T*.03,.2)).rgb;
-float gap = Countdown*1.06-r-(n.g-.4)*.16, open = smoothstep(0.,.10,gap), front = exp2(-pow(gap*13.,2.));
-float seam = max(one.r,two.r*.72), glow = saturate(max(one.b,two.b)*1.2)*open;
+float3 n = Texture2DSample(Streaks,StreaksSampler,p*.17+float2(ResolvedView.GameTime*.02,.2)).rgb;
+float gap = Countdown*1.10-r-(n.b-.4)*.08, open = smoothstep(0.,.16,gap), front = exp2(-pow(gap*8.,2.)), edge = smoothstep(.30,1.,r); edge *= edge;
 float heat = .55+.45*Countdown+1.1*smoothstep(.86,1.,Countdown);
-float breath = .72+.28*sin(T*7.-r*9.);
-float hot = seam*open*(.45+.85*front)*breath;
-float3 color = float3(.016,.004,.003)+heat*(glow*float3(.42,.030,.004)+front*n.r*float3(1.6,.15,.015)+hot*lerp(float3(2.6,.24,.020),float3(6.8,2.7,.60),hot*hot));
-return float4(color,saturate(open*(.34+.18*glow)+hot+front*n.r*.55)*(1.-smoothstep(.93,.985,r)));
+float3 color = float3(.020,.004,.003)+heat*(open*(.7+.5*n.b)*float3(.17,.011,.002)+front*float3(.95,.085,.010)+open*edge*float3(.95,.062,.008));
+return float4(color,saturate(.08+open*(.30+.18*edge)+front*.32)*(1.-smoothstep(.93,.985,r)));
 """, warning=True)

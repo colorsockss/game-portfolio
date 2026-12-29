@@ -1234,7 +1234,7 @@ namespace
 		// 실제 칼끝이 지나간 자리다. U는 칼날(0)에서 꼬리(1)로 간다.
 		UMaterial* Light = Streaks ? MakeStreakMaterial(TEXT("M_SwordWake"), *Blade(TEXT(
 			"float u = saturate(UV.x), v = saturate(UV.y), age = u, late = u*.9, fresh = 1.-u, flow = 0.;\n"
-			"float show = (1.-smoothstep(.55,1.,u))*smoothstep(-.02,.02,u);\n")), 0.f, true, BLEND_AlphaComposite, Streaks) : nullptr;
+			"float show = (1.-smoothstep(.55,1.,u))*smoothstep(0.,.07,u);\n")), 0.f, true, BLEND_AlphaComposite, Streaks) : nullptr;
 		if (!Light)
 		{
 			return false;

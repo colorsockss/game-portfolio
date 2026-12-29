@@ -34,6 +34,7 @@
 #include "DeviceProfiles/DeviceProfileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Game/MmoCharacter.h"
+#include "Game/MmoSwordWake.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/Crc.h"
 #include "UI/MmoMapStamp.h"
@@ -505,8 +506,8 @@ bool FMmoFieldCameraTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Wide props retain their outline"), static_cast<uint8>(Kind.OccluderShape()), uint8(0));
 	const FPostProcessSettings& Lens = Camera->PostProcessSettings;
 	TestFalse(TEXT("Zone saturation reaches the final image"), Lens.bOverride_ColorSaturation != 0);
-	TestFalse(TEXT("Zone vignette reaches the final image"), Lens.bOverride_VignetteIntensity != 0);
 	TestFalse(TEXT("Zone shadow saturation reaches the final image"), Lens.bOverride_ColorSaturationShadows != 0);
+	TestFalse(TEXT("Zone vignette reaches the final image"), Lens.bOverride_VignetteIntensity != 0);
 	TestTrue(TEXT("Keep movement clear"), Lens.bOverride_MotionBlurAmount && Lens.MotionBlurAmount == 0.f);
 	TestTrue(TEXT("Shadows stay dark around bright effects"), Lens.bOverride_LocalExposureShadowContrastScale && Lens.LocalExposureShadowContrastScale >= 1.f);
 	TestFalse(TEXT("Ground texture stays soft"), Lens.bOverride_ColorContrastShadows || Lens.bOverride_ColorContrastMidtones);
@@ -1144,6 +1145,10 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Line arrow leaves from the bow"), MmoArrowFlight::Line(Start, Forward, 0.).Offset.Equals(Start));
 			TestTrue(TEXT("Line arrow rejoins the server trajectory"), End.Offset.IsNearlyZero() && End.Tangent.Equals(Forward));
 			TestTrue(TEXT("Arrow maintains forward motion"), MmoArrowFlight::Line(Start, Forward, 237.5).Tangent.X > .7);
+			TestTrue(TEXT("Line arrow stops at the body in its way"), FMath::IsNearlyEqual(MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(200., 0., 100.), 50., 400.), 150.));
+			TestTrue(TEXT("Line arrow short of the body keeps flying"), MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(200., 0., 0.), 50., 90.) == 90.);
+			TestTrue(TEXT("Line arrow passes bodies beside and behind"), MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(200., 51., 0.), 50., 400.) == 400.
+				&& MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(-200., 0., 0.), 50., 400.) == 400.);
 			const FVector Shot = FVector(.6, .8, 0.);
 			const FVector Foot(150., 87., 100.);
 			const FTransform Lens = MmoArrowFlight::Lens(Foot, Start, Shot);
@@ -1339,6 +1344,10 @@ bool FMmoPlayerVfxTest::RunTest(const FString& Parameters)
 	// 판정이 원인 스킬의 지름(m).
 	const TMap<int32, double> Areas = { {104, 8.}, {202, 8.}, {204, 10.}, {304, 8.} };
 	const TSet<int32> Support = { 103, 106, 203, 206, 303 };
+	// 화살과 치명타가 이 색을 따라간다. 화살비는 금빛, 고요의 화살은 보랏빛이다.
+	const FLinearColor Rain = Cues->Find(EMmoCue::SkillHit, 0, 304)->Hue(), Quiet = Cues->Find(EMmoCue::SkillHit, 0, 305)->Hue();
+	TestTrue(TEXT("Arrow rain strikes gold"), Rain.R > Rain.G && Rain.G > Rain.B * 1.5f);
+	TestTrue(TEXT("The quiet arrow strikes violet"), Quiet.B > Quiet.R && Quiet.R > Quiet.G);
 	for (const int32 First : { 101, 201, 301 })
 	{
 		for (int32 Id = First; Id < First + 6; ++Id)
@@ -1418,6 +1427,11 @@ bool FMmoSwordTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Ribbon has sixteen segments"), Ribbon->GetNumTriangles(0), 32);
 	TestEqual(TEXT("Ribbon is bound to the trail material"), GetNameSafe(Ribbon->GetMaterial(0)), FString(TEXT("M_SwordWake")));
 	TestTrue(TEXT("Sword wake retains contrast over bright ground"), Ribbon->GetMaterial(0) && Ribbon->GetMaterial(0)->GetBlendMode() == BLEND_AlphaComposite);
+	TestTrue(TEXT("An early hit waits for the blade"), UMmoSwordWake::AboutToLand(.25f, .28f, .55f));
+	TestFalse(TEXT("A landed blade does not wait"), UMmoSwordWake::AboutToLand(.28f, .28f, .55f));
+	TestFalse(TEXT("A far blade does not hold the hit"), UMmoSwordWake::AboutToLand(.1f, .28f, .55f));
+	TestFalse(TEXT("A whirl hits all the way round"), UMmoSwordWake::AboutToLand(.75f, .8f, .8f));
+	TestFalse(TEXT("The slash draws no ribbon"), UMmoSwordWake::Draws(101));
 	for (int32 Skill : {0, 101, 105})
 	{
 		const FMmoCueRow* Row = Skill ? Cues->Find(EMmoCue::SkillHit, 0, Skill) : Cues->Find(EMmoCue::Hit, Player, Knight);
