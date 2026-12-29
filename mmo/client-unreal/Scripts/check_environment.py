@@ -685,12 +685,14 @@ def check_battle_lighting(actors):
             raise RuntimeError(f"Invalid battle grade bounds: {zone}")
         settings = volume.get_editor_property("settings")
         for name in ("auto_exposure_bias", "white_temp", "color_gamma_shadows", "color_gain_shadows", "color_gain_highlights",
-                     "color_saturation", "color_contrast", "bloom_intensity", "bloom_threshold", "vignette_intensity",
+                     "color_saturation", "color_contrast", "bloom_intensity", "bloom_threshold",
                      "scene_fringe_intensity", "ambient_occlusion_intensity", "ambient_occlusion_radius",
                      "local_exposure_highlight_contrast_scale", "local_exposure_shadow_contrast_scale",
                      "local_exposure_detail_strength", "screen_space_reflection_intensity", "motion_blur_amount"):
             if not settings.get_editor_property("override_" + name):
                 raise RuntimeError(f"Missing {zone} override: {name}")
+        if settings.get_editor_property("override_vignette_intensity"):
+            raise RuntimeError(f"Vignette must stay shared by every map: {zone}")
         signatures.add((start, fog.get_editor_property("radial_fog_extinction"), light.get_editor_property("intensity"),
                         settings.get_editor_property("white_temp"), settings.get_editor_property("auto_exposure_bias")))
         unreal.log(f"[mood] {zone}: {start:.0f} cm, {light.get_editor_property('intensity'):.0f} cd, "
@@ -736,7 +738,7 @@ def check_lighting(actors):
         raise RuntimeError("Inactive field post process")
     settings = volume.get_editor_property("settings")
     for key in ("bloom_intensity", "bloom_threshold", "bloom_size_scale", "vignette_intensity",
-                "scene_fringe_intensity", "chromatic_aberration_start_offset", "color_gain_shadows",
+                "scene_fringe_intensity", "color_gain_shadows",
                 "color_gamma_midtones", "color_gain_highlights", "color_saturation", "color_contrast",
                 "local_exposure_highlight_contrast_scale", "local_exposure_shadow_contrast_scale",
                 "ambient_occlusion_intensity", "ambient_occlusion_radius_in_ws", "ambient_occlusion_radius",
@@ -744,11 +746,13 @@ def check_lighting(actors):
                 "ambient_occlusion_fade_distance", "ambient_occlusion_fade_radius"):
         if not settings.get_editor_property("override_" + key):
             raise RuntimeError(f"Missing post process override: {key}")
-    for key in ("bloom_intensity", "vignette_intensity", "scene_fringe_intensity"):
+    if settings.get_editor_property("vignette_type") != unreal.VignetteType.OVAL:
+        raise RuntimeError("Expected the oval vignette measured from ROM")
+    for key in ("bloom_intensity", "vignette_intensity"):
         if settings.get_editor_property(key) <= 0:
             raise RuntimeError(f"Inactive lens effect: {key}")
-    if not 0 < settings.get_editor_property("chromatic_aberration_start_offset") < 1:
-        raise RuntimeError("Expected chromatic aberration only near screen edges")
+    if settings.get_editor_property("scene_fringe_intensity") != 0:
+        raise RuntimeError("Expected no chromatic aberration")
     for key in ("local_exposure_highlight_contrast_scale", "local_exposure_shadow_contrast_scale"):
         if not 0 < settings.get_editor_property(key) < 1:
             raise RuntimeError(f"Inactive local exposure: {key}")

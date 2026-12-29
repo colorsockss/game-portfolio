@@ -698,6 +698,20 @@ namespace
 		return Count > 0;
 	}
 
+	// 지금의 빛으로 반사 환경을 다시 찍어 맵과 별도 패키지에 저장한다. GPU가 필요하다(-AllowCommandletRendering).
+	bool BakeReflections(UWorld& World)
+	{
+		World.SendAllEndOfFrameUpdates();
+		GEditor->BuildReflectionCaptures(&World);
+		UMapBuildDataRegistry* Data = World.PersistentLevel->MapBuildData;
+		if (!Data || !VerifyReflections(World) || !UEditorLoadingAndSavingUtils::SavePackages({ Data->GetOutermost() }, false))
+		{
+			UE_LOG(LogMmoMap, Error, TEXT("Could not save reflection captures for %s."), *World.GetName());
+			return false;
+		}
+		return true;
+	}
+
 	// 지면을 굽는 도구에는 배치와 스케일을 적용한 뒤 수면에서 12 cm 이내인 밑면만 넘긴다.
 	// 같은 바위도 높이, 기울기, 방향이 달라 레벨의 실제 변환을 읽는다.
 	bool Waterline(UWorld& World, const FMmoFieldLayout::FZone& Area, const FString& Directory)
@@ -974,7 +988,8 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		UWorld* World = LoadField();
 		const auto Map = FMmoFieldLayout::Load();
 		return World && Map && (!bLightingOnly || PlaceTownGrade(*World, *Map))
-			&& CheckBattleGrades(*World, bGradeOnly || bLightingOnly, bLightingOnly) ? 0 : 1;
+			&& CheckBattleGrades(*World, bGradeOnly || bLightingOnly, bLightingOnly)
+			&& (!FParse::Param(*Params, TEXT("Reflections")) || BakeReflections(*World)) ? 0 : 1;
 	}
 	if (FParse::Param(*Params, TEXT("FloorsOnly")))
 	{
@@ -1263,13 +1278,9 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		return 1;
 	}
 
-	// 앞에서 구운 지면과 식생을 포함해 반사 환경을 저장한다. 맵과 별도 패키지다.
-	World->SendAllEndOfFrameUpdates();
-	GEditor->BuildReflectionCaptures(World);
-	UMapBuildDataRegistry* Data = World->PersistentLevel->MapBuildData;
-	if (!Data || !VerifyReflections(*World) || !UEditorLoadingAndSavingUtils::SavePackages({ Data->GetOutermost() }, false))
+	// 앞에서 구운 지면과 식생을 포함해 반사 환경을 저장한다.
+	if (!BakeReflections(*World))
 	{
-		UE_LOG(LogMmoMap, Error, TEXT("Could not save reflection captures for %s."), Level);
 		return 1;
 	}
 

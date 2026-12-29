@@ -751,8 +751,8 @@ floor.static_mesh_component.set_static_mesh(unreal.load_asset("/Engine/BasicShap
 floor.static_mesh_component.set_material(0, ground)
 floor.set_actor_scale3d(unreal.Vector(MAP_SIZE_METERS, MAP_SIZE_METERS, 1))
 
-# 시선 옆에서 들어오는 빛으로 캐릭터의 그림자가 발 옆에 보이게 한다. 최대 줌 거리에서도 원경이 그림자 범위에 든다.
-sun = spawn(unreal.DirectionalLight, "Sun", unreal.Vector(0, 0, 1000), unreal.Rotator(roll=0, pitch=-35, yaw=69))
+# 방향은 field_sun.py가 정한다. 최대 줌 거리에서도 원경이 그림자 범위에 든다.
+sun = spawn(unreal.DirectionalLight, "Sun", unreal.Vector(0, 0, 1000))
 sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
 sun.light_component.set_editor_property("atmosphere_sun_light", True)
 sun.light_component.set_editor_property("light_source_angle", 1.05)

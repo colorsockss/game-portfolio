@@ -3,6 +3,9 @@ import unreal
 
 
 def apply(sun):
+    # 장면 뒤쪽 높은 곳에서 카메라 쪽으로 비춘다. 그림자가 발밑에서 화면 아래로 짧게 떨어지고 바닥의 결에 윤기가 맺힌다.
+    # ROM의 라이브 방송에서 인물과 기둥의 그림자를 재서 정했다. 카메라 뒤에서 비추면 그림자가 몸 뒤로 숨어 화면이 평평해진다.
+    sun.set_actor_rotation(unreal.Rotator(roll=0, pitch=-62, yaw=-100), False)
     path = "/Game/Materials/M_SunVeil"
     assets = unreal.EditorAssetLibrary
     graph = unreal.MaterialEditingLibrary
@@ -24,9 +27,10 @@ float2 P = M + Drift;
 float Bank = Texture2DSampleLevel(CloudMap,CloudMapSampler,P / 230.,0).r;
 float Sheet = Texture2DSampleLevel(CloudMap,CloudMapSampler,(M + Drift*1.13) / 118.,0).g;
 float Filament = Texture2DSampleLevel(CloudMap,CloudMapSampler,(M.yx + Drift.yx*.92) / 54.,0).b;
-// 좁고 짙은 그림자는 풀밭에서 때가 낀 얼룩으로 보인다. 한 화면에 한두 덩어리만 지나게 넓고 옅게 둔다.
-float Cover = smoothstep(.36,.62,Bank * .60 + Sheet * .29 + Filament * .11);
-float Light = 1. - .52 * Cover * (1. - smoothstep(12000.,18000.,WorldPos.z));
+// 좁은 그림자는 풀밭에서 때가 낀 얼룩으로 보인다. 한 화면(약 50 m)에 빛줄기와 그늘이 한두 번 갈리는 너비로 둔다.
+// ROM의 낮 광장과 마을은 밝은 바닥이 그늘의 두 배 안팎으로 보인다. 화면의 두 배는 빛의 양으로 네다섯 배라 그늘을 깊게 둔다.
+float Cover = smoothstep(.38,.60,Bank * .42 + Sheet * .48 + Filament * .10);
+float Light = 1. - .82 * Cover * (1. - smoothstep(12000.,18000.,WorldPos.z));
 return Light.xxx;
 """)
     noise = graph.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -850, 300)
@@ -71,7 +75,6 @@ if __name__ == "__main__":
     lights = [a for a in actors.get_all_level_actors() if isinstance(a, unreal.DirectionalLight)]
     if len(lights) != 1:
         raise RuntimeError(f"Expected one directional light, got {len(lights)}")
-    old = lights[0].light_component.get_editor_property("light_function_material")
     apply(lights[0])
-    if old != lights[0].light_component.get_editor_property("light_function_material") and not levels.save_current_level():
+    if not levels.save_current_level():
         raise RuntimeError("Cannot save field sun")

@@ -83,30 +83,38 @@ AMmoCharacter::AMmoCharacter()
 	Camera->bOverrideAspectRatioAxisConstraint = true;
 	Camera->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
 	Camera->SetFieldOfView(FieldOfView);
-	// 전체 채도와 비네팅은 지역 볼륨을 따른다. 여기서 덮으면 지역의 차이가 사라진다.
+	// 전체와 그늘의 채도, 비네팅은 지역 볼륨을 따른다. 여기서 덮으면 지역의 설정이 화면에 닿지 않는다.
 	FPostProcessSettings& Lens = Camera->PostProcessSettings;
 	Lens.bOverride_MotionBlurAmount = true;
 	Lens.MotionBlurAmount = 0.f;
 	// 스킬의 빛이 튀어 보이려면 둘레가 어두워야 한다. 그림자를 밝히는 국소 노출을 끄고, 암부와 중간 밝기를 눌러 검정을 만든다.
 	// 엔진의 명부는 햇빛 받은 땅(0.5)부터라 그대로 채도를 올리면 모랫길에 샛노란 얼룩이 진다. 땅보다 밝은 스킬의 빛에서 시작하게 옮긴다.
 	Lens.bOverride_LocalExposureShadowContrastScale = true;
+	// 채도는 조금만 올린다. 1.4로 두면 뜨거운 불이 흰색으로 넘어가지 못하고 샛노랑이나 주황 한 색으로 잘려, 이펙트의 결이 물감처럼 평평해진다.
 	Lens.LocalExposureShadowContrastScale = 1.05f;
 	Lens.bOverride_LocalExposureHighlightContrastScale = true;
 	Lens.LocalExposureHighlightContrastScale = 1.f;
-	Lens.bOverride_ColorContrastShadows = true;
-	Lens.ColorContrastShadows = FVector4(1., 1., 1., 1.18);
-	Lens.bOverride_ColorContrastMidtones = true;
-	Lens.ColorContrastMidtones = FVector4(1., 1., 1., 1.2);
 	Lens.bOverride_ColorGainMidtones = true;
 	Lens.ColorGainMidtones = FVector4(1., 1., 1., .85);
-	Lens.bOverride_ColorSaturationShadows = true;
-	Lens.ColorSaturationShadows = FVector4(1., 1., 1., .7);
 	Lens.bOverride_ColorCorrectionHighlightsMin = true;
 	Lens.ColorCorrectionHighlightsMin = 1.f;
 	Lens.bOverride_ColorCorrectionHighlightsMax = true;
 	Lens.ColorCorrectionHighlightsMax = 2.5f;
 	Lens.bOverride_ColorSaturationHighlights = true;
-	Lens.ColorSaturationHighlights = FVector4(1., 1., 1., 1.4);
+	Lens.ColorSaturationHighlights = FVector4(1., 1., 1., 1.15);
+	// 엔진의 파랑 보정(기본값 .6)은 밝은 보라와 파랑을 희끄무레하게 뺀다. 이펙트의 색이 죽으므로 끈다.
+	Lens.bOverride_BlueCorrection = true;
+	Lens.BlueCorrection = 0.f;
+	// 블룸 여섯 겹의 비율(가는 것부터). 휴대폰용 렌더러는 가는 두 겹을 절반으로 깎고 BloomSizeScale을 쓰지 않아, 기본값(.35 .14 .12 .066 .066 .061)으로는
+	// 넓은 안개만 남아 이펙트가 솜뭉치처럼 뭉개진다. 심 바로 옆에서 가파르게 떨어지게 옮기되, 맵의 뿌연 공기가 그대로이도록 합은 지킨다.
+	const float Bloom[] = { .85f, .16f, .03f, .01f, .015f, .04f };
+	Lens.bOverride_Bloom1Tint = Lens.bOverride_Bloom2Tint = Lens.bOverride_Bloom3Tint = true;
+	Lens.bOverride_Bloom4Tint = Lens.bOverride_Bloom5Tint = Lens.bOverride_Bloom6Tint = true;
+	FLinearColor* const Tints[] = { &Lens.Bloom1Tint, &Lens.Bloom2Tint, &Lens.Bloom3Tint, &Lens.Bloom4Tint, &Lens.Bloom5Tint, &Lens.Bloom6Tint };
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Bloom); ++Index)
+	{
+		*Tints[Index] = FLinearColor(Bloom[Index], Bloom[Index], Bloom[Index]);
+	}
 	Lens.bOverride_FilmToe = true;
 	Lens.FilmToe = .59f;
 	// 캐릭터의 거리에 초점을 두고 화면 위아래의 먼 곳과 가까운 곳만 흐린다. 실제 렌즈로는 이 거리에서 흐려지지 않아 센서를 크게 잡는다.
@@ -340,6 +348,12 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 			TargetBend.Y = Target.Y;
 		}
 		// 스킬의 바람이 0.2초에 퍼져 풀을 눕히고, 풀은 0.6초에 걸쳐 되튀며 일어선다. 그동안 대상의 발밑 대신 그린다.
+	// 안개는 얼마나 확대했든 캐릭터의 바로 앞에서 시작해 뒤로 갈수록 쌓인다.
+	static IConsoleVariable* const FogStart = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LocalFogVolume.GlobalStartDistance"));
+	if (const float Start = CameraArm->TargetArmLength * .9f; FogStart && FogStart->GetFloat() != Start)
+	{
+		FogStart->Set(Start, ECVF_SetByCode);
+	}
 		constexpr float Spread = .2f, Settle = .6f;
 		GustAge = FMath::Min(GustAge + DeltaSeconds, Spread + Settle);
 		const float Left = 1.f - FMath::Max(GustAge - Spread, 0.f) / Settle;

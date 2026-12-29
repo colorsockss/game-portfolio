@@ -25,47 +25,48 @@ namespace
 		FLinearColor Highlight;
 		float Saturation;
 		float Contrast;
-		// 풍경은 문턱 아래에 두고 그보다 밝은 이펙트와 불빛만 번지게 한다. 1을 크게 넘으면 섬광의 심이 흰 안개로 번져 이펙트의 모양을 덮는다.
+		// 화면 전체에 넓게 번지는 빛의 세기. ROM의 뿌연 느낌은 색을 빼는 안개가 아니라 이 빛이다. 어두운 곳이 둘레의 색을 띠며 떠서 채도가 남는다.
+		// 광량을 따른다. 볕이나 달빛이 쏟아지는 곳은 크게(어두운 점이 평균 밝기의 70~78%), 던전은 작게(42~60%) 두고 노출과 안개도 함께 낮춘다.
 		float Bloom;
-		float Threshold;
-		float Vignette;
 		float Occlusion;
 		float ShadowGamma = 1.f;
+		// 화면 전체의 색 배율. 풀밭의 초록을 ROM의 올리브빛으로 옮긴다.
+		FLinearColor Tone = FLinearColor::White;
 	};
 
 	const FLighting& Profile(int32 Index)
 	{
 		static const FLighting Lights[] = {
 			// 구릉. 낮은 밀짚색 햇살과 푸른 풀 그늘.
-			{ {12,-14,19}, {248,234,164}, 1640, {218,232,180}, .54f,
-				.06f,6480, {.84f,1.01f,1.10f}, {1.07f,1.035f,.94f}, .96f,1.10f,.68f,2.36f,.56f,1.12f },
+			{ {12,-14,19}, {248,234,164}, 490, {218,232,180}, .54f,
+				.06f,6480, {.84f,1.01f,1.10f}, {1.07f,1.035f,.94f}, .96f,1.10f,1.6f,1.12f,1.f, {1.08f,.98f,.96f} },
 			// 고목림. 먼 나무가 청록 안개에 잠긴다.
-			{ {8,11,22}, {158,248,232}, 1960, {98,178,190}, .56f,
-				-.08f,6250, {.72f,.95f,1.20f}, {.88f,1.06f,1.13f}, .93f,1.13f,.97f,2.05f,.64f,1.18f },
+			{ {8,11,22}, {158,248,232}, 590, {98,178,190}, .20f,
+				-.42f,6250, {.72f,.95f,1.20f}, {.88f,1.06f,1.13f}, .93f,1.13f,.9f,1.18f },
 			// 채석장. 황토 먼지와 황색이 도는 주황빛.
-			{ {-11,9,16}, {255,184,88}, 1400, {238,168,98}, .60f,
-				.04f,6960, {.82f,.89f,1.12f}, {1.12f,1.05f,.84f}, .93f,1.11f,.77f,2.42f,.60f,1.2f },
+			{ {-11,9,16}, {255,184,88}, 420, {238,168,98}, .36f,
+				-.26f,6960, {.82f,.89f,1.12f}, {1.12f,1.05f,.84f}, .93f,1.11f,1.2f,1.2f },
 			// 여울. 물 위에서 돌아오는 청록색 반사광과 해무.
-			{ {-10,-16,12}, {148,228,255}, 1980, {104,204,238}, .40f,
-				.16f,6260, {.80f,1.02f,1.17f}, {1.04f,1.05f,1.06f}, 1.0f,1.11f,.88f,2.32f,.52f,1.02f,1.06f },
+			{ {-10,-16,12}, {148,228,255}, 590, {104,204,238}, .40f,
+				.86f,6260, {.80f,1.02f,1.17f}, {1.04f,1.05f,1.06f}, 1.0f,1.11f,1.5f,1.02f,1.06f },
 			// 수도원. 장미창에서 비친 살구색과 라벤더색 그늘.
-			{ {-11,-7,16}, {255,190,204}, 1580, {250,204,216}, .84f,
-				.12f,6560, {.97f,.92f,1.10f}, {1.13f,1.0f,1.0f}, .93f,1.13f,.9f,2.17f,.56f,1.16f,1.03f },
+			{ {-11,-7,16}, {255,190,204}, 470, {250,204,216}, .84f,
+				.0f,6560, {.97f,.92f,1.10f}, {1.13f,1.0f,1.0f}, .93f,1.13f,5.f,1.16f,1.03f },
 			// 늪지. 물가의 자줏빛 저층 안개와 옥색 도깨비불.
-			{ {10,-9,13}, {100,246,206}, 980, {158,106,212}, .45f,
-				.34f,6100, {.90f,.82f,1.19f}, {.98f,1.05f,1.11f}, .90f,1.11f,1.1f,2.18f,.64f,1.16f },
-			// 설원. 청회색 그림자를 두고, 자동 노출이 흰 눈을 회색으로 누르는 만큼 광량을 되돌린다.
-			{ {-7,-8,21}, {199,229,255}, 2050, {202,226,252}, .30f,
-				1.22f,6150, {.77f,.96f,1.19f}, {1.03f,1.06f,1.11f}, .92f,1.12f,.79f,2.63f,.56f,1.12f,1.03f },
-			// 왕릉. 뜨거운 모래빛과 청금석 음영.
-			{ {14,-5,17}, {255,211,122}, 1380, {246,200,125}, .50f,
-				.02f,6880, {.84f,.94f,1.20f}, {1.12f,1.045f,.84f}, .98f,1.12f,.77f,2.48f,.56f,1.2f },
+			{ {10,-9,13}, {100,246,206}, 290, {158,106,212}, .23f,
+				-.01f,6100, {.90f,.82f,1.19f}, {.98f,1.05f,1.11f}, .90f,1.11f,1.2f,1.16f },
+			// 설원. 화면이 거의 눈이라 자동 노출이 회색으로 눌러, 여울·왕릉과 함께 노출을 올린다. 1.7을 넘기면 발자국과 바람결이 하얗게 지워진다.
+			{ {-7,-8,21}, {199,229,255}, 620, {202,226,252}, .18f,
+				1.27f,6150, {.77f,.96f,1.19f}, {1.03f,1.06f,1.11f}, .92f,1.12f,2.f,1.12f,1.03f },
+			// 왕릉. 뜨거운 모래빛과 청금석 음영. 설원처럼 화면이 거의 모래라 노출을 올린다.
+			{ {14,-5,17}, {255,211,122}, 410, {246,200,125}, .50f,
+				.72f,6880, {.84f,.94f,1.20f}, {1.12f,1.045f,.84f}, .98f,1.12f,1.5f,1.2f },
 			// 용광로. 아래에서 반사된 용철의 주황색과 청회색 매연.
-			{ {5,-10,9}, {255,104,40}, 1000, {134,146,165}, .50f,
-				-.04f,6600, {.80f,.90f,1.17f}, {1.13f,.95f,.81f}, .98f,1.13f,1.1f,2.76f,.62f,1.18f },
+			{ {5,-10,9}, {255,104,40}, 300, {134,146,165}, .15f,
+				-.38f,6600, {.80f,.90f,1.17f}, {1.13f,.95f,.81f}, .98f,1.13f,.6f,1.18f },
 			// 성좌궁. 별자리의 금색 선을 보존하는 은청색 역광.
-			{ {11,7,18}, {149,166,255}, 1960, {150,166,236}, .75f,
-				-.04f,6140, {.88f,.88f,1.19f}, {1.07f,1.035f,1.10f}, .93f,1.13f,.99f,2.32f,.58f,1.14f }
+			{ {11,7,18}, {149,166,255}, 8850, {150,166,236}, .75f,
+				-.04f,6140, {.88f,.88f,1.19f}, {1.07f,1.035f,1.10f}, .93f,1.13f,6.f,1.14f }
 		};
 		check(Index >= 1 && Index <= UE_ARRAY_COUNT(Lights));
 		return Lights[Index - 1];
@@ -74,13 +75,12 @@ namespace
 
 void MmoBattleLighting::ApplyMist(ULocalFogVolumeComponent& Mist, int32 Index)
 {
-	// 땅에 낮게 깔린 층이다. 바닥은 검은 곳이 옅게 떠서 뿌옇고, 그 위로 올라온 캐릭터의 몸과 이펙트는 또렷하다(ROM의 들판과 유적은 바닥의 대비가 0.42~0.52).
-	// 전투 구역의 바닥은 높이가 0이고, 들판은 0~2.1 m로 오르내려 층을 두껍게 둔다. 낮은 곳에 더 고인다.
+	// 캐릭터의 뒤부터 쌓이는 공기다. 가까운 땅과 캐릭터는 또렷하고 화면 위쪽의 먼 곳만 옅게 묻힌다(ROM의 들판과 성). 시작 거리는 카메라를 따라간다(AMmoCharacter::Tick).
 	const FTransform& Volume = Mist.GetComponentTransform();
 	const double Radius = ULocalFogVolumeComponent::GetBaseVolumeSize() * Volume.GetMaximumAxisScale();
-	const double Layer = Index ? 60. : 220.;
+	constexpr double Layer = 400.;
 	const double Base = Index ? 0. : 150.;
-	Mist.HeightFogExtinction = (Index ? Profile(Index).Veil : .52f) / float(Layer * .01);
+	Mist.HeightFogExtinction = .26f * (Index ? Profile(Index).Veil : .54f);
 	Mist.HeightFogFalloff = float(100. * Radius / Layer);
 	Mist.HeightFogOffset = float((Base - Volume.GetLocation().Z) / Radius);
 	// 공 모양의 농도는 높이 층과 곱해진다. 금방 가득 차게 두어 공의 가장자리에서만 옅어진다.
@@ -89,7 +89,6 @@ void MmoBattleLighting::ApplyMist(ULocalFogVolumeComponent& Mist, int32 Index)
 	const FLinearColor Haze = Index ? FLinearColor::FromSRGBColor(Profile(Index).Haze) : Mist.FogAlbedo * (.8f / FMath::Max(Mist.FogAlbedo.GetMax(), .01f));
 	Mist.FogAlbedo = Haze * .5f;
 	Mist.FogPhaseG = .15f;
-	// 가장 가까운 시점(18 m)에서도 발밑에 남는다.
 	Mist.FogStartDistance = 1400.f;
 }
 
@@ -110,6 +109,9 @@ void MmoBattleLighting::ConfigureFill(USpotLightComponent& Fill, int32 Index)
 	const FLighting& P = Profile(Index);
 	Fill.SetIntensity(P.Intensity);
 	Fill.SetLightColor(FLinearColor::FromSRGBColor(P.Light));
+	// 성좌궁만 좁게 모아 별자리 위에 달빛이 고이게 한다. ROM의 홀처럼 빛이 떨어지는 자리만 하얗게 뜨고 둘레는 가라앉는다.
+	Fill.SetInnerConeAngle(Index == 10 ? 9.f : 23.f);
+	Fill.SetOuterConeAngle(Index == 10 ? 17.f : 56.f);
 	// 젖은 모래와 물에서 반사광이 한 덩어리로 번지지 않게 한다.
 	Fill.SetSpecularScale(Index == 4 || Index == 6 ? .44f : .68f);
 }
@@ -117,7 +119,7 @@ void MmoBattleLighting::ConfigureFill(USpotLightComponent& Fill, int32 Index)
 void MmoBattleLighting::Apply(AActor& Floor, int32 Index)
 {
 	const FLighting& P = Profile(Index);
-	// 공통 태양으로 그림자를 통일하고 구역마다 그림자 없는 보조광 하나를 얹는다.
+	// 공통 태양으로 그림자를 통일하고 구역마다 그림자 없는 보조광 하나를 얹는다. 보조광이 세면 태양의 그림자가 묻힌다.
 	// 바닥의 가로·세로 확대율을 광원의 거리나 원뿔에 적용하지 않는다.
 	auto* Fill = NewObject<USpotLightComponent>(&Floor, TEXT("FieldFill"));
 	Fill->SetupAttachment(Floor.GetRootComponent());
@@ -128,8 +130,6 @@ void MmoBattleLighting::Apply(AActor& Floor, int32 Index)
 	Fill->SetCastShadows(false);
 	Fill->SetIntensityUnits(ELightUnits::Candelas);
 	ConfigureFill(*Fill, Index);
-	Fill->SetInnerConeAngle(23.f);
-	Fill->SetOuterConeAngle(56.f);
 	Fill->SetAttenuationRadius(4620.f);
 	Fill->SetSoftSourceRadius(140.f);
 	Fill->SetMaxDrawDistance(9200.f);
@@ -174,9 +174,10 @@ void MmoBattleLighting::ApplyTown(AActor& Town, const FVector& Extent)
 	Volume->BlendRadius = 900.f;
 	// 넓은 돌바닥은 자동 노출이 눌러 어둡다. 사람이 모이는 곳은 전투 지역보다 한 단계 밝게 둔다.
 	Volume->Settings.bOverride_AutoExposureBias = true;
-	Volume->Settings.AutoExposureBias = .07f;
-	Volume->Settings.bOverride_VignetteIntensity = true;
-	Volume->Settings.VignetteIntensity = .58f;
+	Volume->Settings.AutoExposureBias = -.05f;
+	// ROM의 낮 마을은 들판보다 밝고 더 뿌옇다.
+	Volume->Settings.bOverride_BloomIntensity = true;
+	Volume->Settings.BloomIntensity = 5.5f;
 	Town.AddInstanceComponent(Volume);
 	Volume->RegisterComponent();
 }
@@ -192,32 +193,42 @@ void MmoBattleLighting::ConfigureGrade(UPostProcessComponent& Volume, UBoxCompon
 	// 지면이 섞이는 폭과 비슷하게 넓혀, 밝은 구역의 노출이 바깥 풀밭까지 남지 않게 한다.
 	Volume.BlendRadius = 1700.f;
 	auto& PP = Volume.Settings;
+	// 풀·물·눈은 잔결을 눌러 공기가 낀 듯 부드럽게 하고, 돌과 바위는 결과 어두운 틈을 살린다. ROM도 들판은 부드럽고 성과 지하는 또렷하다.
+	// 순서는 풀밭, 바위와 모래(광산·정원·유적), 돌로 지은 실내(용광로·성좌궁)다.
+	const int32 Ground = Index >= 9 ? 2 : Index == 3 || Index == 5 || Index == 8 ? 1 : 0;
 	PP.bOverride_AutoExposureBias = true;
-	PP.AutoExposureBias = P.Bias;
+	PP.AutoExposureBias = P.Bias - (Ground == 2 ? .2f : Ground == 1 ? .25f : .4f);
 	PP.bOverride_WhiteTemp = true;
 	PP.WhiteTemp = P.Kelvin;
 	PP.bOverride_ColorGammaShadows = true;
 	PP.ColorGammaShadows = FVector4(1., 1., 1., P.ShadowGamma);
 	PP.bOverride_ColorGainShadows = true;
-	PP.ColorGainShadows = FVector4(P.Shadow.R, P.Shadow.G, P.Shadow.B, 1.);
+	// 그늘은 땅의 색을 진하게 띤다. 푸르게 물들이거나 회색으로 띄우면 색이 죽는다. 빛이 적은 고목림·채석장·늪지·용광로는 ROM의 던전처럼 검게 가라앉힌다.
+	const bool bDim = Index == 2 || Index == 3 || Index == 6 || Index == 9;
+	const FLinearColor Shade = FMath::Lerp(FLinearColor::White, P.Shadow, .4f) * (bDim ? .7f : Index == 10 ? .8f : .95f);
+	PP.ColorGainShadows = FVector4(Shade.R, Shade.G, Shade.B, 1.);
+	PP.bOverride_ColorSaturationShadows = true;
+	PP.ColorSaturationShadows = FVector4(1., 1., 1., 1.3);
 	PP.bOverride_ColorGainHighlights = true;
 	PP.ColorGainHighlights = FVector4(P.Highlight.R, P.Highlight.G, P.Highlight.B, 1.);
 	PP.bOverride_ColorSaturation = true;
-	PP.ColorSaturation = FVector4(1., 1., 1., P.Saturation);
+	PP.ColorSaturation = FVector4(1., 1., 1., P.Saturation * .9f);
+	PP.bOverride_ColorSaturationHighlights = true;
+	PP.ColorSaturationHighlights = FVector4(1., 1., 1., 1.4);
+	PP.bOverride_ColorGain = true;
+	PP.ColorGain = FVector4(P.Tone.R, P.Tone.G, P.Tone.B, 1.);
 	PP.bOverride_ColorContrast = true;
-	PP.ColorContrast = FVector4(1., 1., 1., P.Contrast);
+	PP.ColorContrast = FVector4(1., 1., 1., P.Contrast * (Ground == 2 ? 1.12f : Ground == 1 ? 1.03f : .9f));
 	PP.bOverride_BloomIntensity = true;
 	PP.BloomIntensity = P.Bloom;
 	PP.bOverride_BloomThreshold = true;
-	PP.BloomThreshold = P.Threshold;
+	PP.BloomThreshold = -1.f;
 	PP.bOverride_BloomSizeScale = true;
-	PP.BloomSizeScale = 1.f;
-	PP.bOverride_VignetteIntensity = true;
-	PP.VignetteIntensity = P.Vignette + .12f;
+	PP.BloomSizeScale = 2.5f;
+	// 비네팅은 모든 맵이 같으므로 field_light.py의 공용 설정에만 둔다.
+	PP.bOverride_VignetteIntensity = false;
 	PP.bOverride_SceneFringeIntensity = true;
-	PP.SceneFringeIntensity = .22f;
-	PP.bOverride_ChromaticAberrationStartOffset = true;
-	PP.ChromaticAberrationStartOffset = .78f;
+	PP.SceneFringeIntensity = 0.f;
 	PP.bOverride_AmbientOcclusionIntensity = true;
 	PP.AmbientOcclusionIntensity = P.Occlusion;
 	PP.bOverride_AmbientOcclusionRadius = true;
@@ -229,7 +240,8 @@ void MmoBattleLighting::ConfigureGrade(UPostProcessComponent& Volume, UBoxCompon
 	PP.bOverride_LocalExposureShadowContrastScale = true;
 	PP.LocalExposureShadowContrastScale = Index == 2 || Index == 6 ? .78f : .84f;
 	PP.bOverride_LocalExposureDetailStrength = true;
-	PP.LocalExposureDetailStrength = 1.14f;
+	// 눈은 밝아서 결을 누르면 발자국까지 지워진다.
+	PP.LocalExposureDetailStrength = Index == 7 ? 1.f : Ground == 2 ? .7f : Ground == 1 ? .6f : .4f;
 	PP.bOverride_ScreenSpaceReflectionIntensity = true;
 	PP.ScreenSpaceReflectionIntensity = Index == 4 || Index == 6 ? 85.f : 53.f;
 	PP.bOverride_ScreenSpaceReflectionMaxRoughness = true;

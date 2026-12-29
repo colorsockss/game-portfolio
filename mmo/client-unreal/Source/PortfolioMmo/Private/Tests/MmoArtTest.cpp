@@ -506,9 +506,10 @@ bool FMmoFieldCameraTest::RunTest(const FString& Parameters)
 	const FPostProcessSettings& Lens = Camera->PostProcessSettings;
 	TestFalse(TEXT("Zone saturation reaches the final image"), Lens.bOverride_ColorSaturation != 0);
 	TestFalse(TEXT("Zone vignette reaches the final image"), Lens.bOverride_VignetteIntensity != 0);
+	TestFalse(TEXT("Zone shadow saturation reaches the final image"), Lens.bOverride_ColorSaturationShadows != 0);
 	TestTrue(TEXT("Keep movement clear"), Lens.bOverride_MotionBlurAmount && Lens.MotionBlurAmount == 0.f);
-	TestTrue(TEXT("Shadows stay dark around bright effects"), Lens.bOverride_LocalExposureShadowContrastScale && Lens.LocalExposureShadowContrastScale >= 1.f &&
-		Lens.bOverride_ColorContrastShadows && Lens.ColorContrastShadows.W > 1.);
+	TestTrue(TEXT("Shadows stay dark around bright effects"), Lens.bOverride_LocalExposureShadowContrastScale && Lens.LocalExposureShadowContrastScale >= 1.f);
+	TestFalse(TEXT("Ground texture stays soft"), Lens.bOverride_ColorContrastShadows || Lens.bOverride_ColorContrastMidtones);
 	TestTrue(TEXT("Only light brighter than sunlit ground gains saturation"), Lens.ColorSaturationHighlights.W > 1. && Lens.bOverride_ColorCorrectionHighlightsMin && Lens.ColorCorrectionHighlightsMin >= 1.f);
 	return true;
 }
