@@ -91,6 +91,15 @@ private:
 	/** 캐릭터 창을 열고 서 있는 동안 앞에서 가까이 보는 정도(0 평소 ~ 1 가까이)와 그 시선의 방향. */
 	float Portrait = 0.0f;
 	bool bAlone = false;
+	/** 가까이 보는 동안 몸 앞의 키 큰 풀꽃을 숨기고, 끝나면 제자리에 되돌린다. */
+	void ClearView(bool bClear);
+	struct FHiddenPlant
+	{
+		TWeakObjectPtr<class UHierarchicalInstancedStaticMeshComponent> Mesh;
+		int32 Index;
+		FTransform Transform;
+	};
+	TArray<FHiddenPlant> HiddenPlants;
 	FRotator PortraitView = FRotator::ZeroRotator;
 	double LastCombat = -100.0;
 

@@ -1294,11 +1294,23 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 		UAnimSequence* Motion = Archer ? Archer->SkillMotions.FindRef(Shot.Key).LoadSynchronous() : nullptr;
 		TestTrue(TEXT("Each arrow skill has its own shot"), Motion && Motion->GetName().EndsWith(Shot.Value) && Motion->GetPlayLength() > 1.f);
 	}
+	// 평타와 색이 다른 화살은 당기는 빛도 제 색이어야 한다.
+	const auto* Draw = Cues->Find(EMmoCue::SpellFocus, UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::ArcherKey());
+	for (int32 Id : { 302, 306 })
+	{
+		const auto* Own = Cues->Find(EMmoCue::SpellFocus, 0, Id);
+		TestTrue(TEXT("Coloured arrows gather their own light"), Draw && Own && !Own->Layers.IsEmpty() && Own->Layers[0].Color != Draw->Layers[0].Color);
+	}
 	const auto* Knight = Visuals->Find(UMmoEntityVisuals::PlayerKind(), UMmoEntityVisuals::KnightKey());
 	UAnimSequence* Smash = Knight ? Knight->SkillMotions.FindRef(102).LoadSynchronous() : nullptr;
 	UAnimSequence* Low = Knight ? Knight->SkillMotions.FindRef(105).LoadSynchronous() : nullptr;
 	TestTrue(TEXT("Hamstring has its own low sweep"), Low && Low->GetName().EndsWith(TEXT("_Hamstring")) && Low->GetPlayLength() > .9f);
 	TestTrue(TEXT("The smash shows the sword instead of a shield"), Smash && Smash->GetName().EndsWith(TEXT("_Bash")));
+	for (const auto& [Cue, Key] : { TPair<EMmoCue, int32>(EMmoCue::PickUp, 0), TPair<EMmoCue, int32>(EMmoCue::MoveMark, 0), TPair<EMmoCue, int32>(EMmoCue::Buffed, 3), TPair<EMmoCue, int32>(EMmoCue::Buffed, 4) })
+	{
+		const FMmoCueRow* Row = Cues->Find(Cue, 0, Key);
+		TestTrue(TEXT("Everyday cues are drawn, and buffs stay while they last"), Row && !Row->Layers.IsEmpty() && Row->Layers[0].bHold == (Cue == EMmoCue::Buffed));
+	}
 	for (EMmoCue Cue : { EMmoCue::Snared, EMmoCue::Dazed })
 	{
 		const FMmoCueRow* State = Cues->Find(Cue, 0, 0);
@@ -1415,8 +1427,7 @@ bool FMmoSwordTest::RunTest(const FString& Parameters)
 	const FMmoEntityVisual* Look = Visuals ? Visuals->Find(Player, Knight) : nullptr;
 	const USkeletalMesh* Mesh = Look ? Look->Mesh.LoadSynchronous() : nullptr;
 	const USkeletalMeshSocket* Socket = Mesh ? Mesh->FindSocket(UMmoEntityVisuals::SwordPoint) : nullptr;
-	const UStaticMesh* Ribbon = Cues ? Cues->SwordWake.Get() : nullptr;
-	if (!TestNotNull(TEXT("Sword tip socket exists"), Socket) || !TestNotNull(TEXT("Ribbon exists"), Ribbon) ||
+	if (!TestNotNull(TEXT("Sword tip socket exists"), Socket) || !TestNotNull(TEXT("Cue table loads"), Cues) ||
 		!TestEqual(TEXT("Sword tip is on the weapon"), Socket->BoneName, FName(TEXT("Weapon_R"))))
 	{
 		return false;
@@ -1424,14 +1435,10 @@ bool FMmoSwordTest::RunTest(const FString& Parameters)
 	const FMatrix Bind = Mesh->GetComposedRefPoseMatrix(Socket->BoneName);
 	const double Reach = FVector(Bind.TransformVector(Socket->RelativeLocation)).Size() * Look->Scale;
 	TestTrue(TEXT("Tip is at blade length"), Reach > 70. && Reach < 105.);
-	TestEqual(TEXT("Ribbon has sixteen segments"), Ribbon->GetNumTriangles(0), 32);
-	TestEqual(TEXT("Ribbon is bound to the trail material"), GetNameSafe(Ribbon->GetMaterial(0)), FString(TEXT("M_SwordWake")));
-	TestTrue(TEXT("Sword wake retains contrast over bright ground"), Ribbon->GetMaterial(0) && Ribbon->GetMaterial(0)->GetBlendMode() == BLEND_AlphaComposite);
 	TestTrue(TEXT("An early hit waits for the blade"), UMmoSwordWake::AboutToLand(.25f, .28f, .55f));
 	TestFalse(TEXT("A landed blade does not wait"), UMmoSwordWake::AboutToLand(.28f, .28f, .55f));
 	TestFalse(TEXT("A far blade does not hold the hit"), UMmoSwordWake::AboutToLand(.1f, .28f, .55f));
 	TestFalse(TEXT("A whirl hits all the way round"), UMmoSwordWake::AboutToLand(.75f, .8f, .8f));
-	TestFalse(TEXT("The slash draws no ribbon"), UMmoSwordWake::Draws(101));
 	for (int32 Skill : {0, 101, 105})
 	{
 		const FMmoCueRow* Row = Skill ? Cues->Find(EMmoCue::SkillHit, 0, Skill) : Cues->Find(EMmoCue::Hit, Player, Knight);
@@ -1495,15 +1502,15 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 			{
 				return false;
 			}
-			// 섬광 하나를 키우면 대상이 가려진다. 무게는 가장 넓은 겹의 크기로 본다.
+			// 섬광이나 참격 하나를 키우면 대상이 가려진다. 무게는 겹 전체의 크기로 본다.
 			const auto Reach = [](const FMmoCueRow& Row)
 			{
-				double Widest = 0.;
+				double Total = 0.;
 				for (const FMmoFxLayer& Layer : Row.Layers)
 				{
-					Widest = FMath::Max(Widest, Layer.EndScale.X);
+					Total += Layer.EndScale.X;
 				}
-				return Widest;
+				return Total;
 			};
 			TestTrue(TEXT("Critical reaches farther with a brief flash in the class color"), Reach(*Critical) > 1.5 * Reach(*Hit) &&
 				Critical->Layers[0].Duration <= .3f && Critical->Layers[0].Color == Hit->Layers[0].Color);
@@ -1526,10 +1533,10 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Distinct player hit colors"), Colors.Num(), 3);
 
-	// 칼과 발톱만 벤 자국을 남긴다. 둔기, 화살, 마법은 평타와 치명타 모두 다른 모양이다.
+	// 칼만 벤 자국을 남긴다. 이빨, 둔기, 화살, 마법은 평타와 치명타 모두 다른 모양이다.
 	const int32 Monster = UMmoEntityVisuals::MonsterKind();
 	for (const auto& [Kind, Key, bCuts] : TArray<TTuple<int32, int32, bool>>{ { Player, UMmoEntityVisuals::KnightKey(), true }, { Player, UMmoEntityVisuals::ArcherKey(), false },
-		{ Player, UMmoEntityVisuals::MageKey(), false }, { Monster, 8, true }, { Monster, 5, true }, { Monster, 9, false }, { Monster, 6, false }, { Monster, 23, false } })
+		{ Player, UMmoEntityVisuals::MageKey(), false }, { Monster, 8, true }, { Monster, 5, false }, { Monster, 9, false }, { Monster, 6, false }, { Monster, 23, false } })
 	{
 		for (const EMmoCue Cue : { EMmoCue::Hit, EMmoCue::Critical })
 		{
@@ -1542,6 +1549,13 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 			TestEqual(*FString::Printf(TEXT("Attacker %d:%d leaves a cut"), Kind, Key), bFound, bCuts);
 			TestTrue(TEXT("Every blow is heard"), Blow && !Blow->Sound.IsNull());
 		}
+	}
+
+	// 같은 둔기라도 수정, 바닷물, 쇳물로 된 몸은 그 재료가 함께 튄다.
+	for (const auto& [Key, Look] : TMap<int32, FString>{ { 10, TEXT("M_VfxShard") }, { 19, TEXT("M_VfxFountain") }, { 29, TEXT("M_VfxFountain") } })
+	{
+		const FMmoCueRow* Blow = Cues->Find(EMmoCue::Hit, Monster, Key);
+		TestTrue(TEXT("The body's matter splashes"), Blow && Blow->Layers.Last().Material.ToSoftObjectPath().GetAssetName() == Look);
 	}
 
 	const int32 Summon = UMmoEntityVisuals::SummonKind();

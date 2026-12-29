@@ -74,6 +74,12 @@ enum class EMmoCue : uint8
 	UiCraft,
 	/** 몬스터가 내 가까이에서 새로 나타남(되살아남). 시야의 가장자리로 들어온 것에는 내지 않는다. */
 	Emerge,
+	/** 바닥의 것을 주움. 내 몸에 붙는다. */
+	PickUp,
+	/** 땅을 눌러 걸어갈 곳. */
+	MoveMark,
+	/** 능력을 올리는 효과가 내게 걸려 있는 동안. 키는 효과의 종류(EffectKind의 값: 3 공격력, 4 방어력). */
+	Buffed,
 };
 
 /**
@@ -251,10 +257,6 @@ public:
 	/** 맞은 개체에 0.1초 덮는 머티리얼(오버레이). 스칼라 파라미터 Flash(0–1)가 불투명도다. */
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<UMaterialInterface> HitFlash;
-
-	/** 기사 검의 최근 위치를 잇는 띠와 재질. */
-	UPROPERTY(EditAnywhere)
-	TObjectPtr<UStaticMesh> SwordWake;
 
 	UPROPERTY(EditAnywhere)
 	TArray<FMmoCueRow> Rows;

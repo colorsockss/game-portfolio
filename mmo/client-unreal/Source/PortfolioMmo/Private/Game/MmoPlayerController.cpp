@@ -687,7 +687,11 @@ void AMmoPlayerController::PressAt(const FVector2D& ScreenPosition, bool bWalk)
 	{
 		Ground = Origin + Direction * ((AMmoTerrain::GroundZ(Ground.X, Ground.Y) - Origin.Z) / Direction.Z);
 	}
-	WalkTo(Ground);
+	if (WalkTo(Ground))
+	{
+		Ground.Z = AMmoTerrain::GroundZ(Ground.X, Ground.Y) + 100.;
+		GetWorld()->GetSubsystem<UMmoCueSubsystem>()->Play(EMmoCue::MoveMark, 0, 0, Ground);
+	}
 }
 
 std::optional<MmoWorld::FInteractTarget> AMmoPlayerController::InteractCandidate() const

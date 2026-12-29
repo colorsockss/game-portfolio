@@ -23,7 +23,7 @@ def marker_material(name):
 
 
 def build(name, code, *, warning=False):
-    if "1" in (os.environ.get("MMO_COVER_ONLY"), os.environ.get("MMO_OUTLINE_ONLY"), os.environ.get("MMO_AURA_ONLY")):
+    if "1" in (os.environ.get("MMO_COVER_ONLY"), os.environ.get("MMO_OUTLINE_ONLY"), os.environ.get("MMO_AURA_ONLY"), os.environ.get("MMO_NUMBER_ONLY")):
         return
     mat, path = marker_material(name)
     uv = materials.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -720, 0)
@@ -88,7 +88,7 @@ def player_silhouette():
 #if SHADING_PATH_MOBILE
 // 휴대폰에서는 내 몸의 깊이를 따로 그리지 않는다. 팔이나 망토가 제 몸에 가린 것과 헷갈리지 않게 몸 두께보다 멀리 앞에 있는 것에 가렸을 때만 그린다.
 float gap = FragmentDepth - MainDepth;
-float hidden = smoothstep(80.,190.,gap);
+float hidden = smoothstep(80.,122.,gap);
 float front = max(hidden, 1.-smoothstep(2.,7.,gap));
 #else
 float front = 1. - smoothstep(1.15,3.65,abs(FragmentDepth - BodyDepth.r));
@@ -118,19 +118,20 @@ float edge = 0.;
     edge = saturate(dot(relief,float4(.9,.9,.9,.9)));
 #elif SHADING_PATH_MOBILE
     // 이웃한 화소의 깊이가 없으므로 카메라를 비껴 보는 면을 테두리로 삼는다.
-    edge = .62*smoothstep(.34,.86,rim);
+    edge = smoothstep(.36,.78,rim); // 넓게 켜면 옷 주름마다 금줄이 그어져 낙서가 된다.
 #endif
 float band = max(edge,.30*rim);
 float3 shade = lerp(float3(.37,.163,.048),float3(2.86,1.81,.653),band);
 // 가려진 부분은 실루엣을 유지하고 테두리와 내부만 따뜻하게 밝힌다.
 float pulse = saturate(Flash*5.);
-shade += float3(1.48,.67,.201)*pulse*(.51+1.01*band);
+// 안쪽까지 함께 켜면 앞에 선 몬스터에 크림색 종이를 오려 붙인 것처럼 보인다. 맞는 순간에는 테두리만 번쩍인다.
+shade += float3(1.48,.67,.201)*pulse*1.5*band*band;
 float body = .24;
 #if SHADING_PATH_MOBILE
-body = .40; // 테두리가 끊기는 만큼 안쪽을 채워 사람의 형태로 읽히게 한다.
-shade = lerp(shade,float3(1.35,.70,.23),.6*(1.-band));
+// 속을 밝게 칠하면 살빛 몬스터 위에서 오려 붙인 크림색 종이가 된다. 속은 그늘로 비치고 테두리가 사람의 형태를 그린다.
+body = .70; shade = lerp(shade,float3(.010,.014,.030),1.-edge); // 갈색 몸 위에서도 읽히게 바탕은 남색으로 식힌다.
 #endif
-float veil = mask*(body+(.917-body)*band+.11*pulse*(1.-band));
+float veil = mask*(body+(.917-body)*band);
 float alpha = saturate(veil+lit);
 return float4((veil*shade+lit*gleam)/max(.001,alpha),alpha);
 """)
@@ -203,7 +204,7 @@ return float4(.006,.004,.009, Weight*core*lerp(.36,1.,core));
 def target_outline():
     """고른 대상의 몸을 한 번 더 그려 두르는 윤곽선. 법선 쪽으로 부풀린 몸의 뒷면만 남기므로 화면 전체를 읽지 않는다."""
     mat, path = marker_material("M_TargetOutline")
-    for name, value in (("blend_mode", unreal.BlendMode.BLEND_MASKED), ("two_sided", True), ("used_with_skeletal_mesh", True)):
+    for name, value in (("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT), ("two_sided", True), ("used_with_skeletal_mesh", True)):
         mat.set_editor_property(name, value)
 
     def custom(code, prop, kind, y, **links):
@@ -226,9 +227,11 @@ def target_outline():
     outputs, kinds = unreal.MaterialProperty, unreal.CustomMaterialOutputType
     # 자동 노출이 어두워진 밝은 맵에서도 같은 붉은빛이다.
     custom("return half3(.80,.008,.010)*clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);", outputs.MP_EMISSIVE_COLOR, kinds.CMOT_FLOAT3, 0)
-    custom("return Side < 0. ? 1. : 0.;", outputs.MP_OPACITY_MASK, kinds.CMOT_FLOAT1, 200, Side=unreal.MaterialExpressionTwoSidedSign)
-    # 가까이서나 멀리서나 화면 높이의 0.35%쯤 되는 굵기다. 몸 뒤로 밀어 겹친 팔과 옷의 선이 몸 안에 그어지지 않는다.
-    custom("return N*clamp(length(At-Eye)*.0068/ResolvedView.ViewToClip[1][1], .4, 6.) + normalize(At-Eye)*30.;", outputs.MP_WORLD_POSITION_OFFSET, kinds.CMOT_FLOAT3, 400,
+    # 뒷면만 남긴다. 부풀린 껍질의 끝(법선이 시선과 직각)으로 갈수록 옅게 해, 잘린 화소가 계단으로 서지 않게 한다. 이 화면에는 다중 표본이 없다.
+    custom("return Side < 0. ? .96*smoothstep(.02,.20,abs(dot(normalize(N),V))) : 0.;", outputs.MP_OPACITY, kinds.CMOT_FLOAT1, 200,
+           Side=unreal.MaterialExpressionTwoSidedSign, N=unreal.MaterialExpressionVertexNormalWS, V=unreal.MaterialExpressionCameraVectorWS)
+    # 가까이서나 멀리서나 화면 높이의 0.23%쯤 되는 굵기다. 더 굵으면 번지는 붉은빛이 작은 몬스터의 몸빛까지 덮는다. 몸 뒤로 밀어 겹친 팔과 옷의 선이 몸 안에 그어지지 않는다.
+    custom("return N*clamp(length(At-Eye)*.0045/ResolvedView.ViewToClip[1][1], .3, 4.) + normalize(At-Eye)*30.;", outputs.MP_WORLD_POSITION_OFFSET, kinds.CMOT_FLOAT3, 400,
            N=unreal.MaterialExpressionVertexNormalWS, At=unreal.MaterialExpressionWorldPosition, Eye=unreal.MaterialExpressionCameraPositionWS)
     materials.recompile_material(mat)
     if not assets.save_loaded_asset(mat, only_if_is_dirty=False):
@@ -283,15 +286,49 @@ float rim = pow(1.-saturate(abs(dot(normalize(N),V))),2.2);
 float weave = arm.x*.31+arm.y*.27;
 float flow = pow(saturate(.5+.5*sin(along*.105-Seconds*3.1+1.4*sin(weave+Seconds*1.3))),6.);
 float vein = pow(saturate(1.-abs(sin(along*.17+weave*1.9-Seconds*1.7))),10.);
-float heat = .20+1.7*rim+flow*(.80+.9*rim)+.80*vein*Power;
-float3 hot = lerp(Light.rgb,lerp(Light.rgb,float3(1.,1.,1.),.72),saturate(rim*.45+flow*.4)*Power);
-// 전투 카메라의 거리에서는 칼이 몇 픽셀뿐이라 멀수록 더 밝고 두껍다.
+// 활처럼 가는 무기는 어디나 가장자리다. 가장자리를 고르게 태우면 통째로 흰 막대가 되므로, 빛깔을 지키고 흐르는 줄기의 한가운데만 희게 태운다.
+float surge = flow*flow*rim;
+float heat = .14+.62*rim+flow*(.42+.5*rim)+.50*vein*Power+3.2*surge*Power;
+float3 hot = lerp(Light.rgb,float3(1.,1.,1.),.62*saturate(1.6*surge));
+// 전투 카메라의 거리에서는 칼이 몇 픽셀뿐이다. 날 전체를 고르게 밝히면 쇠가 사라지고 색칠한 막대로 보인다.
+// 쇠에는 제 빛만 옅게 얹고, 날을 타고 끝으로 달리는 한 줄기만 희게 넘쳐 쨍하게 번지게 한다.
 float far = smoothstep(700.,2600.,Depth);
-heat = lerp(heat,1.3+1.1*flow,far);
-hot = lerp(hot,Light.rgb*Light.rgb*1.5,far*.85);
+// 지팡이 머리나 활의 넓은 날개를 통째로 덮지 않게 줄기를 짧게 하고, 면보다 모서리에 싣는다.
+float run = pow(saturate(.5+.5*sin(along*.052-Seconds*3.4)),46.)*(.30+.95*rim);
+heat = lerp(heat,.34+.55*rim+(5.+7.*Power)*run,far);
+hot = lerp(hot,lerp(Light.rgb,float3(1.,1.,1.),.42*run),far*.85);
 return hot*heat*blade*Power*clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);
 """, unreal.MaterialProperty.MP_EMISSIVE_COLOR, 0, ("P", "N", "V", "Seconds", "Light", "Power", "Grip", "Spine", "Depth"))
-    custom("return N*(.2+.35*Power)*lerp(1.,7.,smoothstep(700.,2600.,length(At-Eye)));", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET, 400, ("N", "Power", "At", "Eye"))
+    custom("return N*(.2+.35*Power)*lerp(1.,4.,smoothstep(700.,2600.,length(At-Eye)));", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET, 400, ("N", "Power", "At", "Eye"))
+    materials.recompile_material(mat)
+    if not assets.save_loaded_asset(mat, only_if_is_dirty=False):
+        raise RuntimeError(f"Failed to save {path}")
+
+
+def number_ink():
+    """대미지 숫자의 글자에 입히는 빛. 위는 밝고 아래로 갈수록 제 색이 짙어진다. 검은 그림자는 검은 채로 남는다."""
+    mat, path = marker_material("M_NumberInk")
+    mat.set_editor_property("material_domain", unreal.MaterialDomain.MD_UI)
+    node = materials.create_material_expression(mat, unreal.MaterialExpressionCustom, -400, 0)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    # 글자의 세로는 줄 상자의 위에서 0, 아래에서 1이다. 숫자는 그 가운데 .30~.80에 선다.
+    node.set_editor_property("code", """
+float3 c = Tint.rgb; float k = saturate((Coord.y-.30)/.50), m = max(c.r,max(c.g,c.b));
+float3 ink = lerp(lerp(c,m,.80),c,smoothstep(0.,.52,k));
+return lerp(ink,c*c*.80,smoothstep(.46,1.,k));
+""")
+    pins = []
+    for label in ("Coord", "Tint"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", label)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    place = materials.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -720, 0)
+    tint = materials.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -720, 160)
+    if not (materials.connect_material_expressions(place, "", node, "Coord") and materials.connect_material_expressions(tint, "", node, "Tint")
+            and materials.connect_material_property(node, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            and materials.connect_material_property(tint, "A", unreal.MaterialProperty.MP_OPACITY)):
+        raise RuntimeError("Invalid number ink")
     materials.recompile_material(mat)
     if not assets.save_loaded_asset(mat, only_if_is_dirty=False):
         raise RuntimeError(f"Failed to save {path}")
@@ -299,29 +336,36 @@ return hot*heat*blade*Power*clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);
 
 if os.environ.get("MMO_AURA_ONLY") == "1":
     weapon_aura()
+elif os.environ.get("MMO_NUMBER_ONLY") == "1":
+    number_ink()
 elif os.environ.get("MMO_OUTLINE_ONLY") == "1":
     target_outline()
 elif os.environ.get("MMO_COVER_ONLY") == "1":
     player_silhouette()
 elif os.environ.get("MMO_RINGS_ONLY") != "1":
+    number_ink()
     weapon_aura()
     target_outline()
     ground_contact()
     player_silhouette()
 
-# 네 방향의 금제 마름모에 청록색 돌을 물린다. 먼 시점에서는 작은 홈을 줄이고 금테를 남긴다.
+# 네 방향의 금제 마름모에 청록색 돌을 물리고 천천히 돌린다. 고르게 닫힌 테두리는 도형으로 보이므로, 돌에서 가장 굵고 사이에서 끊어지는 초승달 네 조각으로 잇는다.
+# 먼 시점에서는 작은 홈을 줄이고 금테를 남긴다.
 build('M_TargetSigil', """
-float2 q = float2(max(abs(p.x),abs(p.y)), min(abs(p.x),abs(p.y)));
+float sn = sin(ResolvedView.GameTime*.4), cs = cos(ResolvedView.GameTime*.4); float2 o = float2(p.x*cs-p.y*sn,p.x*sn+p.y*cs);
+float2 q = float2(max(abs(o.x),abs(o.y)), min(abs(o.x),abs(o.y)));
+float span = (q.x-q.y)/max(r,.01), thick = .004+.024*smoothstep(.02,.85,span), open_ = smoothstep(.03,.14,span);
 float facet = abs(q.x - .811) + q.y*1.36;
 float fine = 1. - smoothstep(.008,.032,w);
-float rim = 1. - smoothstep(.016-w,.016+w,abs(r-.807));
+float rim = (1.-smoothstep(thick-w,thick+w,abs(r-.807)))*open_;
 float cut = smoothstep(.024,.088,abs(q.x-q.y));
 float thread = (1.-smoothstep(.005-w,.005+w,abs(r-.74))) * cut;
 float setting = 1.-smoothstep(.114-w,.114+w,facet);
 float shoulders = 1.-smoothstep(.024-w,.024+w,abs(facet-.134));
 shoulders *= 1.-smoothstep(.03,.078,abs(q.x-.814));
 float face = max(setting,max(.83*shoulders,max(rim,.73*thread)));
-float backing = 1.-smoothstep(.047-w,.047+w,abs(r-.80));
+float backing = (1.-smoothstep(.047-w,.047+w,abs(r-.80)))*open_;
+float warm = exp2(-pow((r-.80)*13.,2.))*open_*(1.-face);
 float ink = 1.-smoothstep(.135-w,.135+w,facet);
 float edge = .58-.34*p.y+.15*p.x;
 float bevel = saturate(.5+(.807-r)*39.);
@@ -340,7 +384,7 @@ jewel = lerp(jewel,float3(.01,.18,.24),table);
 jewel += stone*glint*float3(.28,.64,.66);
 float3 metal = lerp(brass,jewel,seat*(.26+.74*fine));
 float shadow = max(ink,backing*.81);
-return float4(lerp(float3(.018,.008,.004),metal,face),max(shadow,face));
+return float4(lerp(float3(.018,.008,.004),metal,face)+warm*float3(.60,.30,.07),max(shadow,face));
 """)
 
 # 불씨가 타들어 가는 경계. 서버 반경에서 끝난다. 고르게 그은 테두리는 도형처럼 보이므로 굵기와 밝기를 각도마다 흔들고, 재를 깔아 밝은 땅에서도 읽히게 한다.

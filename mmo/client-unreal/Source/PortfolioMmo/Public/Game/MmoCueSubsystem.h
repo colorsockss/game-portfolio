@@ -75,7 +75,6 @@ public:
 
 	/** 스킬에 맞은 몸이 달아오르는 색. 맞는 연출의 빛과 같은 색이고 가장 밝은 성분이 1이다. */
 	FLinearColor GlowOf(int32 Skill);
-	UStaticMesh* SwordRibbon();
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;

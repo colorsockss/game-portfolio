@@ -1,14 +1,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/StaticMeshComponent.h"
+#include "Components/SceneComponent.h"
 #include "MmoSwordWake.generated.h"
 
 class UAnimSequenceBase;
 
-/** 기사 검의 최종 포즈를 읽는다. 휘두르는 동안에만 갱신하고 다음 공격에서 같은 띠를 사용한다. */
+/** 기사의 칼끝이 지나간 길을 잰다. 그리지는 않는다. 이펙트가 이 길 위에 제 모양을 놓는다(AMmoFxActor::Follow). */
 UCLASS(Transient)
-class PORTFOLIOMMO_API UMmoSwordWake : public UStaticMeshComponent
+class PORTFOLIOMMO_API UMmoSwordWake : public USceneComponent
 {
 	GENERATED_BODY()
 
@@ -25,9 +25,6 @@ public:
 	/** 회전처럼 닿는 때가 따로 없는 동작(Contact가 End)과 0.12초보다 먼 때에는 기다리지 않는다. */
 	static bool AboutToLand(float Time, float Contact, float End) { return Contact < End && Time < Contact && Contact - Time < .12f; }
 
-	/** 띠를 그리는 스킬인가. 띠는 더 쓰지 않기로 해 하나씩 걷어낸다. 101은 칼의 자리만 재서 칼날 조각을 그 길에 놓는다. */
-	static bool Draws(uint32 SkillId) { return SkillId != 101; }
-
 protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 
@@ -42,11 +39,6 @@ private:
 
 	TWeakObjectPtr<UAnimSequenceBase> Motion;
 	TArray<FPair> History;
-	bool bSlashing = false;
-	bool bDrawn = true;
-	FLinearColor Color = FLinearColor::White;
-	/** 잔상의 바깥쪽을 검 끝보다 멀리 뻗는 배율. */
-	double Reach = 1.;
 	float Start = 0.f;
 	/** 칼이 몸에 닿는 때. */
 	float Contact = 0.f;

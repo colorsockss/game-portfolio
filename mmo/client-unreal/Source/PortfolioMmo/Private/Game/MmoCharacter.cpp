@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -25,6 +26,7 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "UiScreenManager.h"
+#include "UObject/UObjectIterator.h"
 #include "World/Units.h"
 
 namespace
@@ -257,7 +259,12 @@ void AMmoCharacter::CalcCamera(float DeltaSeconds, FMinimalViewInfo& View)
 	if (Player && (bAlone || Portrait > .35f))
 	{
 		// 가까이 볼 때는 둘레의 몬스터와 주민이 내 모습을 가리지 않게 이 화면에서만 뺀다.
+		const bool bWasAlone = bAlone;
 		bAlone = Portrait > .35f;
+		if (bAlone != bWasAlone)
+		{
+			ClearView(bAlone);
+		}
 		Player->HiddenActors.Reset();
 		if (bAlone)
 		{
@@ -284,6 +291,49 @@ void AMmoCharacter::CalcCamera(float DeltaSeconds, FMinimalViewInfo& View)
 	View.Location = Pivot - Look.Vector() * Distance;
 	View.Rotation = Look;
 	View.PostProcessSettings.DepthOfFieldFocalDistance = Distance;
+}
+
+void AMmoCharacter::ClearView(bool bClear)
+{
+	for (const FHiddenPlant& Plant : HiddenPlants)
+	{
+		if (UHierarchicalInstancedStaticMeshComponent* Mesh = Plant.Mesh.Get())
+		{
+			Mesh->UpdateInstanceTransform(Plant.Index, Plant.Transform, true, true, true);
+		}
+	}
+	HiddenPlants.Reset();
+	if (!bClear)
+	{
+		return;
+	}
+	// 20도로 내려다보므로 이보다 멀리 선 풀꽃은 몸을 가리지 않는다. 발목까지 오는 풀은 그대로 둔다.
+	constexpr double Reach = 330., Side = 85., MinHeight = 45.;
+	const FVector Feet = GetActorLocation() - FVector(0., 0., GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	const FVector Front = -FRotator(0., PortraitView.Yaw, 0.).Vector(), Right(-Front.Y, Front.X, 0.);
+	for (TObjectIterator<UHierarchicalInstancedStaticMeshComponent> It; It; ++It)
+	{
+		if (It->GetWorld() != GetWorld() || !It->IsRegistered() || !It->GetStaticMesh())
+		{
+			continue;
+		}
+		const FBox Shape = It->GetStaticMesh()->GetBoundingBox();
+		const double Wide = Shape.GetExtent().Size2D();
+		for (const int32 Index : It->GetInstancesOverlappingSphere(Feet + Front * Reach * .5, Reach * .5 + Side, true))
+		{
+			FTransform Transform;
+			It->GetInstanceTransform(Index, Transform, true);
+			const FVector Offset = Transform.GetLocation() - Feet;
+			const double Ahead = Offset | Front, Spread = Wide * Transform.GetMaximumAxisScale();
+			if (Shape.Max.Z * Transform.GetScale3D().Z < MinHeight || Ahead < -Spread * .5 || Ahead > Reach || FMath::Abs(Offset | Right) > Side * .5 + Spread)
+			{
+				continue;
+			}
+			HiddenPlants.Add({ *It, Index, Transform });
+			Transform.SetScale3D(FVector(.001));
+			It->UpdateInstanceTransform(Index, Transform, true, true, true);
+		}
+	}
 }
 
 void AMmoCharacter::Zoom(float Amount)
@@ -401,6 +451,11 @@ void AMmoCharacter::EndPlay(const EEndPlayReason::Type Reason)
 		}
 	}
 	Occluders.Reset();
+	if (!GetWorld()->bIsTearingDown)
+	{
+		// 캐릭터 창을 연 채 나가도 숨긴 풀꽃이 맵에 남게 한다.
+		ClearView(false);
+	}
 	if (FieldTouch && !GetWorld()->bIsTearingDown)
 	{
 		auto* Contact = GetWorld()->GetParameterCollectionInstance(FieldTouch);

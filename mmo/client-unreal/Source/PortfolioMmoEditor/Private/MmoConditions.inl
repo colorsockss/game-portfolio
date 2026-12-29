@@ -44,8 +44,8 @@ UMaterial* BindingSurface(UTexture2D* Streaks)
 		"float id = floor(UV.y*.5)-1., v = (UV.y-2.*id-2.)*2.-1., u = UV.x, T = ResolvedView.GameTime;\n"
 		"float3 k = Texture2DSample(Noise,NoiseSampler,float2(u*1.1-T*.42+id*.37,v*.09+id*.21)).rgb, b = Texture2DSample(Noise,NoiseSampler,float2(u*.45-T*.17+id*.61,.3+v*.06)).rgb;\n"
 		"float ends = smoothstep(0.,.28,u)*(1.-smoothstep(.60,1.,u)), side = 1.-v*v;\n"
-		"float veil = ends*side*saturate((k.g*.75+b.g*.85)*2.6-.15), thread = ends*smoothstep(.01,.2,k.r)*exp2(-7.*v*v)*(.4+2.*b.b);\n"
-		"return Power*float4(Tint*thread*(.7+6.*b.r),veil*.78);"), 0.f, false, BLEND_AlphaComposite, Streaks);
+		"float veil = ends*side*saturate((k.g*.75+b.g*.85)*2.6-.15), thread = ends*(smoothstep(.01,.2,k.r)*exp2(-7.*v*v)*.45+smoothstep(.02,.12,k.r)*exp2(-70.*v*v)*3.2)*(.4+2.*b.b);\n" // 넓게 흐리면 흰 안개 고리로 보인다. 어두운 자락 가운데의 가는 심만 희게 탄다.
+		"return Power*float4(Tint*thread*(.35+2.6*b.r),veil*.85);"), 0.f, BLEND_AlphaComposite, Streaks);
 }
 
 UStaticMesh* BuildBinding(UMaterialInterface& Material)
@@ -79,7 +79,7 @@ UStaticMesh* BuildDaze(UMaterialInterface& Material)
 		const FVector3f Axis(FMath::Cos(A), FMath::Sin(A), 0.f);
 		const FVector3f Around(-Axis.Y, Axis.X, 0.f);
 		const FVector3f Center = Axis * 42.f + FVector3f(0.f, 0.f, 8.f * FMath::Sin(A));
-		Batch.Strip(Center - Axis * 19.f, Center + Axis * 19.f, Around * 19.f, 2*I);
+		Batch.Strip(Center - Axis * 36.f, Center + Axis * 36.f, Around * 36.f, 2*I);
 		Batch.Strip(Center - Around * 56.f - Axis * 17.f, Center, Axis * 12.f, 2*I+1);
 	}
 	return Batch.Finish(TEXT("/Game/Effects/SM_Daze"), Material);
@@ -93,21 +93,20 @@ bool RefineConditions(UMmoCues& Cues)
 		return false;
 	}
 	UMaterial* Bonds = BindingSurface(Streaks);
-	// 별 모양을 그리지 않는다. 흰 심에서 가는 올이 깜빡이고 그 뒤로 결이 끌린다.
+	// 머리 위를 도는 네 갈래 반짝임 셋. 둥근 얼룩으로 두면 기절인지 읽히지 않는다. 뒤로는 가는 결만 짧게 끌린다.
 	UMaterial* Stars = MakeStreakMaterial(TEXT("M_Daze"), TEXT(
 		"float id=floor(.5*UV.y)-1.; float t=UV.x; float s=2.*(UV.y-2.*id-2.)-1.;\n"
 		"float T=ResolvedView.GameTime;\n"
 		"if(frac(.5*id)>.25){\n"
-		" float v=abs(s-.76*sin(t*3.14159)); float tail=exp2(-16.*v*v)*t*t;\n"
+		" float v=abs(s-.76*sin(t*3.14159)); float tail=exp2(-150.*v*v)*t*t*t;\n"
 		" float3 k=Texture2DSample(Noise,NoiseSampler,float2(t*.45+id*.31-T*.2,s*.09+id*.17)).rgb;\n"
-		" return Power*tail*float4(Tint*(.10+.55*k.r+.25*k.g),.30);\n"
+		" return Power*tail*float4(Tint*(.25+2.2*k.r*t+.5*k.g),.40);\n"
 		"}\n"
-		"float2 p=float2(2.*t-1.,s);float r=length(p);float a=atan2(p.y,p.x+.0001);\n"
-		"float3 k=Texture2DSampleLevel(Noise,NoiseSampler,float2(r*.32-T*.35+id*.23,a*.159155+.5),1.).rgb;\n"
-		"float wide=Texture2DSampleLevel(Noise,NoiseSampler,float2(.21+T*.4+id*.37,a*.159155+.5),1.).g;\n"
-		"float ray=(k.r*.75+k.g*k.g*.5)*smoothstep(.30+.62*wide,.06,r); float core=exp2(-60.*r*r);\n"
-		"return Power*(1.-smoothstep(.8,1.,r))*float4(Tint*(ray+.16*exp2(-7.*r*r))+float3(7.,6.6,5.4)*core,.35*exp2(-6.*r*r));"),
-		0.f, false, BLEND_AlphaComposite, Streaks);
+		"float2 p=float2(2.*t-1.,s);float r=length(p);float sway=.35*sin(T*3.+id*2.1);p=float2(p.x*cos(sway)-p.y*sin(sway),p.x*sin(sway)+p.y*cos(sway));\n"
+		"float wink=.72+.28*sin(T*11.+id*2.7);float2 q=abs(p);\n"
+		"float ray=exp2(-(420.*q.x*q.y+3.*r*r/wink)*1.2)*pow(saturate(1.-r),1.6);float core=exp2(-900.*r*r);\n"
+		"return Power*(1.-smoothstep(.8,1.,r))*float4(Tint*ray*3.2+float3(9.,6.6,3.)*ray*ray*wink+float3(26.,21.,12.)*core,.7*ray);"),
+		0.f, BLEND_AlphaComposite, Streaks);
 	if (!Bonds || !Stars)
 	{
 		return false;

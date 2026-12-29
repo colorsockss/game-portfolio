@@ -71,15 +71,6 @@ FLinearColor UMmoCueSubsystem::GlowOf(int32 Skill)
 	return FLinearColor::Transparent;
 }
 
-UStaticMesh* UMmoCueSubsystem::SwordRibbon()
-{
-	if (!Cues)
-	{
-		Cues = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
-	}
-	return Cues ? Cues->SwordWake.Get() : nullptr;
-}
-
 const FMmoCueRow* UMmoCueSubsystem::Row(EMmoCue Cue, int32 Kind, int32 Key)
 {
 	if (!Cues)
@@ -135,11 +126,7 @@ const FMmoCueRow* UMmoCueSubsystem::Row(EMmoCue Cue, int32 Kind, int32 Key)
 						Prepare(Layer.Material.Get());
 					}
 				}
-				// 검과 화살은 연출 겹을 거치지 않고 메시의 재질을 직접 사용한다.
-				if (Cues->SwordWake)
-				{
-					Prepare(Cues->SwordWake->GetMaterial(0));
-				}
+				// 화살은 연출 겹을 거치지 않고 메시의 재질을 직접 사용한다.
 				if (const auto* Looks = FindObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path))
 				{
 					for (const FMmoEntityVisual& Look : Looks->Rows)

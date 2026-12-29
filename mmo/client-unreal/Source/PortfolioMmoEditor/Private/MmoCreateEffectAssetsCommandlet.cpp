@@ -459,8 +459,10 @@ namespace
 			"float n = sqrt(wide.r)-.45, m = sqrt(fine.g)-.45, g = sqrt(fine.b)-.44;\n"
 			"float lit = saturate(dot(W,float3(-.45,-.42,.79))*.6+.4);\n"
 			"float cover = Frost*(1.28-.95*saturate(P.z)+.50*saturate(W.z)+.40*rim)-.95+.9*n+1.1*m+.9*g;\n"
-			"float rime = (.70+.22*saturate(.5+2.2*g+1.6*m))*smoothstep(0.,.42,cover);\n"
-			"float3 ice = float3(.70,.92,1.06)*(.16+.86*lit*lit)*(1.+1.5*g+.9*m);\n"
+			"float rime = (.50+.32*saturate(.5+2.2*g+1.6*m))*smoothstep(0.,.42,cover);\n"
+			// 고르게 희면 페인트를 바른 얼룩이다. 그늘은 푸르게 가라앉고, 성에가 갈라진 가는 줄과 윤곽만 얼음빛으로 선다.
+			"float vein = (exp2(-420.*g*g)+.6*exp2(-300.*m*m))*smoothstep(.05,.5,cover);\n"
+			"float3 ice = lerp(float3(.015,.13,.38),float3(.20,.60,.98),lit*lit*saturate(.5+1.9*g+1.3*m))*(.30+.62*lit)+float3(.34,.95,1.50)*(1.05*vein*(.3+lit)+1.1*rim*rim);\n"
 			// 서리가 앉지 않은 곳도 핏기가 가신다.
 			"float chill = .26*Frost, veil = rime+chill*(1.-rime);\n"
 			"ice = (ice*rime+float3(.07,.17,.25)*(.3+lit)*chill*(1.-rime))/max(veil,.001);\n"
@@ -572,51 +574,11 @@ namespace
 
 namespace
 {
-	void AttachSwordPositions(UMaterial& Material, UMaterialExpressionTextureCoordinate* UV)
-	{
-		// 0~3은 색과 밝기, 4~35는 칼날 안쪽과 끝의 월드축 좌표 네 쌍이다. 몸체의 중심을 빼고 전달한다.
-		auto* Position = NewObject<UMaterialExpressionCustom>(&Material);
-		Position->OutputType = CMOT_Float3;
-		Position->Inputs.Reset();
-		const auto Add = [Position](FName Name, UMaterialExpression* Source)
-		{
-			FCustomInput& Input = Position->Inputs.AddDefaulted_GetRef();
-			Input.InputName = Name;
-			Input.Input.Connect(0, Source);
-		};
-		Add(TEXT("UV"), UV);
-		for (int32 I = 0; I < 8; ++I)
-		{
-			auto* Point = NewObject<UMaterialExpressionVectorParameter>(&Material);
-			Point->ParameterName = *FString::Printf(TEXT("Edge%d"), I);
-			Point->bUseCustomPrimitiveData = true;
-			Point->PrimitiveDataIndex = 4 + 4 * I;
-			Material.GetExpressionCollection().AddExpression(Point);
-			Add(Point->ParameterName, Point);
-		}
-		Position->Code = TEXT(
-			// 검에 닿은 앞부분은 날의 너비를 유지하고 뒷부분은 칼끝의 곡선으로 모은다.
-			"float across = lerp(UV.y, .973, smoothstep(.03,1.,UV.x)*.951);\n"
-			"float3 a = lerp(Edge0, Edge1, across), b = lerp(Edge2, Edge3, across);\n"
-			"float3 c = lerp(Edge4, Edge5, across), d = lerp(Edge6, Edge7, across);\n"
-			"float t = saturate(UV.x)*3.;\n"
-			"float3 p0 = (t<2.) ? a : b;\n"
-			"float3 p1 = (t<1.) ? a : ((t<2.) ? b : c);\n"
-			"float3 p2 = (t<1.) ? b : ((t<2.) ? c : d);\n"
-			"float3 p3 = (t<1.) ? c : d;\n"
-			"t -= min(floor(t),2.);\n"
-			"float3 pos = lerp(p1,p2,t*t*(3.-2.*t)) + .5*t*(1.-t)*((p2-p0)*(1.-t)-(p3-p1)*t);\n"
-			// 칼끝은 맞는 몸속을 지난다. 카메라 쪽으로 당겨 큰 몬스터에 가려지지 않게 한다.
-			"return pos - 160.*ResolvedView.ViewForward - float3((UV.x-.5)*400.,(UV.y-.5)*400.,(UV.y-.5)*360.);");
-		Material.GetExpressionCollection().AddExpression(Position);
-		Material.GetEditorOnlyData()->WorldPositionOffset.Connect(0, Position);
-	}
-
 	/** 띠 묶음(MakeSwarm)의 가닥마다의 난수 넷. id는 가닥의 번호다. */
 	// Salt는 재생할 때마다 달라지는 정수다(MmoFxActor). 같은 타격을 되풀이해도 불티와 결의 무늬가 겹치지 않는다. 정하지 않은 메시는 0이다.
 	const FString SwarmRandom = TEXT("float4 r = frac(sin((id+1.+37.*Salt)*float4(12.9898,78.233,37.719,93.989))*4375.8545);\n");
 
-	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, bool bSword = false, EBlendMode Blend = BLEND_Additive,
+	UMaterial* MakeStreakMaterial(const TCHAR* Name, const TCHAR* Code, float ViewOffset = 0.f, EBlendMode Blend = BLEND_Additive,
 		UTexture2D* NoiseTexture = nullptr, const TCHAR* Travel = nullptr, bool bWorldTravel = false, float SoftEdge = 0.f,
 		const TCHAR* Cell = nullptr)
 	{
@@ -658,13 +620,10 @@ namespace
 			Pin(TEXT("Noise"), Noise);
 			Material->GetExpressionCollection().AddExpression(Noise);
 		}
-		if (!bSword)
-		{
-			Pin(TEXT("Phase"), Progress);
-			Pin(TEXT("Salt"), Salt);
-			Material->GetExpressionCollection().AddExpression(Progress);
-			Material->GetExpressionCollection().AddExpression(Salt);
-		}
+		Pin(TEXT("Phase"), Progress);
+		Pin(TEXT("Salt"), Salt);
+		Material->GetExpressionCollection().AddExpression(Progress);
+		Material->GetExpressionCollection().AddExpression(Salt);
 		if (bWorldTravel)
 		{
 			// 가닥의 난수는 정점에서 한 번만 구한다. 화면을 덮는 안개에서는 픽셀마다 구하는 값이 그대로 비용이 된다.
@@ -700,11 +659,7 @@ namespace
 		{
 			Material->GetExpressionCollection().AddExpression(Node);
 		}
-		if (bSword)
-		{
-			AttachSwordPositions(*Material, UV);
-		}
-		else if (Travel)
+		if (Travel)
 		{
 			// 같은 메시 안에서 시차를 두고 떨어지거나 솟는 부분의 이동량을 월드 방향으로 바꾼다.
 			auto* Motion = NewObject<UMaterialExpressionCustom>(Material);
@@ -1029,7 +984,7 @@ namespace
 			// 시위에서 나온 밝은 심 옆에 짧은 감쇠 띠를 둔다. 화살 자체가 지나간 뒤에는 함께 사라진다.
 			"float shoulder=exp2(-64.*(v-.28)*(v-.28));\n"
 			"float3 light=spine*(1.-.24*skill)+trim*(1.+.73*skill)+green;\n"
-			"return float4(Power*fade*light,saturate(Power*fade*(.38*shoulder+.16*aura)));"), 0.f, false, BLEND_AlphaComposite);
+			"return float4(Power*fade*light,saturate(Power*fade*(.38*shoulder+.16*aura)));"), 0.f, BLEND_AlphaComposite);
 	}
 
 	// 마법사의 기존 발광탄과 같은 메시·재질을 쓴다. 긴 주문은 지면 문양과 수정을 따로 움직인다.
@@ -1224,44 +1179,6 @@ namespace
 		Scar.Duration = .69f;
 		Scar.FadeIn = .014f;
 		Scar.FadeOut = .28f;
-		return true;
-	}
-
-	/** 타격이 확정된 줄만 다룬다. 발사·시전·광역 예고의 시점과 범위는 건드리지 않는다. */
-	bool RefineSword(UMmoCues& Cues)
-	{
-		UTexture2D* Streaks = ImportParticle(TEXT("streaks"));
-		// 실제 칼끝이 지나간 자리다. U는 칼날(0)에서 꼬리(1)로 간다.
-		UMaterial* Light = Streaks ? MakeStreakMaterial(TEXT("M_SwordWake"), *Blade(TEXT(
-			"float u = saturate(UV.x), v = saturate(UV.y), age = u, late = u*.9, fresh = 1.-u, flow = 0.;\n"
-			"float show = (1.-smoothstep(.55,1.,u))*smoothstep(0.,.07,u);\n")), 0.f, true, BLEND_AlphaComposite, Streaks) : nullptr;
-		if (!Light)
-		{
-			return false;
-		}
-		// 기본 띠의 범위에 머리 위와 허리 아래의 자세까지 넣는다. 위치 변화는 정점 단계에서만 계산한다.
-		TArray<FVector3f> Points;
-		TArray<FVector2f> UVs;
-		TArray<int32> Triangles;
-		for (int32 I = 0; I <= 16; ++I)
-		{
-			const float U = I / 16.f;
-			for (float V : {0.f, 1.f})
-			{
-				Points.Emplace((U-.5f)*400.f, (V-.5f)*400.f, (V-.5f)*360.f);
-				UVs.Emplace(U, V);
-			}
-			if (I)
-			{
-				const int32 N = I * 2 - 2;
-				Triangles.Append({ N, N+1, N+2, N+2, N+1, N+3 });
-			}
-		}
-		Cues.SwordWake = MmoMeshBuilder::Create(TEXT("/Game/Effects/SM_SwordWake"), Points, UVs, Triangles, Light, false);
-		if (!Cues.SwordWake)
-		{
-			return false;
-		}
 		return true;
 	}
 
@@ -1650,17 +1567,16 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	const bool bHit = FParse::Param(*Params, TEXT("ImpactOnly"));
 	const bool bFlight = FParse::Param(*Params, TEXT("FlightOnly"));
 	const bool bQuake = FParse::Param(*Params, TEXT("QuakeOnly"));
-	const bool bSword = FParse::Param(*Params, TEXT("SwordOnly"));
 	const bool bSpirit = FParse::Param(*Params, TEXT("SpiritOnly"));
 	const bool bConditions = FParse::Param(*Params, TEXT("ConditionsOnly"));
 	const bool bPlayerVfx = FParse::Param(*Params, TEXT("PlayerVfxOnly"));
-	if (bHit || bFlight || bQuake || bSword || bSpirit || bConditions || bPlayerVfx)
+	if (bHit || bFlight || bQuake || bSpirit || bConditions || bPlayerVfx)
 	{
 		// 사운드와 다른 스킬을 다시 가져오지 않고 요청한 줄만 갱신한다.
 		UMmoCues* Saved = LoadObject<UMmoCues>(nullptr, UMmoCues::Path);
 		if (!Saved || (bHit && !RefineHits(*Saved)) || (bSpirit && !bHit && !RefineSpirit(*Saved)) ||
 			(bFlight && !RefineProjectiles(*Saved)) || (bConditions && !RefineConditions(*Saved)) ||
-			(bQuake && !RefineQuake(*Saved)) || (bSword && !RefineSword(*Saved)) || (bPlayerVfx && !RefinePlayerVfx(*Saved)))
+			(bQuake && !RefineQuake(*Saved)) || (bPlayerVfx && !RefinePlayerVfx(*Saved)))
 		{
 			return 1;
 		}
@@ -1827,7 +1743,7 @@ int32 UMmoCreateEffectAssetsCommandlet::Main(const FString& Params)
 	{
 		return 1;
 	}
-	const bool bRefined = RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) && RefineSword(*Cues) &&
+	const bool bRefined = RefineHits(*Cues) && RefineProjectiles(*Cues) && RefineQuake(*Cues) &&
 		RefineConditions(*Cues) && RefinePlayerVfx(*Cues);
 	if (bRefined)
 	{

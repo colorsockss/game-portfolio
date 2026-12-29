@@ -71,6 +71,9 @@ struct FMmoEntityView
 
 	FMmoConditionMark Snare;
 	FMmoConditionMark Stars;
+	/** 내 캐릭터에게 걸린 공격력과 방어력 강화. */
+	FMmoConditionMark Might;
+	FMmoConditionMark Guard;
 	/** 냉기에 느려진 동안 몸에 앉은 서리(0–1). */
 	float Frost = 0.f;
 	/** 별빛 관통을 준비하는 동안만 들고 있는 두 고리. 발사 뒤에는 이펙트의 수명만 남는다. */
@@ -257,8 +260,8 @@ private:
 	/** 개체의 연출 표의 (종류, 키). 받지 않은 개체면 (0, 0)이라 그 때의 기본 줄을 쓴다. */
 	TPair<int32, int32> CueKey(uint32 Id) const;
 
-	/** 발사 직전 지팡이 수정에 모이는 빛. */
-	void GatherLight(uint32 Id, float DelaySeconds, int32 Spell = 0);
+	/** 발사 직전 지팡이 수정이나 살촉에 모이는 빛. Shot은 시전 없이 쏘는 스킬이고, 제 색이 없으면 평타의 색이다. */
+	void GatherLight(uint32 Id, float DelaySeconds, int32 Spell = 0, int32 Shot = 0);
 	void ChargeSpell(uint32 Id, const AActor& Actor, int32 Spell, float Seconds);
 	void PlayCast(uint32 Id, int32 Skill, const FRotator& Direction);
 
