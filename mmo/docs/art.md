@@ -40,10 +40,10 @@ git ls-files -oi --exclude-standard -- mmo/art idle/art | rsync -a --files-from=
 | 소환수 메시와 애니메이션(95) | 1(정령): 대기, 걷기, 공격, 피격, 죽음과 나타나고 사라지는 이펙트 | 메시와 동작은 있음(Ghost). 나타나고 사라지는 이펙트는 아래 "이펙트와 소리" | 이펙트는 정하지 않음 |
 | 펫 메시와 애니메이션(96) | 2(고양이, 부엉이): 걷기, 줍기 | 있음(아래 "몬스터·소환수·NPC"). 줍기 동작은 없음 | - |
 | 아이템 아이콘 | 장비 21종, 소모품 18(물약 4, 귀환·강화 주문서 2, 스킬북 10, 펫 2), 재료 15(채집 6, 몬스터 부산물 9) | 있음(아래 "아이콘". Codex image_gen, 100. 스킬북은 직업마다 한 그림) | - |
-| 스킬 아이콘 | 12(소환 95 포함) | 있음(아래 "아이콘". 100) | - |
+| 스킬 아이콘 | 18(직업마다 6) | 있음(아래 "아이콘". 2026-12-28에 모두 새로 그림) | - |
 | 효과 아이콘 | 4와 전투 상태, 선공 표시 | 효과 4는 있음(HUD의 아이콘 칸. 100). 전투 상태와 선공 표시는 HUD의 글 한 줄 | - |
 | UI 그림(바의 광택 채움, 조이스틱, 로딩 배경, 로그인과 캐릭터 선택) | 8 | 있음(아래 "UI 그림". Codex image_gen, 99). 공용 창 판·버튼·바의 바탕·칸은 101에서 그림 대신 선으로 그림 | - |
-| 메뉴와 버튼 아이콘 | 메뉴 5(가방, 캐릭터, 스킬, 퀘스트, 설정)와 터치 버튼 | 메뉴 5는 있음(100). 터치 버튼은 글을 쓴 버튼 | 터치 버튼은 정하지 않음 |
+| 메뉴와 버튼 아이콘 | 메뉴 5(가방, 캐릭터, 스킬, 퀘스트, 설정), 행동 5, 파티, 보내기, NPC 표식 5 | 있음(한 색의 기호. `art/icons/source/glyph_sheet.png`, `glyph_npc_sheet.png`) | - |
 | 글꼴 | 한글과 영문이 함께 나오는 것 1 | 엔진 기본 글꼴(한글도 그려짐) | 정하지 않음. CC0 글꼴이 없으면 엔진 기본 글꼴로 둠 |
 | 이펙트와 소리 | 아래 "이펙트와 소리"와 보스 등장(소리는 있음, 이펙트는 자리 표시) | 아래 표의 자리 표시(레벨 업은 31, 줍기는 33, 강화의 소리는 35가 더함). 보스 등장은 43이 연출 표에 줄을 더함 | 정하지 않음 |
 
@@ -571,9 +571,11 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | 장비 | `family_1`–`family_21`(종. 등급 1–4는 같은 그림이고 칸의 등급 색이 가름) | 가방·창고·상점·장비 칸 | colorsocks | Codex image_gen |
 | 소모품 | `item_potion_*`(4), `item_scroll_recall`, `item_scroll_enchant`, `item_skillbook_knight`·`_mage`(2102–2106, 2202–2206), `item_pet_cat_bell`, `item_pet_owl_feather`, `item_gold` | 같음, 물약은 퀵슬롯 | colorsocks | Codex image_gen |
 | 재료 | 몬스터 부산물 9(`item_jelly` 등, 3101–3109), 채집물 6(`item_pine_log` 등, 3201–3206) | 가방·창고 | colorsocks | Codex image_gen |
-| 스킬 | `skill_101`–`skill_106`(기사), `skill_201`–`skill_206`(마법사) | 퀵슬롯, 스킬 창 | colorsocks | Codex image_gen |
+| 스킬 | `skill_101`–`skill_106`(기사), `skill_201`–`skill_206`(마법사), `skill_301`–`skill_306`(궁수). 직업마다 한 장([프롬프트](../art/icons/source/prompts-used-skills.md)) | 퀵슬롯, 스킬 창 | colorsocks | Codex image_gen(2026-12-28) |
 | 효과 | `effect_1`–`effect_4`(기절, 감속, 방어력 올림, 공격력 올림) | HUD의 효과 아이콘 칸 | colorsocks | Codex image_gen |
 | 메뉴 | `menu_bag`, `menu_character`, `menu_skills`, `menu_quest`, `menu_settings` | HUD 오른쪽 위의 메뉴 버튼(라벨 대신) | colorsocks | Antigravity(Nano Banana) |
+| NPC 표식, 파티, 보내기 | `npc_1`–`npc_3`(역할), `npc_10`·`npc_11`(퀘스트 받기·끝내기), `menu_party`, `action_send` | 이름표 위, 채팅 줄, 파티 버튼 | colorsocks | Codex image_gen(2026-12-28) |
+| 직업 초상 | `class_1`–`class_3`(기사, 마법사, 궁수). 게임 속 캐릭터를 찍은 그림을 참고로 줌([프롬프트](../art/icons/source/prompts-used-portraits.md)) | HUD, 파티 칸, 캐릭터 만들기 | colorsocks | Codex image_gen(2026-12-28) |
 | 행동(101) | `action_attack`, `action_auto`, `action_target`, `action_interact`, `action_force` | HUD 오른쪽 아래의 원형 버튼 | colorsocks | Antigravity(Nano Banana) |
 
 - 약관은 위 "UI 그림"의 표(Codex image_gen, OpenAI Terms of Use)와 같습니다.
@@ -603,9 +605,11 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | `front_title.png` | 로그인 로고 | 2172×724 | Codex | Codex image_gen |
 | `craft_hall.png` | 제작 화면의 배경([프롬프트](../art/ui/source/front-prompts.md)) | 1344×756 | colorsocks | Antigravity(Nano Banana) |
 | `loading_village.png` | 로그인·캐릭터 선택·월드 전환 배경 | 1860×846 | Codex | Codex image_gen |
+| `enchant_hall.png`, `panel_smoke.png` | 강화 화면의 배경, 창 판의 옅은 연기 무늬([프롬프트](../art/ui/source/prompts-used-halls.md)) | 1672×941, 1254×1254 | Codex | Codex image_gen(2026-12-28) |
+| `host_shop.png`, `host_storage.png`, `host_quest.png` | 상점, 창고, 퀘스트 창 곁의 NPC. 게임 속 NPC를 앞에서 찍어 참고로 줌([프롬프트](../art/ui/source/prompts-used-hosts.md)) | `art/ui/` | Codex | Codex image_gen(2026-12-28) |
 | `front_action.png`, `joystick_base.png`, `joystick_thumb.png` | 쓰지 않음(2026-12-23에 공용 버튼과 코드로 그린 조이스틱으로 바꿈. 원본만 둠) | 2172×724, 512×512, 256×256 | Codex, colorsocks | Codex image_gen |
 
-버튼의 판(`T_Plate*`), 고른 탭(`T_TabOn`), 조이스틱의 손잡이(`T_JoystickThumb`), 바의 채움(`T_Gauge*`)은 그림 파일 없이 `MmoItemRecess.cpp`가 굽습니다(`MmoCreateWidgets -PlatesOnly`, `-GaugesOnly`).
+버튼의 판(`T_Plate*`), 고른 탭(`T_TabOn`), 둥근 버튼과 조이스틱의 유리(`T_Round*`), 등급색 머리띠(`T_GradeBand`), 아이템 칸의 명암(`T_ItemTile`), 전체 지도의 바탕(`T_MapVeil`), 바의 채움(`T_Gauge*`)은 그림 파일 없이 `MmoItemRecess.cpp`가 굽습니다(`MmoCreateWidgets -PlatesOnly`, `-GaugesOnly`).
 
 | 도구 | 약관 | 출력의 권리 |
 |---|---|---|
@@ -630,14 +634,15 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 | 스킬 섬광 | `SM_FxImpact`는 길이가 다른 광선 28개와 파편 18개를 합친 92삼각형 메시. `MmoCreateEffectAssets`가 고정 시드로 생성하며 기존 `light_01`과 `star_06`을 사용합니다. | 새 그림 없음 |
 | 폭발과 연기의 플립북 | `mmo/art/effects/fluid_blast.png`, `fluid_smoke.png`. 폭발, 연기, 화롯불의 재질이 읽음 | colorsocks가 Blender의 기체 시뮬레이션으로 구움(`art/effects/source/fluid.py`, 2026-12-22). 외부 그림 없음 |
 | 전투 구역의 공기 | 흑백 모양 16칸을 모은 `mmo/art/effects/zone_air.png`를 떠오르는 점 `M_VfxMote`, 떠도는 빛 `M_VfxDrift`, 떨어지는 조각 `M_VfxFall`이 읽음. 색과 빛은 재질이 예전 빛 점의 식으로 입히고, 조각은 `SM_VfxDots`를 함께 씀 | Antigravity의 Nano Banana로 생성(2026-12-25). [프롬프트](../art/effects/source/prompts-used-zone-air.md)와 [칸 자르기](../art/effects/source/zone_air.py) |
-| 세 직업의 기본 공격과 스킬 | `SM_VfxDots`(조각 110개), `SM_VfxStrands`(가닥 24줄), `SM_VfxFlares`(섬광을 그리는 판), `SM_VfxSmoke`와 `SM_VfxBlast`(플립북의 투명한 자리를 잘라 낸 판. 다각형은 [cut.py](../art/effects/source/cut.py)가 구함), `SM_VfxSlash`, `SM_VfxTube`, `SM_VfxCrystals`와 재질 `M_Vfx*`. 마법진 세 장과 균열은 `mmo/art/effects/`의 `seal_knight`, `seal_archer`, `seal_mage`, `cracks`(각 PNG)이고 고리마다 따로 돌게 색 채널을 나눴습니다. 운석의 바위 `SM_MeteorRock`은 기울인 절단면 37개로 빚습니다. [작업 기록](effects/player-vfx/README.md) | 직접 만듦. 그림은 [seals.py](../art/effects/seals.py)(Python, Pillow)가 그리고 메시와 재질은 `MmoCreateEffectAssets -PlayerVfxOnly`가 코드로 만듦. 받은 그림 없음(노이즈는 땅의 `noise.png`를 같이 씀) |
-| 감속·기절 | `SM_Binding`은 덩굴 세 줄과 잎 18장으로 216삼각형입니다. `SM_Daze`는 별 세 개와 꼬리를 포함해 12삼각형입니다. 직선 발사체 종료 신호만으로는 상태를 표시하지 않습니다. | `MmoCreateEffectAssets -ConditionsOnly` |
+| 세 직업의 기본 공격과 스킬 | `SM_VfxDots`(조각 110개), `SM_VfxStrands`(가닥 24줄), `SM_VfxFlares`(섬광을 그리는 판), `SM_VfxSmoke`와 `SM_VfxBlast`(플립북의 투명한 자리를 잘라 낸 판. 다각형은 [cut.py](../art/effects/source/cut.py)가 구함), `SM_VfxSlash`, `SM_VfxTube`, `SM_VfxCrystals`와 재질 `M_Vfx*`. 균열은 `mmo/art/effects/cracks.png`, 흐르는 결은 `streaks.png`, 번지는 먹은 `fluid_ink.png`, 튄 자국은 `splatter.png`이고 채널마다 다른 무늬를 담습니다. 방패, 사자, 매, 창, 화살, 백합, 달, 날개의 형체는 `shapes.png`입니다. 운석의 바위 `SM_MeteorRock`은 기울인 절단면 37개로 빚습니다. [작업 기록](effects/player-vfx/README.md) | 직접 만듦. 그림은 [cracks.py](../art/effects/cracks.py), [streaks.py](../art/effects/source/streaks.py), [ink.py](../art/effects/source/ink.py), [splatter.py](../art/effects/source/splatter.py)(Python, Pillow, numpy)가 그리고 메시와 재질은 `MmoCreateEffectAssets -PlayerVfxOnly`가 코드로 만듦. `shapes.png`의 형체 여덟은 Codex image_gen([지시문](../art/effects/source/prompts-shapes.md))이 그린 것을 [shapes.py](../art/effects/source/shapes.py)가 모음. 받은 그림 없음(노이즈는 땅의 `noise.png`를 같이 씀) |
+| 감속·기절 | `SM_Binding`은 발을 감는 어두운 자락 네 줄로 176삼각형입니다. `SM_Daze`는 머리 위에서 깜박이는 가는 빛 올 세 묶음으로 12삼각형입니다. 직선 발사체 종료 신호만으로는 상태를 표시하지 않습니다. | `MmoCreateEffectAssets -ConditionsOnly` |
 | 냉기의 감속 | 몸에 덮는 재질 `M_HitFlash`의 `Frost`(0–1). 발에서 위로 번지는 흰 서리이고 메시를 더하지 않습니다. 자세를 잡기 전의 위치와 법선으로 노이즈를 세 방향에서 입혀 움직여도 무늬가 미끄러지거나 늘어나지 않습니다. | `MmoCreateEffectAssets -FlashOnly` |
 | 발사 준비 | `SM_SpellFocus`에는 빛이 모이는 열두 갈래와 교차면 세 장이 있습니다. `M_SpellFocus`가 같은 계열의 마법탄 색을 받고 보석의 앞면에서 짧게 반짝입니다. | 새 그림 없음 |
 | 금빛 화살 | 고블린 궁수의 `MoonleafArrow`와 깃 뒤에 놓인 `MoonleafTrail`은 두 궁수가 공유합니다. `M_ArrowWake`가 비행 거리로 금빛 중심과 가장자리의 빛을 움직입니다. | 기존 장비 그림 |
 | 원거리 마법탄 | `SM_ArcFlight`의 면 102개에 `M_ArcFlight`를 씁니다. 세 방향의 중심광과 유선형 잔상 세 줄을 한 번에 그립니다. 발사 거리에 맞춰 회전하고 꼬리가 길어집니다. `SpellFocus`는 마법사의 가로 UV 8칸 중 뒤 2칸, 두 원거리 몬스터의 세로 UV 6칸 중 세 번째에서 얻은 경계 중심입니다. 각 메시에서 장비를 움직이는 본을 따릅니다. | 새 그림 없음 |
 | 타격용 원본(`NS_Hit`), 스킬과 부활(`NS_Skill`) | Niagara 플러그인의 템플릿 시스템(`RadialBurst`, `DirectionalBurst`)을 `MmoCreateEffectAssets`가 복사해 스프라이트 렌더러의 머티리얼을 `M_Particle_<그림>`(가산, 흰 그림 × 파티클 색)으로 바꾼 것(2026-11-17, 91) | 그림은 Kenney Particle Pack(CC0, [OpenGameArt: Particle Pack (80+ sprites)](https://opengameart.org/content/particle-pack-80-sprites), `kenney_particlePack.zip` 9.3 MB)의 `spark_01`, `star_01`, `magic_01`을 128 px로 줄여 `mmo/art/effects/`에 둠. 움직임은 엔진 템플릿 그대로(쿠킹에 들어감) |
-| 효과음 `S_Hit`, `S_Skill`, `S_Revive`, `S_UiClick`, `S_UiWindow`, `S_UiLevelUp`, `S_UiPickUp`, `S_UiEnchantSuccess`, `S_UiEnchantFailure`, `S_UiBossAppeared` | `mmo/art/sounds/<이름>.ogg`(2026-11-17, 91): 타격 `blade_01`, 스킬 `spell_01`, 부활 `spell_02`, 보스 등장 `creature_roar_01`(rubberduck의 80 CC0 RPG SFX), 줍기 `handleCoins`(Kenney RPG Audio), 클릭 `click_001`, 창 `open_001`, 강화 실패 `error_001`(Kenney Interface Sounds), 레벨 업 `jingles_NES00`, 강화 성공 `jingles_STEEL00`(Kenney 85 Short music jingles) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), [Interface Sounds](https://opengameart.org/content/interface-sounds), [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles). 모두 CC0 1.0(페이지). 원본이 없는 이름은 커맨드렛이 합성한다 |
+| 효과음 70개(직업별 공격과 스킬, 무기별 타격 다섯 갈래, 치명타, 보스의 내려찍기, 부활, 순간이동의 도착, 몬스터별 죽음, 채집, 귀환, 물약, UI) | `mmo/art/sounds/S_*.wav`(2026-12-28): 게임을 찍은 0.5–2초 영상을 주고 만든 소리. 원본과 설명은 [sounds/source](../art/sounds/source/prompts.md), 자르고 크기를 맞추는 것은 같은 폴더의 `process.py` | Codex의 `generate-audio`(OpenAI Sound). [OpenAI Terms of Use](https://openai.com/policies/terms-of-use): 약관상 출력은 사용자의 것입니다 |
+| 효과음 `S_Hit`, `S_Skill` | `mmo/art/sounds/<이름>.ogg`(2026-11-17, 91): 타격 `blade_01`(베기와 화살비의 맞음도 씀), 스킬 `spell_01` | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), CC0 1.0(페이지). 원본이 없는 이름은 커맨드렛이 합성한다 |
 | 배경음 `M_Town`, `M_Hunting`, `M_Gathering`, `M_Boss` | `mmo/art/sounds/<이름>.flac`(2026-11-17, 91): cynicmusic의 Town Theme RPG, Happy Lullaby(song17), Another August, Battle Theme A를 `afconvert`로 모노 22.05 kHz 16비트 FLAC으로 바꿈(합 11.5 MB) | [Town Theme RPG](https://opengameart.org/content/town-theme-rpg), [Happy Lullaby](https://opengameart.org/content/happy-lullaby-song17), [Another August](https://opengameart.org/content/another-august), [Battle Theme A](https://opengameart.org/content/battle-theme-a). 모두 CC0 1.0(페이지) |
 
 ## 엘프 궁수
@@ -672,7 +677,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P mmo/art/
 - [늪지 버드나무](../art/models/field/battle/willow.py)는 기존 텍스처를 가로로 75%까지 줄이고 남는 두 열에 [네 가지 잎자루](../art/models/field/battle/willow_atlas.py)를 넣습니다. 기본색의 알파가 실루엣이며 법선·거칠기는 잎맥을 따릅니다. 꼭대기와 줄기의 위치, 등불 두 개를 유지합니다. 상세 모델은 1,038개의 잎자루를 포함해 53,992삼각형이고 게임은 33,689삼각형입니다. 반사 지도는 잎의 빈 곳을 지나 뒤쪽 면까지 탐색합니다.
 - [늪지의 수면 반사](../art/models/field/battle/marsh_mirror.py)는 지면 전체를 가져오기 전에 [제작 명령](../MANUAL.md#전투-맵)으로 굽습니다. 게임용 FBX와 기본색, `Map.tsv`의 위치·회전을 따라 기본 시점(내려다보는 각도 41.5도, 방위 45도)에서 수면 위로 광선을 쏩니다. 높이 1m, 2.3m, 4.48m를 경계로 네 장을 나눠 1,024×1,024 선형 BC7 한 장(전체 밉 약 1.33 MiB)에 저장합니다. `MarshMirror.ush`에서 물결 기울기와 픽셀마다 다른 시선에 맞춰 네 높이의 반사를 움직입니다. 동적 물체는 반사하지 않습니다. `Mmo.Art.MarshReflection`은 각 높이에 빈 곳과 불투명한 부분, 부드러운 경계가 있는지 검사합니다.
 - `marsh.py`는 6번 늪의 물가와 구조물 밑면을 기준으로 수련과 갈대를 배치합니다. `surfaces.py`가 만든 `06/marsh.json`에 수련 잎의 중심·반지름·개화 여부와 갈대 뿌리의 위치·높이를 기록합니다. 이 좌표로 기본색과 가림을 굽고 블렌더가 같은 배치를 읽습니다. 장식 UV의 U 1.51~1.81은 수련 잎맥용 원판 좌표이고 1.87은 꽃잎과 수술입니다. 꽃과 잎은 함께 물 위에서 약 4.5 mm씩 움직입니다.
-- `UMmoWaterSteps`는 새로 디딘 발의 위치에 물살을 남깁니다. 발목 본이 없을 때는 몸통이 움직인 거리로 간격을 정합니다. 보행 물결 최대 48개와 발목에 걸린 물막 최대 48개를 같은 평면 메시로 그리고, 지면과 같은 마스크로 모래와 돌길에서 잘라냅니다. 물막은 현재 포즈에서 발을 들면 사라집니다. 깊이 차이로 발목 경계를 잡고 물속에 잠긴 부분에만 물색을 입힙니다. 이 효과는 지형의 높이와 서버의 이동 판정에 영향을 주지 않습니다. `Zones.xlsx`와 `Map.tsv`에 의존하므로 배치가 바뀌면 지표면과 장식을 함께 갱신합니다.
+- `UMmoWaterSteps`는 새로 디딘 발의 위치에 물살을 남깁니다. 발목 본이 없을 때는 몸통이 움직인 거리로 간격을 정합니다. 보행 물결 최대 48개와 발목에 걸린 물막 최대 48개를 같은 평면 메시로 그리고, 지면과 같은 마스크로 모래와 돌길에서 잘라냅니다. 물막은 현재 포즈에서 발을 들면 사라집니다. 깊이 차이로 발목 경계를 잡고 물속에 잠긴 부분에만 물색을 입힙니다. 보행 물결은 퍼지며 엷어지는 두 겹의 고리입니다(`M_WaterStep`, `import_props.py`의 `water_step`). 이 효과는 지형의 높이와 서버의 이동 판정에 영향을 주지 않습니다. `Zones.xlsx`와 `Map.tsv`에 의존하므로 배치가 바뀌면 지표면과 장식을 함께 갱신합니다.
 - 검은쇠 용광로의 [수로](../art/models/field/battle/foundry.py)는 네 줄입니다. 지표와 블렌더 장식이 중심선과 끝점을 공유합니다. `09/ORM`의 알파는 수로 안의 쇳물과 바깥으로 번지는 반사광의 범위를 정합니다. `T_FurnaceFlow`는 주기적으로 이어지는 512² 선형 BC7입니다. R은 식은 껍질 사이 틈, G는 내부 온도 무늬, B·A는 표면 기울기입니다. [쇳물 셰이더](../client-unreal/Scripts/FurnaceFlow.ush)가 두 겹을 서로 다른 속도로 움직입니다. 격자·황동 리벳은 `SM_Detail09` 안에서 UV의 첫 성분 4로 구분해 석판보다 반사가 강합니다.
 - 가마 8기의 [쇳물과 화구](../client-unreal/Scripts/Crucible.ush)는 `M_Crucible`에서 처리합니다. 로컬 좌표의 높이, 입구의 반경, 기존 텍스처의 발광색으로 영역을 나눕니다. 쇳물은 수로의 무늬를 서로 다르게 회전시켜 겹치고, 옆 가마와 동시에 밝아지지 않도록 배치 좌표로 시차를 둡니다. 불티를 포함한 9번 전체 장식은 64,132삼각형입니다.
 - 새로 생성한 전투 배경 16종은 건초 수레·헛간, 사슴뿔 제단, 폐광 입구, 난파선·산호·등대, 벚나무·장미창, 오두막·버드나무, 설원 성문·전나무, 왕의 석상·태양신 문, 용광로입니다. 일부만 다시 임포트하면 이미 있는 공용 재질 그래프를 유지합니다. 하나의 면 섹션을 쓰는 메시의 옛 재질 슬롯은 제거합니다. 일부만 다시 임포트할 때는 `MMO_TRIPO_PROPS_ONLY=battle`에 더해 `MMO_BATTLE_MODELS`에 `models.json` 키를 공백으로 구분해 설정합니다.
