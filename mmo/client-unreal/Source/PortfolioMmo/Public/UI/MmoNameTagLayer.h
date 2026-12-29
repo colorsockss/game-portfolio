@@ -43,6 +43,8 @@ private:
 	TWeakObjectPtr<UWidget> TargetHeader;
 	TWeakObjectPtr<UWidget> Menu;
 	TWeakObjectPtr<UWidget> Notices;
+	/** 지역의 이름과 보스의 출현을 알리는 큰 글. */
+	TWeakObjectPtr<UWidget> Banner;
 	TArray<TWeakObjectPtr<UWidget>> HudPanels;
 
 	UMmoNameTagWidget& Acquire(uint32 Id);
@@ -87,6 +89,10 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTextBlock>> NumberPool;
+
+	/** 대미지 숫자의 글자에 입히는 빛(create_battle_markers.py의 number_ink). */
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> NumberInk;
 
 	FDelegateHandle CombatHandle;
 	MmoScreen::FShotClearance ShotClearance;

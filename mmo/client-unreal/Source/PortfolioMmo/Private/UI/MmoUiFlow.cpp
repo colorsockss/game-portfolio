@@ -349,8 +349,18 @@ void UMmoUiFlow::ShowEvents()
 			}
 		}
 	};
+	bool bPicked = false;
 	for (const MmoWorld::FItemGain& Gain : Net.Inventory().TakeGains())
 	{
+		if (Gain.Reason == portfolio::mmo::GAIN_REASON_PICK_UP && !bPicked && Cues)
+		{
+			// 한 번에 여럿을 주워도 빛은 한 번이다.
+			bPicked = true;
+			if (const APawn* Self = PlayerController() ? PlayerController()->GetPawn() : nullptr)
+			{
+				Cues->Play(EMmoCue::PickUp, 0, 0, Self->GetActorLocation());
+			}
+		}
 		if (Gain.Reason == portfolio::mmo::GAIN_REASON_PICK_UP || Gain.Reason == portfolio::mmo::GAIN_REASON_GATHER)
 		{
 			Heard.Add(EMmoCue::UiPickUp);

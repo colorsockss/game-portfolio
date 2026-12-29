@@ -155,12 +155,11 @@ namespace
 		/** 체력·마나 바의 채움과 바탕. */
 		FGauge Hp{ { 0.75f, 0.12f, 0.10f, 1.0f }, TEXT("T_GaugeHp") };
 		FGauge Mp{ { 0.15f, 0.35f, 0.85f, 1.0f }, TEXT("T_GaugeMp") };
-		FGauge Exp{ { 0.55f, 0.75f, 0.2f, 1.0f }, TEXT("T_GaugeExp") };
+		FGauge Exp{ { 0.76f, 0.58f, 0.29f, 1.0f }, TEXT("T_GaugeExp") };
 		FLinearColor BarBack{ 0.0f, 0.0f, 0.0f, 0.6f };
 		/** 진행 바(시전 등)의 채움, 상태 이상과 효과의 글자 아이콘, 퀵슬롯의 쿨다운 가림. */
 		FGauge Cast{ { 0.95f, 0.75f, 0.2f, 1.0f }, TEXT("T_GaugeCast") };
 		FLinearColor Status{ 1.0f, 0.6f, 0.3f, 1.0f };
-		FLinearColor CooldownShade{ 0.0f, 0.0f, 0.0f, 0.65f };
 		/** 고른 버튼(캐릭터 칸, 직업, 켠 자동 사냥)의 배경 곱. 버튼의 색과 곱한 뒤에 0–1로 잘리므로 1보다 커도 된다(어두운 바탕 → 호박색, 선 → 밝은 금). */
 		FLinearColor Selected{ 8.0f, 5.5f, 2.5f, 1.0f };
 		/** 채팅의 줄 색(주변, 파티, 전체, 귓속말, 시스템. 41)과 채팅창·말풍선의 바탕. */
@@ -1263,6 +1262,8 @@ namespace
 		UOverlaySlot* ValueSlot = Stack->AddChildToOverlay(Value);
 		ValueSlot->SetHorizontalAlignment(HAlign_Center);
 		ValueSlot->SetVerticalAlignment(VAlign_Center);
+		// 글의 줄 높이가 바보다 커서, 위아래로 넘칠 자리를 주지 않으면 숫자가 아래로 밀려 바 밖으로 나간다.
+		ValueSlot->SetPadding(FMargin(0.f, -8.5f, 0.f, -9.5f));
 		return Size;
 	}
 
@@ -1751,14 +1752,8 @@ namespace
 			Short->SetBrush(FSlateRoundedBoxBrush(FLinearColor(.02f, .07f, .32f, .72f), 3.f));
 			Short->SetVisibility(ESlateVisibility::Collapsed);
 			FillFront(*Stack, Short);
-			UProgressBar* Shade = Builder.Add<UProgressBar>(*FString::Printf(TEXT("Slot%dCooldown"), Index));
-			FProgressBarStyle ShadeStyle = Shade->GetWidgetStyle();
-			ShadeStyle.BackgroundImage = FSlateNoResource();
-			ShadeStyle.FillImage = FSlateRoundedBoxBrush(FLinearColor::White, Style.ButtonRadius);
-			Shade->SetWidgetStyle(ShadeStyle);
-			Shade->SetFillColorAndOpacity(Style.CooldownShade);
-			Shade->SetBarFillType(EProgressBarFillType::BottomToTop);
-			Shade->SetPercent(0.0f);
+			UMmoHudTrim* Shade = Builder.Add<UMmoHudTrim>(*FString::Printf(TEXT("Slot%dCooldown"), Index));
+			Shade->Kind = EMmoTrim::Dial;
 			Shade->SetVisibility(ESlateVisibility::HitTestInvisible);
 			UOverlaySlot* ShadeSlot = Stack->AddChildToOverlay(Shade);
 			ShadeSlot->SetHorizontalAlignment(HAlign_Fill);
@@ -1805,13 +1800,15 @@ namespace
 		// 가방 그림 위에 찬 비율. 창을 열지 않아도 정리할 때를 안다.
 		UOverlay* Bag = Builder.Add<UOverlay>(TEXT("BagStack"));
 		Bag->AddChildToOverlay(MenuButton(TEXT("BagButton"), TEXT("menu.bag"), TEXT("menu_bag")));
-		UTextBlock* Fill = Builder.Text(TEXT("BagFillText"), FText::GetEmpty(), 15, true);
-		Fill->SetVisibility(ESlateVisibility::HitTestInvisible);
-		Outline(*Fill);
-		UOverlaySlot* FillSlot = Bag->AddChildToOverlay(Fill);
+		UBorder* FillChip = Builder.Add<UBorder>(TEXT("BagFillChip"));
+		FillChip->SetBrush(LineBox(FLinearColor(.006f, .007f, .009f, .92f), Style.LineDim, 7.f));
+		FillChip->SetPadding(FMargin(5.f, 0.f, 5.f, 1.f));
+		FillChip->SetVisibility(ESlateVisibility::HitTestInvisible);
+		FillChip->SetContent(Builder.Text(TEXT("BagFillText"), FText::GetEmpty(), 12, true));
+		UOverlaySlot* FillSlot = Bag->AddChildToOverlay(FillChip);
 		FillSlot->SetHorizontalAlignment(HAlign_Right);
 		FillSlot->SetVerticalAlignment(VAlign_Top);
-		FillSlot->SetPadding(FMargin(0.f, -6.f, -4.f, 0.f)); // 그림과 키 글자를 가리지 않는 모서리
+		FillSlot->SetPadding(FMargin(0.f, -9.f, -9.f, 0.f)); // 그림과 키 글자를 가리지 않는 모서리
 		TopRight->AddChildToVerticalBox(Row(Builder, TEXT("MenuButtons"), {
 			Bag,
 			MenuButton(TEXT("CharacterButton"), TEXT("menu.character"), TEXT("menu_character")),
@@ -1852,7 +1849,6 @@ namespace
 		Thread.SetFillImage(FSlateColorBrush(Style.FrontGold));
 		QuestBar->SetWidgetStyle(Thread);
 		QuestBar->SetFillColorAndOpacity(FLinearColor::White);
-		QuestBar->SetBarFillType(EProgressBarFillType::RightToLeft);
 		QuestWords->AddChildToVerticalBox(Sized(Builder, TEXT("QuestBarSize"), 260.f, 4.f, QuestBar))->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 		CastChecked<UVerticalBoxSlot>(QuestBar->GetParent()->Slot)->SetHorizontalAlignment(HAlign_Right);
 		CastChecked<UOverlaySlot>(QuestBack->AddChildToOverlay(QuestWords))->SetPadding(FMargin(60.f, 6.f, 10.f, 8.f));
@@ -2007,7 +2003,15 @@ namespace
 				return Round;
 			};
 			const FSlateRoundedBoxBrush Groove(FLinearColor(.03f, .03f, .034f), 4.f, Style.LineDim, 1.5f);
-			Look.SetNormalBarImage(Groove).SetHoveredBarImage(Groove).SetDisabledBarImage(Groove);
+			// 홈은 뒤에 깐 막대가 그린다. 슬라이더의 홈은 한 가지 색이라 얼마나 찼는지 보이지 않는다.
+			Look.SetNormalBarImage(FSlateNoResource()).SetHoveredBarImage(FSlateNoResource()).SetDisabledBarImage(FSlateNoResource());
+			UProgressBar* Filled = Builder.Add<UProgressBar>(*FString::Printf(TEXT("%sFill"), Name), true);
+			FProgressBarStyle FilledLook = Filled->GetWidgetStyle();
+			FilledLook.BackgroundImage = Groove;
+			FilledLook.FillImage = FSlateRoundedBoxBrush(FLinearColor(.42f, .27f, .10f), 4.f);
+			Filled->SetWidgetStyle(FilledLook);
+			Filled->SetFillColorAndOpacity(FLinearColor::White);
+			Filled->SetVisibility(ESlateVisibility::HitTestInvisible);
 			Look.SetNormalThumbImage(Knob(Style.Label)).SetHoveredThumbImage(Knob(Style.FrontGold)).SetDisabledThumbImage(Knob(Style.LineDim));
 			Look.SetBarThickness(10.f);
 			Slider->SetWidgetStyle(Look);
@@ -2016,7 +2020,17 @@ namespace
 			Slider->SetStepSize(.05f);
 			USizeBox* Reach = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sReach"), Name));
 			Reach->SetHeightOverride(52.f);
-			Reach->SetContent(Slider);
+			UOverlay* Stack = Builder.Add<UOverlay>(*FString::Printf(TEXT("%sStack"), Name));
+			USizeBox* Thin = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sFillSize"), Name));
+			Thin->SetHeightOverride(10.f);
+			Thin->SetContent(Filled);
+			UOverlaySlot* Under = Stack->AddChildToOverlay(Thin);
+			Under->SetHorizontalAlignment(HAlign_Fill);
+			Under->SetVerticalAlignment(VAlign_Center);
+			UOverlaySlot* Over = Stack->AddChildToOverlay(Slider);
+			Over->SetHorizontalAlignment(HAlign_Fill);
+			Over->SetVerticalAlignment(VAlign_Fill);
+			Reach->SetContent(Stack);
 			USizeBox* Room = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sTextSize"), Name));
 			Room->SetWidthOverride(72.f);
 			Room->SetContent(Value(Name, ETextJustify::Right));
@@ -2041,8 +2055,19 @@ namespace
 		Steps(TEXT("Resolution"), TEXT("settings.resolution"));
 		Steps(TEXT("Frame"), TEXT("settings.frameLimit"));
 		Steps(TEXT("Language"), TEXT("settings.language"));
-		Line(TEXT("Shake"), TEXT("settings.shake"), Builder.Button(TEXT("ShakeButton"), FText::GetEmpty()));
-		Line(TEXT("Stats"), TEXT("settings.stats"), Builder.Button(TEXT("StatsButton"), FText::GetEmpty()));
+		// 켜고 끄는 칸은 작게 오른쪽에 둔다. 줄을 꽉 채운 금빛 단추는 창에서 가장 중요한 단추로 보인다.
+		const auto Switch = [&](const TCHAR* Name, const TCHAR* Key)
+		{
+			UHorizontalBox* Control = Builder.Add<UHorizontalBox>(*FString::Printf(TEXT("%sControl"), Name));
+			Control->AddChildToHorizontalBox(Builder.Add<USpacer>(*FString::Printf(TEXT("%sSpace"), Name)))->SetSize(ESlateSizeRule::Fill);
+			USizeBox* Small = Builder.Add<USizeBox>(*FString::Printf(TEXT("%sSize"), Name));
+			Small->SetWidthOverride(128.f);
+			Small->SetContent(Builder.Button(*FString::Printf(TEXT("%sButton"), Name), FText::GetEmpty()));
+			Control->AddChildToHorizontalBox(Small);
+			Line(Name, Key, Control);
+		};
+		Switch(TEXT("Shake"), TEXT("settings.shake"));
+		Switch(TEXT("Stats"), TEXT("settings.stats"));
 		AddWithGap(*Right, Builder.Button(TEXT("GuideButton"), TEXT("settings.guide")));
 		AddWithGap(*Right, Builder.Button(TEXT("CharacterSelectButton"), TEXT("settings.characterSelect")));
 		AddWithGap(*Right, Builder.Button(TEXT("LogOutButton"), TEXT("settings.logOut")));
@@ -2073,7 +2098,13 @@ namespace
 		Badge->SetDesiredSizeOverride(FVector2D(Style.ItemSlot * 0.44f));
 		Badge->SetVisibility(ESlateVisibility::Collapsed);
 		Mark(Badge, HAlign_Left, VAlign_Bottom);
-		Mark(Builder.Text(TEXT("TagText"), FText::GetEmpty(), Style.KeySize + 1, false, Style.Positive), HAlign_Left, VAlign_Top);
+		// 표시 글은 물건 위에 떠 있으면 읽히지 않는다. 귀에 붙은 어두운 조각에 담는다.
+		UBorder* Chip = Builder.Add<UBorder>(TEXT("TagChip"));
+		Chip->SetBrush(LineBox(FLinearColor(.006f, .007f, .009f, .90f), FLinearColor(0.f, 0.f, 0.f, 0.f), 2.f));
+		Chip->SetPadding(FMargin(4.f, 0.f, 4.f, 1.f));
+		Chip->SetVisibility(ESlateVisibility::Collapsed);
+		Chip->SetContent(Builder.Text(TEXT("TagText"), FText::GetEmpty(), Style.KeySize, true, Style.Positive));
+		Mark(Chip, HAlign_Left, VAlign_Top);
 		Mark(Builder.Text(TEXT("EnchantText"), FText::GetEmpty(), Style.SmallSize + 1, false, Style.FrontGold), HAlign_Right, VAlign_Bottom);
 		Mark(Builder.Text(TEXT("CountText"), FText::GetEmpty(), Style.SmallSize), HAlign_Right, VAlign_Bottom);
 		return Grade;
@@ -2595,7 +2626,7 @@ namespace
 		// 고른 물건은 제작·강화와 같은 원진 가운데에 놓는다.
 		UOverlay* Stand = Builder.Add<UOverlay>(TEXT("Stand"));
 		Builder.Trim(*Stand, TEXT("StandTrim"), EMmoTrim::Circle);
-		UOverlaySlot* TileSlot = Stand->AddChildToOverlay(BigTile(Builder, TEXT("PictureTile"), 116.f));
+		UOverlaySlot* TileSlot = Stand->AddChildToOverlay(Sized(Builder, TEXT("PictureSize"), 116.f, 116.f, Builder.Add<UImage>(TEXT("PictureImage"))));
 		TileSlot->SetHorizontalAlignment(HAlign_Center);
 		TileSlot->SetVerticalAlignment(VAlign_Center);
 		Lines->AddChildToVerticalBox(Sized(Builder, TEXT("StandSize"), 250.f, 250.f, Stand))->SetHorizontalAlignment(HAlign_Center);
@@ -2829,16 +2860,18 @@ namespace
 			Caption->SetVerticalAlignment(VAlign_Center);
 			AddWithGap(*Right, Line, Style.Gap + 2.f);
 		};
-		const auto Dot = [&Builder](const TCHAR* Name, const FLinearColor& Color)
+		// 퀘스트 목표만 지도에서처럼 마름모다(MmoMapDrawing).
+		const auto Dot = [&Builder](const TCHAR* Name, const FLinearColor& Color, bool bDiamond = false)
 		{
 			UImage* Sign = Builder.Add<UImage>(*FString::Printf(TEXT("%sDot"), Name));
-			FSlateRoundedBoxBrush Round(Color, 7.f, FLinearColor(0.015f, 0.009f, 0.006f), 2.f);
-			Round.SetImageSize(FVector2D(14.));
+			FSlateRoundedBoxBrush Round(Color, bDiamond ? 1.f : 7.f, FLinearColor(0.015f, 0.009f, 0.006f), 2.f);
+			Round.SetImageSize(FVector2D(bDiamond ? 13. : 14.));
 			Sign->SetBrush(Round);
+			Sign->SetRenderTransformAngle(bDiamond ? 45.f : 0.f);
 			return Sign;
 		};
 		Mark(TEXT("Me"), TEXT("map.me"), Bearing(TEXT("MeArrow"), false));
-		Mark(TEXT("Goal"), TEXT("map.goal"), Dot(TEXT("Goal"), MmoMapDrawing::GoalColor));
+		Mark(TEXT("Goal"), TEXT("map.goal"), Dot(TEXT("Goal"), MmoMapDrawing::GoalColor, true));
 		Mark(TEXT("Npc"), TEXT("map.npc"), Dot(TEXT("Npc"), MmoMapDrawing::NpcColor));
 		Mark(TEXT("Guard"), TEXT("npc.guard"), Dot(TEXT("Guard"), MmoMapDrawing::GuardColor));
 		Mark(TEXT("Member"), TEXT("party.title"), Dot(TEXT("Member"), MmoMapDrawing::MemberColor));
@@ -3216,6 +3249,10 @@ namespace
 		SignSize->SetVisibility(ESlateVisibility::Collapsed);
 		Column->AddChildToVerticalBox(SignSize)->SetHorizontalAlignment(HAlign_Center);
 		AddWithGap(*Column, Empty);
+		// 버튼 이름 [파티 초대]의 가운데에서 줄이 바뀌지 않게 폭을 줄인다.
+		FMargin EmptyPad = Cast<UVerticalBoxSlot>(Empty->Slot)->GetPadding();
+		EmptyPad.Left = EmptyPad.Right = 48.f;
+		Cast<UVerticalBoxSlot>(Empty->Slot)->SetPadding(EmptyPad);
 		for (int32 Index = 0; Index < UMmoPartyWidget::MaxMembers(); ++Index)
 		{
 			UHorizontalBox* Line = Builder.Add<UHorizontalBox>(*FString::Printf(TEXT("Member%dRow"), Index));

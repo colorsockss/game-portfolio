@@ -17,6 +17,7 @@
 #include "Game/MmoTerrain.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
+#include "Materials/MaterialInterface.h"
 #include "Net/MmoSession.h"
 #include "UI/MmoNameTagWidget.h"
 #include "UI/MmoHudWidget.h"
@@ -112,6 +113,7 @@ void UMmoNameTagLayer::HandleCombatEvent(const MmoWorld::FCombatEvent& Event)
 	FSlateFontInfo Font = Text->GetFont();
 	Font.Size = Event.bCritical ? 44 : 29;
 	Font.LetterSpacing = -20;
+	Font.FontMaterial = NumberInk;
 	Font.OutlineSettings.OutlineSize = Event.bCritical ? 3 : 2;
 	Font.OutlineSettings.OutlineColor = Event.bCritical ? FLinearColor(.19f, .010f, .002f, 1.f) : FLinearColor(.016f, .006f, .004f, .98f);
 	Text->SetFont(Font);
@@ -205,11 +207,13 @@ void UMmoNameTagLayer::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	// 작은 위젯 하나라 처음에 한 번 바로 불러온다.
 	TagClass = MmoUiPaths::ClassOf(MmoUiPaths::NameTag).TryLoadClass<UMmoNameTagWidget>();
+	NumberInk = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_NumberInk.M_NumberInk"));
 }
 
 void UMmoNameTagLayer::SetNotices(UUserWidget& Widget)
 {
 	Notices = Widget.GetWidgetFromName(TEXT("Lines"));
+	Banner = Widget.GetWidgetFromName(TEXT("Banner"));
 }
 
 void UMmoNameTagLayer::SetHud(UUserWidget& Hud)
@@ -288,6 +292,11 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		const AActor* Actor = Actors->FindActor(Id);
 		// 그리지 않는 개체(그릴 캐릭터 수에 들지 못해 다 사라진 플레이어와 그 소환수. 59)는 이름표도 그리지 않는다.
 		if (!Actor || Actor->IsHidden())
+		{
+			continue;
+		}
+		// 쓰러진 몬스터의 이름은 거둔다. 시체의 이름표가 남으면 그 위에 선 다음 대상의 이름과 겹친다.
+		if (Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER && Entity.Info.max_hp() > 0 && Entity.Info.hp() == 0)
 		{
 			continue;
 		}
@@ -505,18 +514,23 @@ void UMmoNameTagLayer::NativeTick(const FGeometry& Geometry, float DeltaTime)
 		return L.Priority == R.Priority ? L.Id < R.Id : L.Priority < R.Priority;
 	});
 	Layout.SetViewport(Geometry.GetLocalSize().X, Geometry.GetLocalSize().Y);
-	for (const auto& Panel : HudPanels)
+	const auto Reserve = [&](const UWidget* Widget)
 	{
-		const UWidget* Widget = Panel.Get();
 		if (!Widget || !Widget->IsVisible())
 		{
-			continue;
+			return;
 		}
 		const FGeometry& Area = Widget->GetCachedGeometry();
 		const FVector2D Start = Geometry.AbsoluteToLocal(Area.LocalToAbsolute(FVector2D::ZeroVector));
 		const FVector2D End = Geometry.AbsoluteToLocal(Area.LocalToAbsolute(Area.GetLocalSize()));
 		Layout.ReservePanel({ (Start.X + End.X) * .5, End.Y, End.X - Start.X, End.Y - Start.Y });
+	};
+	for (const auto& Panel : HudPanels)
+	{
+		Reserve(Panel.Get());
 	}
+	// 떠 있는 동안에만 비켜 선다. 겹치면 이름과 부제를 둘 다 읽을 수 없다.
+	Reserve(Banner.Get());
 	// HUD와 알림은 서로 다른 층에 있다. 표시 중인 메뉴·퀘스트 높이만큼 내리고 피해 숫자도 이 공간을 피한다.
 	if (UWidget* Column = Notices.Get(); Column && Column->GetDesiredSize().Y > 0.)
 	{

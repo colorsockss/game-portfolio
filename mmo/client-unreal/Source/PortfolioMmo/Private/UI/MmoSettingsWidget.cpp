@@ -1,6 +1,7 @@
 #include "UI/MmoSettingsWidget.h"
 #include "Screen/MmoScreens.h"
 
+#include "Components/ProgressBar.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Engine/LocalPlayer.h"
@@ -59,8 +60,10 @@ void UMmoSettingsWidget::Bind(UMmoSettingsViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	UI_BIND(Model, EffectVolume, EffectVolumeSlider, SetValue);
+	UI_BIND(Model, EffectVolume, UiBind::Find<UProgressBar>(*this, TEXT("EffectVolumeFill")), SetPercent);
 	UI_BIND(Model, EffectVolumeText, UiBind::Find<UTextBlock>(*this, TEXT("EffectVolumeText")), SetText);
 	UI_BIND(Model, MusicVolume, MusicVolumeSlider, SetValue);
+	UI_BIND(Model, MusicVolume, UiBind::Find<UProgressBar>(*this, TEXT("MusicVolumeFill")), SetPercent);
 	UI_BIND(Model, MusicVolumeText, UiBind::Find<UTextBlock>(*this, TEXT("MusicVolumeText")), SetText);
 	UI_BIND(Model, QualityText, UiBind::Find<UTextBlock>(*this, TEXT("QualityText")), SetText);
 	UI_BIND(Model, ResolutionText, UiBind::Find<UTextBlock>(*this, TEXT("ResolutionText")), SetText);

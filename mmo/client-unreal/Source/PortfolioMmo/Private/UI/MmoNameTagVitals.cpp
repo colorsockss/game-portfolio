@@ -101,7 +101,7 @@ void UMmoNameTagLayer::PaintMarks(const FGeometry& Geometry, FSlateWindowElement
 	};
 	if (bBackground)
 	{
-		// 치명타 숫자의 뒤에서 넓은 빛과 가로로 긴 빛줄기가 번쩍였다가 숫자보다 먼저 꺼진다.
+		// 치명타 숫자의 뒤에서 빛살과 가로로 긴 빛줄기가 번쩍였다가 숫자보다 먼저 꺼진다.
 		for (const FNumber& Number : Numbers)
 		{
 			const float Left = 1.f - Number.Age / .45f;
@@ -111,26 +111,35 @@ void UMmoNameTagLayer::PaintMarks(const FGeometry& Geometry, FSlateWindowElement
 			}
 			const FVector2D Size = Number.Text->GetDesiredSize();
 			const V Center = V(CastChecked<UCanvasPanelSlot>(Number.Text->Slot)->GetPosition()) - V(0.f, Size.Y * .5f * Number.Text->GetRenderTransform().Scale.Y);
-			const auto Glow = [&](V Radius, FLinearColor Color, float Alpha)
+			// 부드러운 타원은 노란 얼룩으로 보인다. 길이가 제각각인 가는 빛살만 뻗었다가 거두어들인다.
+			const auto Ray = [&](float Angle, float Length, float HalfWidth, FLinearColor Color)
 			{
-				constexpr int32 Steps = 20;
 				FColor Core = Color.ToFColorSRGB();
-				Core.A = FMath::RoundToInt(255.f * Alpha * Left);
-				FColor Edge = Core;
-				Edge.A = 0;
+				Core.A = FMath::RoundToInt(235.f * Left);
+				FColor Tip = Core;
+				Tip.A = 0;
+				const V Along(FMath::Cos(Angle), FMath::Sin(Angle)), Across(-Along.Y, Along.X);
 				const SlateIndex Start = static_cast<SlateIndex>(Vertices.Num());
+				Vertex(Center - Across * HalfWidth, Tip);
 				Vertex(Center, Core);
-				for (int32 I = 0; I < Steps; ++I)
-				{
-					const float Angle = UE_TWO_PI * I / Steps;
-					Vertex(Center + V(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, Edge);
-					Indices.Append({ Start, static_cast<SlateIndex>(Start + 1 + I), static_cast<SlateIndex>(Start + 1 + (I + 1) % Steps) });
-				}
+				Vertex(Center + Across * HalfWidth, Tip);
+				Vertex(Center + Along * Length, Tip);
+				Indices.Append({ Start, static_cast<SlateIndex>(Start + 1), static_cast<SlateIndex>(Start + 3), static_cast<SlateIndex>(Start + 1), static_cast<SlateIndex>(Start + 2), static_cast<SlateIndex>(Start + 3) });
 			};
-			const float Wide = FMath::Max(static_cast<float>(Size.X), 46.f);
-			Glow(V(Wide * 1.5f, Size.Y * 1.4f), Number.Color, .8f);
-			Glow(V(Wide * 1.05f, Size.Y * .95f), Number.Color, 1.f);
-			Glow(V(Wide * (2.6f - .8f * Left), 9.f), FLinearColor(1.f, .95f, .8f), 1.f);
+			const float Wide = FMath::Max(static_cast<float>(Size.X), 46.f), Open = 1.f - FMath::Square(FMath::Square(Left));
+			constexpr int32 Rays = 18;
+			for (int32 I = 0; I < Rays; ++I)
+			{
+				// 옆으로 뻗는 것이 길고 위아래는 짧다. 짝수는 굵고 홀수는 가늘다.
+				const float Luck = FMath::Frac(FMath::Sin(I * 12.9898f + Number.Target * .37f) * 43758.5f);
+				const float Angle = (I + .7f * Luck) * UE_TWO_PI / Rays;
+				const float Reach = Wide * (.75f + .75f * FMath::Abs(FMath::Cos(Angle)) + .55f * Luck) * (.55f + .75f * Open);
+				Ray(Angle, Reach, I % 2 ? 3.f : 6.f + 4.f * Luck, I % 2 ? FLinearColor(1.f, .95f, .8f) : Number.Color);
+			}
+			for (const float Side : { 0.f, UE_PI })
+			{
+				Ray(Side, Wide * (2.6f - .8f * Left), 5.f, FLinearColor(1.f, .97f, .88f));
+			}
 		}
 		// 이름보다 먼저 전리품의 어두운 받침과 금속 모서리를 한 묶음으로 그린다.
 		for (const FLootPlate& Plate : LootPlates)
@@ -148,11 +157,11 @@ void UMmoNameTagLayer::PaintMarks(const FGeometry& Geometry, FSlateWindowElement
 			FColor Rim = Plate.Tint.ToFColorSRGB();
 			Rim.A = Alpha;
 			const auto P = [&](float X, float Y) { return Center + V(X, Y); };
-			// 글판이 밀리면 원래 위치까지 잇는다. 모서리 HUD를 가로지를 긴 선은 생략한다.
+			// 글판이 위로 밀리면 원래 위치까지 잇는다. 옆으로 누운 선은 가리키는 곳이 보이지 않아 긁힌 자국 같으므로 긋지 않고, 모서리 HUD를 가로지를 긴 선도 생략한다.
 			const V EndPoint(Plate.Anchor);
 			const V Start = P(FMath::Clamp(EndPoint.X - Center.X, -Half, Half), Low);
 			const V Ray = EndPoint - Start;
-			if (Ray.Y >= 0.f && Ray.SizeSquared() > 100.f && Ray.SizeSquared() <= 22500.f)
+			if (Ray.Y >= .7f * FMath::Abs(Ray.X) && Ray.SizeSquared() > 100.f && Ray.SizeSquared() <= 22500.f)
 			{
 				const V Edge = V(-Ray.Y, Ray.X).GetSafeNormal();
 				Face(Start-Edge, Start+Edge, EndPoint+Edge, EndPoint-Edge, Lower, Lower);

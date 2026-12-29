@@ -181,6 +181,13 @@ void UMmoHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 	ShowMinimap(FPlatformTime::Seconds());
+	// 캐릭터 창은 자동 사냥 버튼의 가운데까지 내려온다. 테두리만 창 밑으로 남지 않게 함께 감춘다.
+	const UUiScreenManager* Screens = GetOwningLocalPlayer()->GetSubsystem<UUiScreenManager>();
+	AutoButton->SetVisibility(Screens->IsOpen(MmoScreen::EScreen::Character) ? ESlateVisibility::Hidden : ESlateVisibility::Visible);
+	// 상인과 안내인의 그림이 화면 오른쪽을 덮는다. 그 옆으로 성능 글자와 퀘스트 줄이 반쯤 가려져 삐져나오지 않게 비운다. 퀘스트 줄은 제 표시 여부가 따로 있어 투명도로 감춘다.
+	const bool bNpc = Screens->IsOpen(MmoScreen::EScreen::Shop) || Screens->IsOpen(MmoScreen::EScreen::Quest);
+	UiBind::Find<UTextBlock>(*this, TEXT("StatsText"))->SetVisibility(bNpc ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
+	QuestLineButton->SetRenderOpacity(bNpc ? 0.f : 1.f);
 	// 이름표와 같은 시간 동안 잃은 부분만 남긴다. 보스가 바뀌면 앞 보스의 피해를 넘기지 않는다.
 	const uint32 Boss = DisplayedBoss();
 	if (Boss != PreviousBoss)
@@ -381,7 +388,7 @@ void UMmoHudWidget::Bind(UMmoQuickslotViewModel& Model, int32 Index)
 	Model.RemoveAllFieldValueChangedDelegates(this);
 	UI_BIND(Model, Icon, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetShownIcon);
 	UI_BIND(Model, Label, UiBind::Find<UMmoButtonWidget>(*this, *FString::Printf(TEXT("Slot%d"), Index)), SetLabel);
-	UI_BIND(Model, Cooldown, UiBind::Find<UProgressBar>(*this, *FString::Printf(TEXT("Slot%dCooldown"), Index)), SetPercent);
+	UI_BIND(Model, Cooldown, UiBind::Find<UMmoHudTrim>(*this, *FString::Printf(TEXT("Slot%dCooldown"), Index)), SetCharge);
 	UI_BIND(Model, CooldownText, UiBind::Find<UTextBlock>(*this, *FString::Printf(TEXT("Slot%dSeconds"), Index)), SetText);
 	UI_BIND(Model, ShortVisibility, UiBind::Find<UImage>(*this, *FString::Printf(TEXT("Slot%dShort"), Index)), SetVisibility);
 }

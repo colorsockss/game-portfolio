@@ -15,12 +15,12 @@ namespace
 		return Radius - FVector2f(FMath::Max(Q.X, 0.f), FMath::Max(Q.Y, 0.f)).Size() - FMath::Min(FMath::Max(Q.X, Q.Y), 0.f);
 	}
 
-	// 아이템 칸의 명암. 등급의 색을 곱해 쓰므로 무채색이고, 가운데가 밝고 귀가 어두워 등급의 빛이 물건 뒤에서 나온다.
+	// 아이템 칸의 명암. 등급의 색을 곱해 쓰므로 무채색이다. 등급의 색은 테두리와 아래쪽 빛에만 두고 속은 어둡게 해 물건이 바탕에 묻히지 않는다.
 	FColor TileSample(float X, float Y, float)
 	{
 		const float Distance = Inside(X, Y, 3.f);
-		const float Glow = FMath::Exp(-(FMath::Square(X / 25.f) + FMath::Square((Y - 5.f) / 25.f)));
-		const float Light = Distance < 1.5f ? FMath::Lerp(236.f, 150.f, (Y + 32.f) / 64.f) : Distance < 2.6f ? 22.f : FMath::Lerp(46.f, 212.f, Glow);
+		const float Glow = FMath::Exp(-(FMath::Square(X / 25.f) + FMath::Square((Y - 20.f) / 24.f)));
+		const float Light = Distance < 1.5f ? FMath::Lerp(236.f, 150.f, (Y + 32.f) / 64.f) : Distance < 2.6f ? 22.f : FMath::Lerp(40.f, 148.f, Glow);
 		const uint8 Value = static_cast<uint8>(FMath::Clamp(FMath::RoundToInt(Light), 0, 255));
 		return FColor(Value, Value, Value);
 	}
@@ -266,5 +266,5 @@ bool BakeGauges()
 	return Gauge(TEXT("T_GaugeHp"), FVector3f(92, 4, 12), FVector3f(206, 24, 22), FVector3f(255, 176, 138))
 		&& Gauge(TEXT("T_GaugeMp"), FVector3f(8, 30, 104), FVector3f(28, 98, 220), FVector3f(168, 222, 255))
 		&& Gauge(TEXT("T_GaugeCast"), FVector3f(112, 52, 6), FVector3f(226, 142, 32), FVector3f(255, 240, 188))
-		&& Gauge(TEXT("T_GaugeExp"), FVector3f(38, 72, 10), FVector3f(116, 176, 38), FVector3f(232, 255, 170));
+		&& Gauge(TEXT("T_GaugeExp"), FVector3f(74, 50, 20), FVector3f(190, 146, 74), FVector3f(255, 236, 184));
 }

@@ -73,6 +73,8 @@ void UMmoNoticeWidget::NextBanner()
 	BannerAge = 0.f;
 	BannerTitle->SetText(Waiting[0].Title);
 	BannerDetail->SetText(Waiting[0].Detail);
+	// 부제가 없는 지역은 빈 줄까지 접어야 이름이 받침 가운데에 온다.
+	BannerDetail->SetVisibility(Waiting[0].Detail.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	Banner->SetVisibility(ESlateVisibility::HitTestInvisible);
 	Waiting.RemoveAt(0);
 }

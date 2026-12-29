@@ -63,10 +63,10 @@ void UMmoButtonWidget::SetSlotKey(const FText& Hint)
 	KeyText->SetColorAndOpacity(FLinearColor(1.f, .82f, .51f));
 }
 
-void UMmoButtonWidget::SetHudSlotKey(const FText& Hint)
+void UMmoButtonWidget::SetHudSlotKey(const FText& Hint, float Inset)
 {
 	SetSlotKey(Hint);
-	CastChecked<USizeBoxSlot>(Size->GetContentSlot())->SetPadding(FMargin(6.f));
+	CastChecked<USizeBoxSlot>(Size->GetContentSlot())->SetPadding(FMargin(Inset));
 	CastChecked<UOverlaySlot>(KeyText->Slot)->SetPadding(FMargin(2.f, 0.f, 0.f, 0.f));
 	FSlateFontInfo Font = KeyText->GetFont();
 	Font.OutlineSettings.OutlineSize = 2;

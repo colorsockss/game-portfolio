@@ -37,6 +37,15 @@ namespace
 		{
 			if (Charge != InCharge)
 			{
+				if (Kind == EMmoTrim::Dial && InCharge <= 0.f)
+				{
+					ReadyAt = FPlatformTime::Seconds();
+					RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateLambda([this](double, float)
+					{
+						Invalidate(EInvalidateWidgetReason::Paint);
+						return FPlatformTime::Seconds() - ReadyAt < ReadySeconds ? EActiveTimerReturnType::Continue : EActiveTimerReturnType::Stop;
+					}));
+				}
 				Charge = InCharge;
 				Invalidate(EInvalidateWidgetReason::Paint);
 			}
@@ -100,6 +109,17 @@ namespace
 					const FColor Tone = Side < 0.f ? Bright : Dim;
 					Quad({ P(0, -11), P(9.6f, 9.2f), P(0, 5.5f), P(0, 0) }, { Ink, Ink, Ink, Ink });
 					Quad({ P(0, -8.4f), P(7.2f, 6.8f), P(0, 3.6f), P(0, 0) }, { Tone, Tone, Tone, Tone });
+					// Slate의 정점은 가장자리를 다듬지 않아 돌아간 화살표가 계단으로 깨진다. 변마다 한 화소 폭으로 사라지는 띠를 덧댄다.
+					const auto Soften = [&](V A, V B, const FColor& Color)
+					{
+						V Out(A.Y - B.Y, B.X - A.X);
+						Out = Out.GetSafeNormal() * (V::DotProduct(Out, A - P(3.f, 2.5f)) < 0.f ? -1.2f : 1.2f);
+						Quad({ A, B, B + Out, A + Out }, { Color, Color, Fade(Color), Fade(Color) });
+					};
+					Soften(P(0, -11), P(9.6f, 9.2f), Ink);
+					Soften(P(9.6f, 9.2f), P(0, 5.5f), Ink);
+					Soften(P(0, -8.4f), P(7.2f, 6.8f), Tone);
+					Soften(P(7.2f, 6.8f), P(0, 3.6f), Tone);
 				}
 			}
 			else if (Kind == EMmoTrim::Window)
@@ -207,9 +227,16 @@ namespace
 				FColor Bright = Gold, Dim = Gold;
 				Bright.A = 190;
 				Dim.A = 84;
-				Ring(R * .96f, R * .96f + 1.5f, Bright, Bright);
-				Ring(R * .88f, R * .88f + 1.f, Dim, Dim);
-				Ring(R * .62f, R * .62f + 1.5f, Bright, Bright);
+				// Slate의 정점은 가장자리를 다듬지 않는다. 선의 안팎을 한 화소씩 옅게 풀지 않으면 원과 빗금이 계단으로 깨진다.
+				const auto Trace = [&](float Radius, float Width, const FColor& Color)
+				{
+					Ring(Radius - .9f, Radius, Fade(Color), Color);
+					Ring(Radius, Radius + Width - .5f, Color, Color);
+					Ring(Radius + Width - .5f, Radius + Width + .4f, Color, Fade(Color));
+				};
+				Trace(R * .96f, 1.5f, Bright);
+				Trace(R * .88f, .8f, Dim);
+				Trace(R * .62f, 1.5f, Bright);
 				// 두 고리 사이의 눈금과 엇갈린 두 네모가 문양을 이룬다.
 				for (int32 Tick = 0; Tick < 48; ++Tick)
 				{
@@ -222,12 +249,50 @@ namespace
 				{
 					const V From = At(Corner * UE_PI / 4.f, R * .88f), To = At((Corner + 2) * UE_PI / 4.f, R * .88f);
 					const V Along = (To - From).GetSafeNormal();
-					const V Side = V(-Along.Y, Along.X) * .6f;
-					Quad({ From - Side, To - Side, To + Side, From + Side }, { Dim, Dim, Dim, Dim });
+					const V Side = V(-Along.Y, Along.X) * 1.2f;
+					Quad({ From - Side, To - Side, To, From }, { Fade(Dim), Fade(Dim), Dim, Dim });
+					Quad({ From, To, To + Side, From + Side }, { Dim, Dim, Fade(Dim), Fade(Dim) });
 				}
 				for (int32 Corner = 0; Corner < 4; ++Corner)
 				{
 					Gem(At(Corner * UE_PI / 2.f, R * .96f), 6.f, Gold, FColor(150, 104, 52));
+				}
+			}
+			else if (Kind == EMmoTrim::Dial)
+			{
+				const V C = Size * .5f;
+				// 네모 칸의 테두리까지 닿는 바늘. 한 바퀴를 32로 나누면 네 귀가 정확히 걸린다.
+				const auto At = [&](float Turn)
+				{
+					const V Way(FMath::Sin(Turn * UE_TWO_PI), -FMath::Cos(Turn * UE_TWO_PI));
+					return C + Way * (FMath::Min(W, H) * .5f - 1.f) / FMath::Max(FMath::Abs(Way.X), FMath::Abs(Way.Y));
+				};
+				const float Hand = 1.f - Charge;
+				constexpr int32 Steps = 32;
+				if (Charge > 0.f)
+				{
+					const FColor Dusk(0, 0, 0, 172);
+					for (int32 Step = FMath::FloorToInt(Hand * Steps); Step < Steps; ++Step)
+					{
+						Quad({ C, At(FMath::Max(Hand, Step / float(Steps))), At((Step + 1) / float(Steps)), C }, { Dusk, Dusk, Dusk, Dusk });
+					}
+					// 어둠을 걷는 바늘: 흰 선과, 막 지나온 쪽에 남는 빛.
+					const V Tip = At(Hand), Way = (Tip - C).GetSafeNormal(), Side = V(-Way.Y, Way.X);
+					const FColor Core(255, 246, 220, 235), Glow(255, 214, 140, 96);
+					Quad({ C, C - Side * 2.f, Tip - Side * 9.f, Tip }, { Fade(Glow), Fade(Glow), Fade(Glow), Glow });
+					Quad({ C - Side * .4f, Tip - Side * .9f, Tip + Side * .9f, C + Side * .4f }, { Fade(Core), Core, Core, Fade(Core) });
+				}
+				else if (const float Left = 1.f - static_cast<float>((FPlatformTime::Seconds() - ReadyAt) / ReadySeconds); Left > 0.f)
+				{
+					FColor Bright(255, 240, 206), Inner = Fade(Bright);
+					Bright.A = FMath::RoundToInt(235.f * Left * Left);
+					Inner.A = FMath::RoundToInt(120.f * Left * Left * Left);
+					for (int32 Step = 0; Step < Steps; ++Step)
+					{
+						const V A = At(Step / float(Steps)), B = At((Step + 1) / float(Steps));
+						Quad({ FMath::Lerp(C, A, .45f), A, B, FMath::Lerp(C, B, .45f) }, { Inner, Bright, Bright, Inner });
+						Quad({ C, FMath::Lerp(C, A, .45f), FMath::Lerp(C, B, .45f), C }, { Inner, Inner, Inner, Inner });
+					}
 				}
 			}
 			else if (Kind == EMmoTrim::Burst)
@@ -244,16 +309,26 @@ namespace
 				Across(L, 0, Rt, H, Near, Far);
 				Quad({ { L, -Feather }, { Rt, -Feather }, { Rt, 0 }, { L, 0 } }, { Fade(Ink), Fade(Ink), Far, Near });
 				Quad({ { L, H }, { Rt, H }, { Rt, H + Feather }, { L, H + Feather } }, { Near, Far, Fade(Ink), Fade(Ink) });
+				// 화면 끝(노치의 안전 영역 바깥)까지 잇는다. 여백에서 멈추면 받침이 칼로 자른 듯 끊긴다.
+				const float Rim = bRight ? Rt : L - 600.f;
+				Across(Rim, 0, Rim + 600.f, H, Ink, Ink);
+				Down(Rim, -Feather, Rim + 600.f, 0, Fade(Ink), Ink);
+				Down(Rim, H, Rim + 600.f, H + Feather, Ink, Fade(Ink));
 			}
 			else if (Kind == EMmoTrim::Banner)
 			{
-				const FColor Ink(3, 4, 6, 176);
+				const FColor Ink(3, 4, 6, 204);
 				const float Mid = W * .5f, Feather = 26.f;
 				for (const float Edge : { 0.f, W })
 				{
-					Quad({ { Edge, 0 }, { Mid, 0 }, { Mid, H }, { Edge, H } }, { Fade(Ink), Ink, Ink, Fade(Ink) });
-					Quad({ { Edge, -Feather }, { Mid, -Feather }, { Mid, 0 }, { Edge, 0 } }, { Fade(Ink), Fade(Ink), Ink, Fade(Ink) });
-					Quad({ { Edge, H }, { Mid, H }, { Mid, H + Feather }, { Edge, H + Feather } }, { Fade(Ink), Ink, Fade(Ink), Fade(Ink) });
+					// 글이 놓이는 안쪽은 고르게 어둡고 끝에서만 옅어진다. 가운데부터 옅어지면 긴 문장의 양 끝이 뒤의 그림에 묻힌다.
+					const float Core = FMath::Lerp(Mid, Edge, .62f), Out_ = FMath::Lerp(Mid, Edge, 1.16f);
+					for (const auto& [A, B, Far] : { MakeTuple(Out_, Core, Fade(Ink)), MakeTuple(Core, Mid, Ink) })
+					{
+						Quad({ { A, 0 }, { B, 0 }, { B, H }, { A, H } }, { Far, Ink, Ink, Far });
+						Quad({ { A, -Feather }, { B, -Feather }, { B, 0 }, { A, 0 } }, { Fade(Ink), Fade(Ink), Ink, Far });
+						Quad({ { A, H }, { B, H }, { B, H + Feather }, { A, H + Feather } }, { Far, Ink, Fade(Ink), Fade(Ink) });
+					}
 					for (const float Y : { 0.f, H })
 					{
 						const float Reach = FMath::Lerp(Mid, Edge, .82f);
@@ -281,6 +356,10 @@ namespace
 				Across(W, -7.f, W + End, H + 7.f, Ink, Fade(Ink));
 				Across(-End, -8.f, W * .5f, -7.f, Fade(Line), Line);
 				Across(W * .5f, -8.f, W + End, -7.f, Line, Fade(Line));
+			}
+			if (Vertices.IsEmpty())
+			{
+				return Layer;
 			}
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			const FSlateResourceHandle Handle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*White);
@@ -435,6 +514,8 @@ namespace
 		}
 
 		static constexpr float BurstSeconds = 1.1f;
+		static constexpr double ReadySeconds = .35;
+		double ReadyAt = -1.;
 		EMmoTrim Kind = EMmoTrim::Window;
 		float Age = BurstSeconds;
 		float Charge = 0.f;

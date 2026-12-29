@@ -1,6 +1,7 @@
 #include "UI/MmoShopWidget.h"
 #include "Screen/MmoScreens.h"
 
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/TileView.h"
 #include "Engine/LocalPlayer.h"
@@ -65,7 +66,10 @@ void UMmoShopWidget::HandleCloseClicked()
 void UMmoShopWidget::Bind(UMmoShopViewModel& Model)
 {
 	Model.RemoveAllFieldValueChangedDelegates(this);
-	UiBind::Find<UMmoItemSlotWidget>(*this, TEXT("PictureTile"))->Show(Model.GetPicture());
+	UMmoItemSlotViewModel& Picked = Model.GetPicture();
+	Picked.RemoveAllFieldValueChangedDelegates(this);
+	UI_BIND(Picked, Icon, UiBind::Find<UImage>(*this, TEXT("PictureImage")), SetBrush);
+	UI_BIND(Picked, IconVisibility, UiBind::Find<UImage>(*this, TEXT("PictureImage")), SetVisibility);
 	UI_BIND(Model, Name, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetText);
 	UI_BIND(Model, NameColor, UiBind::Find<UTextBlock>(*this, TEXT("NameText")), SetColorAndOpacity);
 	UI_BIND(Model, Info, UiBind::Find<UTextBlock>(*this, TEXT("InfoText")), SetText);

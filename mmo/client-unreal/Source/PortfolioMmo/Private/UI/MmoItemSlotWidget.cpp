@@ -8,12 +8,12 @@
 void UMmoItemSlotWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	// 그림 위의 글(수, 강화, 표시)은 외곽선을 둘러 읽히게 한다. 목록이 칸을 다시 쓰므로 처음 한 번만 정한다.
-	for (const TCHAR* Name : { TEXT("CountText"), TEXT("EnchantText"), TEXT("TagText") })
+	// 그림 위의 글(수, 강화)은 외곽선을 둘러 읽히게 한다. 목록이 칸을 다시 쓰므로 처음 한 번만 정한다.
+	for (const TCHAR* Name : { TEXT("CountText"), TEXT("EnchantText") })
 	{
 		UTextBlock* Text = UiBind::Find<UTextBlock>(*this, Name);
 		FSlateFontInfo Font = Text->GetFont();
-		Font.OutlineSettings.OutlineSize = 1;
+		Font.OutlineSettings.OutlineSize = 2;
 		Font.OutlineSettings.OutlineColor = FLinearColor(.004f, .003f, .002f);
 		Text->SetFont(Font);
 	}
@@ -54,6 +54,10 @@ void UMmoItemSlotWidget::Bind(UMmoItemSlotViewModel& Model)
 	UI_BIND(Model, Badge, UiBind::Find<UImage>(*this, TEXT("BadgeImage")), SetBrush);
 	UI_BIND(Model, BadgeVisibility, UiBind::Find<UImage>(*this, TEXT("BadgeImage")), SetVisibility);
 	UI_BIND(Model, Tag, UiBind::Find<UTextBlock>(*this, TEXT("TagText")), SetText);
+	UiBind::To(*this, Model, UMmoItemSlotViewModel::FFieldNotificationClassDescriptor::Tag, [Chip = UiBind::Find<UBorder>(*this, TEXT("TagChip")), Source = &Model]
+	{
+		Chip->SetVisibility(Source->Tag.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	});
 	UI_BIND(Model, PickedVisibility, UiBind::Find<UBorder>(*this, TEXT("PickedRim")), SetVisibility);
 	UI_BIND(Model, Opacity, UiBind::Find<UBorder>(*this, TEXT("GradeBorder")), SetRenderOpacity);
 	// 줄 모양(WBP_ItemRow)에만 있다.
