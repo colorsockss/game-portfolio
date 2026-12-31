@@ -44,8 +44,6 @@ No duplicate endpoint or pause. Frame 16 to 1 advances by the same small step as
 ## Walk_both.gif
 
 ```text
-[Download the animated GIF](file:///Users/paare/.codex/generated_images/01a2b847-5d62-7403-ade5-8f50d36f69bc/exec-e4bdd43e-b590-4184-9e33-0ef7918c9960.gif)
-
 Generated once using all three references. Verified **16 frames at 70 ms each**. The tool returned a 312 × 312 canvas instead of the requested 2:1 landscape format. The foot positions also deviate from the exact timing table.
 
 **Exact prompt used**
