@@ -183,7 +183,7 @@ namespace PortfolioMmo.Server.Tests
 
             if (effect > 0)
             {
-                row.Effect = effect;
+                row.Effects.Add(effect);
             }
 
             if (projectileSpeed > 0)
@@ -195,7 +195,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 시험용 효과: 1 기절 2초, 2 감속 50% 3초, 3 방어력 +5 10초, 4 공격력 +5 10초.
+        /// 시험용 효과: 1 기절 2초, 2 감속 50% 3초, 3 방어력 +5 10초, 4 공격력 +5 10초, 5 묶임(감속 100%) 1.5초.
         /// </summary>
         public static Effects Effects => new Effects
         {
@@ -205,6 +205,7 @@ namespace PortfolioMmo.Server.Tests
                 new EffectsRow { Id = 2, Kind = EffectKind.Slow, Value = 50, DurationMs = 3000 },
                 new EffectsRow { Id = 3, Kind = EffectKind.DefenseUp, Value = 5, DurationMs = 10000 },
                 new EffectsRow { Id = 4, Kind = EffectKind.AttackUp, Value = 5, DurationMs = 10000 },
+                new EffectsRow { Id = 5, Kind = EffectKind.Slow, Value = 100, DurationMs = 1500 },
             },
         };
 

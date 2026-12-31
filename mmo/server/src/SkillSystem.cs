@@ -424,9 +424,14 @@ namespace PortfolioMmo.Server
 
         private void AddEffect(SkillsRow skill, Creature target, uint tick)
         {
-            if (skill.HasEffect && !target.Dead)
+            if (target.Dead)
             {
-                _effects.Apply(target, _data.Effect(skill.Effect), tick);
+                return;
+            }
+
+            foreach (uint effect in skill.Effects)
+            {
+                _effects.Apply(target, _data.Effect(effect), tick);
             }
         }
     }

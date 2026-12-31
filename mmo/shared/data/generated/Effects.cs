@@ -123,7 +123,7 @@ namespace PortfolioMmo.Data {
     public const int ValueFieldNumber = 3;
     private uint value_;
     /// <summary>
-    /// 값. 감속은 줄이는 비율(%), 공격력·방어력 올림은 더하는 값, 기절은 쓰지 않음(0)
+    /// 값. 감속은 줄이는 비율(%). 100이면 그 자리에 묶인다(칠 수는 있음). 공격력·방어력 올림은 더하는 값, 기절은 쓰지 않음(0)
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]

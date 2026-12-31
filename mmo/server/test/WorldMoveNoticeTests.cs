@@ -140,7 +140,7 @@ namespace PortfolioMmo.Server.Tests
             Take(observer);
 
             Assert.Equal(WalkSpeed, StepWalk(world, walker, observer, 4, 64)!.Speed);
-            world.Effects.Apply(walker.Player!, TestData.Effects.Rows.Single(row => row.Kind == EffectKind.Slow), world.Tick);
+            world.Effects.Apply(walker.Player!, TestData.Effects.Rows.Single(row => (row.Kind == EffectKind.Slow) && (row.Value < 100)), world.Tick);
             uint end = walker.Player!.Effects.Single().EndTick;
             Assert.Equal(WalkSpeed / 2, StepWalk(world, walker, observer, 4, 64)!.Speed);
 

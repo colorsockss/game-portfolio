@@ -759,8 +759,8 @@ j
 skill.desc.206F주문을 외워 곁에서 함께 싸우는 정령을 불러냅니다.*Summons a spirit that fights by your side.
 m
 skill.desc.301,바람을 실은 화살을 곧게 쏩니다.-Fires a wind-borne arrow that flies straight.
-�
-skill.desc.302D낮게 덩굴 화살을 쏘아 맞은 적을 느리게 만듭니다.0Fires a low briar arrow that slows what it hits.
+�
+skill.desc.302R낮게 덩굴 화살을 쏘아 맞은 적을 잠시 묶고 느리게 만듭니다.GFires a low briar arrow that briefly roots what it hits, then slows it.
 �
 skill.desc.3039매처럼 눈을 밝혀 잠시 공격력을 올립니다.7Sharpens your sight and raises your attack for a while.
 �

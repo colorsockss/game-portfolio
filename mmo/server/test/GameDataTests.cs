@@ -366,7 +366,7 @@ namespace PortfolioMmo.Server.Tests
             Assert.Equal(3u, data.Item(ranger.StartWeapon)!.Class);
             Assert.True(ranger.HasProjectileSpeed);
             Assert.Equal(18, data.Skills.Rows.Count(skill => skill.HasClass));
-            EffectKind? Effect(SkillsRow skill) => skill.HasEffect ? data.Effect(skill.Effect).Kind : null;
+            EffectKind? Effect(SkillsRow skill) => skill.Effects.Count > 0 ? data.Effect(skill.Effects[0]).Kind : null;
             Assert.Equal(
                 new (SkillKind, SkillCenter, EffectKind?)[]
                 {
@@ -382,7 +382,12 @@ namespace PortfolioMmo.Server.Tests
                 },
                 mage.Select(skill => (skill.Kind, skill.Center, Effect(skill))));
             // 클라이언트는 이 줄(5)의 감속을 덩굴이 아니라 서리로 그린다(MmoEntitySubsystem의 FrostSlow).
-            Assert.Equal(new[] { 204u }, data.Skills.Rows.Where(skill => skill.Effect == 5).Select(skill => skill.Id));
+            Assert.Equal(new[] { 204u }, data.Skills.Rows.Where(skill => skill.Effects.Contains(5)).Select(skill => skill.Id));
+            // 덩굴 올가미만 잠시 묶고(감속 100%) 그보다 오래 느리게 한다. 클라이언트는 묶인 동안에만 덩굴을 감는다.
+            Assert.Equal(new[] { 302u }, data.Skills.Rows.Where(skill => skill.Effects.Any(id => data.Effect(id) is { Kind: EffectKind.Slow, Value: 100 })).Select(skill => skill.Id));
+            Assert.Equal(
+                new[] { (EffectKind.Slow, 40u, 3000u), (EffectKind.Slow, 100u, 1500u) },
+                archer[1].Effects.Select(id => data.Effect(id)).Select(effect => (effect.Kind, effect.Value, effect.DurationMs)));
             Assert.Equal(new uint[] { 1, 5, 10, 14, 17, 20 }, knight.Select(skill => skill.Level));
             Assert.Equal(new uint[] { 1, 5, 10, 14, 17, 20 }, mage.Select(skill => skill.Level));
             Assert.Equal(new uint[] { 600, 400, 800, 1000 }, data.Skills.Rows.Where(skill => skill.CastMs > 0).Select(skill => skill.CastMs));

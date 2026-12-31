@@ -25,25 +25,24 @@ namespace PortfolioMmo.Data {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
             "CgxTa2lsbHMucHJvdG8SEnBvcnRmb2xpby5tbW8uZGF0YRoLRW51bXMucHJv",
-            "dG8inwQKCVNraWxsc1JvdxIKCgJpZBgBIAEoDRIQCghuYW1lX2tleRgCIAEo",
+            "dG8ikAQKCVNraWxsc1JvdxIKCgJpZBgBIAEoDRIQCghuYW1lX2tleRgCIAEo",
             "CRISCgVjbGFzcxgDIAEoDUgAiAEBEisKBGtpbmQYBCABKA4yHS5wb3J0Zm9s",
             "aW8ubW1vLmRhdGEuU2tpbGxLaW5kEhMKC2NvZWZmaWNpZW50GAUgASgBEg0K",
             "BXJhbmdlGAYgASgBEhMKBnJhZGl1cxgHIAEoAUgBiAEBEi8KBmNlbnRlchgI",
             "IAEoDjIfLnBvcnRmb2xpby5tbW8uZGF0YS5Ta2lsbENlbnRlchITCgtjb29s",
             "ZG93bl9tcxgJIAEoDRIPCgdjYXN0X21zGAogASgNEhQKDGhpdF9kZWxheV9t",
             "cxgLIAEoDRIUCgd3YXJuX21zGAwgASgNSAKIAQESCgoCbXAYDSABKA0SDQoF",
-            "bGV2ZWwYDiABKA0SHQoQcHJvamVjdGlsZV9zcGVlZBgPIAEoAUgDiAEBEhMK",
-            "BmVmZmVjdBgQIAEoDUgEiAEBEhsKDnN1bW1vbl9tb25zdGVyGBEgASgNSAWI",
-            "AQESFgoJc3VtbW9uX21zGBIgASgNSAaIAQESEQoJYWN0aW9uX21zGBMgASgN",
-            "QggKBl9jbGFzc0IJCgdfcmFkaXVzQgoKCF93YXJuX21zQhMKEV9wcm9qZWN0",
-            "aWxlX3NwZWVkQgkKB19lZmZlY3RCEQoPX3N1bW1vbl9tb25zdGVyQgwKCl9z",
-            "dW1tb25fbXMiNQoGU2tpbGxzEisKBHJvd3MYASADKAsyHS5wb3J0Zm9saW8u",
-            "bW1vLmRhdGEuU2tpbGxzUm93QhSqAhFQb3J0Zm9saW9NbW8uRGF0YWIGcHJv",
-            "dG8z"));
+            "bGV2ZWwYDiABKA0SHQoQcHJvamVjdGlsZV9zcGVlZBgPIAEoAUgDiAEBEg8K",
+            "B2VmZmVjdHMYECADKA0SGwoOc3VtbW9uX21vbnN0ZXIYESABKA1IBIgBARIW",
+            "CglzdW1tb25fbXMYEiABKA1IBYgBARIRCglhY3Rpb25fbXMYEyABKA1CCAoG",
+            "X2NsYXNzQgkKB19yYWRpdXNCCgoIX3dhcm5fbXNCEwoRX3Byb2plY3RpbGVf",
+            "c3BlZWRCEQoPX3N1bW1vbl9tb25zdGVyQgwKCl9zdW1tb25fbXMiNQoGU2tp",
+            "bGxzEisKBHJvd3MYASADKAsyHS5wb3J0Zm9saW8ubW1vLmRhdGEuU2tpbGxz",
+            "Um93QhSqAhFQb3J0Zm9saW9NbW8uRGF0YWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::PortfolioMmo.Data.EnumsReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.SkillsRow), global::PortfolioMmo.Data.SkillsRow.Parser, new[]{ "Id", "NameKey", "Class", "Kind", "Coefficient", "Range", "Radius", "Center", "CooldownMs", "CastMs", "HitDelayMs", "WarnMs", "Mp", "Level", "ProjectileSpeed", "Effect", "SummonMonster", "SummonMs", "ActionMs" }, new[]{ "Class", "Radius", "WarnMs", "ProjectileSpeed", "Effect", "SummonMonster", "SummonMs" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.SkillsRow), global::PortfolioMmo.Data.SkillsRow.Parser, new[]{ "Id", "NameKey", "Class", "Kind", "Coefficient", "Range", "Radius", "Center", "CooldownMs", "CastMs", "HitDelayMs", "WarnMs", "Mp", "Level", "ProjectileSpeed", "Effects", "SummonMonster", "SummonMs", "ActionMs" }, new[]{ "Class", "Radius", "WarnMs", "ProjectileSpeed", "SummonMonster", "SummonMs" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::PortfolioMmo.Data.Skills), global::PortfolioMmo.Data.Skills.Parser, new[]{ "Rows" }, null, null, null, null)
           }));
     }
@@ -103,7 +102,7 @@ namespace PortfolioMmo.Data {
       mp_ = other.mp_;
       level_ = other.level_;
       projectileSpeed_ = other.projectileSpeed_;
-      effect_ = other.effect_;
+      effects_ = other.effects_.Clone();
       summonMonster_ = other.summonMonster_;
       summonMs_ = other.summonMs_;
       actionMs_ = other.actionMs_;
@@ -401,34 +400,18 @@ namespace PortfolioMmo.Data {
       _hasBits0 &= ~8;
     }
 
-    /// <summary>Field number for the "effect" field.</summary>
-    public const int EffectFieldNumber = 16;
-    private readonly static uint EffectDefaultValue = 0;
-
-    private uint effect_;
+    /// <summary>Field number for the "effects" field.</summary>
+    public const int EffectsFieldNumber = 16;
+    private static readonly pb::FieldCodec<uint> _repeated_effects_codec
+        = pb::FieldCodec.ForUInt32(130);
+    private readonly pbc::RepeatedField<uint> effects_ = new pbc::RepeatedField<uint>();
     /// <summary>
-    /// 거는 효과(Effects의 줄)
+    /// 거는 효과들(Effects의 줄). 덩굴 올가미는 감속(2)과 묶임(6)을 함께 건다. 없으면 []
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public uint Effect {
-      get { if ((_hasBits0 & 16) != 0) { return effect_; } else { return EffectDefaultValue; } }
-      set {
-        _hasBits0 |= 16;
-        effect_ = value;
-      }
-    }
-    /// <summary>Gets whether the "effect" field is set</summary>
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool HasEffect {
-      get { return (_hasBits0 & 16) != 0; }
-    }
-    /// <summary>Clears the value of the "effect" field</summary>
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void ClearEffect() {
-      _hasBits0 &= ~16;
+    public pbc::RepeatedField<uint> Effects {
+      get { return effects_; }
     }
 
     /// <summary>Field number for the "summon_monster" field.</summary>
@@ -442,9 +425,9 @@ namespace PortfolioMmo.Data {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public uint SummonMonster {
-      get { if ((_hasBits0 & 32) != 0) { return summonMonster_; } else { return SummonMonsterDefaultValue; } }
+      get { if ((_hasBits0 & 16) != 0) { return summonMonster_; } else { return SummonMonsterDefaultValue; } }
       set {
-        _hasBits0 |= 32;
+        _hasBits0 |= 16;
         summonMonster_ = value;
       }
     }
@@ -452,13 +435,13 @@ namespace PortfolioMmo.Data {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public bool HasSummonMonster {
-      get { return (_hasBits0 & 32) != 0; }
+      get { return (_hasBits0 & 16) != 0; }
     }
     /// <summary>Clears the value of the "summon_monster" field</summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public void ClearSummonMonster() {
-      _hasBits0 &= ~32;
+      _hasBits0 &= ~16;
     }
 
     /// <summary>Field number for the "summon_ms" field.</summary>
@@ -472,9 +455,9 @@ namespace PortfolioMmo.Data {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public uint SummonMs {
-      get { if ((_hasBits0 & 64) != 0) { return summonMs_; } else { return SummonMsDefaultValue; } }
+      get { if ((_hasBits0 & 32) != 0) { return summonMs_; } else { return SummonMsDefaultValue; } }
       set {
-        _hasBits0 |= 64;
+        _hasBits0 |= 32;
         summonMs_ = value;
       }
     }
@@ -482,13 +465,13 @@ namespace PortfolioMmo.Data {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public bool HasSummonMs {
-      get { return (_hasBits0 & 64) != 0; }
+      get { return (_hasBits0 & 32) != 0; }
     }
     /// <summary>Clears the value of the "summon_ms" field</summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public void ClearSummonMs() {
-      _hasBits0 &= ~64;
+      _hasBits0 &= ~32;
     }
 
     /// <summary>Field number for the "action_ms" field.</summary>
@@ -536,7 +519,7 @@ namespace PortfolioMmo.Data {
       if (Mp != other.Mp) return false;
       if (Level != other.Level) return false;
       if (!pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.Equals(ProjectileSpeed, other.ProjectileSpeed)) return false;
-      if (Effect != other.Effect) return false;
+      if(!effects_.Equals(other.effects_)) return false;
       if (SummonMonster != other.SummonMonster) return false;
       if (SummonMs != other.SummonMs) return false;
       if (ActionMs != other.ActionMs) return false;
@@ -562,7 +545,7 @@ namespace PortfolioMmo.Data {
       if (Mp != 0) hash ^= Mp.GetHashCode();
       if (Level != 0) hash ^= Level.GetHashCode();
       if (HasProjectileSpeed) hash ^= pbc::ProtobufEqualityComparers.BitwiseDoubleEqualityComparer.GetHashCode(ProjectileSpeed);
-      if (HasEffect) hash ^= Effect.GetHashCode();
+      hash ^= effects_.GetHashCode();
       if (HasSummonMonster) hash ^= SummonMonster.GetHashCode();
       if (HasSummonMs) hash ^= SummonMs.GetHashCode();
       if (ActionMs != 0) hash ^= ActionMs.GetHashCode();
@@ -644,10 +627,7 @@ namespace PortfolioMmo.Data {
         output.WriteRawTag(121);
         output.WriteDouble(ProjectileSpeed);
       }
-      if (HasEffect) {
-        output.WriteRawTag(128, 1);
-        output.WriteUInt32(Effect);
-      }
+      effects_.WriteTo(output, _repeated_effects_codec);
       if (HasSummonMonster) {
         output.WriteRawTag(136, 1);
         output.WriteUInt32(SummonMonster);
@@ -730,10 +710,7 @@ namespace PortfolioMmo.Data {
         output.WriteRawTag(121);
         output.WriteDouble(ProjectileSpeed);
       }
-      if (HasEffect) {
-        output.WriteRawTag(128, 1);
-        output.WriteUInt32(Effect);
-      }
+      effects_.WriteTo(ref output, _repeated_effects_codec);
       if (HasSummonMonster) {
         output.WriteRawTag(136, 1);
         output.WriteUInt32(SummonMonster);
@@ -801,9 +778,7 @@ namespace PortfolioMmo.Data {
       if (HasProjectileSpeed) {
         size += 1 + 8;
       }
-      if (HasEffect) {
-        size += 2 + pb::CodedOutputStream.ComputeUInt32Size(Effect);
-      }
+      size += effects_.CalculateSize(_repeated_effects_codec);
       if (HasSummonMonster) {
         size += 2 + pb::CodedOutputStream.ComputeUInt32Size(SummonMonster);
       }
@@ -870,9 +845,7 @@ namespace PortfolioMmo.Data {
       if (other.HasProjectileSpeed) {
         ProjectileSpeed = other.ProjectileSpeed;
       }
-      if (other.HasEffect) {
-        Effect = other.Effect;
-      }
+      effects_.Add(other.effects_);
       if (other.HasSummonMonster) {
         SummonMonster = other.SummonMonster;
       }
@@ -961,8 +934,9 @@ namespace PortfolioMmo.Data {
             ProjectileSpeed = input.ReadDouble();
             break;
           }
+          case 130:
           case 128: {
-            Effect = input.ReadUInt32();
+            effects_.AddEntriesFrom(input, _repeated_effects_codec);
             break;
           }
           case 136: {
@@ -1056,8 +1030,9 @@ namespace PortfolioMmo.Data {
             ProjectileSpeed = input.ReadDouble();
             break;
           }
+          case 130:
           case 128: {
-            Effect = input.ReadUInt32();
+            effects_.AddEntriesFrom(ref input, _repeated_effects_codec);
             break;
           }
           case 136: {

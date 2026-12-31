@@ -459,6 +459,40 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 효과 둘을 거는 스킬(덩굴 올가미): 묶인(감속 100%) 동안 몬스터는 제자리에서 옆의 대상을 치기만 하고 떨어진 대상에게 다가가지 못한다.
+        /// 묶임이 먼저 끝나면 남은 감속으로 느리게 쫓고, 그것도 끝나면 제 속도로 돌아온다.
+        /// </summary>
+        [Fact]
+        public void ARootedMonsterStandsStillButStillStrikesThenWalksSlowly()
+        {
+            GameData data = TestData.WithMonsters(new[] { TestData.Spawn(1, 0, 0, 2) }, TestData.Draw(64));
+            data.Skill(105)!.Effects.Add(5);
+            var world = new World(10, spawnHalfExtent: 0, new Random(1), new CharacterStore(":memory:"), data);
+            Monster monster = world.Monsters[0];
+            Session knight = Fighter(world, "hero_01", 1, 0);
+            uint tick = world.Tick;
+            UseSkill(world, knight, 105, monster.Id);
+            StepFor(world, 7);
+            Assert.Equal(100u, monster.SlowPercent);
+            List<Packet> struck = Take(knight);
+            Assert.Contains(Applied(monster.Id, 2, tick + 66), struck);
+            Assert.Contains(Applied(monster.Id, 5, tick + 36), struck);
+
+            (int X, int Z) at = (monster.X, monster.Z);
+            StepFor(world, 15);
+            Assert.Contains(Take(knight), packet => IsSwing(packet) && packet.AttackSwing.AttackerId == monster.Id);
+            world.Place(knight.Player!, Center(8), Center(0));
+            StepFor(world, 14);
+            Assert.Equal(at, (monster.X, monster.Z));
+
+            StepFor(world, 10);
+            Assert.Equal(50u, monster.SlowPercent);
+            Assert.NotEqual(at, (monster.X, monster.Z));
+            StepFor(world, 25);
+            Assert.Equal(0u, monster.SlowPercent);
+        }
+
+        /// <summary>
         /// 같은 효과를 다시 걸면 끝나는 틱만 새로 되고 옛 끝나는 틱에 떨어지지 않는다. 시간이 다 된 효과와 죽어서 떼인 효과에는 패킷이 없고,
         /// 죽은 개체의 EntityEnter에 효과가 실리지 않는다. 효과가 걸린 개체와 시전 중인 개체는 새로 시야에 든 연결의 EntityEnter에 실린다.
         /// </summary>

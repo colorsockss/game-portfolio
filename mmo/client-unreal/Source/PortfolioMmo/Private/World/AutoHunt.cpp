@@ -188,8 +188,8 @@ namespace MmoWorld
 		// 강화는 효과가 내게 없을 때 대상까지의 거리와 상관없이 다가가기 전에 그 자리에서 쓴다.
 		if (const SkillsRow* Buff = SkillOnBar(In, [&In](const SkillsRow& Skill)
 			{
-				return Skill.kind() == portfolio::mmo::data::SKILL_KIND_BUFF && Skill.has_effect()
-					&& !In.World.SelfEffect(In.Data, In.Data.Effect(Skill.effect()) ? In.Data.Effect(Skill.effect())->kind() : portfolio::mmo::data::EFFECT_KIND_UNSPECIFIED, In.NowSeconds);
+				return Skill.kind() == portfolio::mmo::data::SKILL_KIND_BUFF && Skill.effects_size() > 0
+					&& !In.World.SelfEffect(In.Data, In.Data.Effect(Skill.effects(0)) ? In.Data.Effect(Skill.effects(0))->kind() : portfolio::mmo::data::EFFECT_KIND_UNSPECIFIED, In.NowSeconds);
 			}))
 		{
 			return { EAutoAction::UseSkill, Buff->id() };

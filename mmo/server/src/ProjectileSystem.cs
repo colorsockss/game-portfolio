@@ -175,9 +175,12 @@ namespace PortfolioMmo.Server
             {
                 _pk.Attacked(caster, hit, tick);
                 _combat.Hit(caster, hit, flying.Skill.Coefficient, tick);
-                if (flying.Skill.HasEffect && !hit.Dead)
+                if (!hit.Dead)
                 {
-                    _effects.Apply(hit, _data.Effect(flying.Skill.Effect), tick);
+                    foreach (uint effect in flying.Skill.Effects)
+                    {
+                        _effects.Apply(hit, _data.Effect(effect), tick);
+                    }
                 }
 
                 _events.ProjectileEnded(caster, flying.Id);

@@ -229,6 +229,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
 
   // accessors -------------------------------------------------------
   enum : int {
+    kEffectsFieldNumber = 16,
     kNameKeyFieldNumber = 2,
     kIdFieldNumber = 1,
     kClassFieldNumber = 3,
@@ -244,11 +245,29 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
     kMpFieldNumber = 13,
     kLevelFieldNumber = 14,
     kProjectileSpeedFieldNumber = 15,
-    kEffectFieldNumber = 16,
     kSummonMonsterFieldNumber = 17,
     kSummonMsFieldNumber = 18,
     kActionMsFieldNumber = 19,
   };
+  // repeated uint32 effects = 16;
+  [[nodiscard]] int effects_size() const;
+  private:
+  int _internal_effects_size() const;
+
+  public:
+  void clear_effects() ;
+  [[nodiscard]] ::uint32_t effects(int index) const;
+  void set_effects(int index, ::uint32_t value);
+  void add_effects(::uint32_t value);
+  [[nodiscard]] const ::google::protobuf::RepeatedField<::uint32_t>& effects()
+      const;
+  ::google::protobuf::RepeatedField<::uint32_t>* PROTOBUF_NONNULL mutable_effects();
+
+  private:
+  const ::google::protobuf::RepeatedField<::uint32_t>& _internal_effects() const;
+  ::google::protobuf::RepeatedField<::uint32_t>* PROTOBUF_NONNULL _internal_mutable_effects();
+
+  public:
   // string name_key = 2;
   void clear_name_key() ;
   [[nodiscard]] const ::std::string& name_key() const;
@@ -408,17 +427,6 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
   void _internal_set_projectile_speed(double value);
 
   public:
-  // optional uint32 effect = 16;
-  [[nodiscard]] bool has_effect() const;
-  void clear_effect() ;
-  [[nodiscard]] ::uint32_t effect() const;
-  void set_effect(::uint32_t value);
-
-  private:
-  ::uint32_t _internal_effect() const;
-  void _internal_set_effect(::uint32_t value);
-
-  public:
   // optional uint32 summon_monster = 17;
   [[nodiscard]] bool has_summon_monster() const;
   void clear_summon_monster() ;
@@ -484,6 +492,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
         const SkillsRow& from_msg);
     ::google::protobuf::internal::HasBits<1> _has_bits_;
     ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::RepeatedField<::uint32_t> effects_;
     ::google::protobuf::internal::ArenaStringPtr name_key_;
     ::uint32_t id_;
     ::uint32_t class__;
@@ -499,10 +508,10 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SkillsRow final : public ::google::
     ::uint32_t mp_;
     ::uint32_t level_;
     double projectile_speed_;
-    ::uint32_t effect_;
     ::uint32_t summon_monster_;
     ::uint32_t summon_ms_;
     ::uint32_t action_ms_;
+    ::google::protobuf::internal::CachedSize _effects_cached_byte_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -740,7 +749,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Skills final : public ::google::pro
 inline void SkillsRow::clear_id() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.id_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
 }
 inline ::uint32_t SkillsRow::id() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.id)
@@ -748,7 +757,7 @@ inline ::uint32_t SkillsRow::id() const {
 }
 inline void SkillsRow::set_id(::uint32_t value) {
   _internal_set_id(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.id)
 }
 inline ::uint32_t SkillsRow::_internal_id() const {
@@ -764,7 +773,7 @@ inline void SkillsRow::_internal_set_id(::uint32_t value) {
 inline void SkillsRow::clear_name_key() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.name_key_.ClearToEmpty();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
 }
 inline const ::std::string& SkillsRow::name_key() const
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
@@ -774,13 +783,13 @@ inline const ::std::string& SkillsRow::name_key() const
 template <typename Arg_, typename... Args_>
 PROTOBUF_ALWAYS_INLINE void SkillsRow::set_name_key(Arg_&& arg, Args_... args) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
-  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
   _impl_.name_key_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.name_key)
 }
 inline ::std::string* PROTOBUF_NONNULL SkillsRow::mutable_name_key()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
   ::std::string* _s = _internal_mutable_name_key();
   // @@protoc_insertion_point(field_mutable:portfolio.mmo.data.SkillsRow.name_key)
   return _s;
@@ -800,10 +809,10 @@ inline ::std::string* PROTOBUF_NONNULL SkillsRow::_internal_mutable_name_key() {
 inline ::std::string* PROTOBUF_NULLABLE SkillsRow::release_name_key() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:portfolio.mmo.data.SkillsRow.name_key)
-  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
     return nullptr;
   }
-  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
   auto* released = _impl_.name_key_.Release();
   if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
     _impl_.name_key_.Set("", GetArena());
@@ -813,9 +822,9 @@ inline ::std::string* PROTOBUF_NULLABLE SkillsRow::release_name_key() {
 inline void SkillsRow::set_allocated_name_key(::std::string* PROTOBUF_NULLABLE value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
   }
   _impl_.name_key_.SetAllocated(value, GetArena());
   if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.name_key_.IsDefault()) {
@@ -826,13 +835,13 @@ inline void SkillsRow::set_allocated_name_key(::std::string* PROTOBUF_NULLABLE v
 
 // optional uint32 class = 3;
 inline bool SkillsRow::has_class_() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000004U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
   return value;
 }
 inline void SkillsRow::clear_class_() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.class__ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
 }
 inline ::uint32_t SkillsRow::class_() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.class)
@@ -840,7 +849,7 @@ inline ::uint32_t SkillsRow::class_() const {
 }
 inline void SkillsRow::set_class_(::uint32_t value) {
   _internal_set_class_(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.class)
 }
 inline ::uint32_t SkillsRow::_internal_class_() const {
@@ -856,7 +865,7 @@ inline void SkillsRow::_internal_set_class_(::uint32_t value) {
 inline void SkillsRow::clear_kind() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.kind_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
 }
 inline ::portfolio::mmo::data::SkillKind SkillsRow::kind() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.kind)
@@ -864,7 +873,7 @@ inline ::portfolio::mmo::data::SkillKind SkillsRow::kind() const {
 }
 inline void SkillsRow::set_kind(::portfolio::mmo::data::SkillKind value) {
   _internal_set_kind(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.kind)
 }
 inline ::portfolio::mmo::data::SkillKind SkillsRow::_internal_kind() const {
@@ -880,7 +889,7 @@ inline void SkillsRow::_internal_set_kind(::portfolio::mmo::data::SkillKind valu
 inline void SkillsRow::clear_coefficient() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.coefficient_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
 }
 inline double SkillsRow::coefficient() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.coefficient)
@@ -888,7 +897,7 @@ inline double SkillsRow::coefficient() const {
 }
 inline void SkillsRow::set_coefficient(double value) {
   _internal_set_coefficient(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.coefficient)
 }
 inline double SkillsRow::_internal_coefficient() const {
@@ -904,7 +913,7 @@ inline void SkillsRow::_internal_set_coefficient(double value) {
 inline void SkillsRow::clear_range() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.range_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
 }
 inline double SkillsRow::range() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.range)
@@ -912,7 +921,7 @@ inline double SkillsRow::range() const {
 }
 inline void SkillsRow::set_range(double value) {
   _internal_set_range(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.range)
 }
 inline double SkillsRow::_internal_range() const {
@@ -926,13 +935,13 @@ inline void SkillsRow::_internal_set_range(double value) {
 
 // optional double radius = 7;
 inline bool SkillsRow::has_radius() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000080U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000100U);
   return value;
 }
 inline void SkillsRow::clear_radius() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.radius_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
 }
 inline double SkillsRow::radius() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.radius)
@@ -940,7 +949,7 @@ inline double SkillsRow::radius() const {
 }
 inline void SkillsRow::set_radius(double value) {
   _internal_set_radius(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.radius)
 }
 inline double SkillsRow::_internal_radius() const {
@@ -956,7 +965,7 @@ inline void SkillsRow::_internal_set_radius(double value) {
 inline void SkillsRow::clear_center() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.center_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
 }
 inline ::portfolio::mmo::data::SkillCenter SkillsRow::center() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.center)
@@ -964,7 +973,7 @@ inline ::portfolio::mmo::data::SkillCenter SkillsRow::center() const {
 }
 inline void SkillsRow::set_center(::portfolio::mmo::data::SkillCenter value) {
   _internal_set_center(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.center)
 }
 inline ::portfolio::mmo::data::SkillCenter SkillsRow::_internal_center() const {
@@ -980,7 +989,7 @@ inline void SkillsRow::_internal_set_center(::portfolio::mmo::data::SkillCenter 
 inline void SkillsRow::clear_cooldown_ms() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.cooldown_ms_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
 }
 inline ::uint32_t SkillsRow::cooldown_ms() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.cooldown_ms)
@@ -988,7 +997,7 @@ inline ::uint32_t SkillsRow::cooldown_ms() const {
 }
 inline void SkillsRow::set_cooldown_ms(::uint32_t value) {
   _internal_set_cooldown_ms(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.cooldown_ms)
 }
 inline ::uint32_t SkillsRow::_internal_cooldown_ms() const {
@@ -1004,7 +1013,7 @@ inline void SkillsRow::_internal_set_cooldown_ms(::uint32_t value) {
 inline void SkillsRow::clear_cast_ms() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.cast_ms_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
 }
 inline ::uint32_t SkillsRow::cast_ms() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.cast_ms)
@@ -1012,7 +1021,7 @@ inline ::uint32_t SkillsRow::cast_ms() const {
 }
 inline void SkillsRow::set_cast_ms(::uint32_t value) {
   _internal_set_cast_ms(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.cast_ms)
 }
 inline ::uint32_t SkillsRow::_internal_cast_ms() const {
@@ -1028,7 +1037,7 @@ inline void SkillsRow::_internal_set_cast_ms(::uint32_t value) {
 inline void SkillsRow::clear_hit_delay_ms() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.hit_delay_ms_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
 }
 inline ::uint32_t SkillsRow::hit_delay_ms() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.hit_delay_ms)
@@ -1036,7 +1045,7 @@ inline ::uint32_t SkillsRow::hit_delay_ms() const {
 }
 inline void SkillsRow::set_hit_delay_ms(::uint32_t value) {
   _internal_set_hit_delay_ms(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.hit_delay_ms)
 }
 inline ::uint32_t SkillsRow::_internal_hit_delay_ms() const {
@@ -1050,13 +1059,13 @@ inline void SkillsRow::_internal_set_hit_delay_ms(::uint32_t value) {
 
 // optional uint32 warn_ms = 12;
 inline bool SkillsRow::has_warn_ms() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000800U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00001000U);
   return value;
 }
 inline void SkillsRow::clear_warn_ms() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.warn_ms_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00001000U);
 }
 inline ::uint32_t SkillsRow::warn_ms() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.warn_ms)
@@ -1064,7 +1073,7 @@ inline ::uint32_t SkillsRow::warn_ms() const {
 }
 inline void SkillsRow::set_warn_ms(::uint32_t value) {
   _internal_set_warn_ms(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
+  SetHasBit(_impl_._has_bits_[0], 0x00001000U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.warn_ms)
 }
 inline ::uint32_t SkillsRow::_internal_warn_ms() const {
@@ -1080,7 +1089,7 @@ inline void SkillsRow::_internal_set_warn_ms(::uint32_t value) {
 inline void SkillsRow::clear_mp() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.mp_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00001000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00002000U);
 }
 inline ::uint32_t SkillsRow::mp() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.mp)
@@ -1088,7 +1097,7 @@ inline ::uint32_t SkillsRow::mp() const {
 }
 inline void SkillsRow::set_mp(::uint32_t value) {
   _internal_set_mp(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00001000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00002000U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.mp)
 }
 inline ::uint32_t SkillsRow::_internal_mp() const {
@@ -1104,7 +1113,7 @@ inline void SkillsRow::_internal_set_mp(::uint32_t value) {
 inline void SkillsRow::clear_level() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.level_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00002000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00004000U);
 }
 inline ::uint32_t SkillsRow::level() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.level)
@@ -1112,7 +1121,7 @@ inline ::uint32_t SkillsRow::level() const {
 }
 inline void SkillsRow::set_level(::uint32_t value) {
   _internal_set_level(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00002000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00004000U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.level)
 }
 inline ::uint32_t SkillsRow::_internal_level() const {
@@ -1126,13 +1135,13 @@ inline void SkillsRow::_internal_set_level(::uint32_t value) {
 
 // optional double projectile_speed = 15;
 inline bool SkillsRow::has_projectile_speed() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00004000U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00008000U);
   return value;
 }
 inline void SkillsRow::clear_projectile_speed() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.projectile_speed_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00004000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00008000U);
 }
 inline double SkillsRow::projectile_speed() const {
   // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.projectile_speed)
@@ -1140,7 +1149,7 @@ inline double SkillsRow::projectile_speed() const {
 }
 inline void SkillsRow::set_projectile_speed(double value) {
   _internal_set_projectile_speed(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00004000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00008000U);
   // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.projectile_speed)
 }
 inline double SkillsRow::_internal_projectile_speed() const {
@@ -1152,32 +1161,55 @@ inline void SkillsRow::_internal_set_projectile_speed(double value) {
   _impl_.projectile_speed_ = value;
 }
 
-// optional uint32 effect = 16;
-inline bool SkillsRow::has_effect() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00008000U);
-  return value;
+// repeated uint32 effects = 16;
+inline int SkillsRow::_internal_effects_size() const {
+  return _internal_effects().size();
 }
-inline void SkillsRow::clear_effect() {
+inline int SkillsRow::effects_size() const {
+  return _internal_effects_size();
+}
+inline void SkillsRow::clear_effects() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.effect_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00008000U);
+  _impl_.effects_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
 }
-inline ::uint32_t SkillsRow::effect() const {
-  // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.effect)
-  return _internal_effect();
+inline ::uint32_t SkillsRow::effects(int index) const {
+  // @@protoc_insertion_point(field_get:portfolio.mmo.data.SkillsRow.effects)
+  return _internal_effects().Get(index);
 }
-inline void SkillsRow::set_effect(::uint32_t value) {
-  _internal_set_effect(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00008000U);
-  // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.effect)
+inline void SkillsRow::set_effects(int index, ::uint32_t value) {
+  _internal_mutable_effects()->Set(index, value);
+  // @@protoc_insertion_point(field_set:portfolio.mmo.data.SkillsRow.effects)
 }
-inline ::uint32_t SkillsRow::_internal_effect() const {
+inline void SkillsRow::add_effects(::uint32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _internal_mutable_effects()
+      ->InternalAddWithArena<const ::google::protobuf::MessageLite*>(
+          internal_visibility(), this, value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add:portfolio.mmo.data.SkillsRow.effects)
+}
+inline const ::google::protobuf::RepeatedField<::uint32_t>& SkillsRow::effects() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:portfolio.mmo.data.SkillsRow.effects)
+  return _internal_effects();
+}
+inline ::google::protobuf::RepeatedField<::uint32_t>* PROTOBUF_NONNULL SkillsRow::mutable_effects()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_mutable_list:portfolio.mmo.data.SkillsRow.effects)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_effects();
+}
+inline const ::google::protobuf::RepeatedField<::uint32_t>&
+SkillsRow::_internal_effects() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.effect_;
+  return _impl_.effects_;
 }
-inline void SkillsRow::_internal_set_effect(::uint32_t value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.effect_ = value;
+inline ::google::protobuf::RepeatedField<::uint32_t>* PROTOBUF_NONNULL
+SkillsRow::_internal_mutable_effects() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.effects_;
 }
 
 // optional uint32 summon_monster = 17;

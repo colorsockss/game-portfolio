@@ -61,7 +61,7 @@ namespace
 			Row->set_cooldown_ms(1000);
 			if (Effect != 0)
 			{
-				Row->set_effect(Effect);
+				Row->add_effects(Effect);
 			}
 			if (Radius > 0)
 			{
