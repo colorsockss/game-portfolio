@@ -39,7 +39,7 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		// 같은 연출을 되풀이해도 알갱이와 결의 무늬가 달라지게 하는 수.
 		Component->SetCustomPrimitiveDataFloat(5, static_cast<float>(FMath::RandRange(0, 31)));
 		Component->RegisterComponent();
-		Live.Add({ Layer, Layer.bHold ? FMath::Max(Layer.Duration, Hold) : Layer.Duration, Component });
+		Live.Add({ Layer, Layer.bHold ? FMath::Max(Layer.Duration, Hold - Layer.Delay) : Layer.Duration, Component });
 		if (bEndAtHold)
 		{
 			// 시전이 짧아도 마지막 위치에 도달하도록 각 겹의 시작을 끝 시점에서 거꾸로 센다.
@@ -83,6 +83,17 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		LightComponent->SetCastShadows(false);
 		LightComponent->SetupAttachment(GetRootComponent());
 		LightComponent->RegisterComponent();
+	}
+}
+
+void AMmoFxActor::Grow(double Scale)
+{
+	SetActorScale3D(FVector(Scale));
+	GroundScale = 1. / FMath::Max(Scale, 1.);
+	for (FLive& Item : Live)
+	{
+		// 가닥과 알갱이의 굵기에서 셰이더가 덜어 낼 몫(MmoPlayerVfx.inl의 SwarmMotion).
+		Item.Mesh->SetCustomPrimitiveDataFloat(6, static_cast<float>(1. - GroundScale));
 	}
 }
 
@@ -173,25 +184,27 @@ void AMmoFxActor::MoveHoming(const FVector& Position, const FVector& Target, dou
 	MoveFlight(Tip, Target - Tip, Trail, false);
 }
 
+bool AMmoFxActor::LeadFrom(const FVector& Direction)
+{
+	if (!BoltBody || Forward.IsSet())
+	{
+		return false;
+	}
+	const FVector Offset = LaunchOffset.Get(FVector::ZeroVector);
+	Forward = FMath::Max(Offset | Direction, 0.);
+	LaunchOffset = Offset - Direction * Forward.GetValue();
+	return true;
+}
+
 void AMmoFxActor::MoveLine(const FVector& Position, const FVector& Direction, double Travel)
 {
-	// 직선 발사체는 첫 구간에서만 손과 궤적을 잇는다. 그 이후에는 서버의 직선 위에 그대로 둔다.
+	// 판정은 서버의 직선이 한다. 손과의 차이와 닿을 곳의 높이는 나는 내내 고르게 나눠, 놓은 곳에서 닿을 곳까지 곧게 보인다.
 	if (LaunchOffset.IsSet())
 	{
-		const FVector Offset = LaunchOffset.GetValue();
-		if (ArrowTrail)
-		{
-			const auto Path = MmoArrowFlight::Line(Offset, Direction, Travel);
-			MoveFlight(Position + Path.Offset, Path.Tangent, Travel, true);
-			return;
-		}
-		const double Distance = FMath::Max(200., Offset.Size() + 85.);
-		if (Travel < Distance)
-		{
-			const double Remaining = 1. - Travel / Distance;
-			MoveFlight(Position + Offset * Remaining, Direction * Distance - Offset, Travel, true);
-			return;
-		}
+		const FVector2D End = Goal.Get(FVector2D(800., 0.));
+		const auto Path = MmoArrowFlight::Line(LaunchOffset.GetValue(), Direction, Travel, End.X - Reach(), End.Y);
+		MoveFlight(Position + Path.Offset, Path.Tangent, Travel, true);
+		return;
 	}
 	MoveFlight(Position, Direction, Travel, true);
 }
@@ -310,12 +323,22 @@ void AMmoFxActor::Tick(float DeltaSeconds)
 		}
 		bAny = true;
 		const float T = Local / Item.Duration;
-		const float Grow = 1.0f - FMath::Square(1.0f - T);
+		const float Ease = 1.0f - FMath::Square(1.0f - T);
 		const float Opacity = FMath::Clamp(FMath::Min(Layer.FadeIn > 0.0f ? Local / Layer.FadeIn : 1.0f,
 			Layer.FadeOut > 0.0f ? (Item.Duration - Local) / Layer.FadeOut : 1.0f), 0.0f, 1.0f) * FMath::Max(Ending, 0.0f);
 		FVector Place = FMath::Lerp(Layer.From, Layer.To, T * T);
 		const FQuat Turn(FRotator(Layer.Rotation.Pitch, Layer.Rotation.Yaw + Layer.Spin * Local, Layer.Rotation.Roll));
-		if (Layer.bSwing && !Layer.bGround && !Layer.bImpact)
+		if (Layer.bHeld)
+		{
+			FTransform Held;
+			const bool bHeld = Sword.IsValid() && Sword->Held(Held);
+			if (bHeld)
+			{
+				Item.Mesh->SetWorldLocationAndRotation(Held.TransformPosition(Place), Held.GetRotation() * Turn);
+			}
+			Item.Mesh->SetVisibility(bHeld);
+		}
+		else if (Layer.bSwing && !Layer.bGround && !Layer.bImpact)
 		{
 			// 칼이 멈추면 마지막 자세로 남는다.
 			FTransform Blade;
@@ -344,8 +367,10 @@ void AMmoFxActor::Tick(float DeltaSeconds)
 		}
 		// 땅의 판은 위로 솟는 불과 연기보다 먼저 그린다. 뒤에 까는 섬광(bBehind)도 어두운 장막이 다른 빛을 덮지 않게 먼저 그린다.
 		Item.Mesh->SetTranslucentSortPriority(Layer.bGround || Layer.bBehind ? -1 : 0);
-		Item.Mesh->SetRelativeScale3D(FMath::Lerp(Layer.StartScale, Layer.EndScale, Grow));
-		Item.Mesh->SetCustomPrimitiveDataVector4(0, FVector4(Layer.Color.R, Layer.Color.G, Layer.Color.B, Opacity));
+		Item.Mesh->SetRelativeScale3D(FMath::Lerp(Layer.StartScale, Layer.EndScale, Ease) * (Layer.bGround ? GroundScale : 1.));
+		// 큰 몸에서 가늘어진 빛은 그만큼 더 뜨겁게 해 흰 심과 번짐을 지킨다. 1을 크게 넘지 않는 색은 흙과 연기라 그대로 둔다.
+		const FLinearColor Color = Layer.Color.GetMax() > 2.f && !Layer.bGround ? Layer.Color * static_cast<float>(1. / GroundScale) : Layer.Color;
+		Item.Mesh->SetCustomPrimitiveDataVector4(0, FVector4(Color.R, Color.G, Color.B, Opacity));
 		Item.Mesh->SetCustomPrimitiveDataFloat(4, T);
 	}
 	if (!bAny)

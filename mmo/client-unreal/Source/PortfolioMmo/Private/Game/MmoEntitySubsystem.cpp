@@ -56,6 +56,13 @@ namespace
 	constexpr double BuffGlowDelay = 0.2;
 	constexpr float SelfFlashOpacity = 0.19f;
 	constexpr float HitFlashOpacity = 0.5f;
+
+	/** 맞은 몸의 키(cm)에 맞춘 타격 이펙트의 배율(AMmoFxActor::Grow). 사람의 키가 1이다. */
+	double HitSize(double Height)
+	{
+		return FMath::Clamp(Height / 180., .8, 1.25);
+	}
+
 	constexpr float CriticalFlashOpacity = 0.9f;
 
 	float FlashOpacity(double SecondsLeft, float Peak)
@@ -408,6 +415,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			{
 				Pair.Value.SummonSlide.Reset();
 			}
+			ArriveSummon(Pair.Value, Entity.Info.summon_owner_id(), Location, Now, Session->Data());
 		}
 		// 쓰러진 동안에는 마지막 자리에 남긴다. 이름표와 선택 영역도 같은 액터를 따라간다.
 		if (Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER &&
@@ -438,7 +446,8 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 			const auto* Anim = Cast<UMmoAnimInstance>(Other->Mesh().GetAnimInstance());
 			const float T = Anim ? Anim->ActionTime(Pair.Value.Look->Attack.Get()) : -1.f;
 			const float Flash = FMath::SmoothStep(.075f, .3f, T) * (1.f - FMath::SmoothStep(.3f, .62f, T));
-			Other->Mesh().SetCustomPrimitiveDataFloat(1, Info.dead() ? 0.f : .27f + .88f * Flash);
+			const float Fresh = Pair.Value.BornAt ? 1.f - FMath::Clamp((Now - *Pair.Value.BornAt - MmoCompanionPlacement::RevealSeconds) / MmoCompanionPlacement::CoolSeconds, 0., 1.) : 0.f;
+			Other->Mesh().SetCustomPrimitiveDataFloat(1, Info.dead() ? 0.f : .27f + .88f * Flash + 2.2f * Fresh * Fresh);
 		}
 		if (Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER || Info.kind() == portfolio::mmo::ENTITY_KIND_SUMMON)
 		{
@@ -529,9 +538,9 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 				else if (AMmoFxActor* Shape = Cues().Play(Cue, Key.Key, Key.Value, Impact, FacingOf(Event.Attacker, Event.Target), 0.f,
 					Struck ? Cues().GlowOf(static_cast<int32>(Struck)) : FLinearColor::Transparent))
 				{
-					// 큰 몸에서는 평타의 자국도 몸에 맞춰 커진다(스킬의 Fit과 같은 비율).
-					const double Size = FMath::Clamp(BodyHeight(Event.Target) / 180., 1., 1.5);
-					Shape->SetActorScale3D(FVector(Size));
+					// 평타의 자국도 스킬(Fit)과 같은 비율로 몸에 맞춘다.
+					const double Size = HitSize(BodyHeight(Event.Target));
+					Shape->Grow(Size);
 					const bool bArea = Used && Used->kind() == portfolio::mmo::data::SKILL_KIND_AREA_DAMAGE;
 					if (bArea && MmoWorld::FCombatState::TargetsOther(*Used))
 					{
@@ -545,9 +554,14 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 					}
 					Shape->LiftGround((AMmoTerrain::GroundZ(Impact.X, Impact.Y) + Chest.Z - Impact.Z) / Size);
 				}
+				// 치는 중에 들어온 피해라도 맞을 때보다 한참 이르면 앞서 휘두른 평타의 것이다.
+				if (Event.Damage > 0 && (Event.Skill != 0 || (Struck != 0 && Striker->StrikingUntil - Now < .35)))
+				{
+					PlaySkillHit(Struck, Event.Attacker, Event.Target, EMmoCue::SkillWound);
+				}
 				if (Event.Skill != 0)
 				{
-					PlaySkillHit(Event.Skill, Event.Attacker, Event.Target);
+					PlaySkillHit(Event.Skill, Event.Attacker, Event.Target, EMmoCue::SkillHit);
 				}
 			}
 		}
@@ -765,10 +779,12 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 				SetFade(*Actor, 0.0f);
 			}
 			float& Visible = View.Shown.GetValue();
-			const float Goal = Drawing.Draws(World, Pair.Key) ? 1.0f : 0.0f;
+			// 불러낸 소환수는 틈이 벌어질 때까지 감췄다가 그 빛 속에서 한 번에 드러낸다.
+			const bool bVeiled = View.BornAt && Now < *View.BornAt + MmoCompanionPlacement::RevealSeconds;
+			const float Goal = Drawing.Draws(World, Pair.Key) && !bVeiled ? 1.0f : 0.0f;
 			if (Visible != Goal)
 			{
-				Visible = Goal > Visible ? FMath::Min(Goal, Visible + Step) : FMath::Max(Goal, Visible - Step);
+				Visible = View.BornAt ? Goal : Goal > Visible ? FMath::Min(Goal, Visible + Step) : FMath::Max(Goal, Visible - Step);
 				Actor->SetActorHiddenInGame(Visible <= 0.0f);
 				SetFade(*Actor, Visible);
 			}
@@ -1376,13 +1392,20 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 	}
 	if (Skill && Skill->cast_ms() == 0)
 	{
-		PlayStrike(Event.Attacker, Event.Skill, Skill->hit_delay_ms() > 0 ? Skill->hit_delay_ms() / 1000. - MmoStrikes::Flight(Event.Skill) : MmoStrikes::Gesture);
+		PlayStrike(Event.Attacker, Event.Skill, Skill->hit_delay_ms() > 0 ? Skill->hit_delay_ms() / 1000. - MmoStrikes::Flight(Event.Skill) + MmoStrikes::Throw(Event.Skill) : MmoStrikes::Gesture);
 	}
 	else if (!TrySkillMotion(Event.Attacker, Event.Skill, Skill != nullptr))
 	{
 		PlayBlow(Event.Attacker, Event.Skill, 0.f);
 	}
 
+	FMmoEntityView* Thrower = MmoStrikes::Throw(Event.Skill) > 0.f ? Views.Find(Event.Attacker) : nullptr;
+	if (AMmoFxActor* Light = Thrower ? Thrower->ChargeFocus.Get() : nullptr)
+	{
+		// 손에 모은 불이 그대로 던져진다. 식는 불이 지팡이를 따라 땅으로 내려가지 않게 바로 거둔다.
+		Thrower->ThrownFrom = Light->GetActorLocation();
+		Light->Destroy();
+	}
 	EndCharge(Event.Attacker);
 	PlayCast(Event.Attacker, static_cast<int32>(Event.Skill), FacingOf(Event.Attacker, Event.Target));
 
@@ -1394,16 +1417,53 @@ void UMmoEntitySubsystem::ShowSkill(const MmoWorld::FCombatEvent& Event, const M
 	{
 		// 직선 스킬은 빗나갈 수 있어 맞는 연출을 미리 두지 않는다. 맞으면 피해 사건이 스킬 번호를 싣고 온다.
 		GatherLight(Event.Attacker, Skill->hit_delay_ms() * .001f, 0, static_cast<int32>(Event.Skill));
+		// 화살은 시위를 떠나는 제 규칙이 있어 두고, 지팡이의 탄만 먼저 띄운다.
+		const FMmoEntityVisual* Look = LookOf(Event.Attacker);
+		if (FMmoEntityView* View = Look && !Look->Arrow ? Views.Find(Event.Attacker) : nullptr)
+		{
+			View->EarlyShot = FMmoEarlyShot{ FPlatformTime::Seconds() + Skill->hit_delay_ms() * .001, Event.Skill, Event.Target, Skill->projectile_speed() * 100. };
+		}
 		return;
 	}
 	// 자기 중심의 범위와 그 자리에서 쓰는 스킬은 시전자에, 파티원에게 쓴 회복과 강화, 나머지는 대상에 둔다. 시전자를 받지 않았으면(0) 대상 쪽만.
 	const UMmoSession& Session = *GetWorld()->GetGameInstance()->GetSubsystem<UMmoSession>();
 	const uint32 Anchor = MmoWorld::FCombatState::EffectAnchor(*Skill, Event.Attacker, Event.Target, Session.World(), Session.Party());
-	PendingHits.Add({ FPlatformTime::Seconds() + Skill->hit_delay_ms() / 1000.0, Event.Skill, Anchor, Event.Attacker });
+	const double At = FPlatformTime::Seconds() + Skill->hit_delay_ms() / 1000.0;
+	// 소환의 이펙트는 소환수가 들어올 때 그 자리에서 튼다(ArriveSummon).
+	if (Skill->kind() != portfolio::mmo::data::SKILL_KIND_SUMMON)
+	{
+		PendingHits.Add({ At, Event.Skill, Anchor, Event.Attacker });
+	}
 	if (FMmoEntityView* View = Views.Find(Event.Attacker))
 	{
 		View->StrikingSkill = Event.Skill;
-		View->StrikingUntil = PendingHits.Last().At + .15;
+		View->StrikingUntil = At + .15;
+	}
+}
+
+void UMmoEntitySubsystem::ArriveSummon(FMmoEntityView& View, uint32 Owner, const FVector& Location, double Now, const MmoData::FGameData& Data)
+{
+	const FMmoEntityView* Caller = Views.Find(Owner);
+	// 주인이 방금 소환을 썼고 아직 다 보이지 않은 소환수가 새로 불러낸 것이다. 주인을 따라 시야에 들어온 것은 그냥 나타난다.
+	if (!View.BornAt && View.Shown.Get(0.f) < 1.f && Caller && Caller->Actor && Now < Caller->StrikingUntil)
+	{
+		const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Caller->StrikingSkill);
+		if (Skill && Skill->kind() == portfolio::mmo::data::SKILL_KIND_SUMMON)
+		{
+			View.BornAt = Now;
+			const FVector Away = Location - Caller->Actor->GetActorLocation();
+			// +X가 주인에게서 소환수 쪽이다. 지팡이의 빛이 그쪽으로 건너온다. 나온 소환수가 걸어가도 틈은 그 자리에 남는다.
+			Cues().Play(EMmoCue::SkillHit, 0, static_cast<int32>(Skill->id()), Location + Chest, FRotator(0., Away.Rotation().Yaw, 0.));
+		}
+	}
+	if (View.BornAt)
+	{
+		const double Age = Now - *View.BornAt;
+		View.Actor->SetActorScale3D(FVector(MmoCompanionPlacement::Swell(Age)));
+		if (Age > MmoCompanionPlacement::RevealSeconds + MmoCompanionPlacement::CoolSeconds)
+		{
+			View.BornAt.Reset();
+		}
 	}
 }
 
@@ -1435,14 +1495,14 @@ FVector UMmoEntitySubsystem::ImpactOf(uint32 Attacker, uint32 Target, AActor& Ac
 	return ChestOf(Actor) + FVector(0., 0., Top - Chest.Z) - Facing * FMath::Min(Reach, 110.);
 }
 
-void UMmoEntitySubsystem::PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor)
+void UMmoEntitySubsystem::PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor, EMmoCue Cue)
 {
 	AActor* At = FindActor(Anchor);
 	if (!At)
 	{
 		return;
 	}
-	AMmoFxActor* Shape = Cues().Play(EMmoCue::SkillHit, 0, static_cast<int32>(Skill), ChestOf(*At), FacingOf(Caster, Anchor));
+	AMmoFxActor* Shape = Cues().Play(Cue, 0, static_cast<int32>(Skill), ChestOf(*At), FacingOf(Caster, Anchor));
 	if (Shape)
 	{
 		Shape->Follow(SwordOf(Caster));
@@ -1450,7 +1510,7 @@ void UMmoEntitySubsystem::PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Ancho
 	const portfolio::mmo::data::SkillsRow* Row = GetWorld()->GetGameInstance()->GetSubsystem<UMmoSession>()->Data().Skill(Skill);
 	if (Shape && Row && MmoWorld::FCombatState::TargetsOther(*Row) && Row->kind() != portfolio::mmo::data::SKILL_KIND_AREA_DAMAGE)
 	{
-		Shape->Fit(FMath::Clamp(BodyHeight(Anchor) / 180., 1., 1.5));
+		Shape->Fit(HitSize(BodyHeight(Anchor)));
 		Shape->MoveImpact(ImpactOf(Caster, Anchor, *At));
 	}
 }
@@ -1541,6 +1601,14 @@ void UMmoEntitySubsystem::DrawFacingAndFlashes(double Now, float DeltaTime, cons
 		if (View.ArrowEcho)
 		{
 			DrawArrowEcho(View);
+		}
+		if (AMmoFxActor* Light = View.ChargeFocus.Get(); Light && Light->GetAttachParentActor() && View.Look)
+		{
+			const auto* Anim = Cast<UMmoAnimInstance>(ComponentsOf(*Actor).Key->GetAnimInstance());
+			if (Anim && Anim->ActionTime(View.Look->SkillMotions.FindRef(205).Get()) >= MmoStrikes::Release)
+			{
+				Light->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+			}
 		}
 		if (View.FlashUntil.IsSet())
 		{
@@ -1996,7 +2064,7 @@ void UMmoEntitySubsystem::PlayAction(uint32 Id, TSoftObjectPtr<UAnimSequence> FM
 			const auto* Class = Data.Class(Row->Key);
 			const uint32 Hit = Skill ? Skill->cast_ms() + Skill->hit_delay_ms() : !SkillId && Class ? Class->hit_delay_ms() : 0;
 			const uint32 End = Skill ? Skill->cast_ms() + Skill->action_ms() : 0;
-			Pace = MmoStrikes::Pace(MmoStrikes::Authored(Row->Key, SkillId), Sequence->GetPlayLength(), Hit * .001f - MmoStrikes::Flight(SkillId), End * .001f);
+			Pace = MmoStrikes::Pace(MmoStrikes::Authored(Row->Key, SkillId), Sequence->GetPlayLength(), Hit * .001f - MmoStrikes::Flight(SkillId) + MmoStrikes::Throw(SkillId), End * .001f);
 			From = Pace.At(From);
 		}
 		MmoCharacterLook::PlayAction(Mesh, Sequence, false, SkillId == 104 ? WhirlSeconds : 0.f, From, Pace);
@@ -2068,6 +2136,7 @@ void UMmoEntitySubsystem::DrawArrowEcho(FMmoEntityView& View)
 		}
 		Arrow->SetLifeSpan(MmoArrowFlight::EchoDuration + .1f);
 		Arrow->SetLaunchOffset(Origin - Echo.Start);
+		Arrow->Goal = Echo.Goal;
 		Echo.Arrow = Arrow;
 		UE_LOG(LogTemp, Verbose, TEXT("Wind arrow echo at %.3f s, %.0f cm/s"), T, Echo.Speed);
 	}
@@ -2111,7 +2180,8 @@ void UMmoEntitySubsystem::DrawFlight(FPendingHit& Hit, double Remaining)
 		{
 			return;
 		}
-		Hit.Origin = Mesh->GetSocketLocation(Tip);
+		Hit.Origin = bArrow ? Mesh->GetSocketLocation(Tip) : View->ThrownFrom.Get(Mesh->GetSocketLocation(Tip));
+		View->ThrownFrom.Reset();
 		// 시위가 풀리면 두 지점이 급격히 가까워진다. 이때만 발사 순간의 메시 좌표계 방향을 쓴다.
 		static const FName String(TEXT("string"));
 		Hit.Aim = Hit.Origin - Mesh->GetSocketLocation(String);
@@ -2148,6 +2218,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 {
 	const double Now = FPlatformTime::Seconds();
 	Combat.UpdateProjectiles(World, Now);
+
 	// 화살과 발광탄은 같은 수명 규칙을 따른다. 로드 중이거나 연출 상한에 걸렸다면 다음 프레임에 다시 본다.
 	const auto Flight = [this](auto& Effects, uint32 Id, uint32 Caster, const FVector& Location, uint32 Skill, bool bBasicAttack) -> AMmoFxActor*
 	{
@@ -2231,6 +2302,73 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 	// 직선 스킬은 서버의 발사 위치, 방향, 틱만 쓴다. 시전자의 현재 위치나 타깃 쪽으로 굽히지 않는다.
 	const double ServerTick = World.Clock().Now(Now);
 	const MmoData::FGameData& Data = GetWorld()->GetGameInstance()->GetSubsystem<UMmoSession>()->Data();
+	// 맞았다는 소식이 올 때까지 앞을 막은 몸의 겉면에 세워 둔다.
+	const auto Block = [&](const FVector& Start, const FVector& Direction, double Travel, uint32* Hit = nullptr)
+	{
+		for (const auto& [Id, Entity] : World.Entities())
+		{
+			const auto* Row = Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER && !Entity.Info.dead() ? Data.Monster(Entity.Info.template_id()) : nullptr;
+			if (const AActor* Body = Row ? FindActor(Id) : nullptr)
+			{
+				const double Surface = MmoArrowFlight::Stop(Start, Direction, Body->GetActorLocation(), Row->radius() * 100., Travel);
+				if (Hit && Surface < Travel)
+				{
+					*Hit = Id;
+				}
+				Travel = Surface;
+			}
+		}
+		return Travel;
+	};
+	// 직선 탄이 닿을 곳. 막는 몸이 있으면 타격이 터지는 높이, 없으면 날아갈 끝의 가슴 높이다.
+	const auto GoalOf = [&](uint32 Caster, const FVector& Start, const FVector& Direction)
+	{
+		uint32 Hit = 0;
+		const double Span = Block(Start, Direction, 800., &Hit);
+		AActor* Body = Hit ? FindActor(Hit) : nullptr;
+		const FVector End = Start + Direction * Span;
+		return FVector2D(Span, (Body ? ImpactOf(Caster, Hit, *Body).Z : AMmoTerrain::GroundZ(End.X, End.Y) + Chest.Z) - Start.Z);
+	};
+	Flying.Reset();
+	for (auto& [Id, View] : Views)
+	{
+		FMmoEarlyShot* Shot = View.EarlyShot.GetPtrOrNull();
+		const double Elapsed = Shot ? Now - Shot->At : -1.;
+		if (Elapsed < 0.)
+		{
+			continue;
+		}
+		// 놓기 전에 기절하거나 쓰러졌으면 서버도 쏘지 않는다. 0.4초가 지나도 소식이 없으면 접는다.
+		const UMmoAnimInstance* Anim = IsValid(View.Actor) && View.Look ? Cast<UMmoAnimInstance>(ComponentsOf(*View.Actor).Key->GetAnimInstance()) : nullptr;
+		if (Elapsed > .4 || !Anim || Anim->ActionTime(View.Look->SkillMotions.FindRef(Shot->Skill).Get()) < 0.f)
+		{
+			View.EarlyShot.Reset();
+			continue;
+		}
+		if (!EarlyEffects.Contains(Id))
+		{
+			Shot->Start = ChestOf(*View.Actor);
+			Shot->Direction = FacingOf(Id, Shot->Target).Vector();
+		}
+		if (AMmoFxActor* Shape = Flight(EarlyEffects, Id, Id, Shot->Start, Shot->Skill, false))
+		{
+			const double Span = Block(Shot->Start, Shot->Direction, 800.);
+			if (Shape->LeadFrom(Shot->Direction))
+			{
+				Shape->Goal = GoalOf(Id, Shot->Start, Shot->Direction);
+				Shape->Flown = FMath::Min(Shape->Reach(), Span);
+				Shape->FlownAt = Shot->At;
+			}
+			// 소식이 끝내 없어도 앞을 막은 몸까지의 6할을 넘지 않는다.
+			const double Next = MmoArrowFlight::Close(Shape->Flown, Span, Span / FMath::Max(Shot->Speed, 1.) + MmoArrowFlight::NewsDelay - (Shape->FlownAt - Shot->At), Now - Shape->FlownAt);
+			Shape->Flown = FMath::Max(Shape->Flown, FMath::Min(Next, Span * .6));
+			Shape->FlownAt = Now;
+			Shape->MoveLine(Shot->Start + Shot->Direction * Shape->Flown, Shot->Direction, FMath::Max(Shape->Flown - Shape->Reach(), 0.));
+			Flying.Add(Id);
+		}
+	}
+	Retire(EarlyEffects, Flying);
+
 	Flying.Reset();
 	for (const MmoWorld::FLineProjectile& Line : Combat.LineProjectiles())
 	{
@@ -2240,31 +2378,52 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		const FVector Start = MmoCoordinates::ToWorld(Line.X, Line.Z) + Chest;
 		const FVector Direction = MmoCoordinates::ToRotator(Line.Yaw).Vector();
 		const bool bNew = !LineEffects.Contains(Line.Id);
+		if (FMmoEntityView* Caster = bNew ? Views.Find(Line.Caster) : nullptr)
+		{
+			// 먼저 띄운 탄이 있으면 그것을 이어 쓴다.
+			TObjectPtr<AMmoFxActor> Early;
+			if (EarlyEffects.RemoveAndCopyValue(Line.Caster, Early) && IsValid(Early) && Caster->EarlyShot)
+			{
+				LineEffects.Add(Line.Id, Early);
+			}
+			Caster->EarlyShot.Reset();
+		}
 		if (AMmoFxActor* Shape = Flight(LineEffects, Line.Id, Line.Caster, Location, Line.Skill, false))
 		{
+			const bool bLed = Shape->LeadFrom(Direction);
+			if (!Shape->Goal)
+			{
+				Shape->Goal = GoalOf(Line.Caster, Start, Direction);
+			}
 			// 서버 방향을 처음 받은 순간, 화살과 같은 위치 보정으로 조준 연출을 고정한다.
 			FMmoEntityView* View = bNew ? Views.Find(Line.Caster) : nullptr;
 			if (View && View->ArrowEcho && View->ArrowEcho->Speed == 0.)
 			{
 				View->ArrowEcho->Start = Start;
 				View->ArrowEcho->Direction = Direction;
+				View->ArrowEcho->Goal = Shape->Goal.GetValue();
 				View->ArrowEcho->Speed = MmoWorld::Units::ToMeters(Line.Speed) * 100.;
 			}
 			if (AMmoFxActor* Lens = View ? View->StarLens.Get() : nullptr)
 			{
-				Lens->SetActorTransform(MmoArrowFlight::Lens(Start, Shape->GetLaunchOffset().Get(FVector::ZeroVector), Direction));
+				Lens->SetActorTransform(MmoArrowFlight::Lens(Start, Shape->GetLaunchOffset().Get(FVector::ZeroVector), Direction, Shape->Goal->X, Shape->Goal->Y));
 				View->StarLens.Reset();
 			}
-			double Travel = FVector::Dist2D(Start, Location);
-			for (const auto& [Id, Entity] : World.Entities())
+			const double Sent = FVector::Dist2D(Start, Location);
+			double Travel = Block(Start, Direction, Sent);
+			if (!Shape->IsArrow())
 			{
-				const auto* Row = Entity.Info.kind() == portfolio::mmo::ENTITY_KIND_MONSTER && !Entity.Info.dead() ? Data.Monster(Entity.Info.template_id()) : nullptr;
-				if (const AActor* Body = Row ? FindActor(Id) : nullptr)
+				const double Span = Block(Start, Direction, 800.);
+				if (bLed)
 				{
-					Travel = MmoArrowFlight::Stop(Start, Direction, Body->GetActorLocation(), Row->radius() * 100., Travel);
+					Shape->Flown = FMath::Min(Shape->Reach(), Span);
+					Shape->FlownAt = Now;
 				}
+				const double Left = (Span - Sent) / FMath::Max(MmoWorld::Units::ToMeters(Line.Speed) * 100., 1.) + MmoArrowFlight::HitDelay;
+				Travel = Shape->Flown = MmoArrowFlight::Close(Shape->Flown, Span, Left, Now - Shape->FlownAt);
+				Shape->FlownAt = Now;
 			}
-			Shape->MoveLine(Start + Direction * Travel, Direction, Travel);
+			Shape->MoveLine(Start + Direction * Travel, Direction, FMath::Max(Travel - Shape->Reach(), 0.));
 		}
 	}
 	Retire(LineEffects, Flying);
@@ -2290,7 +2449,7 @@ void UMmoEntitySubsystem::DrawCombat(const MmoWorld::FWorldState& World, MmoWorl
 		{
 			continue;
 		}
-		PlaySkillHit(PendingHits[Index].Skill, PendingHits[Index].Caster, PendingHits[Index].Anchor);
+		PlaySkillHit(PendingHits[Index].Skill, PendingHits[Index].Caster, PendingHits[Index].Anchor, EMmoCue::SkillHit);
 		PendingHits.RemoveAtSwap(Index);
 	}
 

@@ -80,6 +80,8 @@ enum class EMmoCue : uint8
 	MoveMark,
 	/** 능력을 올리는 효과가 내게 걸려 있는 동안. 키는 효과의 종류(EffectKind의 값: 3 공격력, 4 방어력). */
 	Buffed,
+	/** 스킬의 피해가 실제로 들어간 순간(서버의 피해 사건). 키는 스킬 번호. 맞아야만 나는 것(피)을 둔다. SkillHit은 칼이 닿을 시각에 나서 빗나가도 나온다. */
+	SkillWound,
 };
 
 /**
@@ -153,6 +155,10 @@ struct FMmoFxLayer
 	/** 휘두르는 칼을 따르는 겹. +X가 칼이 지나가는 쪽, +Y가 날 끝이다. 맞은 자리와 땅의 겹은 맞은 순간의 방향으로 굳고, 나머지는 칼끝에 붙어 움직인다. */
 	UPROPERTY(EditAnywhere)
 	bool bSwing = false;
+
+	/** 손에 든 칼에 겹쳐 함께 움직이는 겹(빛의 대검). 원점이 손이고 +Y가 칼끝, +X가 날이 베는 쪽이다. 휘두르는 동작이 끝나면 사라진다. */
+	UPROPERTY(EditAnywhere)
+	bool bHeld = false;
 
 	/** 형체보다 먼저 그려 뒤에 깔리는 겹(번쩍이는 심). 거리로만 순서를 정하면 심이 형체를 덮는다. */
 	UPROPERTY(EditAnywhere)

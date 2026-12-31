@@ -675,6 +675,24 @@ namespace
 			FCustomInput& Dice = Motion->Inputs.AddDefaulted_GetRef();
 			Dice.InputName = TEXT("Salt");
 			Dice.Input.Connect(0, Salt);
+			if (FCString::Strstr(Travel, TEXT("Slim")))
+			{
+				auto* Slim = NewObject<UMaterialExpressionScalarParameter>(Material);
+				Slim->ParameterName = TEXT("Slim");
+				Slim->bUseCustomPrimitiveData = true;
+				Slim->PrimitiveDataIndex = 6;
+				FCustomInput& Thin = Motion->Inputs.AddDefaulted_GetRef();
+				Thin.InputName = TEXT("Slim");
+				Thin.Input.Connect(0, Slim);
+				Material->GetExpressionCollection().AddExpression(Slim);
+			}
+			if (FCString::Strstr(Travel, TEXT("Power")))
+			{
+				// 나타나고 사라지는 정도(FadeIn, FadeOut)로 움직이기도 하는 겹.
+				FCustomInput& Shown = Motion->Inputs.AddDefaulted_GetRef();
+				Shown.InputName = TEXT("Power");
+				Shown.Input.Connect(4, Tint);
+			}
 			Material->GetExpressionCollection().AddExpression(Motion);
 			if (bWorldTravel)
 			{
@@ -757,6 +775,7 @@ namespace
 
 #include "MmoConditions.inl"
 #include "MmoPlayerVfx.inl"
+#include "MmoSkillVfx.inl"
 #include "MmoZoneAir.inl"
 
 	/** 무작위로 기울인 절단면의 교집합을 구한다. 면의 중심은 식은 돌이고 경계가 달아오른다. */

@@ -229,11 +229,11 @@ void AMmoCharacter::Flash(const FLinearColor& Color, float Weight)
 	{
 		return;
 	}
-	// 색을 덮으면(카메라 페이드) 어두운 곳까지 떠서 안개처럼 흐려진다. 밝기를 곱하면 어두운 곳은 남고 밝은 곳만 세게 빛난다.
+	// 색을 덮으면(카메라 페이드) 어두운 곳까지 떠서 안개처럼 흐려진다. 밝기를 곱하면 어두운 곳은 남는다. 크게 곱하면 화면이 한 색으로 물들어 이펙트의 모양과 심이 묻힌다.
 	// 톤매퍼의 색 표에서 곱하므로 화면을 덮는 판을 따로 그리지 않는다.
 	const FLinearColor Hue = FMath::Lerp(Color / FMath::Max(Color.GetMax(), UE_SMALL_NUMBER), FLinearColor::White, .3f);
 	View->bEnableColorScaling = true;
-	View->ColorScale = FVector::OneVector + FVector(Hue.R, Hue.G, Hue.B) * (1.3 * FMath::Min(Weight, 1.f));
+	View->ColorScale = FVector::OneVector + FVector(Hue.R, Hue.G, Hue.B) * (.45 * FMath::Min(Weight, 1.f));
 	View->SetDesiredColorScale(FVector::OneVector, .25f);
 }
 

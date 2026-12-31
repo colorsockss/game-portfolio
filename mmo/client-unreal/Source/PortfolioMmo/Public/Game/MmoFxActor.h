@@ -28,11 +28,17 @@ public:
 	/** 땅에 눕는 겹은 가슴(땅에서 1 m)에 둔 액터를 기준으로 놓였다. 다른 높이에 둔 연출은 그 차이(cm)만큼 옮겨 땅에 붙인다. */
 	void LiftGround(double Offset) { GroundLift += Offset; }
 
-	/** 큰 몸에 파묻히지 않게 발밑(가슴에서 94 cm 아래)을 기준으로 키운다. MoveImpact보다 먼저 부른다. */
+	/**
+	 * 맞은 몸의 크기에 맞춘다. 작은 몸에서는 모두 함께 줄고, 큰 몸에서는 퍼지는 거리만 는다. 선과 불티와 섬광의 굵기, 땅 자국까지 키우면
+	 * 빛이 뭉쳐 뭉뚝해 보인다. 대신 빛나는 겹을 밝게 해 흰 심을 지킨다.
+	 */
+	void Grow(double Scale);
+
+	/** 큰 몸에 파묻히지 않게 발밑(가슴에서 94 cm 아래)을 기준으로 맞춘다. MoveImpact보다 먼저 부른다. */
 	void Fit(double Scale)
 	{
 		SetActorLocation(GetActorLocation() + FVector(0., 0., 94. * (Scale - 1.)));
-		SetActorScale3D(FVector(Scale));
+		Grow(Scale);
 	}
 
 	/** 맞은 자리에서 터지는 겹(bImpact)만 그 자리(월드)로 옮긴다. */
@@ -49,6 +55,19 @@ public:
 	void SetLaunchOffset(const FVector& Offset);
 	const TOptional<FVector>& GetLaunchOffset() const { return LaunchOffset; }
 	void MoveLine(const FVector& Position, const FVector& Direction, double Travel);
+
+	/**
+	 * 지팡이의 탄이 지금까지 난 거리(cm)와 그때(초). 지팡이 끝은 몸보다 1 m 넘게 앞에 있어, 거기서 떠나 남은 길을 고르게 난다(MmoArrowFlight::Close).
+	 */
+	double Flown = 0.;
+	double FlownAt = 0.;
+	/** 진행 방향으로 앞선 몫을 Reach로 옮긴다. 처음 한 번만 하고, 그때 참을 돌려준다. */
+	bool LeadFrom(const FVector& Direction);
+	/** 직선 발사체가 닿을 곳(거리와 높이 차이, cm). 도중에 바꾸면 궤적이 꺾이므로 처음 것을 지킨다. */
+	TOptional<FVector2D> Goal;
+	bool IsArrow() const { return !BoltBody; }
+	/** 옮긴 몫(cm). 화살에는 없다. */
+	double Reach() const { return Forward.Get(0.); }
 
 	/** 남은 겹을 FinishSeconds 동안 흐리고 끝낸다(시전이 끝나거나 끊김). */
 	void Finish();
@@ -82,6 +101,9 @@ private:
 	/** 땅에 눕는 겹이 솟은 땅에 묻히지 않게 더 띄우는 높이(cm). */
 	double GroundLift = 0.0;
 
+	/** 땅에 눕는 겹의 배율. 액터를 키운 만큼 되돌린다. */
+	double GroundScale = 1.;
+
 	/** 맞은 자리에서 터지는 겹을 옮기는 거리(액터에 대한 것, cm). */
 	FVector ImpactShift = FVector::ZeroVector;
 
@@ -113,6 +135,7 @@ private:
 
 	/** 발사 순간의 기준점에서 수정 또는 화살촉까지의 벡터. 이후 손의 움직임을 따라가지 않는다. */
 	TOptional<FVector> LaunchOffset;
+	TOptional<double> Forward;
 
 	float Age = 0.0f;
 	/** Finish가 불린 때의 Age(아니면 음수). */

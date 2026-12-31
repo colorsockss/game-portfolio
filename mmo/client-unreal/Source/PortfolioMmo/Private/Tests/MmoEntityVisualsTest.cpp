@@ -99,7 +99,7 @@ bool FMmoLookPathsTest::RunTest(const FString& Parameters)
 		if (const UAnimSequence* Motion = Dedicated ? Dedicated : Look ? Look->Skill.LoadSynchronous() : nullptr)
 		{
 			// 화살과 불덩이는 손을 떠나는 때가 동작의 때다.
-			const float Hit = (Skill.cast_ms() + Skill.hit_delay_ms()) * .001f - MmoStrikes::Flight(Skill.id());
+			const float Hit = (Skill.cast_ms() + Skill.hit_delay_ms()) * .001f - MmoStrikes::Flight(Skill.id()) + MmoStrikes::Throw(Skill.id());
 			const MmoStrikes::FPace Pace = MmoStrikes::Pace(MmoStrikes::Authored(0, Skill.id()), Motion->GetPlayLength(), Hit, (Skill.cast_ms() + Skill.action_ms()) * .001f);
 			TestTrue(FString::Printf(TEXT("Skill %u keeps a believable pace (%.2f, %.2f)"), Skill.id(), Pace.Rate, Pace.Recovery), Pace.Rate >= 1.f && Pace.Rate <= 2.6f && Pace.Recovery >= .95f && Pace.Recovery <= 1.5f);
 			TestTrue(FString::Printf(TEXT("Skill %u strikes on its authored pose"), Skill.id()), FMath::IsNearlyEqual(Pace.At(Hit), MmoStrikes::Authored(0, Skill.id()), .001f));

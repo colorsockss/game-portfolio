@@ -18,12 +18,24 @@ namespace MmoArrowFlight
 		return Speed * FMath::Clamp(ActionTime - EchoStart, 0.f, EchoDuration);
 	}
 
-	// 시작과 끝에서 활의 보정 속도가 0이 되게 한다. 궤적의 접선으로 화살촉과 깃 방향을 함께 정한다.
-	inline FPath Line(const FVector& Launch, const FVector& Direction, double Travel)
+	// 활이나 지팡이의 끝(Launch)에서 닿을 곳까지 곧게 난다. Span은 그곳까지의 거리, Rise는 서버의 궤도(땅에서 1 m)보다 높은 만큼이다.
+	// 처음 몇 m에서 높이를 맞추면 탄이 땅으로 내려갔다가 날아가는 것처럼 꺾인다.
+	inline FPath Line(const FVector& Launch, const FVector& Direction, double Travel, double Span, double Rise)
 	{
-		const double Distance = FMath::Max(475., 2. * Launch.Size());
-		const double T = FMath::Clamp(Travel / Distance, 0., 1.);
-		return {Launch * (1. - T * T * (3. - 2. * T)), Direction - Launch * (6. * T * (1. - T) / Distance)};
+		// 바로 앞의 적에게도 화살이 거꾸로 날지 않게 한다.
+		const double Distance = FMath::Max3(Span, 2. * Launch.Size(), 1.);
+		const FVector Goal = FVector::UpVector * Rise;
+		return { FMath::Lerp(Launch, Goal, FMath::Clamp(Travel / Distance, 0., 1.)), Direction + (Goal - Launch) / Distance };
+	}
+
+	// 내 동작은 누른 순간 시작하지만 서버의 탄은 틱과 왕복만큼, 맞았다는 소식은 틱 하나쯤 늦게 온다(초).
+	inline constexpr double NewsDelay = .08;
+	inline constexpr double HitDelay = .04;
+
+	// 놓는 순간 띄운 탄이 남은 길을 남은 시간으로 나눠 고르게 난다. 제 속도로 나갔다가 서버를 기다리면 중간에 멈칫한다.
+	inline double Close(double Flown, double Span, double SecondsLeft, double DeltaSeconds)
+	{
+		return Flown + FMath::Max(Span - Flown, 0.) * FMath::Clamp(DeltaSeconds / FMath::Max3(SecondsLeft, DeltaSeconds, .001), 0., 1.);
 	}
 
 	// 직선 화살이 앞을 막은 몸의 겉면까지 나아간 거리. 맞았다는 소식은 한두 틱 늦게 오므로 그때까지 겉면에 세워 둔다.
@@ -36,10 +48,10 @@ namespace MmoArrowFlight
 
 	// 별빛 관통의 두 고리 중심은 로컬 X축의 0 cm와 100 cm다. 투사체가 활을 떠나 처음 두 고리를
 	// 통과하는 위치를 본체와 같은 보간으로 구한다. 쏜 뒤에는 표적을 따라가지 않는다.
-	inline FTransform Lens(const FVector& Start, const FVector& Launch, const FVector& Direction)
+	inline FTransform Lens(const FVector& Start, const FVector& Launch, const FVector& Direction, double Span = 800., double Rise = 0.)
 	{
-		const FVector First = Direction * 31. + Line(Launch, Direction, 31.).Offset;
-		const FVector Second = Direction * 96. + Line(Launch, Direction, 96.).Offset;
+		const FVector First = Direction * 31. + Line(Launch, Direction, 31., Span, Rise).Offset;
+		const FVector Second = Direction * 96. + Line(Launch, Direction, 96., Span, Rise).Offset;
 		const FVector Axis = Second - First;
 		return FTransform(Axis.Rotation(), Start + First, FVector(Axis.Size() / 100., 1., 1.));
 	}

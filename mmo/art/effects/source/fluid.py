@@ -155,6 +155,10 @@ print(f"[fluid] {KIND}: fire {sheet[...,0].max():.2f}, light {np.percentile(shee
 if SETTINGS["fuel"]:
     sheet[..., 0] = np.clip(sheet[..., 0] / np.percentile(sheet[..., 0][sheet[..., 0] > .05], 99), 0, 1)
 sheet[..., 1] = np.clip(sheet[..., 1] / np.percentile(sheet[..., 1][sheet[..., 2] > .3], 99.5), 0, 1)
+# 표본 24개의 렌더링 잡음을 걷는다. 게임에서 두세 배로 늘어나면 연기에 자갈이 박힌 것처럼 보인다. 불(R)은 잡음이 없어 그대로 둔다.
+for _ in range(2):
+    for side in (0, 1):
+        sheet[..., 1:3] = sum(w * np.roll(sheet[..., 1:3], n, side) for n, w in zip(range(-2, 3), (.0625, .25, .375, .25, .0625)))
 # 칸의 가장자리에 닿은 연기가 네모나게 잘리지 않게 한다.
 axis = np.abs((np.arange(SIZE) + .5) / SIZE * 2 - 1)
 fade = np.clip((1 - axis) / .14, 0, 1)

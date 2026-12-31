@@ -350,35 +350,35 @@ elif os.environ.get("MMO_RINGS_ONLY") != "1":
     player_silhouette()
 
 # 네 방향의 금제 마름모에 청록색 돌을 물리고 천천히 돌린다. 고르게 닫힌 테두리는 도형으로 보이므로, 돌에서 가장 굵고 사이에서 끊어지는 초승달 네 조각으로 잇는다.
-# 먼 시점에서는 작은 홈을 줄이고 금테를 남긴다.
+# 먼 시점에서는 작은 홈을 줄이고 금테를 남긴다. 큰 몬스터에서는 고리만 넓어지고 테의 굵기와 돌의 크기는 사람 크기의 고리(지름 1.62 m)와 같다.
 build('M_TargetSigil', """
 float sn = sin(ResolvedView.GameTime*.4), cs = cos(ResolvedView.GameTime*.4); float2 o = float2(p.x*cs-p.y*sn,p.x*sn+p.y*cs);
 float2 q = float2(max(abs(o.x),abs(o.y)), min(abs(o.x),abs(o.y)));
-float span = (q.x-q.y)/max(r,.01), thick = .004+.024*smoothstep(.02,.85,span), open_ = smoothstep(.03,.14,span);
-float facet = abs(q.x - .811) + q.y*1.36;
+float wide = max(length(TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.)))/1.62,1.), fw = w*wide;
+float span = (q.x-q.y)/max(r,.01), thick = (.004+.024*smoothstep(.02,.85,span))/wide, open_ = smoothstep(.03,.14,span);
+float2 local = float2(q.x-.811, q.y*1.36)*wide; float facet = abs(local.x) + local.y;
 float fine = 1. - smoothstep(.008,.032,w);
 float rim = (1.-smoothstep(thick-w,thick+w,abs(r-.807)))*open_;
 float cut = smoothstep(.024,.088,abs(q.x-q.y));
-float thread = (1.-smoothstep(.005-w,.005+w,abs(r-.74))) * cut;
-float setting = 1.-smoothstep(.114-w,.114+w,facet);
-float shoulders = 1.-smoothstep(.024-w,.024+w,abs(facet-.134));
-shoulders *= 1.-smoothstep(.03,.078,abs(q.x-.814));
+float thread = (1.-smoothstep(.005/wide-w,.005/wide+w,abs(r-.74))) * cut;
+float setting = 1.-smoothstep(.114-fw,.114+fw,facet);
+float shoulders = 1.-smoothstep(.024-fw,.024+fw,abs(facet-.134));
+shoulders *= 1.-smoothstep(.03,.078,abs(local.x-.003));
 float face = max(setting,max(.83*shoulders,max(rim,.73*thread)));
-float backing = (1.-smoothstep(.047-w,.047+w,abs(r-.80)))*open_;
-float warm = exp2(-pow((r-.80)*13.,2.))*open_*(1.-face);
-float ink = 1.-smoothstep(.135-w,.135+w,facet);
+float backing = (1.-smoothstep(.047/wide-w,.047/wide+w,abs(r-.80)))*open_;
+float warm = exp2(-pow((r-.80)*13.*wide,2.))*open_*(1.-face);
+float ink = 1.-smoothstep(.135-fw,.135+fw,facet);
 float edge = .58-.34*p.y+.15*p.x;
-float bevel = saturate(.5+(.807-r)*39.);
+float bevel = saturate(.5+(.807-r)*39.*wide);
 float3 brass = lerp(float3(.83,.32,.044),float3(2.55,1.72,.56),saturate(edge+.64*bevel-.28));
-brass = lerp(brass,lerp(float3(1.28,.48,.04),float3(3.1,2.28,.99),saturate(.5+(q.x-.811)*-10.)),setting);
-float seat = 1.-smoothstep(.079-w,.079+w,facet);
-float stone = 1.-smoothstep(.055-w,.055+w,facet);
-float glint = saturate(1.-abs(q.x-.792)*32.-q.y*22.);
-float2 local = float2(q.x-.811, q.y*1.36);
-float slope = smoothstep(-w,w,abs(local.x)-local.y);
-float lightSide = 1.-smoothstep(-w,w,local.x);
+brass = lerp(brass,lerp(float3(1.28,.48,.04),float3(3.1,2.28,.99),saturate(.5-local.x*10.)),setting);
+float seat = 1.-smoothstep(.079-fw,.079+fw,facet);
+float stone = 1.-smoothstep(.055-fw,.055+fw,facet);
+float glint = saturate(1.-abs(local.x+.019)*32.-local.y*16.2);
+float slope = smoothstep(-fw,fw,abs(local.x)-local.y);
+float lightSide = 1.-smoothstep(-fw,fw,local.x);
 float reflecting = lerp(.24,.69*lightSide+.11,slope);
-float table = 1.-smoothstep(.022-w,.022+w,facet);
+float table = 1.-smoothstep(.022-fw,.022+fw,facet);
 float3 jewel = lerp(float3(.004,.018,.039),float3(.027,.57,.68),stone*reflecting);
 jewel = lerp(jewel,float3(.01,.18,.24),table);
 jewel += stone*glint*float3(.28,.64,.66);

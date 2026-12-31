@@ -11,6 +11,7 @@
 
 #include "MmoEntitySubsystem.generated.h"
 
+enum class EMmoCue : uint8;
 class AStaticMeshActor;
 class AMmoFxActor;
 class UMmoCueSubsystem;
@@ -43,7 +44,21 @@ struct FMmoArrowEcho
 	FVector Start = FVector::ZeroVector;
 	FVector Direction = FVector::ZeroVector;
 	double Speed = 0.;
+	/** 첫 화살과 같은 곳으로 난다(AMmoFxActor::Goal). */
+	FVector2D Goal = FVector2D(800., 0.);
 	TWeakObjectPtr<AMmoFxActor> Arrow;
+};
+
+/** 놓는 순간 먼저 띄우는 직선 탄. 서버의 탄이 오면 그것이 이어받는다. */
+struct FMmoEarlyShot
+{
+	double At = 0.;
+	uint32 Skill = 0;
+	uint32 Target = 0;
+	/** 초당 cm. */
+	double Speed = 0.;
+	FVector Start = FVector::ZeroVector;
+	FVector Direction = FVector::ZeroVector;
 };
 
 /**
@@ -79,6 +94,7 @@ struct FMmoEntityView
 	/** 별빛 관통을 준비하는 동안만 들고 있는 두 고리. 발사 뒤에는 이펙트의 수명만 남는다. */
 	TWeakObjectPtr<AMmoFxActor> StarLens;
 	TOptional<FMmoArrowEcho> ArrowEcho;
+	TOptional<FMmoEarlyShot> EarlyShot;
 
 	/** 트는 공격·스킬이 맞는 때와 덮어도 되는 때(초), 그때까지 기다리는 다음 동작(스킬 0이면 평타)의 시작·맞는 때. */
 	double StrikeAt = 0.0;
@@ -99,6 +115,8 @@ struct FMmoEntityView
 	TOptional<float> MeshWorldYaw;
 	/** 주인의 실루엣과 겹칠 때의 정령 표시 오프셋(cm). */
 	TOptional<float> SummonSlide;
+	/** 소환수가 이펙트와 함께 드러나는 동안 그 주문이 발동한 때(초). 시야에 걸어 들어온 소환수는 비어 있다. */
+	TOptional<double> BornAt;
 	/** 가까운 일반 몬스터가 겹칠 때의 표시 위치 보정. 서버의 월드 모델에는 넣지 않는다. */
 	FVector CrowdShift = FVector::ZeroVector;
 	FVector CrowdGoal = FVector::ZeroVector;
@@ -134,6 +152,8 @@ struct FMmoEntityView
 	/** 그 시전의 연출(104. 시전이 끝나거나 끊기거나 개체가 나가면 흐리고 끝냄): 발밑의 문양과 손에 모이는 빛. */
 	TWeakObjectPtr<AMmoFxActor> ChargeSeal;
 	TWeakObjectPtr<AMmoFxActor> ChargeFocus;
+	/** 시전이 끝난 순간 손에 모은 불이 있던 곳. 불덩이가 여기서 떠난다. */
+	TOptional<FVector> ThrownFrom;
 };
 
 /** 펫 하나를 그리는 것(96): 액터(AMmoEntityActor. 표에 그 펫의 줄이 없으면 자리 표시 구)와 그린 자리. */
@@ -347,6 +367,10 @@ private:
 	UPROPERTY()
 	TMap<uint32, TObjectPtr<AMmoFxActor>> LineEffects;
 
+	/** 먼저 띄웠고 아직 서버의 탄을 받지 못한 것. 키는 쏜 쪽이다. */
+	UPROPERTY()
+	TMap<uint32, TObjectPtr<AMmoFxActor>> EarlyEffects;
+
 	/** 타격까지의 시간 뒤에 틀 스킬의 맞는 연출: 틀 때(초), 스킬, 그 자리의 개체, 시전자(연출의 방향. 104). */
 	struct FPendingHit
 	{
@@ -397,6 +421,9 @@ private:
 	/** 시전자가 그 개체를 보는 방향(같거나 없으면 시전자의 방향). */
 	FRotator FacingOf(uint32 Caster, uint32 Target) const;
 
+	/** 방금 불러낸 소환수를 빛의 틈에서 내보낸다: 이펙트를 그 자리에서 틀고, 틈이 벌어질 때까지 감췄다가 작게 나타나 제 크기로 커진다. */
+	void ArriveSummon(FMmoEntityView& View, uint32 Owner, const FVector& Location, double Now, const MmoData::FGameData& Data);
+
 	/** 그 기사가 휘두르는 칼의 자취. 없으면 null이다. */
 	const UMmoSwordWake* SwordOf(uint32 Id) const;
 
@@ -404,7 +431,7 @@ private:
 	FVector ImpactOf(uint32 Attacker, uint32 Target, AActor& Actor) const;
 
 	/** 스킬이 맞는 연출. 한 대상을 맞히는 스킬은 섬광과 불꽃을 맞은 자리로 옮긴다. */
-	void PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor);
+	void PlaySkillHit(uint32 Skill, uint32 Caster, uint32 Anchor, EMmoCue Cue);
 
 	/** 그릴 다른 플레이어(59). */
 	MmoWorld::FDrawSelection Drawing;

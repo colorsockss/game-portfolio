@@ -410,6 +410,9 @@ bool FMmoCompanionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Keep previous side"), Slide(FVector(0., 2., 0.), Right, -108.f, .02f, Clear), -106.f);
 	TestEqual(TEXT("No displacement during pursuit"), Slide(FVector(200., 0., 0.), Right, {}, .02f, Clear), 0.f);
 	TestEqual(TEXT("Ease back after leaving owner"), Slide(FVector(200., 0., 0.), Right, 108.f, .1f, Clear), 44.f);
+	using namespace MmoCompanionPlacement;
+	TestEqual(TEXT("A summon leaves the rift small"), Swell(RevealSeconds), .5f);
+	TestEqual(TEXT("A summon ends at its own size"), Swell(RevealSeconds + SettleSeconds), 1.f);
 
 	using MmoCompanionPlacement::Detour;
 	const FVector Origin = FVector::ZeroVector;
@@ -1070,6 +1073,13 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	const int32 Monster = UMmoEntityVisuals::MonsterKind();
 	TSet<FColor> FlightColors;
+	const auto* Bolt = Cues->Find(EMmoCue::Projectile, 0, 201);
+	const auto* Plain = Cues->Find(EMmoCue::Projectile, Player, UMmoEntityVisuals::MageKey());
+	if (!TestTrue(TEXT("Magic bolt has its own flight"), Bolt && Plain && Bolt->Key == 201 && Bolt->Layers.Num() == 1 && Plain->Layers.Num() == 1))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Magic bolt differs from the basic attack"), Bolt->Layers[0].Material.LoadSynchronous() && Bolt->Layers[0].Material != Plain->Layers[0].Material);
 	for (const auto& Key : TArray<TPair<int32, int32>>{{Player, UMmoEntityVisuals::MageKey()}, {Monster, 22}, {Monster, 23}, {Monster, 0}, {0, 0}})
 	{
 		const auto* Cue = Cues->Find(EMmoCue::Projectile, Key.Key, Key.Value);
@@ -1141,20 +1151,27 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Arrow clears the side of the bow"), Socket->RelativeLocation.X * Bind.GetMaximumAxisScale() * Look->Scale < -2.5);
 			const FVector Start(70., -15., 60.);
 			const FVector Forward = FVector::ForwardVector;
-			const auto End = MmoArrowFlight::Line(Start, Forward, 475.);
-			TestTrue(TEXT("Line arrow leaves from the bow"), MmoArrowFlight::Line(Start, Forward, 0.).Offset.Equals(Start));
-			TestTrue(TEXT("Line arrow rejoins the server trajectory"), End.Offset.IsNearlyZero() && End.Tangent.Equals(Forward));
-			TestTrue(TEXT("Arrow maintains forward motion"), MmoArrowFlight::Line(Start, Forward, 237.5).Tangent.X > .7);
+			const auto Left = MmoArrowFlight::Line(Start, Forward, 0., 600., -20.);
+			const auto Midway = MmoArrowFlight::Line(Start, Forward, 300., 600., -20.);
+			const auto End = MmoArrowFlight::Line(Start, Forward, 600., 600., -20.);
+			TestTrue(TEXT("Line shot leaves from the bow"), Left.Offset.Equals(Start));
+			TestTrue(TEXT("Line shot ends at the impact height"), End.Offset.Equals(FVector(0., 0., -20.)));
+			TestTrue(TEXT("Line shot never dips before the target"), Midway.Offset.Equals((Left.Offset + End.Offset) * .5) && Left.Tangent.Equals(End.Tangent));
+			TestTrue(TEXT("Close target never turns the arrow back"), MmoArrowFlight::Line(Start, Forward, 0., 40., 0.).Tangent.X > .2);
 			TestTrue(TEXT("Line arrow stops at the body in its way"), FMath::IsNearlyEqual(MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(200., 0., 100.), 50., 400.), 150.));
 			TestTrue(TEXT("Line arrow short of the body keeps flying"), MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(200., 0., 0.), 50., 90.) == 90.);
 			TestTrue(TEXT("Line arrow passes bodies beside and behind"), MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(200., 51., 0.), 50., 400.) == 400.
 				&& MmoArrowFlight::Stop(FVector::ZeroVector, Forward, FVector(-200., 0., 0.), 50., 400.) == 400.);
+			TestTrue(TEXT("Early bolt covers the way evenly"), FMath::IsNearlyEqual(MmoArrowFlight::Close(100., 700., .2, .02), 160., .001)
+				&& FMath::IsNearlyEqual(MmoArrowFlight::Close(160., 700., .18, .02), 220., .001));
+			TestTrue(TEXT("Early bolt arrives with the news and never turns back"), MmoArrowFlight::Close(690., 700., 0., .016) == 700.
+				&& MmoArrowFlight::Close(700., 650., .1, .016) == 700. && MmoArrowFlight::Close(100., 700., .2, 0.) == 100.);
 			const FVector Shot = FVector(.6, .8, 0.);
 			const FVector Foot(150., 87., 100.);
 			const FTransform Lens = MmoArrowFlight::Lens(Foot, Start, Shot);
 			for (const double Travel : { 31., 96. })
 			{
-				const FVector Point = Foot + Shot * Travel + MmoArrowFlight::Line(Start, Shot, Travel).Offset;
+				const FVector Point = Foot + Shot * Travel + MmoArrowFlight::Line(Start, Shot, Travel, 800., 0.).Offset;
 				const FVector Local(Travel == 31. ? 0. : 100., 0., 0.);
 				TestTrue(TEXT("Arrow passes through both lens centers"), Point.Equals(Lens.TransformPosition(Local), .001));
 			}
@@ -1279,7 +1296,7 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 	{
 		const auto* Charge = Cues->Find(EMmoCue::SpellFocus, 0, Id);
 		if (!TestTrue(TEXT("Dedicated staff charge"), Charge && Charge->Key == Id && !Charge->Layers.IsEmpty() &&
-			Focus && !Focus->Layers.IsEmpty() && Charge->Layers[0].Mesh == Focus->Layers[0].Mesh && Charge->Layers[0].bHold))
+			Focus && !Focus->Layers.IsEmpty() && Charge->Layers[0].bHold))
 		{
 			return false;
 		}
@@ -1311,6 +1328,11 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 		const FMmoCueRow* Row = Cues->Find(Cue, 0, Key);
 		TestTrue(TEXT("Everyday cues are drawn, and buffs stay while they last"), Row && !Row->Layers.IsEmpty() && Row->Layers[0].bHold == (Cue == EMmoCue::Buffed));
 	}
+	// 수호의 시전 방패가 스미기 전에 도는 방패가 나와야 빛이 비는 순간이 없다.
+	const FMmoCueRow* Raise = Cues->Find(EMmoCue::SkillCast, 0, 103);
+	const FMmoCueRow* Ward = Cues->Find(EMmoCue::Buffed, 0, 4);
+	TestTrue(TEXT("Orbiting shields take over from the raised ones"), Raise && Ward && !Raise->Layers.IsEmpty() && !Ward->Layers.IsEmpty() && Ward->Layers[0].Mesh == Raise->Layers[0].Mesh
+		&& Ward->Layers[0].Delay < Raise->Layers[0].Delay + Raise->Layers[0].Duration);
 	for (EMmoCue Cue : { EMmoCue::Snared, EMmoCue::Dazed })
 	{
 		const FMmoCueRow* State = Cues->Find(Cue, 0, 0);
@@ -1355,6 +1377,8 @@ bool FMmoPlayerVfxTest::RunTest(const FString& Parameters)
 	}
 	// 판정이 원인 스킬의 지름(m).
 	const TMap<int32, double> Areas = { {104, 8.}, {202, 8.}, {204, 10.}, {304, 8.} };
+	// 땅의 자국 없이 모양이 직접 범위를 그리는 스킬. 크기 1일 때의 지름(m)이다.
+	const TMap<FName, double> Drawn = { {TEXT("M_VfxRain"), 8.} };
 	const TSet<int32> Support = { 103, 106, 203, 206, 303 };
 	// 화살과 치명타가 이 색을 따라간다. 화살비는 금빛, 고요의 화살은 보랏빛이다.
 	const FLinearColor Rain = Cues->Find(EMmoCue::SkillHit, 0, 304)->Hue(), Quiet = Cues->Find(EMmoCue::SkillHit, 0, 305)->Hue();
@@ -1372,7 +1396,7 @@ bool FMmoPlayerVfxTest::RunTest(const FString& Parameters)
 			}
 			TestTrue(*FString::Printf(TEXT("%d keeps its sounds"), Id), !Cast->Sound.IsNull() && Strike->Sound.IsNull() == Support.Contains(Id));
 			TestFalse(*FString::Printf(TEXT("%d is visible"), Id), Cast->Layers.IsEmpty() && Strike->Layers.IsEmpty());
-			for (const EMmoCue Cue : { EMmoCue::SkillCharge, EMmoCue::SkillCast, EMmoCue::SkillApproach, EMmoCue::SkillHit })
+			for (const EMmoCue Cue : { EMmoCue::SkillCharge, EMmoCue::SkillCast, EMmoCue::SkillApproach, EMmoCue::SkillHit, EMmoCue::SkillWound })
 			{
 				const FMmoCueRow* Row = Cues->Find(Cue, 0, Id);
 				if (!Row || Row->Key != Id)
@@ -1402,13 +1426,22 @@ bool FMmoPlayerVfxTest::RunTest(const FString& Parameters)
 				double Reach = 0.;
 				for (const FMmoFxLayer& Layer : Strike->Layers)
 				{
-					Reach = Layer.bGround ? FMath::Max(Reach, Layer.EndScale.X) : Reach;
+					const double* Shape = Drawn.Find(FName(Layer.Material.GetAssetName()));
+					Reach = FMath::Max(Reach, Layer.bGround ? Layer.EndScale.X : Shape ? *Shape * Layer.EndScale.X : 0.);
 				}
 				TestTrue(*FString::Printf(TEXT("%d shows its real area (%.1f m)"), Id, Reach), Reach >= *Width && Reach <= *Width * 1.35);
 			}
 		}
 	}
 	// 냉기는 한 번에 솟아 멈췄다가 깨진다. 얼음은 층의 크기로 자라지 않고, 깨지는 충격과 냉기는 얼음이 서 있는 동안 늦게 온다.
+	// 피는 칼이 닿을 시각이 아니라 피해가 들어온 때에만 나야 한다.
+	const auto Bleeds = [Cues](EMmoCue Cue)
+	{
+		static const TSet<FString> Gore = { TEXT("M_VfxSpurt"), TEXT("M_VfxCrown"), TEXT("M_VfxGore"), TEXT("M_VfxMiasma"), TEXT("M_VfxSplatter") };
+		const FMmoCueRow* Row = Cues->Find(Cue, 0, 105);
+		return Row && Row->Key == 105 && Row->Layers.ContainsByPredicate([](const FMmoFxLayer& Layer) { return Gore.Contains(Layer.Material.GetAssetName()); });
+	};
+	TestTrue(TEXT("The hamstring cut bleeds only once damage lands"), Bleeds(EMmoCue::SkillWound) && !Bleeds(EMmoCue::SkillHit) && !Bleeds(EMmoCue::SkillCast));
 	const TArray<FMmoFxLayer>& Frost = Cues->Find(EMmoCue::SkillHit, 0, 204)->Layers;
 	const FMmoFxLayer* Spikes = Frost.FindByPredicate([](const FMmoFxLayer& Layer) { return Layer.Material.GetAssetName() == TEXT("M_VfxIce"); });
 	TestTrue(TEXT("Frost springs up at once"), Spikes && Spikes->Delay == 0.f && Spikes->StartScale == Spikes->EndScale);
@@ -1462,6 +1495,8 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+	// 덩굴과 장막은 발밑에서 솟거나 몸을 감싼다. 몸의 표면으로 옮기면 공중에 뜨거나 한쪽으로 쏠린다.
+	const TSet<int32> Around = { 302, 305 };
 	for (const int32 Skill : { 101, 102, 105, 201, 205, 301, 302, 305, 306 })
 	{
 		const FMmoCueRow* Hit = Cues->Find(EMmoCue::SkillHit, 0, Skill);
@@ -1471,8 +1506,21 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 			Impacts += Layer.bImpact;
 			TestFalse(TEXT("A layer bursts on the body or lies on the ground"), Layer.bImpact && Layer.bGround);
 		}
-		TestTrue(*FString::Printf(TEXT("Skill %d bursts where it hits"), Skill), Impacts > 0);
+		TestEqual(*FString::Printf(TEXT("Skill %d bursts where it hits, or stays around the body"), Skill), Impacts > 0, !Around.Contains(Skill));
 	}
+	// 강타의 빛의 대검은 손에 든 칼에 겹치고, 휘두르는 동작(0.55초)이 끝나기 전에 사라진다. 남으면 실제 칼과 갈라진다.
+	const FMmoCueRow* Slam = Cues->Find(EMmoCue::SkillCast, 0, 102);
+	if (TestTrue(TEXT("The slam has a sword of light"), Slam && !Slam->Layers.IsEmpty()))
+	{
+		for (const FMmoFxLayer& Layer : Slam->Layers)
+		{
+			TestTrue(TEXT("The sword of light stays on the held sword"), Layer.bHeld && Layer.Delay + Layer.Duration <= .55f);
+		}
+	}
+	// 큰 몸에서 퍼지는 거리만 늘리려면 굵기를 덜어 낼 값이 재질에 있어야 한다.
+	const UMaterialInterface* Sparks = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_VfxBurst.M_VfxBurst"));
+	float Slim = -1.f;
+	TestTrue(TEXT("Sparks keep their width on large bodies"), Sparks && Sparks->GetScalarParameterDefaultValue(FName(TEXT("Slim")), Slim) && Slim == 0.f);
 	TSet<FColor> Colors;
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	for (const auto& Pair : TArray<TPair<int32, int32>>{

@@ -35,6 +35,15 @@ namespace MmoStrikes
 		return Skill == 304 ? .7f : Skill == 205 ? .2f : Skill == 305 ? .15f : 0.f;
 	}
 
+	/** 동작의 치는 때가 놓는 때보다 늦은 만큼(초). 화염구는 지팡이를 내려치기 시작하는 높은 곳에서 놓는다. 내려친 끝에서 놓으면 불덩이가 땅으로 내려갔다가 날아간다. */
+	inline float Throw(uint32 Skill)
+	{
+		return Skill == 205 ? .08f : 0.f;
+	}
+
+	/** 손에 모은 불이 지팡이를 더 따라가지 않는 자세(동작의 초). 소식이 늦어도 불덩이는 이 높이에서 떠난다. */
+	inline constexpr float Release = 1.87f;
+
 	/** 화살비의 연출은 맞기 이만큼(초) 앞에 시작한다. 땅에 그늘이 지고 화살이 떨어져, 첫 줄이 박힐 때 피해가 난다. */
 	inline float Lead(uint32 Skill)
 	{

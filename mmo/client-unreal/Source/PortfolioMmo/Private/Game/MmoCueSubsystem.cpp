@@ -325,7 +325,9 @@ AMmoFxActor* UMmoCueSubsystem::StartProjectile(int32 Kind, int32 Key, const FMmo
 	const FMmoFxLayer* Bolt = nullptr;
 	if (!bArrow)
 	{
-		const FMmoCueRow* Shot = Row(EMmoCue::Projectile, Kind, Key);
+		// 스킬에 제 탄이 있으면(마력탄) 그것을, 없으면 시전자의 탄을 쓴다.
+		const FMmoCueRow* Own = Skill ? Row(EMmoCue::Projectile, 0, Skill) : nullptr;
+		const FMmoCueRow* Shot = Own && Own->Key == Skill ? Own : Row(EMmoCue::Projectile, Kind, Key);
 		if (!Shot || Shot->Layers.IsEmpty() || !Shot->Layers[0].Mesh.IsValid() || !Shot->Layers[0].Material.IsValid())
 		{
 			return nullptr;

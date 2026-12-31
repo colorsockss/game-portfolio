@@ -5,6 +5,19 @@
 /** 동행 개체의 표시 위치만 조정한다. 이동 좌표와 줍기·전투 판정에는 쓰지 않는다. */
 namespace MmoCompanionPlacement
 {
+	/** 소환이 발동하고 빛의 틈이 벌어지기까지(초). 그때까지 소환수의 몸을 감춘다. */
+	inline constexpr double RevealSeconds = .22;
+	/** 틈이 벌어진 뒤 제 크기를 찾는 시간(초)과, 달아오른 몸이 제 색으로 식는 시간(초). */
+	inline constexpr double SettleSeconds = .28;
+	inline constexpr double CoolSeconds = .4;
+
+	/** 소환수가 틈에서 나오는 크기. 작게 나타나 제 크기를 살짝 넘었다가 돌아온다. */
+	inline float Swell(double Age)
+	{
+		const float Left = 1.f - static_cast<float>(FMath::Clamp((Age - RevealSeconds) / SettleSeconds, 0., 1.));
+		return FMath::Lerp(.5f, 1.f, 1.f - 2.70158f * Left * Left * Left + 1.70158f * Left * Left);
+	}
+
 	/** 평소 폭, 좁은 폭 순서로 빈 쪽을 찾는다. 반대로 비킬 때도 겹침이 늘어서는 안 된다. */
 	inline float Clearance(float Gap, float Lateral, float Preferred, TFunctionRef<bool(float)> CanPlace)
 	{

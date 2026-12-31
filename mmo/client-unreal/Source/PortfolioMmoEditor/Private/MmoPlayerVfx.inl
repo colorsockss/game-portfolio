@@ -33,6 +33,32 @@ UStaticMesh* BuildSwarm(const TCHAR* Path, int32 Count, int32 Segments, UMateria
 	return MmoMeshBuilder::Create(Path, Points, UVs, Triangles, &Material, false);
 }
 
+/** 셰이더가 휘어 쓰는 면(나선, 방패, 장막). BuildSwarm과 같은 UV를 쓰고, 폭(V)으로도 Rows칸을 나눈다. */
+UStaticMesh* BuildSheet(const TCHAR* Path, int32 Count, int32 Segments, int32 Rows, UMaterialInterface& Material)
+{
+	TArray<FVector3f> Points;
+	TArray<FVector2f> UVs;
+	TArray<int32> Triangles;
+	for (int32 Id = 0; Id < Count; ++Id)
+	{
+		for (int32 I = 0; I <= Segments; ++I)
+		{
+			for (int32 J = 0; J <= Rows; ++J)
+			{
+				const float S = static_cast<float>(I) / Segments, V = static_cast<float>(J) / Rows;
+				Points.Emplace((S - .5f) * 400.f, (V - .5f) * 400.f, (V - .5f) * 360.f);
+				UVs.Emplace(2.f * Id + S, V);
+				if (I && J)
+				{
+					const int32 N = Points.Num() - 1, Up = N - Rows - 1;
+					Triangles.Append({ Up - 1, Up, N - 1, N - 1, Up, N });
+				}
+			}
+		}
+	}
+	return MmoMeshBuilder::Create(Path, Points, UVs, Triangles, &Material, false);
+}
+
 /**
  * 사각 판에서 투명한 자리를 잘라 낸 묶음. Outlines는 판마다 가운데에서 본 꼭짓점(s, v. 0–1)이고, 판이 모자라면 마지막 것을 쓴다.
  * 셰이더는 사각 판과 같은 좌표를 받으므로 남은 자리의 그림은 같다. 메시의 UV는 16비트라 꼭짓점은 1/32의 배수에 둔다(판 32개까지 정확함).
@@ -212,21 +238,17 @@ FString Hot(const TCHAR* Code, bool bFloat4)
 /** 가산으로 적은 띠 묶음의 색을 다듬는 방법. 맵에 놓인 불씨와 공기는 예전 색(Vivid)을 지킨다. */
 enum class ESwarmColor { Hot, Vivid, VividFlat };
 
-/**
- * 띠 묶음의 머티리얼. Path는 e(가닥을 따르는 자리 0–1)와 t(진행도)로 p(cm)를, Size는 w(반폭)와 h(양 끝을 늘이는 길이)를 정한다.
- * Size는 판의 모서리 corner(−1–1)도 바꿀 수 있다. 둘 다 r(가닥마다의 난수 넷)과 id를 쓴다. Pixel은 s(0–1), v(−1–1), r, id로 색을 돌려준다.
- * Cell이 있으면 플립북이다. 판마다 한 번이면 되는 계산을 정점에서 하고, Pixel은 r 대신 Seed(앞뒤 칸의 자리)와 Cell(칸 안의 자리, 섞는 비율, 세기)을 쓴다.
- */
-UMaterial* MakeSwarm(const TCHAR* Name, bool bStrand, const TCHAR* Path, const TCHAR* Size, const TCHAR* Pixel,
-	EBlendMode Blend = BLEND_Additive, UTexture2D* Noise = nullptr, float SoftEdge = 0.f, const TCHAR* Cell = nullptr, ESwarmColor Coloring = ESwarmColor::Hot)
+/** 띠 묶음의 정점을 제자리로 옮기는 코드. MakeSwarm의 Path와 Size를 푼다. */
+FString SwarmMotion(bool bStrand, const TCHAR* Path, const TCHAR* Size)
 {
-	const FString Motion = TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), t = Phase;\n") + SwarmRandom +
+	return TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), t = Phase;\n") + SwarmRandom +
 		(bStrand ? TEXT("float ends[3] = { s-.0625, s, s+.0625 };\n") : TEXT("float ends[3] = { 0., s, 1. };\n")) +
 		TEXT("float3 q[3]; float w = 0., h = 0.; float2 corner = float2(UV.y,s)*2.-1.;\n"
 			// 경로는 제 블록에 둔다. 경로가 k라는 이름을 다시 쓰면 q[k]가 엉뚱한 칸에 써진다.
 			"for (int k = 0; k < 3; ++k) {\nfloat e = ends[k]; float3 p = 0;\n{\n") + Path + TEXT("\n}\nq[k] = p; }\n{\n") + Size + TEXT(
 			"\n}\n"
-			"float scale = length(TransformLocalVectorToWorld(Parameters, float3(1.,0.,0.)));\n"
+			// Slim은 큰 몸에 맞춰 넓힌 만큼 굵기에서 덜어 내는 몫이다(AMmoFxActor::Grow).
+			"float scale = length(TransformLocalVectorToWorld(Parameters, float3(1.,0.,0.)))*(1.-Slim);\n"
 			"float3 home = float3((s-.5)*400.,(UV.y-.5)*400.,(UV.y-.5)*360.);\n"
 			"float3 at = TransformLocalVectorToWorld(Parameters, q[1]-home);\n"
 			"float3 along = TransformLocalVectorToWorld(Parameters, q[2]-q[0]);\n"
@@ -235,6 +257,24 @@ UMaterial* MakeSwarm(const TCHAR* Name, bool bStrand, const TCHAR* Path, const T
 			"float span = length(along);\n"
 			"along = span > .01 ? along/span : ResolvedView.ViewUp;\n"
 			"return at + (cross(along,look)*corner.x*w + along*corner.y*h)*scale;");
+}
+
+/** 굽은 면(BuildSheet)의 정점을 옮기는 코드. Path는 s(0–1), v(0–1), id, t로 p(cm)를 정한다. */
+FString SheetMotion(const TCHAR* Path)
+{
+	return FString(TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), v = UV.y, t = Phase;\n")) + SwarmRandom + TEXT("float3 p = 0;\n{\n") + Path +
+		TEXT("\n}\nfloat3 home = float3((s-.5)*400.,(UV.y-.5)*400.,(UV.y-.5)*360.);\nreturn TransformLocalVectorToWorld(Parameters, p-home);");
+}
+
+/**
+ * 띠 묶음의 머티리얼. Path는 e(가닥을 따르는 자리 0–1)와 t(진행도)로 p(cm)를, Size는 w(반폭)와 h(양 끝을 늘이는 길이)를 정한다.
+ * Size는 판의 모서리 corner(−1–1)도 바꿀 수 있다. 둘 다 r(가닥마다의 난수 넷)과 id를 쓴다. Pixel은 s(0–1), v(−1–1), r, id로 색을 돌려준다.
+ * Cell이 있으면 플립북이다. 판마다 한 번이면 되는 계산을 정점에서 하고, Pixel은 r 대신 Seed(앞뒤 칸의 자리)와 Cell(칸 안의 자리, 섞는 비율, 세기)을 쓴다.
+ */
+UMaterial* MakeSwarm(const TCHAR* Name, bool bStrand, const TCHAR* Path, const TCHAR* Size, const TCHAR* Pixel,
+	EBlendMode Blend = BLEND_Additive, UTexture2D* Noise = nullptr, float SoftEdge = 0.f, const TCHAR* Cell = nullptr, ESwarmColor Coloring = ESwarmColor::Hot)
+{
+	const FString Motion = SwarmMotion(bStrand, Path, Size);
 	const FString Shade = Cell ? FString(Pixel) : FString(TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), v = UV.y*2.-1., t = Phase;\nfloat4 r = Seed;\n")) + Pixel;
 	return Blend == BLEND_Additive
 		? MakeStreakMaterial(Name, Coloring == ESwarmColor::Hot ? *Hot(*Shade, false) : *Vivid(*Shade, false, Coloring == ESwarmColor::Vivid), 0.f, BLEND_AlphaComposite, Noise, *Motion, true)
@@ -530,6 +570,8 @@ struct FVfx
 	FVfx& Impact(bool bAt) { Layer.bImpact = bAt; return *this; }
 	/** 휘두르는 칼을 따른다. +X가 칼이 지나가는 쪽, +Y가 날 끝이다(FMmoFxLayer::bSwing). */
 	FVfx& Swing() { Layer.bSwing = true; return *this; }
+	/** 손에 든 칼에 겹친다. 원점이 손이고 +Y가 칼끝이다. */
+	FVfx& Held() { Layer.bHeld = true; return *this; }
 };
 
 struct FVfxKit
@@ -568,12 +610,12 @@ struct FVfxKit
 	/** 원점에서 터지는 점과 가닥. 나머지는 셰이더가 땅(원점에서 94 cm 아래)을 기준으로 놓는다. */
 	static bool Bursts(const FString& Surface)
 	{
-		return Surface == TEXT("Burst") || Surface == TEXT("Spray") || Surface == TEXT("Gore") || Surface == TEXT("Lightning") || Surface == TEXT("Gather");
+		return Surface == TEXT("Burst") || Surface == TEXT("Spray") || Surface == TEXT("Gore") || Surface == TEXT("Lightning") || Surface == TEXT("Gather") || Surface == TEXT("Leaf");
 	}
 	/** 땅에서 이는 것은 키워도 땅에서 시작하게 올린다. 크기는 높이에도 곱해지므로 그대로 두면 큰 스킬의 먼지와 돌이 땅속에 묻힌다. */
 	static FVector Floor(const FString& Surface, double Size)
 	{
-		static const TSet<FString> Grounded = { TEXT("Dust"), TEXT("Billow"), TEXT("Shard"), TEXT("Ember"), TEXT("Leaf"), TEXT("Vortex"), TEXT("Gyre"), TEXT("Fountain"), TEXT("Willow"), TEXT("Pyre"), TEXT("Wisp") };
+		static const TSet<FString> Grounded = { TEXT("Dust"), TEXT("Billow"), TEXT("Shard"), TEXT("Ember"), TEXT("Vortex"), TEXT("Gyre"), TEXT("Fountain"), TEXT("Willow"), TEXT("Pyre"), TEXT("Wisp") };
 		return FVector(0., 0., Grounded.Contains(Surface) ? 94. * FMath::Max(Size - 1., 0.) : 0.);
 	}
 	/** 작은 점들. Size 1이면 셰이더에 적은 cm 그대로다. */
@@ -664,14 +706,13 @@ bool FVfxKit::Build()
 	// 땅에 남는 자국은 스킬마다 다른 그림이다(art/effects/source/ground_marks.py).
 	UTexture2D* Rupture = ImportParticle(TEXT("rupture"));
 	UTexture2D* Crater = ImportParticle(TEXT("crater"));
-	UTexture2D* Roots = ImportParticle(TEXT("roots"));
 	UTexture2D* Streaks = ImportParticle(TEXT("streaks"));
 	UTexture2D* FluidBlast = ImportParticle(TEXT("fluid_blast"));
 	UTexture2D* FluidSmoke = ImportParticle(TEXT("fluid_smoke"));
 	UTexture2D* FluidInk = ImportParticle(TEXT("fluid_ink"));
 	UTexture2D* Forms = ImportParticle(TEXT("shapes"));
 	UTexture2D* Splash = ImportParticle(TEXT("splatter"));
-	if (!Noise || !Rupture || !Crater || !Roots || !Streaks || !FluidBlast || !FluidSmoke || !FluidInk || !Forms || !Splash)
+	if (!Noise || !Rupture || !Crater || !Streaks || !FluidBlast || !FluidSmoke || !FluidInk || !Forms || !Splash)
 	{
 		return false;
 	}
@@ -701,16 +742,6 @@ bool FVfxKit::Build()
 		"float ring = smoothstep(.04,.30,r)*pow(saturate(1.-r),1.3);\n"
 		"float heat = ring*(hair*1.0+rod*rod*.45)*(.45+.55*Phase)+exp2(-34.*r*r)*(.10+.35*Phase);\n"
 		"return Power*float2(heat,ring*(.18+.45*wisp));")), OverGrass, BLEND_AlphaComposite, Streaks));
-	// 휘어진 빛 가닥이 땅을 타고 발밑으로 모여든다. 가닥마다 밝기와 때가 다르고, 가닥 사이의 땅은 어두워져 빛이 도드라진다.
-	Keep(TEXT("Vein"), MakeStreakMaterial(TEXT("M_VfxVein"), *Tone(TEXT(
-		"float2 p = UV*2.-1.; float r = length(p); float3 A = tex(p*.31+Salt*.137), B = tex(p*.62+.4-Phase*.05);\n"
-		// 가닥의 간격과 길이를 흩뜨리고 셋 중 하나는 비운다. 고르게 뻗으면 발밑의 마법진으로 보인다.
-		"float a = atan2(p.y,p.x)*.159155+.5; a += .034*sin(a*18.85+Salt*2.1)+.021*sin(a*43.98+Salt*5.3)+(A.b-.5)*.34*r+(B.b-.5)*.12+r*.16; float k = a*22., line_ = floor(k), d = abs(frac(k)-.5)*r*.2417;\n"
-		"float2 z = frac(sin(float2(line_,line_+7.)-22.*floor(line_/22.))*float2(437.58,291.31));\n"
-		"float run = tex(float2(z.x*7.,r*.42+Phase*(1.1+.9*z.y))).g, pulse = run*run*(.35+1.1*z.x);\n"
-		"float rim = smoothstep(1.,.62,r+(A.b-.5)*.5)*step(.34,z.x)*(1.-smoothstep(.38+.6*z.y,.52+.6*z.y,r)), show = rim*smoothstep(1.-Phase*7.,1.25-Phase*7.,r);\n"
-		"float thread = exp2(-pow(d/(.0045+.006*pulse),2.)), glow = exp2(-pow(d/.034,2.));\n"
-		"return Power*show*float2((thread*(.25+1.7*pulse)+glow*pulse*.55)*smoothstep(.02,.16,r)*(1.4-.7*r)+exp2(-60.*r*r)*.5*Phase,.20+.34*A.b);")), OverGrass, BLEND_AlphaComposite, Streaks));
 	// 자국의 겉면. 그림의 기울기(GB)를 세상의 빛으로 비춘다. k는 그림, r은 가운데에서의 거리, lit은 밝기, soil은 흙의 색이다. 눈밭에서는 눈이 섞인 옅은 흙이 드러난다.
 	const FString Relief = FString(TEXT("float2 p = UV*2.-1.; float r = length(p); float4 k = tex(UV); float2 g = (pow(max(k.gb,1e-4),.4545)-.496)*4.;\n"
 		"float3 N = normalize(Parameters.TangentToWorld[0]*g.x+Parameters.TangentToWorld[1]*g.y+float3(0.,0.,1.)); float lit = .16+1.05*saturate(dot(N,float3(-.45,-.42,.79)));\n"
@@ -744,7 +775,7 @@ bool FVfxKit::Build()
 		"float m = Texture2DSample(Noise,NoiseSampler,UV*4.7-flow*.3).r;\n"
 		// 터진 자리에서 사방으로 튄 검댕의 살. 빛이 꺼진 뒤에도 땅에 남는다.
 		"float turn = atan2(p.y,p.x)*.15915; float ray = .6*Texture2DSampleLevel(Noise,NoiseSampler,float2(turn*4.,r*.10+.3),1.).r+.6*Texture2DSampleLevel(Noise,NoiseSampler,float2(turn*9.,r*.16+.7),1.).b;\n"
-		"float soot = 1.-smoothstep(.24+.72*ray,.40+.80*ray,r); soot *= saturate(1.25-r)*(1.-smoothstep(.72,1.,Phase));\n"
+		"float soot = 1.-smoothstep(.06+.34*ray,.62+.50*ray,r); soot *= saturate(1.25-r)*(1.-smoothstep(.72,1.,Phase));\n"
 		"float body = saturate(1.12-r-.35*Phase)*(1.-smoothstep(.8,1.,r+.16*(n-.5)))*soot;\n"
 		"float eat = smoothstep(Phase*.95-.28,Phase*.95+.10,n*.62+m*.5);\n"
 		"float vein = exp2(-1500.*pow(n-.5,2.))+.5*exp2(-1900.*pow(m-.52,2.));\n"
@@ -753,12 +784,6 @@ bool FVfxKit::Build()
 		"return Power*float4(light*body*eat,soot*.78);"), true)), OverGrass, BLEND_AlphaComposite, Noise));
 
 	// 스킬 하나만 쓰는 땅 -----------------------------------------------------------------------------------------------------------------------
-	// 101 칼이 땅까지 긋고 간 홈. 길이 방향이 U다. 어두운 틈의 양 입술이 달아올랐다가 식는다.
-	Keep(TEXT("Rift"), MakeStreakMaterial(TEXT("M_VfxRift"), *Tone(TEXT(
-		"float x = UV.x*2.-1., y = UV.y*2.-1.; y += (texl(float2(UV.x*.5+.2,.37),2.).b-.4)*.5+(tex(float2(UV.x*2.1,.71)).g-.35)*.22;\n"
-		"float3 k = tex(float2(UV.x*1.3,UV.y*.30+.2)); float body = 1.-x*x, drawn = 1.-smoothstep(Phase*11.-.12,Phase*11.,UV.x), w = .17*body*(.55+.9*k.g);\n"
-		"float gap = 1.-smoothstep(w*.5,w+.02,abs(y)), lip = exp2(-190.*pow(abs(y)-w,2.)), spill = pow(saturate(1.-abs(y)),3.)*body, cool = exp2(-2.3*Phase)*(.75+.25*exp2(-14.*Phase));\n"
-		"return Power*drawn*float2(lip*body*(.09+1.25*cool)*(.10+1.3*k.r)+gap*(.95*exp2(-16.*Phase)+.42*exp2(-3.4*Phase)*k.g)+spill*k.r*.5*cool,gap*.94+spill*(.34+.35*k.b));")), OverGrass, BLEND_AlphaComposite, Streaks));
 	// 105 벤 쪽(+X)으로 흩뿌려진 피. 방울이 길게 튀고, 젖은 자리만 번들거린다.
 	Keep(TEXT("Splatter"), MakeStreakMaterial(TEXT("M_VfxSplatter"), *Finish(TEXT(
 		"float3 k = tex(UV), n = tex(UV+float2(.006,.004)); float there = smoothstep(0.,.10,1.05*(1.-exp2(-20.*Phase))-k.g), cover = k.b*there;\n"
@@ -783,22 +808,18 @@ bool FVfxKit::Build()
 		"float sky = pow(saturate(blade_.r*1.7-.62),2.)*smoothstep(.12,.45,deep)*wet;\n"
 		"return Power*cover*half4(Tint*lerp(.62,.24,thick)+(.45*lip+.60*sky)*(Tint*1.1+.10),.96);"), TEXT("half4"),
 		FString(TEXT("half dim_ = ")) + ExposureRegain + TEXT(";\nreturn half4(lit_.rgb*sqrt(dim_),lit_.a);")), OverGrass, BLEND_AlphaComposite, Streaks));
-	// 202 움푹 파인 자리. 녹은 속이 까만 껍질 사이로만 비치고 가운데가 늦게 식는다. 둘레로 흙이 튄다.
+	// 202 움푹 파인 자리. 녹은 속이 까만 껍질 사이로만 비치고 가운데가 늦게 식는다. 그을음은 방향마다 다르게 뻗는다. 고르게 끝나면 땅에 깐 원판으로, 끝까지 짙으면 쏟은 먹물로 보이므로 가운데만 짙고 바깥으로 갈수록 땅이 비친다.
 	Keep(TEXT("Crater"), MakeStreakMaterial(TEXT("M_VfxCrater"), *Finish(*(Relief + TEXT(
-		"float open = 1.-smoothstep(Phase*11.-.12,Phase*11.,r), cover = k.a*open, cool = exp2(-(2.4+3.2*r)*Phase), beat = .85+.15*sin(Phase*17.-r*7.), h = pow(seam,lerp(3.,7.,smoothstep(.15,.70,r)))*cool*beat*(.02+1.9*patchy*patchy*patchy)*smoothstep(.86,.12,r);\n" // 금의 굵기가 고르면 기린 무늬로 보인다. 밖으로 갈수록 가늘고 군데군데 꺼진다.
+		// 둘레를 흔드는 값은 식으로 만든다. 이 재질의 texl은 금이 그려진 구덩이 그림이라, 그것으로 흔들면 금 모양대로 구멍이 뚫려 허연 그물이 된다.
+		"float a_ = atan2(p.y,p.x)+Salt*6., tong_ = .5+.5*sin(a_*5.+1.7*sin(a_*3.+Salt*9.)), wob_ = .5+.25*(sin(p.x*3.1+Salt*5.+1.8*sin(p.y*2.7))+sin(p.y*3.7+1.5*sin(p.x*4.3+Salt*3.))), fine_ = .5+.25*(sin(p.x*13.+2.*sin(p.y*9.))+sin(p.y*15.+2.*sin(p.x*11.))), open = 1.-smoothstep(Phase*11.-.12,Phase*11.,r), rim = r+.30*(wob_-.5)+.16*(tong_-.5)+.10*(fine_-.5), cover = open*.92*pow(smoothstep(1.04,.20,rim),1.15)*smoothstep(1.,.80,r), cool = exp2(-(2.4+3.2*r)*Phase), beat = .85+.15*sin(Phase*17.-r*7.), h = pow(seam,lerp(3.,7.,smoothstep(.15,.70,r)))*cool*cool*beat*(.02+1.9*patchy*patchy*patchy)*smoothstep(.62,.10,r);\n" // 금의 굵기가 고르면 기린 무늬로 보인다. 밖으로 갈수록 가늘고 군데군데 꺼진다.
 		// 녹은 속은 결 없이 번진 열이다. 이 그림을 한 번 더 확대해 읽으면 금 위에 큰 그물이 겹쳐 기린 무늬가 된다.
 		// 떨어진 한가운데만 결이 흐르는 쇳물이고, 그 둘레의 틈은 군데군데만 희게 탄다. 틈마다 고르게 켜면 빛나는 그물로 보인다.
-		"float pool_ = smoothstep(.34,.05,r+.30*(texl(UV*2.3+float2(Phase*.05,0.),2.).r-.3));\n"
+		"float pool_ = smoothstep(.34,.05,r+.30*(wob_-.5));\n"
 		"float melt = exp2(-5.*Phase)*(exp2(-8.*r*r)*(.13+1.5*k.r*k.r*patchy*patchy)+pool_*(.03+1.5*pow(texl(UV*2.1-float2(0.,Phase*.09),1.).r,2.)));\n"
 		// 줄기가 납작한 주황이면 물감이다. 갓 갈라졌을 때는 희게 달아 있고, 그 열이 둘레의 껍질까지 붉게 물들인다.
 		"float warm = (texl(UV,3.).r*1.6+texl(UV,5.).r*1.4)*cool*cool*beat*smoothstep(.95,.10,r)*.6;\n"
-		"float3 crust = lerp(float3(.040,.035,.034),soil*.62,smoothstep(.60,.80,r));\n"
+		"float3 crust = lerp(float3(.046,.036,.031),soil*.55,smoothstep(.15,.70,rim));\n"
 		"return Power*half4(crust*lit*(1.-k.r)*cover+cover*(hue*(h*(2.2+12.*cool*cool)+warm*(.35+.65*patchy))+float3(1.,.72,.34)*h*h*h*(1.8+60.*cool*cool)+hue*melt*3.4+float3(1.,.72,.34)*melt*melt*melt*90.*cool),cover*.97);")), TEXT("half4"), Bare), OverGrass, BLEND_AlphaComposite, Crater));
-	// 302 땅을 뚫고 퍼지는 뿌리. 굵은 것부터 자라고 수액이 바깥으로 흐른다.
-	Keep(TEXT("Root"), MakeStreakMaterial(TEXT("M_VfxRoot"), *Finish(*(Relief + TEXT(
-		"float grow = 1.05*(1.-pow(1.-saturate(Phase*3.6),2.2)), tip = 1.-smoothstep(grow-.07,grow,r), body = smoothstep(.30,.75,k.a)*tip*(1.-smoothstep(.70,1.,Phase)), under = saturate(k.a*1.4)*tip;\n"
-		"float flow = exp2(-46.*pow(frac(r*1.3-Phase*2.6)-.5,2.))*body;\n"
-		"return Power*half4(float3(.150,.118,.062)*lit*body+hue*flow*lit*.15,max(body,under*.7*(1.-smoothstep(.7,1.,Phase)))*.97);")), TEXT("half4"), Bare), OverGrass, BLEND_AlphaComposite, Roots));
 	// 304 화살이 떨어질 자리에 먼저 드리우는 그늘. 첫 줄이 박히면 걷힌다.
 	Keep(TEXT("Shade"), MakeStreakMaterial(TEXT("M_VfxShade"), *Tone(TEXT(
 		"float2 p = UV*2.-1.; float r = length(p), a = atan2(p.y,p.x)*.159155+.5, n = tex(UV*.8).b, hair = texl(float2(r*.3+Phase*.7,a*3.),1.).r;\n"
@@ -831,16 +852,11 @@ bool FVfxKit::Build()
 		"float lit = 1.-smoothstep(Phase*8.-.2,Phase*8.,up), late = saturate((Phase-.45)/.55), eat = smoothstep(late*1.25-.10,late*1.25,n+.18*up), burn = exp2(-420.*pow(n+.18*up-late*1.25-.05,2.))*step(.01,late)*eat;\n"
 		"float rim = pow(f,3.4), wave = exp2(-46.*pow(up-Phase*3.+.05,2.));\n"
 		"return Power*lit*eat*float2(rim*smoothstep(.24,.60,n)*(1.05+.8*exp2(-7.*Phase))+hair*hair*(.10+.75*f+.80*wave)+rod*rod*f*.35+burn*(.25+.8*f),.08+.34*f*wisp);")), 0.f, BLEND_AlphaComposite, Streaks));
-	// 치명타의 순간 몸을 감싸며 터지는 얇은 막. 옆으로 도는 가장자리만 보이고 비눗방울처럼 결을 따라 찢어진다.
-	Keep(TEXT("Film"), MakeStreakMaterial(TEXT("M_VfxFilm"), *Tone(TEXT(
-		"float3 N = normalize(Parameters.TangentToWorld[2]); float f = 1.-abs(dot(N,Parameters.CameraVector));\n"
-		"float3 A = tex(float2(UV.x*2.,UV.y*.9)+Salt*.137+Phase*.12), B = tex(float2(UV.x*5.,UV.y*2.)-Phase*.2); float n = .60*A.g+.55*B.b, eat = smoothstep(Phase*1.25-.30,Phase*1.25+.02,n);\n"
-		"return Power*eat*(1.-.6*Phase)*float2(pow(f,3.4)*(.95+1.5*A.r)+f*f*B.r*B.r*.60,.05+.20*f*A.b);")), 0.f, BLEND_AlphaComposite, Streaks));
 	// 얼음의 박자는 셰이더가 1.3초(204의 층 길이) 안에서 정한다: 0.07초에 솟고, 0.75초까지 멈췄다가, 덩어리로 깨져 날아간다.
 	const TCHAR* IceMotion = TEXT("float T = Phase*1.3, b = max(T-.75,0.);\n"
 		"float3 home = Parameters.PreSkinnedPosition, heart = Parameters.VertexColor.rgb*float3(120.,120.,60.)-float3(60.,60.,10.);\n"
 		"float4 r = frac(sin(dot(heart,float3(12.98,78.23,37.72))*float4(1.,1.7,2.3,3.1))*437.58);\n"
-		"float up = T < .07 ? 1.12*T/.07 : 1.+.12*exp(-32.*(T-.07))*cos(38.*(T-.07));\n"
+		"float U = T-min(length(heart.xy)*.0032,.20); float up = U < 0. ? -.4 : U < .07 ? 1.12*U/.07 : 1.+.12*exp(-32.*(U-.07))*cos(38.*(U-.07));\n"
 		"float3 at = home; at.z -= (1.-up)*34.;\n"
 		// 터지기 직전에 잘게 떤다.
 		"at.xy += (b > 0. ? 0. : smoothstep(.62,.75,T))*.22*sin(T*190.+r.xy*6.2832);\n"
@@ -873,11 +889,11 @@ bool FVfxKit::Build()
 		"return lerp(body+rim*float3(.20,.36,.44)+shine*(.4+.6*grain)*float3(2.6,2.8,2.9),glass,T > .75 ? .9 : 0.)+burst*(T > .75 ? 0. : 1.)*float3(.12,.16,.18)\n"
 		// 멎어 있는 동안 모서리와 서리의 알갱이로만 빛이 밑동에서 끝까지 한 번 훑는다. 얼음은 끝까지 불투명하다.
 		"+(T < .75 ? exp2(-90.*pow(UV.y-(T-.12)*2.1+tone*.25,2.))*(exp2(-260.*side*side)*20.+grain*grain*1.1+rim*3.) : 0.)*float3(.55,1.5,3.4)*clamp(1./max(ResolvedView.PreExposure,.05),1.,10.)\n"
-		// 솟는 순간과 깨지는 순간에만 모서리가 하얗게 타며 푸르게 번지고, 곧 서리 낀 불투명한 얼음으로 식는다. 계속 빛나면 유리 등으로 보인다.
-		"+(exp2(-16.*T)*exp2(-300.*side*side)+(T > .75 ? exp2(-13.*(T-.75))*glint*2.5 : 0.))*float3(2.,12.,32.)*clamp(1./max(ResolvedView.PreExposure,.05),1.,10.);"),
+		// 가시마다 제가 솟는 순간(멀수록 늦다, IceMotion의 U)과 깨지는 순간에만 모서리가 하얗게 타며 푸르게 번지고, 곧 서리 낀 불투명한 얼음으로 식는다. 계속 빛나면 유리 등으로 보인다.
+		"+(exp2(-11.*max(T-min(length((P-GetObjectTranslatedWorldPosition(Parameters)).xy)*.00032,.20),0.))*(1.3*exp2(-180.*side*side)+.35*rim)+(T > .75 ? exp2(-13.*(T-.75))*glint*2.5 : 0.))*float3(2.,12.,32.)*clamp(1./max(ResolvedView.PreExposure,.05),1.,10.);"),
 		0.f, BLEND_Opaque, Noise, IceMotion));
 	// 102 땅에 꽂히는 대검. 0.05초에 떨어져 박힌 채 떨고, 0.32초부터 손잡이 쪽에서 날 끝으로 타들어 간다(0.7초가 층의 길이).
-	// 칼에 겹쳐 함께 내려찍힌 뒤(AMmoFxActor의 bSwing) 손잡이부터 타서 사라진다.
+	// 칼에 겹쳐 함께 내려찍힌 뒤(AMmoFxActor의 bHeld) 손잡이부터 타서 사라진다.
 	const TCHAR* Burn = TEXT("float T = Phase*.52, burn = lerp(345.,-30.,pow(smoothstep(.24,.50,T),.8));\n");
 	const FString Plunge = FString(Burn) + TEXT(
 		"float3 home = Parameters.PreSkinnedPosition; return float3(home.xy*(smoothstep(burn+2.,burn-26.,home.z)-1.),0.);");
@@ -899,7 +915,7 @@ bool FVfxKit::Build()
 	Keep(TEXT("Frost"), MakeStreakMaterial(TEXT("M_VfxFrost"), *Finish(TEXT(
 		"float2 p = UV*2.-1.; float r = length(p), a = atan2(p.y,p.x)*.159155+.5;\n"
 		"float3 wide = tex(UV*1.6), fine_ = tex(UV*4.1+.37); float hair = texl(float2(r*.42,a*4.),1.).r, rod = texl(float2(r*.25+.4,a*3.),1.).g;\n"
-		"float front = 1.05*(1.-exp(-34.*Phase)), edge = 1.-smoothstep(front-.45,front,r+.30*(1.-rod)+.10*wide.b);\n"
+		"float front = 1.10*(1.-pow(1.-saturate(Phase*5.),1.6)), edge = 1.-smoothstep(front-.45,front,r+.30*(1.-rod)+.10*wide.b);\n"
 		"float rime = edge*saturate(.16+.75*wide.b*(.5+fine_.b)+.55*hair*smoothstep(.12,.6,r)*exp2(-3.*Phase)+.35*rod*rod*exp2(-2.*Phase))*smoothstep(Phase*1.25-.40,Phase*1.25-.05,.75*wide.b+.45*fine_.b)*smoothstep(.05,.24,r+.10*wide.b)*(1.-smoothstep(.55,.95,Phase));\n"
 		"return Power*float4(float3(.42,.63,.80)*(.35+.9*rime+.6*hair*exp2(-3.*Phase))*rime,.72*rime);"), TEXT("half4"), TEXT("return lit_;")), OverGrass, BLEND_AlphaComposite, Streaks));
 
@@ -935,10 +951,11 @@ bool FVfxKit::Build()
 		*(TEXT("w = (id < 6. ? 1. : 0.)*(id < 1. ? 185. : 92.+70.*r.w)*(.78+.34*t); h = w; float f = 1.+50.*saturate(t*1.12-r.z*.12);\n") + BlastCell + Tight), *(Cells + TEXT("half y = Cell.w; float f = 1.+y*50.;\n") + BlastCell + TEXT(
 		// 판을 그림에 맞춰 줄여서 기체가 모서리에서 잘린다. 모서리로 갈수록 지워 네모난 판이 보이지 않게 한다.
 		"half2 e_ = abs((Cell.xy-lo_)/(hi_-lo_)*2.-1.);\n"
-		"half fire = saturate(S.r*(1.45-y*2.3))*(.16+1.18*S.g), core = smoothstep(.58,1.06,fire);\n"
+		// 밝은 맵(day)에서는 노출을 되돌린 만큼 더 넘치므로 흰 심을 줄인다. 그대로 두면 불의 결이 사라진 흰 덩어리가 된다.
+		"half day = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9), fire = saturate(S.r*(1.45-y*2.3))*(.16+1.18*S.g), core = smoothstep(.58,1.06,fire);\n"
 		"half die = (1.-smoothstep(.55,1.,y))*(1.-smoothstep(.66,.98,e_.x))*(1.-smoothstep(.66,.98,e_.y));\n"
 		"half peak = max(Tint.r,max(Tint.g,Tint.b)); half3 hue = Tint/max(peak,.001);\n"
-		"half3 light = peak*.1667*(hue*hue*fire*1.3+hue*fire*smoothstep(.25,.85,fire)*2.6+half3(pow(hue.r,2.1),pow(hue.g,2.1),max(pow(hue.b,2.1),.6*pow(hue.g,2.1)))*(core*core*34.+(1.8*smoothstep(.30,.70,fire)+600.*pow(saturate((fire-.45)*1.1),3.))*exp2(-30.*y)))+half3(.060,.052,.051)*S.g*S.g*S.b;\n"
+		"half3 light = peak*.1667*(hue*hue*fire*1.3+hue*fire*smoothstep(.25,.85,fire)*2.6+half3(pow(hue.r,2.1),pow(hue.g,2.1),max(pow(hue.b,2.1),.6*pow(hue.g,2.1)))*(core*core*core*(17.-7.*day)+((.9-.4*day)*smoothstep(.30,.70,fire)+(1.-.45*day)*640.*pow(saturate((fire-.86)*2.2),3.))*exp2(-30.*y)))+half3(.060,.052,.051)*S.g*S.g*S.b;\n"
 		"return Power*die*half4(light,saturate(S.b*.92));")), BLEND_AlphaComposite, FluidBlast, 60.f,
 		*(TEXT("float y = saturate(t*1.12-r.z*.12), f = 1.+y*50.;\n") + BlastCell + Snug + TEXT("cell = float4(q,frac(f),y);"))));
 	// 스킬의 형체(art/effects/source/shapes.py가 묶은 한 장. R이 형체 여덟 칸, G와 B는 그림 전체에 이어진 붓 결과 자락). 처음에 희게 타고, 결을 따라 뜯기며 사라진다.
@@ -955,16 +972,6 @@ bool FVfxKit::Build()
 	};
 	// 몸 뒤에 서서 카메라를 보는 형체. 아래가 땅에 잘리지 않게 크기만큼 올린다.
 	const auto Behind = [&](const TCHAR* Up) { return FString::Printf(TEXT("p = 0.; float3 o = ResolvedView.ViewUp*(%s)+ResolvedView.ViewForward*55.;\n"), Up) + Axes; };
-	// 101 칼이 지나간 길(+X)에 박히는 칼날 조각 여섯. 굵은 배에서 바늘 끝으로 빠지고, 식으면서 가늘어지다 결을 따라 부서진다.
-	// 가운데 가는 심만 희게 타고 옆면은 금빛이다. 조각을 통째로 태우면 하얀 띠 하나로 뭉쳐 칼의 윤곽과 색이 사라진다.
-	Keep(TEXT("Slab"), MakeSwarm(TEXT("M_VfxSlab"), true, *(FString(TEXT(
-		"float side = (id < 1. ? 0. : id < 2. ? 47. : id < 3. ? -40. : id < 4. ? 84. : id < 5. ? -72. : 25.), len = (id < 1. ? 1. : id < 2. ? .66 : id < 3. ? .50 : id < 4. ? .40 : id < 5. ? .30 : .78), y = 1.-pow(1.-saturate(t*7.-id*.12),3.);\n"
-		"p = float3((e-.42)*len*430.*(.45+.55*y)+(id < 1. ? 0. : id < 2. ? -46. : id < 3. ? 58. : id < 4. ? 84. : id < 5. ? -70. : 36.)+34.*t,0.,0.);\n"
-		"float3 o = normalize(cross(ResolvedView.ViewForward,TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.))))*side*(1.+.5*t)-60.*ResolvedView.ViewForward;\n")) + Axes),
-		TEXT("w = (id < 1. ? 17. : id < 2. ? 8.5 : id < 3. ? 7. : id < 4. ? 4. : id < 5. ? 3.6 : id < 6. ? 2.6 : 0.)*pow(saturate(s*3.2),.8)*pow(saturate(1.-s),1.15)*1.45*step(id*.03,t)*(1.-.72*smoothstep(.12,.85,t));"), *Tone(TEXT(
-		"float3 k_ = tex(float2(s*.9+r.x-t*.5,v*.22+r.y)); float body = 1.-smoothstep(.80,.97,abs(v));\n"
-		"float left = smoothstep(t*1.5-.62,t*1.5-.38,.6*k_.g+.4*k_.b+.2*(1.-s));\n"
-		"return Power*body*left*float2((.26+.26*k_.r)*sqrt(saturate(1.-v*v))*(.55+.45*exp2(-3.*t))+exp2(-15.*v*v)*(.32+1.5*exp2(-7.*t))*(.75+.5*k_.g),.66*(1.-t));")), BLEND_AlphaComposite, Streaks));
 	// 물린 자리. 위턱 넷과 아래턱 넷이 벌어졌다가 맞물린다. 송곳니는 길고 앞니는 짧으며, 뿌리는 굵고 끝은 뾰족하다.
 	Keep(TEXT("Fangs"), MakeSwarm(TEXT("M_VfxFangs"), true, *(FString(TEXT(
 		"float jaw = (id < 4. ? 1. : -1.), k = fmod(id,4.)-1.5, long_ = (abs(k) > 1. ? 1. : .55), shut = 1.-pow(1.-saturate(t*6.5),3.), x = k*25.+jaw*5.;\n"
@@ -975,7 +982,7 @@ bool FVfxKit::Build()
 	// 106 포효하는 순간 사자의 뒤에서 사방으로 뻗는 불꽃 갈기. 화면을 향해 퍼지고, 뿌리는 굵고 끝은 혀처럼 흔들리며 가늘어진다. 얼굴을 가리지 않게 안쪽을 비워 둔다.
 	Keep(TEXT("Roar"), MakeSwarm(TEXT("M_VfxRoar"), true, *(FString(TEXT(
 		"float a = (id+.7*r.x)*.2618+.16*sin(e*6.+r.x*9.-t*9.)*(1.-e), y = 1.-pow(1.-saturate(t*1.3-r.z*.10),4.), d = 64.+(60.+90.*r.y)*y+(1.-e)*(70.+190.*r.w*r.w+50.*r.y)*y;\n"
-		"p = 0.; float3 o = ResolvedView.ViewRight*cos(a)*d+ResolvedView.ViewUp*(150.+sin(a)*d)+ResolvedView.ViewForward*70.;\n")) + Axes),
+		"p = 0.; float3 o = ResolvedView.ViewRight*cos(a)*d+ResolvedView.ViewUp*(171.+sin(a)*d)+ResolvedView.ViewForward*70.;\n")) + Axes),
 		TEXT("w = (9.+17.*r.w)*smoothstep(-.02,.70,s)*(1.-.55*smoothstep(.75,1.,s))*smoothstep(0.,.05,t);"), *Tone(TEXT(
 		"float3 k_ = tex(float2(s*.55+t*1.1+r.x,v*.16+r.y)); float body = pow(saturate(1.-v*v),1.2)*smoothstep(0.,.14,s)*(1.-smoothstep(.72,1.,s));\n"
 		"float left = smoothstep(t*1.35-.35,t*1.35,.55*k_.g+.45*k_.b+.25*s);\n"
@@ -985,33 +992,11 @@ bool FVfxKit::Build()
 		// 깃의 가장자리만 태우고 속은 비친다. 결을 따라 빛이 아래에서 위로 한 번 훑는다.
 		// 펼쳐지는 순간에도 깃의 줄기만 희게 넘친다. 면까지 켜면 두 덩이의 흰 공이 된다.
 		TEXT("float vane_ = saturate((m-soft*.80)*3.); vane_ *= vane_; gain *= lerp(.10+1.15*vane_*vane_,.52*(.16+1.5*saturate(m-soft*.80)+.30*n.r+.55*exp2(-26.*pow(1.-c.y-t*2.4+.35,2.))),smoothstep(.05,.18,t));\n"));
-	Form(TEXT("Shield"), 1, false, .85f, .40f, Behind(TEXT("52.+26.*t")), TEXT("w = (id < 1. ? 1. : 0.)*150.*(1.-.35*exp2(-26.*t)); h = w;"),
-		// 선만 고르게 밝으면 네온 간판이다. 한순간 넘친 뒤 테두리는 가라앉고, 판의 속을 비스듬한 광택이 훑고 지나간다.
-		// 광택이 넓으면 한쪽 귀퉁이가 흰 솜뭉치로 뭉개진다. 가는 빛줄기가 테두리를 따라 달린다.
-		TEXT("float band_ = exp2(-260.*pow(c.y+.30*c.x-2.3*t+.15,2.)), open_ = smoothstep(.04,.13,t), line_ = saturate((m-soft*.9)*4.); line_ *= line_;\n"
-			"m = saturate(m+saturate(soft*2.)*(.22*n.g+.20*band_)); gain *= lerp(.34+2.2*line_,.30+.20*band_+(.95+3.2*band_)*line_,open_);\n"));
-	Form(TEXT("Lion"), 2, false, .72f, .45f, Behind(TEXT("150.+46.*t")), TEXT("w = (id < 1. ? 1. : 0.)*205.*(1.05-.45*exp2(-20.*t)+.10*t); h = w;"),
+	// 얼굴이 이름표보다 위, 어두운 뒤쪽에 놓이는 높이다. 층의 Size를 줄이면 높이도 함께 줄어 송곳니가 이름표에 걸리므로 함께 맞춘다(Roar의 171도).
+	Form(TEXT("Lion"), 2, false, .72f, .45f, Behind(TEXT("171.+52.*t")), TEXT("w = (id < 1. ? 1. : 0.)*205.*(1.05-.45*exp2(-20.*t)+.10*t); h = w;"),
 		// 속이 불길로 흐른다. 고르게 칠하면 붙여 놓은 그림으로 보인다.
 		// 불길이 지나가도, 터지는 순간에도 가는 획만 넘친다(번진 그림의 값으로 굵기를 잰다). 갈기의 넓은 면까지 켜면 얼굴이 둥근 흰 얼룩에 묻힌다.
 		TEXT("float3 f_ = tex(c*float2(1.9,.80)+float2(0.,t*1.5)); float thin_ = saturate(1.25-1.35*soft); thin_ *= thin_; gain *= (.44+.42*f_.g+(5.*f_.g*f_.g+1.7*f_.r)*thin_)*lerp(.30+3.2*thin_,1.,smoothstep(.03,.13,t));\n"));
-	Form(TEXT("Hawk"), 3, false, 1.2f, .42f, Behind(TEXT("104.+70.*t*t")), TEXT("w = (id < 1. ? 1. : 0.)*230.*(1.-.5*exp2(-18.*t)); h = w*(.86+.14*cos(t*9.));"),
-		// 넓은 깃까지 희게 넘치면 번짐이 획을 덮어 솜뭉치가 된다. 면은 제 색으로 두고 획만 태운다. 내내 같은 밝기면 간판이다. 한순간 넘친 뒤 깃의 결로 가라앉고, 날개를 칠 때마다 빛이 어깨에서 깃 끝으로 훑고 나간다.
-		TEXT("float reach_ = length((c-float2(.5,.42))*float2(1.,.8)), run_ = exp2(-900.*pow(reach_-frac(t*1.43+.75)*.75,2.));\n"
-			"float line_ = saturate((m-soft*.9)*4.); line_ *= line_*line_; gain *= lerp(.13+1.55*line_*line_,.12+.15*n.g+(.40+1.15*run_*line_)*line_,smoothstep(.04,.15,t));\n"));
-	Form(TEXT("Lance"), 4, true, 1.35f, .35f, TEXT("p = float3(-150.+(e-.5)*380.+560.*(1.-pow(1.-t,3.)),0.,0.);"), TEXT("w = (id < 1. ? 1. : 0.)*120.; h = 0.;"));
-	Form(TEXT("Arrow"), 5, true, 1.35f, .35f, TEXT(
-		"float fly = max(t-id*.17,0.)*1.5; p = float3(-120.+(e-.5)*330.+620.*(1.-pow(1.-saturate(fly),3.)),(id-1.)*26.,(id-1.)*14.);"), TEXT("w = (id < 3. ? 1. : 0.)*(92.-14.*id)*step(id*.17,t)*step(t,id*.17+.62); h = 0.;"), TEXT(
-		// 갈라진 깃의 능선만 희게 타고 면은 제 색으로 둔다. 면까지 태우면 화살이 아니라 크림색 덩어리가 날아간다.
-		"float ridge = pow(saturate(m*(1.-texl(k,2.2).r)*2.4),1.5), since = t-id*.17; gain *= .10+1.25*ridge+.55*m*exp2(-26.*max(since,0.));\n"));
-	Form(TEXT("Moon"), 6, false, 1.2f, .42f, Behind(TEXT("46.")), TEXT("w = (id < 1. ? 1. : 0.)*165.*(1.12-.3*exp2(-22.*t)-.16*t); h = w;"), TEXT(
-		// 흰 초승달이 그대로 서 있으면 오려 붙인 그림으로 보인다. 한순간만 넘치고, 곧 가는 테두리와 안에서 말리는 결만 남아 멎는다(뱀피르의 낫 궤적).
-		"float3 u_ = tex(c*float2(1.05,.85)+(n.gb-.5)*.42+float2(r.z,-t*.20)); float open = smoothstep(.03,.13,t), edge = saturate(m*(1.-texl(k,2.2).r)*2.4);\n"
-		"float curl = exp2(-900.*(u_.g-.5)*(u_.g-.5))+.6*exp2(-1100.*(u_.b-.46)*(u_.b-.46)); gain *= lerp(1.7,.13+.62*edge+.62*curl,open);\n"));
-	Form(TEXT("Lily"), 7, false, .95f, .48f, Behind(TEXT("88.+20.*t")), TEXT("w = (id < 1. ? 1. : 0.)*165.*(1.05-.55*exp2(-9.*t)); h = w;"),
-		// 아래에서 밝기를 제곱에 가깝게 누르므로 여기서 펴 준다. 펴지 않으면 꽃잎 속이 꺼지고 테두리만 남아 철사로 보인다.
-		// 한순간 하얗게 피고, 곧 꽃잎의 명암과 결이 보이는 밝기로 가라앉는다.
-		// 넓은 꽃잎까지 희게 넘치면 가운데가 솜뭉치로 뭉친다. 면은 옥빛으로 두고 꽃잎의 테두리와 맥만 태운다.
-		TEXT("float edge_ = saturate((m-soft*.92)*3.6); edge_ *= edge_; gain *= 1.25/(.13+.95*m)*(.72+.45*n.r)*(lerp(.95,.34+.45*n.g*n.g,smoothstep(.05,.18,t))+edge_*lerp(2.2,1.15,smoothstep(.05,.30,t)));\n"));
 	// 떠오르며 흔들리고 깜박이는 불씨. 큰 기술이 지나간 자리에 남는다.
 	Keep(TEXT("Ember"), MakeSwarm(TEXT("M_VfxEmber"), false, TEXT(
 		"float y = saturate((t-r.z*.35)*1.55)-e*.012, a = r.x*6.2832, d = (30.+150.*r.y)*(.6+.5*y);\n"
@@ -1032,6 +1017,12 @@ bool FVfxKit::Build()
 		"float g = (1.-exp2(-4.5*y))*(120.+420.*r.z);\n"
 		"p = normalize(float3(1.,cos(a)*c,sin(a)*c))*g; p.z -= 90.*y*y;"),
 		TEXT("w = (.8+1.6*r.w*r.w)*pow(1.-t,.7); h = w*(3.+6.*r.z);"), Spark));
+	// 105 맞은 몸에서 멀리 뿜는 핏방울. 110개를 다 그리면 이름표를 흰 덩어리로 덮어, 수는 줄이고 거리로 힘을 낸다.
+	Keep(TEXT("Spurt"), MakeSwarm(TEXT("M_VfxSpurt"), false, TEXT(
+		"float a = r.x*6.2832, c = .10+.42*r.y, y = max(t-e*(.08+.12*r.w),0.);\n"
+		"float g = (1.-exp2(-4.5*y))*(200.+560.*r.z);\n"
+		"p = normalize(float3(1.,cos(a)*c,sin(a)*c))*g; p.z -= 90.*y*y;"),
+		TEXT("w = (id < 56. ? .8+1.6*r.w*r.w : 0.)*pow(1.-t,.7); h = w*(3.+6.*r.z);"), Spark));
 	const FString Splinter = Tone(TEXT(
 		"float body = 1.-smoothstep(.70,1.,abs(v)/max(.04,1.-pow(abs(s*2.-1.),1.6)));\n"
 		"return Power*body*float2(.75+2.*exp2(-7.*t),.5*(1.-t));"));
@@ -1051,9 +1042,9 @@ bool FVfxKit::Build()
 	// 벤 자리에서 튀는 피. 어둡고 젖은 방울이 길게 늘어졌다가 떨어진다. 빛나는 불티와 섞이지 않게 스스로 빛나지 않는다.
 	Keep(TEXT("Gore"), MakeSwarm(TEXT("M_VfxGore"), false, TEXT(
 		"float a = r.x*6.2832, c = .08+.62*r.y*r.y, y = max(t*1.2-e*(.030+.055*r.w)-.10*r.w*r.y,0.);\n"
-		"float g = (1.-exp2(-3.4*y))*(60.+330.*r.z);\n"
+		"float g = (1.-exp2(-3.4*y))*(100.+440.*r.z);\n"
 		"p = normalize(float3(1.,cos(a)*c,sin(a)*c+.22))*g; p.z = max(p.z-330.*y*y*(.6+r.w),-70.);"),
-		TEXT("w = (1.5+6.*pow(r.w,4.))*(1.-t*t*t); h = w*.6;"), *Finish(TEXT(
+		TEXT("w = (id < 52. ? 1.5+6.*pow(r.w,4.) : 0.)*(1.-t*t*t); h = w*.6;"), *Finish(TEXT(
 		"float x = s*2.-1., lens = sqrt(saturate(1.-x*x))*(.35+.65*s), y = abs(v)/max(lens,.04), body = 1.-smoothstep(.72,1.,y);\n"
 		"float gloss = exp2(-9.*(pow(v/max(lens,.04)+.30,2.)+pow((x-.35)*.8,2.)));\n"
 		"return Power*body*half4(float3(.150,.0075,.0052)*(.45+.75*y)+gloss*float3(.26,.15,.13),.94);"), TEXT("half4"),
@@ -1063,9 +1054,9 @@ bool FVfxKit::Build()
 	Keep(TEXT("Crown"), MakeSwarm(TEXT("M_VfxCrown"), true, *(FString(TEXT(
 		"p = 0.; float a = (r.x-.5)*3.2, c = .5+.9*r.y, y = max(t*1.3-e*(.17+.19*r.w)-r.z*.04,0.), g = 1.-exp2(-4.8*y);\n"
 		"float3 F = TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.)); F = normalize(float3(F.xy+.0001,0.)); float3 L = float3(-F.y,F.x,0.);\n"
-		"float3 o = (F*cos(a)*c+L*sin(a)*c+float3(0.,0.,.55+1.25*r.z*r.z))*g*(150.+220.*r.w*r.w);\n"
+		"float3 o = (F*cos(a)*c+L*sin(a)*c+float3(0.,0.,.55+1.25*r.z*r.z))*g*(215.+300.*r.w*r.w);\n"
 		"o += (L*sin(e*5.+r.x*40.)+F*cos(e*4.+r.y*40.))*16.*g*e; o.z = max(o.z-380.*y*y,-88.);\n")) + Axes),
-		TEXT("w = (1.7+11.*pow(1.-r.w,3.))*(.35+.65*abs(sin(s*(5.+7.*r.y)+r.x*20.)))*pow(saturate(1.-s),.5)*smoothstep(0.,.10,s)*smoothstep(0.,.04,t)*(1.-smoothstep(.70,1.,t));"), *Tone(TEXT(
+		TEXT("w = (id < 14. ? 1.7+11.*pow(1.-r.w,3.) : 0.)*(.35+.65*abs(sin(s*(5.+7.*r.y)+r.x*20.)))*pow(saturate(1.-s),.5)*smoothstep(0.,.10,s)*smoothstep(0.,.04,t)*(1.-smoothstep(.70,1.,t));"), *Tone(TEXT(
 		"float3 k_ = tex(float2(s*.55-t*.8+r.x,v*.08+r.y)); float body = smoothstep(0.,.30,1.-v*v)*smoothstep(t*1.1-.35,t*1.1-.15,k_.g*.6+k_.b*.5);\n"
 		"return Power*body*float2(exp2(-26.*(v-.25)*(v-.25))*(.30+.9*k_.g)*(.20+1.1*exp2(-5.*s-5.*t))+.05,.94);")), BLEND_AlphaComposite, Streaks));
 	// 몸 둘레에서 감겨 올라가는 빛 알갱이.
@@ -1101,7 +1092,7 @@ bool FVfxKit::Build()
 		"float side = v+.55*s*sin(s*8.-t*24.+r.x*20.)+(n_.r-.3)*.5*s, wide = pow(max(1.-s,.01),1.2)*(.18+.82*smoothstep(0.,.20,s));\n"
 		"float body = saturate(1.-side*side/max(wide*wide,.0004)), lick = k_.b*.6+n_.g*.6-.5;\n"
 		"float burn = body*(1.05-.55*s)+lick*1.25-.9*smoothstep(.30,1.,t);\n"
-		"float root = (1.-s)*(1.-s)*(.55+.45*smoothstep(0.,.12,s)), heat = smoothstep(.28,.80,burn)*(.22+.55*root)+smoothstep(.62,1.05,burn)*root*(.25+1.5*exp2(-9.*t));\n"
+		"float root = (1.-s)*(1.-s)*(.55+.45*smoothstep(0.,.12,s)), day = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9), heat = smoothstep(.28,.80,burn)*(.20+.34*root)*(1.-.30*day)+smoothstep(.62,1.05,burn)*root*(.14+.8*exp2(-12.*t))*(1.-.40*day);\n"
 		"return Power*float2(heat,smoothstep(.10,.55,burn)*.55*(1.-.6*s));")), BLEND_AlphaComposite, Streaks));
 	// 비단이 접히듯 너울거리며 오르는 빛. 접힌 자리의 한쪽만 날카롭게 밝고 나머지는 옅어 뒤가 비친다.
 	Keep(TEXT("Wisp"), MakeSwarm(TEXT("M_VfxWisp"), true, TEXT(
@@ -1151,18 +1142,21 @@ bool FVfxKit::Build()
 		"float a = r.x*6.2832+t*.35, d = 420.*sqrt(r.y)*(1.-.72*exp2(-9.*t));\n"
 		"p = float3(cos(a)*d,sin(a)*d,-80.+(40.+190.*r.z)*(1.-exp2(-10.*t))-95.*t*t);"),
 		TEXT("float wink = pow(saturate(.5+.5*sin(t*(24.+26.*r.w)+r.x*40.)),5.); w = (2.+5.*r.w*r.w)*(.25+1.1*wink)*smoothstep(0.,.02,t)*(1.-smoothstep(.72,1.,t+.2*r.z-.1)); h = w*(1.+.8*r.y);"), Glint));
-	// 휘돌며 날리는 잎과 깃털.
+	// 301 바람살이 맞는 순간 팍 터지는 잎. 0.1초에 사방으로 튀어 오른 뒤 좌우로 흔들리고 뒤집히며 떨어지다가 하나씩 사라진다.
 	Keep(TEXT("Leaf"), MakeSwarm(TEXT("M_VfxLeaf"), false, TEXT(
-		"float y = 1.-pow(1.-t,2.), a = r.x*6.2832+(1.6+1.8*r.w)*y-e*.10, d = 25.+(70.+180.*r.y)*y;\n"
-		"p = float3(cos(a)*d,sin(a)*d,-60.+(40.+190.*r.z)*y-70.*t*t+12.*sin(t*9.+r.w*20.)-e*7.*(r.y-.5));"),
-		TEXT("float turn = .25+.75*abs(cos(t*8.+r.z*20.)); w = (id < 90. ? 1. : 0.)*(2.2+3.*r.w)*turn*(1.-t*t*t); h = (4.6+6.*r.w);"), TEXT(
-		"float x = s*2.-1., half_ = (1.-x*x)*(1.-.35*x);\n"
-		"float in_ = smoothstep(0.,.18,half_-abs(v)), rib = exp2(-60.*v*v)*in_;\n"
-		// 한쪽 날은 그늘지고, 잎맥과 가장자리만 빛난다. 다섯에 하나는 빛을 받아 반짝인다.
+		"float a = r.x*6.2832, u = 1.-exp2(-15.*t), k = 2.*r.z-1., d = 18.+(56.+140.*r.y)*u, sway = (12.+16.*r.w)*smoothstep(.08,.35,t);\n"
+		"p = float3(cos(a)*sqrt(1.-.7*k*k)*d+45.*u+sway*sin(t*13.+r.w*20.),sin(a)*sqrt(1.-.7*k*k)*d+sway*cos(t*11.+r.z*20.),(k*.55+.42)*d-(215.+115.*r.w)*pow(max(t-.07,0.),1.15));"),
+		// 잎의 크기는 몬스터 크기와 상관없이 같다. 작은 몸에서 함께 줄어드는 배율을 여기서 되돌리므로 겹의 크기(Dots의 Size)는 퍼지는 거리만 정한다.
+		TEXT("w = (id < 100. ? 1. : 0.)*(11.+10.4*r.w*r.w)*(1.+.4*exp2(-30.*t))/(length(TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.)))*(1.-Slim)); h = w;"), TEXT(
+		"float o = r.x*6.2832+(r.z-.5)*(9.*(1.-exp2(-9.*t))+11.*t), turn = .22+.78*abs(cos(t*12.+r.z*20.)); float2 q = float2((s*2.-1.)*cos(o)-v*sin(o),(s*2.-1.)*sin(o)+v*cos(o)); float x = q.x; v = q.y*2.2/turn;\n"
+		"float half_ = saturate(1.-x*x)*(1.-.35*x), in_ = smoothstep(0.,.18,half_-abs(v)), rib = exp2(-60.*v*v)*in_;\n"
+		// 한쪽 날은 그늘지고, 잎맥과 가장자리만 빛난다.
 		"float side = v > 0. ? 1. : .30, rim = in_*(1.-smoothstep(.10,.42,half_-abs(v)));\n"
-		"float barb = .72+.28*sin(x*34.-abs(v)*16.), wink = step(.8,r.z)*pow(abs(cos(t*8.+r.z*20.)),6.);\n"
-		"return Power*float4(Tint*in_*(side*barb*(.13+.16*r.x)+rim*.22+.9*wink)+rib*(Tint*.30+.12),in_*.9);"), BLEND_AlphaComposite));
-	// 줄기를 꺾거나 나무를 친 자리에서 흩어지는 잎 몇 장. 빛나지 않는 풀빛이고, 솟았다가 좌우로 흔들리며 떨어진다. 스킬의 Leaf는 빛을 내며 고리로 돌므로 손놀림에는 쓰지 않는다.
+		"float barb = .72+.28*sin(x*34.-abs(v)*16.), wink = step(.8,r.w)*pow(abs(cos(t*12.+r.z*20.)),6.);\n"
+		// 터질 때만 하얗게 달아오르고 곧 풀빛으로 식는다. 오래 달구면 잎맥이 뭉개진다. 잎마다 사라지는 때가 다르다.
+		"float hot = exp2(-pow(t*10.,2.)), gone = 1.-smoothstep(.42+.38*r.x,.60+.40*r.x,t);\n"
+		"return Power*gone*float4((Tint*in_*(side*barb*(.20+.22*r.x)+rim*.30+.35*wink)+rib*(Tint*.30+.12))*(1.+6.*hot),in_*.9*(1.-.7*hot));"), BLEND_AlphaComposite));
+	// 줄기를 꺾거나 나무를 친 자리에서 흩어지는 잎 몇 장. 빛나지 않는 풀빛이고, 솟았다가 좌우로 흔들리며 떨어진다. 스킬의 Leaf는 달아올라 터지므로 손놀림에는 쓰지 않는다.
 	Keep(TEXT("Sprig"), MakeSwarm(TEXT("M_VfxSprig"), false, TEXT(
 		"float a = r.x*6.2832, y = 1.-exp2(-6.*t), d = 5.+(16.+62.*r.y)*y, sway = 11.*t;\n"
 		"p = float3(cos(a)*d+sway*sin(t*8.+r.w*20.),sin(a)*d+sway*cos(t*7.+r.z*20.),(18.+74.*r.z)*y-(105.+70.*r.w)*t*t);"),
@@ -1230,62 +1224,34 @@ bool FVfxKit::Build()
 		TEXT("w = (12.+58.*r.w*r.w)*(.6+.8*r.z)*smoothstep(0.,.06,t)*(1.-smoothstep(.62,1.,t))*(1.-.5*s);"), *Tone(TEXT(
 		"float3 k_ = tex(float2(s*.42+t*.9+r.x,v*.10+r.y)), b_ = tex(float2(s*.22+t*.5+r.y,v*.22+r.x)); float soft = saturate(1.-v*v), tip = smoothstep(0.,.05,s)*pow(1.-s,1.2), eat = smoothstep(t*1.2-.5,t*1.2-.1,k_.g*.6+b_.b*.6);\n"
 		"return Power*soft*tip*eat*float2(exp2(-60.*pow(v-.45,2.))*(.35+1.2*k_.r)*(1.-.5*s)+k_.g*k_.g*.42+k_.r*k_.r*.25,(.20+.80*b_.b*b_.b+.35*k_.g)*.80);")), BLEND_AlphaComposite, Streaks));
-	// 104 휘두른 날이 남기는 넓은 칼바람. 바깥 날은 희게 타고 안쪽은 결을 따라 뜯긴 채 검붉게 비친다. 머리와 꼬리가 있는 초승달이라 닫힌 고리가 되지 않는다.
+	// 104 휘두른 날이 남기는 칼바람. 폭이 넓으면 번쩍일 때 세 자락이 흰 덩어리로 이어지므로 1.3 m를 넘기지 않는다. 바깥 날은 희게 타고 안쪽은 결을 따라 뜯긴 채 검붉게 비친다. 머리와 꼬리가 있는 초승달이라 닫힌 고리가 되지 않는다.
 	// Mirror를 붙여 오른쪽으로 돌리므로 V의 +쪽이 바깥이다.
 	Keep(TEXT("Reap"), MakeSwarm(TEXT("M_VfxReap"), true, TEXT(
-		"float g = 1.-pow(1.-saturate(t*1.25),1.8), a = id*2.35-g*(7.4-.5*id)+e*2.5, d = (id < 1. ? 168. : id < 2. ? 142. : 236.)*(.92+.14*g);\n"
+		"float g = 1.-pow(1.-saturate(t*1.25),1.8), a = id*2.35-g*(7.4-.5*id)+e*2.5, d = (id < 1. ? 208. : id < 2. ? 172. : 259.)*(.92+.14*g);\n"
 		"p = float3(cos(a)*d,sin(a)*d,-14.+22.*id+20.*sin(a+id*1.7));"),
-		TEXT("w = (id < 1. ? 88. : id < 2. ? 66. : id < 3. ? 50. : 0.)*smoothstep(0.,.05,t);"), *Tone(TEXT(
+		TEXT("w = (id < 1. ? 48. : id < 2. ? 36. : id < 3. ? 27. : 0.)*smoothstep(0.,.05,t);"), *Tone(TEXT(
 		"float o = v*.5+.5; float3 k_ = tex(float2(s*.45-t*.7+r.x,o*.30+r.y)), n_ = tex(float2(s*.6-t*.4+r.z,o*.55+r.w));\n"
 		"float lead = saturate(1.-s/.30), tail = saturate((s-.30)/.70), torn = .02+.90*lead*lead+.80*tail*sqrt(tail)*(.35+1.5*k_.g)+.9*smoothstep(.55,1.,s)+.12*k_.r+.55*saturate(t*1.6-.55), tip = smoothstep(0.,.16,s), sheet = smoothstep(torn,torn+.12,o)*smoothstep(1.,.95,o)*smoothstep(tip*.60,tip*.60-.06,abs(o-.90)-.012);\n"
 		"float eat = smoothstep(t*1.5-.62,t*1.5-.35,n_.b*.30+.42*(1.-s)+.28*o), glow = .07+.62*exp2(-4.2*t)+1.5*exp2(-22.*(s-.26)*(s-.26)-4.6*t);\n"
-		"float edge = exp2(-pow((o-.94+.05*(1.-tip))*34.,2.))*pow(1.-s,2.)*smoothstep(0.,.05,s);\n"
+		"float edge = exp2(-pow((o-.91+.05*(1.-tip))*20.,2.))*pow(1.-s,2.)*smoothstep(0.,.05,s);\n"
 		"return Power*eat*float2(sheet*((.25+.75*o)*(.30+.80*k_.g)*glow+edge*(.34+.90*exp2(-4.*t))),sheet*(.42+.55*k_.g));")), BLEND_AlphaComposite, Streaks));
-	// 땅을 뚫고 나와 가운데로 말리는 덩굴. 굵은 줄기 아홉과 가는 덩굴손이 땅속에서 시작해 끝으로 갈수록 가늘어지고 가시가 돋는다.
-	// 껍질은 어둡고, 갈라진 틈에서만 수액이 밑동에서 끝으로 맥박처럼 흐른다. 가운데에 선을 켜 두면 네온관이나 국수로 보인다.
-	Keep(TEXT("Vine"), MakeSwarm(TEXT("M_VfxVine"), true, TEXT(
-		"float y = saturate(e)*(1.-pow(1.-saturate(t*3.2-r.z*.35),3.)), a = (id < 9. ? id*.698+r.x*.6 : r.x*6.2832)+y*(1.9+2.*r.w), d = 84.*pow(1.-y,1.5)+30.+(id < 9. ? 9. : 20.)*sin(y*(8.+5.*r.z)+r.y*6.);\n"
-		"p = float3(cos(a)*d,sin(a)*d,-112.+(150.+100.*r.y)*y);"),
-		TEXT("float slim = pow(saturate(1.-s),.8); w = ((id < 9. ? 15.*slim : id < 19. ? 4.6*slim : 0.)+(id < 19. ? 1.2 : 0.)+(id < 9. ? 8.*slim*pow(abs(sin(s*17.+r.x*9.)),18.) : 0.))*smoothstep(0.,.08,t);"), *(FString(TEXT(
-		"float3 k_ = Texture2DSample(Noise,NoiseSampler,float2(s*1.5+r.x,v*.20+r.y)).rgb, n_ = Texture2DSample(Noise,NoiseSampler,float2(s*3.1+r.z,v*.34+r.w)).rgb;\n"
-		"float edge = 1.-smoothstep(.70,.96,abs(v)), round_ = sqrt(saturate(1.-v*v)), top = saturate(.42-.80*v)*round_;\n"
-		"float beat = exp2(-190.*pow(frac(s*.8-t*2.3+r.y*.25)-.5,2.))*(1.-.5*t)*(1.-smoothstep(.70,.95,s)), gap = pow(saturate(k_.r*1.4+n_.r*.8-.22),1.4)*smoothstep(.92,.20,abs(v));\n"
-		"float live_ = lerp(.18,1.45,smoothstep(.30,.72,frac(r.x*7.31+r.z*3.17)));\n"
-		"float3 bark = lerp(float3(.010,.013,.007),float3(.36,.35,.15),top)*(.45+1.1*k_.g)*(.70+.30*sin(s*46.+v*2.5+r.x*20.));\n"
-		"float glow = gap*(.22+3.2*exp2(-6.*t)+9.*beat)*live_+9.*smoothstep(.80,1.,s)*exp2(-7.*t);\n"
-		// 빛을 받는 쪽 가장자리로 숲의 빛이 흐른다. 풀과 같은 빛깔의 껍질만으로는 풀밭에 묻힌다.
-		"glow += live_*smoothstep(.52,.86,-v)*(.08+2.2*exp2(-6.*t)+1.7*beat)*smoothstep(.22,.62,n_.g+.25*beat)*(.35+.65*s);\n"
-		"float3 pure = pow(Tint/max(Tint.r,max(Tint.g,Tint.b)),1.7);\n"
-		"return Power*edge*float4(bark+(Tint*glow+pure*min(glow*glow*8.,160.))*")) + LightRegain + TEXT(",.97);")), BLEND_AlphaComposite, Streaks));
-	// 306 살이 뚫고 간 자리에 남는 연기 굴. 넓어지며 풀린다.
-	Keep(TEXT("Tunnel"), MakeSwarm(TEXT("M_VfxTunnel"), true, TEXT(
-		"float a = r.x*6.2832+e*1.6+t*.8, d = (10.+34.*r.y)*(.6+1.5*t)*(.55+.6*e);\n"
-		"p = float3(lerp(-20.,860.,e),cos(a)*d,sin(a)*d+14.*t);"),
-		TEXT("w = (id < 9. ? 1. : 0.)*(20.+26.*r.w)*(.55+.9*t)*(.6+.5*s);"), *Tone(TEXT(
-		"float3 k_ = tex(float2(s*1.1-t*.35+r.x,v*.24+r.y)), n_ = tex(float2(s*.42+r.z,v*.13-t*.2+r.w));\n"
-		"float body = pow(saturate(1.-v*v),1.6)*smoothstep(0.,.10,s)*(1.-smoothstep(.62,1.,s))*smoothstep(0.,.05,t);\n"
-		"float left = smoothstep(t*1.15-.30,t*1.15+.12,.60*n_.b+.40*k_.b)*(1.-t*t);\n"
-		"return Power*body*left*float2(.07+.34*k_.b*k_.b+.42*k_.g*k_.g*(1.-t)+.25*exp2(-14.*t),.42*n_.b);")), BLEND_AlphaComposite, Streaks));
-	// 앞(+X)으로 뻗는 광선 다발.
-	Keep(TEXT("Beam"), MakeSwarm(TEXT("M_VfxBeam"), true, TEXT(
-		"float y = t*1.5-r.z*.3-e*.42, a = r.x*6.2832+y*5., d = (id < 3. ? 0. : 8.+36.*r.y);\n"
-		"p = float3(820.*y,cos(a)*d,sin(a)*d);"),
-		TEXT("float y = t*1.5-r.z*.3-s*.42; w = (id < 3. ? 24. : 4.+7.*r.w)*smoothstep(0.,.04,y)*(1.-smoothstep(.8,1.,y));"), *Silk, BLEND_AlphaComposite, Streaks));
 	// 날아가는 것의 머리와 뒤로 꼬이는 꼬리. 진행도는 날아온 거리(m)다.
 	Keep(TEXT("Comet"), MakeSwarm(TEXT("M_VfxComet"), true, TEXT(
 		"float cool = t < 0. ? frac(-t) : 0., go = t < 0. ? floor(-t) : t, reach = min(go*95.,430.), a = r.x*6.2832-go*2.6+e*7., d = (id < 2. ? 0. : (4.+20.*r.y)*sin(3.1416*min(e*.75+.12,1.))+(8.+44.*r.z)*cool*(1.2-cool));\n"
-		"p = id == 2. ? float3(105.-e*190.,0.,0.) : float3(20.-e*reach*(id < 2. ? .72 : .5+.5*r.z),cos(a)*d,sin(a)*d);"),
-		TEXT("float cool = t < 0. ? frac(-t) : 0.; w = id == 2. ? (cool > 0. ? 0. : 95.) : id < 2. ? (id < 1. ? 25.*pow(1.-s,1.6)+1. : 11.*(1.-s))*(cool > 0. ? 0. : 1.) : (id < 15. ? 1. : 0.)*((2.+3.5*r.w)*(1.-s*.8)+(15.+20.*r.w)*sqrt(cool));"), *Tone(TEXT(
+		"p = id == 2. ? float3(34.-e*84.,0.,0.) : float3(20.-e*reach*(id < 2. ? .72 : .5+.5*r.z),cos(a)*d,sin(a)*d);"),
+		TEXT("float cool = t < 0. ? frac(-t) : 0.; w = id == 2. ? (cool > 0. ? 0. : 3.5+5.5*saturate(t*.3)) : id < 2. ? (id < 1. ? 8.*pow(1.-s,1.3)+1. : 5.*(1.-s))*(cool > 0. ? 0. : 1.) : (id < 15. ? 1. : 0.)*((2.+3.5*r.w)*(1.-s*.8)+(15.+20.*r.w)*sqrt(cool));"), *Tone(TEXT(
 		// 닿은 뒤(t < 0)에는 가닥이 벌어지며 색 연기로 식는다(AMmoFxActor::Land).
 		"bool wake = t < 0.; float cool = wake ? frac(-t) : 0.;\n"
 		"float3 k_ = tex(float2(s*1.1+(wake ? -cool*.35 : t*.4)+r.x,v*(wake ? .22 : .06)+r.y)), n_ = tex(float2(s*.42+r.z,v*.13-cool*.2+r.w));\n"
 		"float soft = saturate(1.-v*v), tip = smoothstep(0.,.05,s), fade = pow(1.-s,1.5), thread = exp2(-(id < 2. ? 10.+50.*s : 26.)*v*v);\n"
 		"float body = pow(soft,1.6)*smoothstep(0.,.10,s)*(1.-smoothstep(.55,1.,s))*smoothstep(cool*1.15-.30,cool*1.15+.12,.60*n_.b+.40*k_.b)*(1.-cool*cool);\n"
-		"float2 fly = tip*fade*soft*float2(id < 2. ? thread*(1.5-.6*s)+k_.r*.8+k_.g*.15 : thread*.55*(.4+k_.g),.25*k_.g);\n"
+		"float2 fly = tip*fade*soft*float2(id < 2. ? thread*(1.5-.6*s)+k_.r*.45+k_.g*.10 : thread*.55*(.4+k_.g),.25*k_.g);\n"
 		"float2 smoke = body*float2(.06+.30*k_.b*k_.b+.40*k_.g*k_.g*(1.-cool)+.22*exp2(-16.*cool),.40*n_.b);\n"
-		// 셋째 가닥은 머리의 번쩍이는 심이다. 둘레의 빛은 블룸이 만든다.
-		"float g = saturate(1.-length(float2(s*2.-1.,v)));\n"
-		"return Power*(id == 2. ? float2(smoothstep(.74,.82,g)*1.5+g*g*.12,smoothstep(.74,.82,g)) : wake ? smoke : fly);")), BLEND_AlphaComposite, Streaks));
+		// 셋째 가닥은 머리의 바늘 같은 심이다. 둥근 원판이면 블룸이 아니라 뭉친 공으로 보인다. 둘레의 빛은 블룸이 만든다.
+		"float g = saturate(1.-abs(v)/max(pow(1.-s,.8)*smoothstep(0.,.30,s)*1.25,.02));\n"
+		// 붙어서 쏘면 꼬리의 가닥이 짧은 거리에 겹쳐 흰 덩어리가 된다. 날아간 만큼만 밝힌다.
+		"fly *= .08+.92*saturate(t*.36);\n"
+		"return Power*(id == 2. ? float2(g*.5+smoothstep(.40,.80,g)*1.5,smoothstep(.2,.6,g)) : wake ? smoke : fly);")), BLEND_AlphaComposite, Streaks));
 	// 운석을 뒤따르는 불의 꼬리. 떨어져 온 쪽(−X, +Z)으로 늘어난다.
 	Keep(TEXT("Tail"), MakeSwarm(TEXT("M_VfxTail"), false, TEXT(
 		"float y = frac(r.z+t*2.4), a = r.x*6.2832+y*2.5, d = (14.+40.*r.y)*(1.-.35*y);\n"
@@ -1476,15 +1442,6 @@ bool FVfxKit::Build()
 		"float soft = pow(1.-abs(v),1.6)*(id < 18. ? 1. : .20), breath = .55+.45*sin(ResolvedView.GameTime*(.21+.17*r.w)+r.x*30.);\n"
 				"return Power*float4(Tint*soft*breath*smoothstep(0.,.5,s)*(1.-smoothstep(.42,1.,s))*.8,0.);"), BLEND_AlphaComposite, nullptr, 90.f));
 	// 스킬 하나만 쓰는 띠 묶음 ------------------------------------------------------------------------------------------------------------------
-	// 201 검은 속이 둘레의 빛을 빨아들이다가(0~0.5) 한 번에 터진다. 빛은 한쪽으로 쏠려 돌아, 닫힌 고리로 보이지 않는다.
-	Keep(TEXT("Void"), MakeSwarm(TEXT("M_VfxVoid"), false, Near,
-		TEXT("w = id < .5 ? 100. : 0.; h = w;"), *Sooty(Tone(TEXT(
-		"float2 q = float2(s*2.-1.,v); float d = length(q), a = atan2(q.y,q.x)*.159155+.5, n = texl(float2(.3+t*.5,a),4.).g, m = texl(float2(.7-t*.4,a),3.).b;\n" // 잔결로 둘레를 흔들면 구멍이 아니라 털 뭉치로 보인다.
-		"float R = (.30+.07*(n-.4)+.05*(m-.4))*(1.-exp2(-14.*t))*(1.-smoothstep(.42,.55,t)), on = step(.03,R), disc = (1.-smoothstep(R-.02,R+.01,d))*on;\n"
-		"float lip = exp2(-900.*pow(max(d-R-.01,(R+.01-d)*2.2),2.))*(.15+1.9*n*n+.5*m)*pow(.5+.5*cos((a-.20)*6.2832-t*9.),2.4)*1.7*on, hair = texl(float2(d*.5+t*1.5,a*2.+d*.7),1.).r, rod = texl(float2(d*.28+t*.9,a+d*.4),1.).g;\n"
-		"float pull = (hair*.9+rod*rod*.6)*smoothstep(.86,.34,d)*smoothstep(R,R+.10,d)*(1.-smoothstep(.40,.52,t)), pop = smoothstep(.48,.54,t)*pow(saturate((1.-t)*2.),1.6);\n"
-		"float ray = texl(float2(d*.28-t*.4,a*2.),1.).r*smoothstep(.10+.75*(t-.45),.80*n+.25,.86-d);\n"
-		"return Power*(1.-smoothstep(.74,.86,d))*float2(lip*1.5+pull*.8+pop*(exp2(-70.*d*d)*1.5+ray*1.2),max(disc*.97,.30*rod*smoothstep(.8,.3,d)*(1.-t)));"))), BLEND_AlphaComposite, Streaks));
 	// 203 하늘에서 내려와 몸을 감싸는 빛기둥. 넓은 막 넷이 겹치고 그 안에 가는 광선이 나란히 흐른다. 위에서부터 내려와 땅속까지 닿고, 광선마다 밝기와 스러지는 때가 다르다.
 	// 막대 몇 개를 따로 세우면 형광등으로 보인다. 막은 세로결만 남기고 옅게 둔다.
 	Keep(TEXT("Grace"), MakeSwarm(TEXT("M_VfxGrace"), true, TEXT(
@@ -1500,12 +1457,6 @@ bool FVfxKit::Build()
 		"float y = max(t*1.75-r.z*.50-e*.26,0.), a = r.x*6.2832+.25*sin(y*5.+r.w*9.), o = 34.+150.*r.y;\n"
 		"p = float3(cos(a)*(12.+o*y),sin(a)*(12.+o*y),-93.+(880.+260.*r.w)*y-900.*y*y);"),
 		TEXT("float y = t*1.75-r.z*.50-s*.17; w = (id < 30. ? 1. : 0.)*(3.5+10.*r.w*r.w)*(1.-.6*s)*lerp(.16,1.,smoothstep(60.,520.,abs(880.+260.*r.w-1800.*y)))*smoothstep(0.,.04,y)*(1.-smoothstep(.90,1.15,y));"), *Silk, BLEND_AlphaComposite, Streaks));
-	// 땅의 휘어진 길을 따라 흘러 나가는 가는 물살. 길마다 둘씩 나란히 흐르고 길이와 떠나는 때가 다르며, 닫히지 않아 마법진이 되지 않는다. 알갱이를 줄 세우면 구슬 목걸이나 올챙이로 보인다.
-	Keep(TEXT("Runnel"), MakeSwarm(TEXT("M_VfxRunnel"), true, TEXT(
-		"float lane = fmod(id,9.), luck = frac(sin(lane*12.9898+1.7)*43758.5), twin = id < 9. ? 0. : 1.;\n"
-		"float y = max(t*1.55-e*(.34+.16*luck)-luck*.22-.05*twin,0.), d = 34.+(250.+210.*luck)*(1.-exp2(-2.6*y)), a = lane*.698+luck*.6+(.35+.5*luck)*sin(d*.011+luck*6.)*(luck > .5 ? 1. : -1.)+twin*(.05+.05*sin(d*.03));\n"
-		"p = float3(cos(a)*d,sin(a)*d,-86.+4.*sin(d*.05+t*9.));"),
-		TEXT("float luck = frac(sin(fmod(id,9.)*12.9898+1.7)*43758.5), y = t*1.55-s*(.34+.16*luck)-luck*.22; w = (id < 9. ? 8.+6.*luck : id < 18. ? 3.2 : 0.)*sin(3.1416*saturate(s*.94+.03))*smoothstep(0.,.05,y)*(1.-smoothstep(.70,1.05,y));"), *Silk, BLEND_AlphaComposite, Streaks));
 	// 물약: 마신 약이 두 줄기 물결이 되어 몸을 감고 올라가 가슴께에서 스며든다.
 	Keep(TEXT("Elixir"), MakeSwarm(TEXT("M_VfxElixir"), true, TEXT(
 		"float y = saturate(t*1.45-e*.42-r.z*.10), a = id*3.1416+y*(8.2+1.6*r.w)+.6, d = (44.+10.*r.y)*(1.-.72*y*y*y)*smoothstep(0.,.12,y+.05);\n"
@@ -1518,13 +1469,20 @@ bool FVfxKit::Build()
 		TEXT("float y = frac(ResolvedView.GameTime*(.42+.22*r.w)+r.z); w = (id < 11. ? 1. : 0.)*(1.2+1.3*r.y)*sin(3.1416*y);"), *Tone(TEXT(
 		"float lens = sin(3.1416*s), soft = saturate(1.-v*v);\n"
 		"return Power*lens*soft*float2(.30+1.1*pow(s,3.)*soft,.30);")), BLEND_AlphaComposite, Streaks));
-	// 방어력이 오른 동안: 끊어진 가는 호 셋이 허리 둘레를 비스듬히 돈다. 이어지면 고리로 보이므로 짧게 끊는다.
-	Keep(TEXT("Ward"), MakeSwarm(TEXT("M_VfxWard"), true, TEXT(
-		"float a = id*2.0944-ResolvedView.GameTime*1.9-e*(.62+.25*r.x), d = 56.+5.*r.y;\n"
-		"p = float3(cos(a)*d,sin(a)*d,-14.+22.*sin(a+id*1.7)+9.*(r.z-.5));"),
-		TEXT("w = (id < 3. ? 3.4 : 0.)*sin(3.1416*saturate(s*.96+.02))*(1.-.55*s);"), *Tone(TEXT(
-		"float3 k_ = tex(float2(s*.5-ResolvedView.GameTime*.9+r.x,v*.06+r.y)); float soft = saturate(1.-v*v), head = exp2(-7.*s);\n"
-		"return Power*soft*float2(.16+k_.r*.7+exp2(-24.*v*v)*(1.1*head+.18),.34*(.3+k_.g));")), BLEND_AlphaComposite, Streaks));
+	// 방어력이 오른 동안: 수호의 유리 방패가 작아진 석 장이 몸 둘레를 돈다. 몸에서 펼쳐져 나와(Power) 끝날 때 다시 몸으로 접힌다.
+	// 빛을 받는 자리를 지날 때만 테두리가 하얗게 번쩍인다. 카메라 앞을 지나는 방패는 옅게 두어 몸이 가려지지 않고,
+	// 옆으로 선 방패는 테두리가 점선으로 끊겨 보이므로 어둡게 둔다.
+	const TCHAR* Orbit = TEXT("float a = id*2.0944+ResolvedView.GameTime*1.7;\n");
+	Keep(TEXT("Ward"), MakeStreakMaterial(TEXT("M_VfxWard"), *Tone(*(FString(TEXT("float id = floor(UV.x*.5+.01), s = saturate(UV.x-2.*id), v = UV.y;\n")) + Orbit + TEXT(
+		"float x = s*2.-1., hw = v > .50 ? 1. : pow(saturate(v/.50),.60), edge = min((hw-abs(x))*.5,(1.-v-.13*pow(abs(x),1.6))*1.3), on = step(0.,edge)*step(id,2.5);\n"
+		"float3 dir = normalize(TransformLocalVectorToWorld(Parameters,float3(cos(a),sin(a),0.))); float side = dot(dir,ResolvedView.ViewRight), along = dot(dir,ResolvedView.ViewForward), near_ = saturate(.5-.75*along), open_ = lerp(.35,1.,smoothstep(.04,.30,abs(along)));\n"
+		"float lit = pow(saturate(.5+.5*dot(dir,normalize(ResolvedView.ViewRight-ResolvedView.ViewForward*float3(1.,1.,0.)))),14.);\n"
+		"float3 k_ = tex(float2(x*.12+id*.37,v*.5)); float r_ = edge*19., p_ = x*17., g_ = v+.28*x-(.5+1.2*side);\n"
+		"float rim = exp2(-r_*r_), spine = exp2(-p_*p_)*step(.12,edge), glint = exp2(-110.*g_*g_), face = (x > 0. ? .15 : .08)+.10*k_.g*v;\n"
+		"return Power*on*open_*lerp(1.,.62,near_)*float2(face+rim*(.62+2.1*lit)+spine*(.20+.5*lit)+glint*(.16+.24*k_.g+.5*lit),lerp(.52,.20,near_));"))),
+		0.f, BLEND_AlphaComposite, Streaks, *SheetMotion(*(FString(Orbit) + TEXT(
+		"float k = Power*Power*(3.-2.*Power), R = lerp(26.,86.,k), x = (s-.5)*64.*(.35+.65*k), z = -12.+(v-.5)*88.*(.35+.65*k)+6.*sin(ResolvedView.GameTime*2.3+id*2.0944);\n"
+		"float bow = R*(1.+.12*(v-.5))-.0065*x*x; p = step(id,2.5)*float3(cos(a)*bow-sin(a)*x,sin(a)*bow+cos(a)*x,z);"))), true));
 	// 걸어갈 곳: 세 갈래의 가는 획이 땅을 훑으며 한 점으로 모여 꽂힌다. 대상 표시의 금빛과 같은 결이고 닫힌 고리는 없다.
 	Keep(TEXT("Beacon"), MakeSwarm(TEXT("M_VfxBeacon"), true, TEXT(
 		"float y = 1.-pow(1.-saturate(t*1.7),3.), a = id*2.0944+.55*(1.-y)+.30*e, d = lerp(96.,12.,y)+e*lerp(46.,20.,y);\n"
@@ -1578,13 +1536,8 @@ bool FVfxKit::Build()
 		"p = float3(cos(a)*d+24.*sin(sway),sin(a)*d+14.*cos(sway*.8),215.-(230.+60.*r.w)*pow(y,.85))+(e-.5)*float3(20.*cos(sway),16.*sin(sway*.8+r.x*6.),15.*(r.y-.3));"),
 		TEXT("float y = saturate((t-r.z*.38)*1.6); w = (id < 30. ? 1. : 0.)*(5.5+5.*r.w)*(.35+.65*abs(cos(y*5.+r.x*9.)))*smoothstep(0.,.08,y)*(1.-smoothstep(.86,1.,y)); h = 3.;"), TEXT(
 		"float x = s*2.-1., half_ = .80*pow(saturate(1.-x*x),.6)*(1.-.30*x), in_ = smoothstep(0.,.10,half_-abs(v)), barb = .74+.26*sin(x*52.-abs(v)*22.), notch = smoothstep(.10,.16,abs(frac(x*2.3+r.x)-.5)+.3*(1.-abs(v)));\n"
-		"float3 down = lerp(float3(1.,1.05,1.),Tint*.30,.45)*(v > 0. ? 1. : .55)*barb;\n"
-		"return Power*in_*notch*float4(down+exp2(-120.*v*v)*1.6,.95);"), BLEND_AlphaComposite));
-	// 306 화살이 지나간 길에 걸려 있다가 가라앉는 별가루.
-	Keep(TEXT("Stardust"), MakeSwarm(TEXT("M_VfxStardust"), false, TEXT(
-		"float y = saturate(t*1.35-r.x*.30), a = r.z*6.2832, d = (6.+58.*r.y*r.y)*(.5+.7*y);\n"
-		"p = float3(-90.+560.*r.x+(26.+60.*r.w)*(e-.5)*exp2(-9.*y),cos(a)*d,sin(a)*d-64.*y*y*r.w);"),
-		TEXT("float y = saturate(t*1.35-r.x*.30); w = (1.1+2.9*r.w*r.w)*smoothstep(0.,.03,y)*(1.-y)*(.6+.4*sin(t*46.+r.y*60.)); h = w;"), Spark));
+		"float white = step(1.5,max(Tint.r,Tint.g)); float3 down = lerp(Tint*(.55+.9*smoothstep(-.2,.2,sin(x*11.+r.x*6.))),lerp(float3(1.,1.05,1.),Tint*.30,.45),white)*(v > 0. ? 1. : .55)*barb;\n"
+		"return Power*in_*notch*float4(down+exp2(-120.*v*v)*lerp(.35,1.6,white),.95);"), BLEND_AlphaComposite));
 	// 자기 몸에서 터지는 섬광은 캐릭터를 가리지 않게 제자리에 둔다.
 	Keep(TEXT("Halo"), MakeSwarm(TEXT("M_VfxHalo"), false, TEXT("p = 0.;"), TEXT("w = id < .5 ? 100. : 0.; h = w;"), *Needles, BLEND_AlphaComposite, Streaks));
 	if (!bGood)
@@ -1603,6 +1556,8 @@ bool FVfxKit::Build()
 	Shapes.Add(TEXT("Blast"), BuildPuffs(TEXT("/Game/Effects/SM_VfxBlast"), { {32.f,17.f}, {32.f,31.f}, {19.f,29.f}, {16.f,32.f}, {10.f,30.f}, {4.f,26.f},
 		{0.f,22.f}, {0.f,10.f}, {4.f,5.f}, {9.f,0.f}, {12.f,0.f}, {19.f,1.f}, {29.f,3.f}, {29.f,11.f} }, *Surfaces[TEXT("Blast")]));
 	Shapes.Add(TEXT("Strands"), BuildSwarm(TEXT("/Game/Effects/SM_VfxStrands"), 24, SwarmStrandSegments, Base));
+	Shapes.Add(TEXT("Sheet"), BuildSheet(TEXT("/Game/Effects/SM_VfxSheet"), 1, 96, 6, Base));
+	Shapes.Add(TEXT("Panes"), BuildSheet(TEXT("/Game/Effects/SM_VfxPanes"), 12, 16, 8, Base));
 	Shapes.Add(TEXT("Slash"), BuildSlash(*Surfaces[TEXT("Slash")]));
 	Shapes.Add(TEXT("Tube"), BuildTube(*Surfaces[TEXT("Pillar")]));
 	Shapes.Add(TEXT("Crystals"), BuildCrystals(*Surfaces[TEXT("Ice")]));

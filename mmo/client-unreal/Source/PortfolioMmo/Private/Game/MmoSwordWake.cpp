@@ -82,6 +82,20 @@ bool UMmoSwordWake::Blade(FTransform& Out, bool bContact) const
 	return true;
 }
 
+bool UMmoSwordWake::Held(FTransform& Out) const
+{
+	const USceneComponent* Body = GetAttachParent();
+	if (!Body || !IsComponentTickEnabled())
+	{
+		return false;
+	}
+	// 칼은 손 소켓에 붙어 있어, 소켓의 Z가 언제나 날이 서는 쪽이다.
+	const FTransform Hand = Body->GetSocketTransform(TEXT("Weapon_R"));
+	const FVector Edge = Hand.GetUnitAxis(EAxis::Z);
+	Out = FTransform(FRotationMatrix::MakeFromYX(Body->GetSocketLocation(UMmoEntityVisuals::SwordPoint) - Hand.GetLocation(), Edge).ToQuat(), Hand.GetLocation());
+	return true;
+}
+
 void UMmoSwordWake::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, TickFunction);

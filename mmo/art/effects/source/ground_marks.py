@@ -1,7 +1,6 @@
 # 스킬이 땅에 남기는 자국을 스킬마다 다른 그림으로 굽는다. 512 px, 가운데가 맞은 자리다.
 #   rupture  강타: 칼(+X)을 따라 길게 갈라져 들린 흙의 판
 #   crater   운석: 움푹 파인 둘레와 식은 바위 껍질
-#   roots    덩굴 올가미: 굵기가 다른 뿌리
 # R 벌어진 틈(뿌리는 몸통이 덮는 정도), GB 겉면의 기울기(0.5가 평평), A 자국이 덮는 정도
 #
 #   python3 mmo/art/effects/source/ground_marks.py [출력 폴더]   (numpy, Pillow)
@@ -100,36 +99,6 @@ def crater():
     save("crater", molten, height, 1 - smooth(.72 + .20 * ray, .82 + .22 * ray, r + (fine - .5) * .20), .20)
 
 
-def roots():
-    rng = np.random.default_rng(302)
-    height, cover = np.zeros((FINE, FINE), np.float32), np.zeros((FINE, FINE), np.float32)
-
-    def grow(x, y, angle, width, length, bend, depth):
-        nonlocal height, cover
-        gone, swing = 0., rng.uniform(0, 6.28)
-        while gone < length and width > .0028:
-            step = max(width * .10, .0025)
-            angle += (bend + 2.6 * np.sin(gone * 11. + swing) + rng.normal(0, 5.)) * step
-            x, y, gone = x + np.cos(angle) * step, y + np.sin(angle) * step, gone + step
-            size = width * (1. - gone / length) ** .75
-            if max(abs(x), abs(y)) + size > .97 or size < .0022:
-                return
-            a, b = [int((v - size * 1.3 + 1) * FINE / 2) for v in (x, y)], [int((v + size * 1.3 + 1) * FINE / 2) + 2 for v in (x, y)]
-            view = np.s_[a[1]:b[1], a[0]:b[0]]
-            d = np.hypot(X[view] - x, Y[view] - y) / size
-            height[view] = np.maximum(height[view], np.sqrt(np.clip(1 - d * d, 0, 1)) * size)
-            cover[view] = np.maximum(cover[view], 1 - smooth(.86, 1.12, d))
-            if depth < 2 and rng.random() < step * (5.5 if depth == 0 else 4.):
-                side = rng.choice((-1, 1))
-                grow(x, y, angle + side * rng.uniform(.5, 1.), size * rng.uniform(.42, .66), (length - gone) * rng.uniform(.45, .85), -side * rng.uniform(.4, 2.), depth + 1)
-
-    # 굵은 뿌리 일곱이 제멋대로 뻗는다. 고르게 두면 바큇살로 보인다.
-    for turn, width, length in ((.2, .056, 1.05), (.75, .026, .55), (1.15, .040, .80), (1.9, .050, 1.0), (2.5, .024, .5), (2.95, .034, .72), (3.6, .054, 1.05), (4.2, .028, .62), (4.75, .044, .95), (5.5, .036, .82)):
-        grow(np.cos(turn) * .03, np.sin(turn) * .03, turn, width, length, rng.uniform(-1.6, 1.6), 0)
-    bark = noise(rng, 70, 2)
-    save("roots", cover, height * 1.2 + (bark - .5) * .010 * cover, cover, .16)
-
-
 if __name__ == "__main__":
-    for picture in (rupture, crater, roots):
+    for picture in (rupture, crater):
         picture()
