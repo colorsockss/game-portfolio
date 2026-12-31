@@ -85,12 +85,15 @@ struct FMmoEntityView
 	TObjectPtr<UMmoSwordWake> SwordWake;
 
 	FMmoConditionMark Snare;
+	FMmoConditionMark Vines;
 	FMmoConditionMark Stars;
 	/** 내 캐릭터에게 걸린 공격력과 방어력 강화. */
 	FMmoConditionMark Might;
 	FMmoConditionMark Guard;
 	/** 냉기에 느려진 동안 몸에 앉은 서리(0–1). */
 	float Frost = 0.f;
+	/** 느려진 동안 종아리까지 묻는 늪물(0–1). */
+	float Mire = 0.f;
 	/** 별빛 관통을 준비하는 동안만 들고 있는 두 고리. 발사 뒤에는 이펙트의 수명만 남는다. */
 	TWeakObjectPtr<AMmoFxActor> StarLens;
 	TOptional<FMmoArrowEcho> ArrowEcho;
@@ -244,8 +247,8 @@ private:
 	void SpaceMonsters(const MmoWorld::FWorldState& World, const MmoData::FGameData& Data, uint32 Target, double Now);
 
 	void DrawConditions(uint32 Id, FMmoEntityView& View, const portfolio::mmo::EntityEnter& Info, const MmoData::FGameData& Data, double ServerTick);
-	/** 냉기에 느려진 몸에 서리를 입히고 걷는다. SecondsLeft는 감속이 남은 시간(0이면 걷힘). */
-	void DrawFrost(FMmoEntityView& View, double SecondsLeft);
+	/** 느려진 몸에 서리(Frost)나 늪물(Mire)을 입히고 걷는다. SecondsLeft는 감속이 남은 시간(0이면 걷힘). */
+	void DrawCoat(FMmoEntityView& View, float& Level, const TCHAR* Name, double SecondsLeft);
 
 	/** 몸에 덮는 섬광과 서리의 재질. 처음 쓸 때 만들고, 연출 표가 아직 없으면 nullptr. */
 	UMaterialInstanceDynamic* BodyOverlay(FMmoEntityView& View);

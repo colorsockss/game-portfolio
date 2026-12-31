@@ -450,7 +450,16 @@ namespace
 		// 스킬에 맞은 몸은 그 스킬의 색으로 달아올랐다가 식는다(Glow의 A가 1에서 0으로).
 		Shape->Code = Code + TEXT("\nfloat ember = saturate(Glow.a*(.16+1.5*rim)); float whole = ember+intensity*(1.-ember);\n"
 			"gleam = (gleam*intensity*(1.-ember)+Glow.rgb*(.55+1.9*rim*Glow.a)*ember)/max(whole,.001); intensity = whole;")
-			+ TEXT("\nif (Frost <= 0.) return float4(gleam*") + ExposureRegain + TEXT(", intensity);\n"
+			+ TEXT("\nif (Frost <= 0. && Mire <= 0.) return float4(gleam*") + ExposureRegain + TEXT(", intensity);\n"
+			// 느려진 몸은 종아리까지 검은 늪물이 묻어 천천히 흘러내린다. 물이 닿은 끝에만 가는 빛이 선다. 옆으로 벌어진 자리를 빼지 않으면 늘어뜨린 손과 무기까지 묻는다.
+			"if (Frost <= 0.) {\n"
+			"float3 P = (Rest.xyz-Low)/max(Tall.z,1e-3); float2 side = abs(RestN.x) > abs(RestN.y) ? P.yz : P.xz; float slide = ResolvedView.GameTime*.05;\n"
+			"float drip = sqrt(Texture2DSample(Noise,NoiseSampler,side*float2(2.3,.45)+float2(0.,slide)).g)-.45, bead = sqrt(Texture2DSample(Noise,NoiseSampler,side*float2(5.,1.3)+float2(.3,slide*2.2)).r)-.45;\n"
+			"float rise = .31*Mire+.42*drip+.12*bead-P.z-4.5*max(abs(Rest.x)/max(Tall.z,1e-3)-.17,0.), wet = smoothstep(0.,.018,rise)*Mire, lip = exp2(-5200.*rise*rise);\n"
+			"float gloss = pow(saturate(.5+1.6*bead+.5*drip),4.)*rim;\n"
+			"float3 tar = float3(.003,.004,.013)+float3(.30,.36,1.25)*(1.2*lip*saturate(.35+3.*bead)+.8*gloss+.12*rim*rim);\n"
+			"float veil = .93*wet, all = veil+intensity*(1.-veil);\n"
+			"return float4((gleam*intensity+tar*veil*(1.-intensity))/max(all,.001),all); }\n"
 			"float3 P = (Rest.xyz-Low)/max(Tall.z,1e-3), W = normalize(N), B = pow(abs(normalize(RestN.xyz)),4.); B /= dot(B,1.);\n"
 			// 세 방향에서 입혀 비스듬한 면에서도 무늬가 늘어나지 않는다.
 			"float3 wide = Texture2DSample(Noise,NoiseSampler,P.yz*1.2).rgb*B.x+Texture2DSample(Noise,NoiseSampler,P.xz*1.2+.2).rgb*B.y+Texture2DSample(Noise,NoiseSampler,P.xy*1.2+.4).rgb*B.z;\n"
@@ -495,6 +504,10 @@ namespace
 		Frost->ParameterName = TEXT("Frost");
 		Frost->DefaultValue = 0.f;
 		Input(TEXT("Frost"), Frost);
+		auto* Mire = NewObject<UMaterialExpressionScalarParameter>(Material);
+		Mire->ParameterName = TEXT("Mire");
+		Mire->DefaultValue = 0.f;
+		Input(TEXT("Mire"), Mire);
 		auto* Rest = NewObject<UMaterialExpressionVertexInterpolator>(Material);
 		auto* Skinless = NewObject<UMaterialExpressionPreSkinnedPosition>(Material);
 		Rest->Input.Connect(0, Skinless);

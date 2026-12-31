@@ -155,50 +155,37 @@ bool AddSkillSurfaces(FVfxKit& Kit, UTexture2D* Streaks)
 		TEXT("float L = 420.; float head = saturate(t*7.)*L; p = float3(head*e,(r.x-.5)*(id < 1. ? 0. : 26.)*(1.-e),(r.y-.5)*(id < 1. ? 0. : 26.)*(1.-e));"),
 		TEXT("w = (id < 1. ? 4.6 : id < 5. ? 1.6 : 0.)*pow(s,.6)*(1.-smoothstep(.985,1.,s));"),
 		TEXT("float x = s-saturate(t*1.5-.35)*1.15; float c_ = exp2(-6.*v*v); return Power*float2(c_*smoothstep(0.,.25,x)*(.40+1.1*exp2(-9.*t)),.25*c_*smoothstep(0.,.25,x));"));
-	// 302 덩굴 올가미: 땅을 뚫고 올라와 몸을 감아 조이는 가시 덩굴. 껍질과 그늘이 있는 나무이고, 솟는 순간에만 수액이 달리며 빛난다.
-	Add(TEXT("Snare"), ESwarmShape::Strands, true,
-		TEXT("float y = saturate(e)*(1.-pow(1.-saturate(t*4.2-r.z*.25),2.6)), tight = smoothstep(.12,.40,t), wilt = smoothstep(.78,1.,t); float dir_ = fmod(id,2.) < .5 ? 1. : -1., a = id*1.0472+r.x*.4+dir_*y*(3.4+1.2*r.w), R = lerp(88.,lerp(70.,46.,tight),smoothstep(0.,.30,y))*(1.+.09*sin(y*17.+id*2.))+16.*pow(y,6.)*(1.-.5*tight);\n"
-			"p = float3(cos(a)*R,sin(a)*R,-112.+(id < 2. ? 165.+45.*r.y : 62.+48.*r.y)*pow(y,1.15)*(1.-.6*wilt));"),
-		TEXT("w = (id < 6. ? 1. : 0.)*(2.6+12.*pow(saturate(1.-s),.6)+6.*pow(abs(sin(s*24.+r.x*9.)),30.)*(1.-.6*s))*smoothstep(0.,.06,t)*(1.-.75*smoothstep(.82,1.,t));"),
-		TEXT("float3 k_ = tex(float2(s*2.2+r.x,v*.22+r.y)); float round_ = sqrt(saturate(1.-v*v)), top = saturate(.40-.80*v)*round_, wilt = smoothstep(.70,1.,t); float3 bark = lerp(lerp(float3(.022,.034,.009),float3(.34,.46,.12),top),lerp(float3(.018,.012,.007),float3(.24,.16,.08),top),wilt)*(.35+1.2*k_.g)*(.70+.30*sin(s*70.+v*2.5));\n"
-			"float edge = smoothstep(1.,.86,abs(v)), sap = pow(saturate(k_.r*1.3-.2),2.)*(1.-wilt), run_ = exp2(-240.*pow(frac(s-t*2.2)-.5,2.)), tip = smoothstep(.80,1.,s)*exp2(-6.*t); float dim_ = clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);\n"
-			"return Power*edge*float4(bark*dim_+Tint*(sap*(2.6*exp2(-6.5*t)+.55*run_*exp2(-1.5*t))+tip*2.4),1.);"));
-	// 303 매의 눈: 치켜든 눈꺼풀, 결이 있는 홍채, 조여드는 까만 눈동자. 위에는 깃이 덮인 눈썹뼈가 있다. 흰자는 어둡게 두고 홍채와 눈꺼풀 선만 빛난다.
+	// 303 매의 눈: 실눈의 빛이 번쩍 떠지며 동공이 확 조여들고, 결이 있는 홍채가 타오른다. 흰자는 어둡게 두고 홍채와 눈꺼풀 선만 빛난다.
 	Add(TEXT("Eye"), ESwarmShape::Dots, false,
-		*(FString(TEXT("p = float3(-40.,0.,176.); float3 o = ResolvedView.ViewRight*0.;\n")) + LocalAxes),
+		*(FString(TEXT("p = float3(-40.,0.,228.); float3 o = ResolvedView.ViewRight*0.;\n")) + LocalAxes),
 		TEXT("w = id < 1. ? 142. : 0.; h = w;"),
-		TEXT("float2 q = float2(v,s*2.-1.)*float2(1.32,1.12); q = float2(q.x*.985-q.y*.17,q.y*.985+q.x*.17); float x = q.x, open_ = smoothstep(.02,.13,t)*(1.-smoothstep(.80,.93,t)), arc_ = saturate(1.-x*x);\n"
+		TEXT("float2 q = float2(v,s*2.-1.)*float2(1.32,1.12); q = float2(q.x*.985-q.y*.17,q.y*.985+q.x*.17); float x = q.x, open_ = smoothstep(.055,.10,t)*(1.+.15*exp2(-24.*max(t-.10,0.))*step(.09,t))*(1.-smoothstep(.80,.93,t)), arc_ = saturate(1.-x*x);\n"
 			"float up = open_*.40*pow(arc_,.62)*(1.-.42*x)+.012, low = open_*.44*pow(arc_,.9)*(1.+.15*x)+.012, in_ = smoothstep(-.010,.012,min(up-q.y,q.y+low))*step(.004,arc_);\n"
-			"float2 c = q-float2(0.,.02); float d = length(c), a_ = atan2(c.y,c.x)*.159155+.5, tight = smoothstep(.24,.33,t); float R = .455, P_ = lerp(.27,.165,tight);\n"
+			"float2 c = q-float2(0.,.02); float d = length(c), a_ = atan2(c.y,c.x)*.159155+.5, tight = smoothstep(.11,.18,t); float R = .455, P_ = lerp(.29,.18,tight)-.03*tight*exp2(-22.*max(t-.18,0.));\n"
 			"float3 f_ = texl(float2(d*.30+.1,a_*4.),0.), g_ = texl(float2(d*.55,a_*9.),0.); float iris = smoothstep(R+.010,R-.010,d)*smoothstep(P_-.006,P_+.008,d), dusk = smoothstep(R,R-.13,d), y = saturate((d-P_)/(R-P_));\n"
-			"float flash = exp2(-8.*max(t-.27,0.))*step(.27,t), lid = exp2(-3800.*pow(q.y-up,2.))+.5*exp2(-5200.*pow(q.y+low,2.)), glint = exp2(-1500.*dot(c-float2(-.12,.15),c-float2(-.12,.15)));\n"
+			"float flash = smoothstep(.06,.10,t)*exp2(-13.*max(t-.11,0.)), burn = smoothstep(.10,.17,t)*exp2(-.7*max(t-.17,0.)), slit = smoothstep(0.,.02,t)*(1.-smoothstep(.055,.085,t)), lid = exp2(-3800.*pow(q.y-up,2.))+.5*exp2(-5200.*pow(q.y+low,2.)), glint = exp2(-1500.*dot(c-float2(-.12,.15),c-float2(-.12,.15)));\n"
 			"float quill = tex(float2(x*.9+.2,(q.y-up)*1.1+.3*x)).g, over = q.y-up, ridge = step(0.,over)*smoothstep(.36*(1.-x*x*.6)*(.45+.9*quill),0.,over)*smoothstep(1.12,.85,abs(x)); float fibre = .16+.60*f_.g*f_.g+.55*g_.r*g_.r, shade_ = .45+.55*smoothstep(.0,.22,up-q.y);\n"
-			"float heat = in_*(iris*shade_*dusk*(fibre*(1.05+.85*flash)+.28*(1.-y))+iris*(1.-dusk)*.07+glint*1.3)+lid*smoothstep(1.02,.80,abs(x))*(.26+1.2*flash)*step(.01,open_)+ridge*open_*(.05+.34*quill*quill)*(1.-in_);\n"
+			"float heat = in_*(iris*shade_*dusk*(fibre*fibre*(1.15+5.2*flash+3.6*burn)*(1.-.40*y)+.30*(1.-y)*(1.-y))+iris*(1.-dusk)*.07+glint*1.3)+lid*smoothstep(1.02,.80,abs(x))*(.26+1.85*flash+.42*burn)*step(.01,open_)+1.6*slit*exp2(-9000.*q.y*q.y/max(arc_*arc_,.02))*smoothstep(1.,.55,abs(x))+ridge*open_*(.05+.34*quill*quill)*(1.-in_);\n"
 			"float snow = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9); return Power*float2(heat,max(in_*.95,ridge*.88)*smoothstep(0.,.10,open_)/(1.-.75*snow));"));
-	// 305 고요의 화살: 땅거미 빛 장막 여섯 폭이 꽃봉오리처럼 닫혀 대상을 가둔다. 열여덟 스킬에서 유일하게 빛을 거두는 이펙트다.
-	Add(TEXT("Dusk"), ESwarmShape::Sheet, true,
-		TEXT("float k = id, on = step(k,5.5), c = 1.-pow(1.-saturate(t*4.6-.05*fmod(k*2.,6.)),3.), out_ = smoothstep(.70,1.,t), a = k*1.0472+(s-.5)*(1.18-.75*v*v)+.35*c*(1.-v), h_ = v;\n"
-			"float3 open_ = float3((40.+190.*h_)*float2(cos(a),sin(a)),-96.+30.*h_*h_), shut = float3((lerp(86.,15.,pow(h_,1.25))+(6.+7.*(1.-h_))*sin(a*11.+h_*1.5)*(1.-h_*.7))*float2(cos(a),sin(a)),-98.+232.*h_);\n"
-			"p = on*(lerp(open_,shut,c)+float3(cos(a),sin(a),.6)*out_*28.*h_);"),
-		nullptr,
-		TEXT("float3 k_ = tex(float2(v*.5+id*.27,s*.3+id*.19)), n_ = tex(float2(s*.4+id*.31,v*.3-t*.12)); float x = abs(s*2.-1.), edge = 1.-x, eat = smoothstep(.62,1.,t)*1.2, keep = smoothstep(eat-.08,eat+.02,.2+.55*n_.b+.35*k_.g)*step(id,5.5);\n"
-			"float rim = exp2(-70.*edge)+exp2(-60.*(1.-v)), burn = eat > .02 ? exp2(-26.*abs(.2+.55*n_.b+.35*k_.g-eat)) : 0., snap = exp2(-9.*max(t-.17,0.))*step(.17,t), thread = k_.r*k_.r*smoothstep(0.,.4,edge); float dim_ = clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);\n"
-			"float glow_ = rim*(.22+3.*snap)+thread*(.08+.60*snap)+burn*.45; float3 pure = pow(Tint/max(Tint.r,max(Tint.g,Tint.b)),1.8);\n"
-			"return Power*keep*float4((float3(.021,.018,.074)*(.35+1.7*k_.g*k_.g+.5*pow(abs(sin(s*17.3)),3.))+Tint*glow_*.55+pure*glow_*glow_*7.)*dim_,saturate(.20+.30*pow(abs(sin(s*17.3)),2.)+.34*(1.-v)*(1.-v)+rim*.35));"));
-	// 306 별빛 관통: 머리카락처럼 가는 흰 줄이 14 m를 긋고, 멎었다가 토막으로 끊겨 가라앉는다.
-	Add(TEXT("Ray"), ESwarmShape::Strands, false,
-		TEXT("float gone = max(t-.16-.10*r.x,0.); float3 line_ = float3(1400.*(id < 1. ? e*saturate(t*16.) : r.x+(e-.5)*(.02+.05*r.y)),0.,0.); p = line_+(id < 1. ? 0. : float3(26.*gone,(r.z-.5)*70.*gone,(r.w-.35)*60.*gone-90.*gone*gone));"),
-		TEXT("w = id < 1. ? 3.6*(1.-smoothstep(.12,.30,t)) : (id < 24. ? 2.3+2.4*r.w : 0.)*pow(saturate(4.*s*(1.-s)),.7)*smoothstep(.10,.18,t)*(1.-smoothstep(.35+.3*r.y,.75+.25*r.y,t));"),
-		TEXT("float c_ = exp2(-4.*v*v); return Power*float2(c_*(id < 1. ? 2.2 : .5+2.*exp2(-9.*max(t-.14,0.))),.2*c_);"));
-	// 줄이 지나간 자리에 걸렸다가 가라앉는 별가루. 둥근 점이다.
-	Add(TEXT("Starfall"), ESwarmShape::Dots, false,
-		TEXT("float gone = max(t-.05,0.); p = float3(1400.*r.x,(r.y-.5)*(10.+120.*pow(gone,.7)),(r.z-.42)*(10.+90.*pow(gone,.7))-95.*gone*gone)+0.;"),
-		TEXT("w = (2.4+5.*pow(r.w,4.))*smoothstep(.04,.10,t)*(1.-smoothstep(.45+.4*r.y,.75+.25*r.y,t)); h = w;"),
-		TEXT("float d = length(float2(v,s*2.-1.)), tw = .55+.45*sin(t*46.*(1.+r.z)+r.x*30.); return Power*float2(exp2(-7.*d*d)*(1.-smoothstep(.8,1.,d))*(.45+2.2*tw*exp2(-3.*t)),0.);"));
-	// 꿰뚫린 몸의 뒤로 나란히 튀는 가는 빛살.
-	Add(TEXT("Splinter"), ESwarmShape::Strands, false,
-		TEXT("float run_ = 1.-exp2(-9.*t); p = float3(-60.+(70.+330.*r.w)*run_+(60.+90.*r.z)*e*(1.-.8*t),(r.x-.5)*52.*(.25+.75*run_),(r.y-.5)*52.*(.25+.75*run_)-60.*t*t);"),
-		TEXT("w = (id < 15. ? 1. : 0.)*(2.6+3.6*r.z)*pow(s,.7)*smoothstep(1.,.9,s)*1.3*(1.-smoothstep(.45,1.,t));"),
-		TEXT("float c_ = exp2(-4.*v*v); return Power*float2(c_*(.6+2.9*exp2(-7.*t))*s,.3*c_*s);"));
+	// 305 고요의 화살: 몸에 박힌 달빛 화살. 부르르 떨다가 멎고, 둘레의 빛을 삼켜 한 번 빛난 뒤 깃부터 스러진다. 화살의 크기는 몬스터 크기와 상관없이 같다.
+	Add(TEXT("Lodged"), ESwarmShape::Strands, false,
+		TEXT("float3 N_ = normalize(float3(1.,0.,-.20)); float T = t*1.7, sway = 9.*exp2(-5.*T)*sin(74.*T);\n"
+			"float x = id < 1. ? lerp(-112.,62.,e) : lerp(-120.,-66.,e), k_ = 1.1/length(TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.))); p = N_*(x*(x < 0. ? k_ : 1.)-16.*k_*exp2(-60.*t))+float3(0.,0.,k_*sway*saturate(-x/115.));"),
+		TEXT("w = (id < 1. ? 4.2 : id < 2. ? 18. : 0.)/(length(TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.)))*(1.-Slim));"),
+		TEXT("float3 n_ = tex(float2(s*.7,v*.2+.3)); float x = id < 1. ? s*174.-112. : s*54.-120., y = abs(v), g_ = (x+120.)/154.*.75+.25*n_.b, eat = smoothstep(.60,.97,t)*1.25, keep = smoothstep(eat-.10,eat,g_), burn = eat > .02 ? exp2(-20.*abs(g_-eat)) : 0.;\n"
+			"float hot_ = exp2(-7.*t), pulse = exp2(-9.*max(t-.24,0.))*smoothstep(.17,.24,t), run_ = exp2(-60.*pow((x+120.)/154.-saturate((t-.02)*4.2),2.))*step(t,.30);\n"
+			"float shaft = exp2(-10.*y*y), lo_ = s-.02-.14*y, hi_ = 1.-.66*pow(y,1.4)-s, vane = step(.16,y)*smoothstep(0.,.04,lo_)*smoothstep(0.,.04,hi_)*smoothstep(1.,.94,y), edge = max(exp2(-900.*lo_*lo_),max(exp2(-900.*hi_*hi_),smoothstep(.80,.95,y)))*vane;\n"
+			"return Power*keep*(id < 1. ? float2(shaft*(.10+.7*hot_+.7*pulse+.9*run_)+burn*shaft*.5,.85*shaft) : float2(vane*(.050+.06*n_.g+.10*hot_+.10*pulse+.3*burn)+edge*(.13+.3*hot_+.35*pulse),.88*vane));"));
+	// 흩어져 있던 빛이 박힌 화살로 빨려 드는 결. 밖에서 안으로만 움직인다.
+	Add(TEXT("Swallow"), ESwarmShape::Strands, false,
+		TEXT("float z = r.y*2.-1., a = r.x*6.2832, c = sqrt(saturate(1.-z*z)), R0 = 150.+190.*r.w, g = saturate((t-.34*r.z)*1.75-(1.-e)*.20), rr = R0*pow(1.-g,1.6), b = a+1.5*(1.-rr/R0);\n"
+			"p = float3(cos(b)*c,sin(b)*c,z*.8+.1)*(rr+3.)+float3(-6.,0.,2.);"),
+		TEXT("float g = saturate((t-.34*r.z)*1.75); w = (id < 20. ? 1. : 0.)*(2.2+3.*r.w)*smoothstep(0.,.10,g)*(1.-smoothstep(.86,1.,g));"),
+		TEXT("float c_ = exp2(-5.*v*v)*pow(s,1.3)*smoothstep(1.,.92,s), g = saturate((t-.34*r.z)*1.75); return Power*float2(c_*(.45+2.6*g*g),.15*c_);"));
+	// 스러진 화살이 있던 자리에서 떠오르는 가루.
+	Add(TEXT("Motes"), ESwarmShape::Dots, false,
+		TEXT("float k = max(t-.10*r.y,0.); p = normalize(float3(1.,0.,-.20))*lerp(-118.,20.,r.x)*1.1/length(TransformLocalVectorToWorld(Parameters,float3(1.,0.,0.)))+float3((r.z-.5)*26.*k,(r.w-.5)*46.*k,(20.+70.*r.y)*k);"),
+		TEXT("w = (id < 26. ? 1. : 0.)*(1.3+2.4*pow(r.w,3.))*smoothstep(0.,.12,t)*(1.-smoothstep(.45,1.,t)); h = w;"),
+		TEXT("float d = length(float2(v,s*2.-1.)); return Power*float2(exp2(-6.*d*d)*(1.-smoothstep(.8,1.,d))*1.6,0.);"));
 	return bGood;
 }

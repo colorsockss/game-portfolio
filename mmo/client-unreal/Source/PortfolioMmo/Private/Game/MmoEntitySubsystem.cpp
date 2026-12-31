@@ -79,8 +79,8 @@ namespace
 
 	/** 냉기가 거는 감속(Effects의 줄)과 그 서리가 몸에 앉고 떨어지는 시간(초). */
 	constexpr uint32 FrostSlow = 5;
-	constexpr float FrostRiseSeconds = 0.12f;
-	constexpr float FrostMeltSeconds = 0.35f;
+	constexpr float CoatRiseSeconds = 0.12f;
+	constexpr float CoatMeltSeconds = 0.35f;
 
 	/** 연출을 트는 높이(언리얼 단위): 가슴(1 m). */
 	const FVector Chest(0.0, 0.0, 100.0);
@@ -222,6 +222,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		FMmoEntityView View;
 		const float Visible = Views.RemoveAndCopyValue(Id, View) ? View.Shown.Get(0.0f) : 0.0f;
 		View.Snare.Clear();
+		View.Vines.Clear();
 		View.Stars.Clear();
 		View.Might.Clear();
 		View.Guard.Clear();
@@ -469,7 +470,7 @@ void UMmoEntitySubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
-		if (Found->second.Info.effects_size() || Pair.Value.Snare.EndTick || Pair.Value.Stars.EndTick || Pair.Value.Might.EndTick || Pair.Value.Guard.EndTick || Pair.Value.Frost > 0.f)
+		if (Found->second.Info.effects_size() || Pair.Value.Snare.EndTick || Pair.Value.Vines.EndTick || Pair.Value.Stars.EndTick || Pair.Value.Might.EndTick || Pair.Value.Guard.EndTick || Pair.Value.Frost > 0.f || Pair.Value.Mire > 0.f)
 		{
 			DrawConditions(Id, Pair.Value, Found->second.Info, Session->Data(), ServerTick);
 		}
@@ -877,9 +878,9 @@ void UMmoEntitySubsystem::DrawFadesAndShadows(const MmoWorld::FWorldState& World
 			Overlay->SetScalarParameterValue(TEXT("Flash"), View->FlashUntil.IsSet() ? FlashOpacity(View->FlashUntil.GetValue() - View->GlowSeconds - Now, View->FlashPeak) : 0.f);
 			Overlay->SetVectorParameterValue(TEXT("Glow"), View->FlashUntil.IsSet() ? GlowAt(*View, View->FlashUntil.GetValue() - Now) : FLinearColor::Transparent);
 		}
-		else if ((View->FlashUntil.IsSet() || View->Frost > 0.f) && Body->IsVisible())
+		else if ((View->FlashUntil.IsSet() || View->Frost > 0.f || View->Mire > 0.f) && Body->IsVisible())
 		{
-			// 피격이 끝나기 전에 가림에서 벗어나면 남은 시간만 일반 섬광으로 그린다. 서리도 이 재질에 있다.
+			// 피격이 끝나기 전에 가림에서 벗어나면 남은 시간만 일반 섬광으로 그린다. 서리와 늪물도 이 재질에 있다.
 			Overlay = View->FlashMaterial;
 		}
 		if (Body->GetOverlayMaterial() != Overlay)
@@ -1202,7 +1203,7 @@ void UMmoEntitySubsystem::GatherLight(uint32 Id, float DelaySeconds, int32 Spell
 void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const portfolio::mmo::EntityEnter& Info,
 	const MmoData::FGameData& Data, double ServerTick)
 {
-	uint32 Slow = 0, Stun = 0, Might = 0, Guard = 0;
+	uint32 Slow = 0, Root = 0, Stun = 0, Might = 0, Guard = 0;
 	uint32 SlowEffect = 0;
 	if (!Info.dead() && !View.Actor->IsHidden())
 	{
@@ -1211,9 +1212,13 @@ void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const 
 			const auto* Row = Data.Effect(Effect.effect_id());
 			if (Row && Effect.end_tick() > ServerTick)
 			{
-				if (Row->kind() == portfolio::mmo::data::EFFECT_KIND_SLOW)
+				if (Row->kind() == portfolio::mmo::data::EFFECT_KIND_SLOW && Row->value() >= 100)
 				{
-					// 감속이 겹치면 번호가 큰 것만 보인다: 냉기의 서리가 다른 감속(2)의 덩굴을 이긴다.
+					Root = FMath::Max(Root, Effect.end_tick());
+				}
+				else if (Row->kind() == portfolio::mmo::data::EFFECT_KIND_SLOW)
+				{
+					// 감속이 겹치면 번호가 큰 것만 보인다: 냉기의 서리가 다른 감속(2)의 표시를 이긴다.
 					if (Effect.effect_id() > SlowEffect)
 					{
 						Slow = Effect.end_tick();
@@ -1239,14 +1244,21 @@ void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const 
 		{
 			return;
 		}
+		if (!End && Cue == EMmoCue::Rooted && State.Effect.IsValid())
+		{
+			// 묶인 채 죽으면 덩굴이 뚝 끊기지 않고 풀린다.
+			State.Effect->Finish();
+			State.Effect.Reset();
+		}
 		State.Clear();
 		if (!End)
 		{
 			return;
 		}
+		const bool bRoot = Cue == EMmoCue::Rooted;
 		const bool bHead = Cue == EMmoCue::Dazed;
 		const double Height = BodyHeight(Id);
-		FVector Point = ChestOf(*View.Actor) + FVector(0., 0., bHead ? Height - 79. : Cue == EMmoCue::Buffed ? 0. : -96.);
+		FVector Point = ChestOf(*View.Actor) + FVector(0., 0., bHead ? Height - 79. : bRoot || Cue == EMmoCue::Buffed ? 0. : -96.);
 		USceneComponent* Holder = View.Actor->GetRootComponent();
 		FName Bone;
 		if (bHead)
@@ -1271,11 +1283,24 @@ void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const 
 			Shape->GetRootComponent()->SetAbsolute(false, true, true);
 			if (Shape->AttachToComponent(Holder, FAttachmentTransformRules::KeepWorldTransform, Bone))
 			{
-				const double Size = FMath::Clamp(Height / 168., .71, bHead ? 1.5 : 2.15);
-				Shape->SetActorScale3D(FVector(Size, Size, FMath::Sqrt(Size)));
+				if (bRoot)
+				{
+					// 덩굴은 함께 터지는 타격(PlaySkillHit)과 같은 크기로 감는다.
+					Shape->Fit(HitSize(Height));
+				}
+				else
+				{
+					const double Size = FMath::Clamp(Height / 168., .71, bHead ? 1.5 : 2.15);
+					if (Cue == EMmoCue::Snared)
+					{
+						// 큰 몸에서는 넓게 벌어질 뿐 가닥이 굵어지지 않는다.
+						Shape->Grow(Size);
+					}
+					Shape->SetActorScale3D(FVector(Size, Size, FMath::Sqrt(Size)));
+				}
 				State.Effect = Shape;
 				State.EndTick = End;
-				UE_LOG(LogTemp, Verbose, TEXT("Condition mark %s on %u for %.3fs"), bHead ? TEXT("Stun") : TEXT("Slow"), Id, Remaining);
+				UE_LOG(LogTemp, Verbose, TEXT("Condition mark %s on %u for %.3fs"), bHead ? TEXT("Stun") : bRoot ? TEXT("Root") : TEXT("Slow"), Id, Remaining);
 			}
 			else
 			{
@@ -1284,26 +1309,29 @@ void UMmoEntitySubsystem::DrawConditions(uint32 Id, FMmoEntityView& View, const 
 		}
 	};
 	const bool bFrost = SlowEffect == FrostSlow;
-	Mark(View.Snare, bFrost ? 0 : Slow, EMmoCue::Snared);
+	Mark(View.Vines, Root, EMmoCue::Rooted);
+	const uint32 Mired = bFrost || Root ? 0 : Slow;
+	Mark(View.Snare, Mired, EMmoCue::Snared);
 	Mark(View.Stars, Stun, EMmoCue::Dazed);
 	Mark(View.Might, Might, EMmoCue::Buffed, portfolio::mmo::data::EFFECT_KIND_ATTACK_UP);
 	Mark(View.Guard, Guard, EMmoCue::Buffed, portfolio::mmo::data::EFFECT_KIND_DEFENSE_UP);
-	DrawFrost(View, bFrost ? (Slow - ServerTick) / MmoWorld::Units::TicksPerSecond : 0.);
+	DrawCoat(View, View.Frost, TEXT("Frost"), bFrost ? (Slow - ServerTick) / MmoWorld::Units::TicksPerSecond : 0.);
+	DrawCoat(View, View.Mire, TEXT("Mire"), Mired ? (Mired - ServerTick) / MmoWorld::Units::TicksPerSecond : 0.);
 }
 
-void UMmoEntitySubsystem::DrawFrost(FMmoEntityView& View, double SecondsLeft)
+void UMmoEntitySubsystem::DrawCoat(FMmoEntityView& View, float& Level, const TCHAR* Name, double SecondsLeft)
 {
-	const float Before = View.Frost, Step = GetWorld()->GetDeltaSeconds();
-	View.Frost = SecondsLeft > FrostMeltSeconds ? FMath::Min(Before + Step / FrostRiseSeconds, 1.f) : FMath::Max(Before - Step / FrostMeltSeconds, 0.f);
-	if (View.Frost == Before || !BodyOverlay(View))
+	const float Before = Level, Step = GetWorld()->GetDeltaSeconds();
+	Level = SecondsLeft > CoatMeltSeconds ? FMath::Min(Before + Step / CoatRiseSeconds, 1.f) : FMath::Max(Before - Step / CoatMeltSeconds, 0.f);
+	if (Level == Before || !BodyOverlay(View))
 	{
 		return;
 	}
-	View.FlashMaterial->SetScalarParameterValue(TEXT("Frost"), View.Frost);
+	View.FlashMaterial->SetScalarParameterValue(Name, Level);
 	// 오버레이 슬롯이 하나라 피격 섬광과 같은 재질에 싣는다. 내 캐릭터의 슬롯은 이 뒤에 Tick이 가림 윤곽과 함께 정한다.
 	if (!View.FlashUntil.IsSet())
 	{
-		ComponentsOf(*View.Actor).Key->SetOverlayMaterial(View.Frost > 0.f ? View.FlashMaterial : nullptr);
+		ComponentsOf(*View.Actor).Key->SetOverlayMaterial(View.Frost > 0.f || View.Mire > 0.f ? View.FlashMaterial : nullptr);
 	}
 }
 
@@ -1621,7 +1649,7 @@ void UMmoEntitySubsystem::DrawFacingAndFlashes(double Now, float DeltaTime, cons
 			if (Left <= 0.0)
 			{
 				const auto [Mesh, Placeholder] = ComponentsOf(*Actor);
-				if (Mesh->GetOverlayMaterial() == View.FlashMaterial && View.Frost <= 0.f)
+				if (Mesh->GetOverlayMaterial() == View.FlashMaterial && View.Frost <= 0.f && View.Mire <= 0.f)
 				{
 					Mesh->SetOverlayMaterial(nullptr);
 				}

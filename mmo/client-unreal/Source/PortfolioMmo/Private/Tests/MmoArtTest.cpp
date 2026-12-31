@@ -1333,17 +1333,23 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 	const FMmoCueRow* Ward = Cues->Find(EMmoCue::Buffed, 0, 4);
 	TestTrue(TEXT("Orbiting shields take over from the raised ones"), Raise && Ward && !Raise->Layers.IsEmpty() && !Ward->Layers.IsEmpty() && Ward->Layers[0].Mesh == Raise->Layers[0].Mesh
 		&& Ward->Layers[0].Delay < Raise->Layers[0].Delay + Raise->Layers[0].Duration);
-	for (EMmoCue Cue : { EMmoCue::Snared, EMmoCue::Dazed })
+	for (EMmoCue Cue : { EMmoCue::Snared, EMmoCue::Dazed, EMmoCue::Rooted })
 	{
 		const FMmoCueRow* State = Cues->Find(Cue, 0, 0);
 		if (!TestTrue(TEXT("Single held layer for a confirmed condition"), State && State->Layers.Num() == 1 && State->Layers[0].bHold))
 		{
 			return false;
 		}
+		if (Cue != EMmoCue::Dazed)
+		{
+			// 느려진 몸은 땅에 붙은 가닥이, 묶인 몸은 덩굴이 감는다.
+			TestEqual(TEXT("Slows and roots look different"), State->Layers[0].Material.GetAssetName(), FString(Cue == EMmoCue::Snared ? TEXT("M_VfxMire") : TEXT("M_VfxVine")));
+			continue;
+		}
 		const UStaticMesh* Mark = State->Layers[0].Mesh.LoadSynchronous();
 		TestTrue(TEXT("Condition geometry and shader"), Mark && Mark->GetMaterial(0) &&
 			Mark->GetMaterial(0) == State->Layers[0].Material.LoadSynchronous() &&
-			Mark->GetNumTriangles(0) == (Cue == EMmoCue::Snared ? 176 : 12));
+			Mark->GetNumTriangles(0) == 12);
 		if (!Mark || !Mark->GetRenderData())
 		{
 			return false;
@@ -1363,6 +1369,10 @@ bool FMmoPlayerBoonTest::RunTest(const FString& Parameters)
 			}
 		}
 	}
+	// 덩굴은 실제로 묶였다고 서버가 확인한 동안에만 나온다. 타격에도 있으면 묶이지 않는 보스에게도 감긴다.
+	const FMmoCueRow* Snare = Cues->Find(EMmoCue::SkillHit, 0, 302);
+	TestTrue(TEXT("The snare's hit has no vines of its own"), Snare && !Snare->Layers.IsEmpty()
+		&& !Snare->Layers.ContainsByPredicate([](const FMmoFxLayer& Layer) { return Layer.Material.GetAssetName() == TEXT("M_VfxVine"); }));
 	return true;
 }
 
@@ -1495,8 +1505,6 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	// 덩굴과 장막은 발밑에서 솟거나 몸을 감싼다. 몸의 표면으로 옮기면 공중에 뜨거나 한쪽으로 쏠린다.
-	const TSet<int32> Around = { 302, 305 };
 	for (const int32 Skill : { 101, 102, 105, 201, 205, 301, 302, 305, 306 })
 	{
 		const FMmoCueRow* Hit = Cues->Find(EMmoCue::SkillHit, 0, Skill);
@@ -1506,7 +1514,7 @@ bool FMmoHitTest::RunTest(const FString& Parameters)
 			Impacts += Layer.bImpact;
 			TestFalse(TEXT("A layer bursts on the body or lies on the ground"), Layer.bImpact && Layer.bGround);
 		}
-		TestEqual(*FString::Printf(TEXT("Skill %d bursts where it hits, or stays around the body"), Skill), Impacts > 0, !Around.Contains(Skill));
+		TestTrue(*FString::Printf(TEXT("Skill %d bursts where it hits"), Skill), Impacts > 0);
 	}
 	// 강타의 빛의 대검은 손에 든 칼에 겹치고, 휘두르는 동작(0.55초)이 끝나기 전에 사라진다. 남으면 실제 칼과 갈라진다.
 	const FMmoCueRow* Slam = Cues->Find(EMmoCue::SkillCast, 0, 102);
