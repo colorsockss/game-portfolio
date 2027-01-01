@@ -71,7 +71,7 @@ namespace PortfolioMmo.Server
 
         /// <summary>
         /// 추적·공격 상태의 몬스터(AI 차례): 범위 공격 스킬이 있고 쿨다운이 끝났고 대상이 사거리 안이고 선이 트였으면 건다. 중심은 지금 대상의 자리에 고정하고,
-        /// 쿨다운을 걸고, 보스를 받은 연결에 AreaWarning을 보내고, 예고 시간 뒤의 피해를 예약한다.
+        /// 쿨다운을 걸고, 보스를 받은 연결에 AreaWarning을 보내고, 예고 시간 뒤의 피해를 예약한다. 내려찍는 것도 공격 한 번이라 다음 기본 공격은 그 뒤 공격 간격만큼 뒤다.
         /// </summary>
         public void TryArea(Monster monster, Creature target, uint tick)
         {
@@ -88,14 +88,10 @@ namespace PortfolioMmo.Server
                 return;
             }
 
-            // 복귀를 시작하면 0으로 돌려, 그 전에 건 범위 공격의 예약을 버린다(다시 나온 보스는 새 개체라 0에서 시작).
-            if (monster.AreaGeneration == 0)
-            {
-                monster.AreaGeneration = _scheduler.NewGeneration();
-            }
-
+            monster.AreaGeneration = _scheduler.NewGeneration();
             monster.AreaReadyTick = tick + Units.TicksFromMilliseconds(skill.CooldownMs);
             uint hitTick = tick + Units.TicksFromMilliseconds(skill.HasWarnMs ? skill.WarnMs : 0);
+            monster.NextAttackTick = System.Math.Max(monster.NextAttackTick, hitTick + Units.TicksFromMilliseconds(monster.Template.AttackIntervalMs));
             _events.AreaWarning(monster, new AreaWarning { CasterId = monster.Id, SkillId = skill.Id, X = target.X, Z = target.Z, HitTick = hitTick });
             _scheduler.Add(hitTick, ScheduledKind.AreaHit, monster.Id, (uint)target.X, (uint)target.Z, monster.AreaGeneration);
         }
@@ -106,6 +102,18 @@ namespace PortfolioMmo.Server
         public bool IsAreaCurrent(in ScheduledJob job)
         {
             return (_entities.Find(job.Owner) is Monster { Dead: false } monster) && (monster.AreaGeneration == job.Generation);
+        }
+
+        /// <summary>
+        /// 복귀를 시작했다: 걸린 범위 공격이 있으면 예약을 버리고 ProgressCancelled로 알려, 예고를 받은 화면이 오지 않을 공격을 그리지 않게 한다.
+        /// </summary>
+        public void CancelArea(Monster monster)
+        {
+            if (monster.AreaGeneration != 0)
+            {
+                monster.AreaGeneration = 0;
+                _events.ProgressCancelled(monster, FailReason.Cancelled);
+            }
         }
 
         /// <summary>
@@ -120,6 +128,7 @@ namespace PortfolioMmo.Server
             }
 
             var boss = (Monster)_entities.Find(job.Owner)!;
+            boss.AreaGeneration = 0;
             SkillsRow skill = _data.Skill(boss.Template.Skill)!;
             int x = (int)job.A;
             int z = (int)job.B;

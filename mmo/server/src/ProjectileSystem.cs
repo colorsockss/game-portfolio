@@ -50,6 +50,19 @@ namespace PortfolioMmo.Server
         public int Count => _flying.Count;
 
         /// <summary>
+        /// 몸의 반지름(1/32 m). 직선 발사체와 플레이어의 범위 스킬이 몸의 가장자리까지 본다.
+        /// </summary>
+        public double RadiusOf(Creature target)
+        {
+            return target is AiCreature mob ? mob.Template.Radius * Units.PerMeter : _playerRadius;
+        }
+
+        /// <summary>
+        /// 가장 큰 몸의 반지름(1/32 m, 올림). 둘레를 찾을 때 더한다.
+        /// </summary>
+        public int MaxRadius => _maxRadius;
+
+        /// <summary>
         /// 날고 있는 발사체 하나. 자리는 나간 자리와 틱에서 계산해(밀린 틱도 같은 식) 클라이언트가 그리는 식과 같다.
         /// </summary>
         private sealed class Flying
@@ -63,6 +76,11 @@ namespace PortfolioMmo.Server
             /// 쏜 UseSkill의 강제 공격 표시(44). 있을 때만 플레이어에 닿는다.
             /// </summary>
             public required bool Force { get; init; }
+
+            /// <summary>
+            /// 겨눈 개체(없으면 0). 맞힐 수 있는 동안은 이것만 맞고 앞의 다른 몸은 지나간다.
+            /// </summary>
+            public required uint TargetId { get; init; }
             public required int StartX { get; init; }
             public required int StartZ { get; init; }
             public required uint LaunchTick { get; init; }
@@ -82,18 +100,25 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 쏜 쪽의 자리에서 발사체를 낸다(나간 틱에는 옮기지 않음). 방향은 실려 온 대상이 살아 있으면 그 틱의 대상 쪽, 아니면 쏜 쪽이 보는 쪽이다.
+        /// 쏜 쪽의 자리에서 발사체를 낸다(나간 틱에는 옮기지 않음). 방향은 실려 온 대상이 월드에 있으면(주검이라도) 그 틱의 대상 쪽(걷는 몬스터면 닿을 때의 자리), 없으면 쏜 쪽이 보는 쪽이다.
         /// 쏜 쪽이 그대로이고 살아 있으며 기절하지 않은 것은 부르는 쪽(예약한 일의 세대 번호)이 봤다.
         /// </summary>
         public void Launch(Creature caster, SkillsRow skill, uint targetId, bool force, uint tick)
         {
+            uint speed = (uint)Math.Round(skill.ProjectileSpeed * Units.PerMeter);
             uint yaw = caster.Yaw;
-            if ((_entities.Find(targetId) is Creature { Dead: false } target) && (target != caster) && ((target.X != caster.X) || (target.Z != caster.Z)))
+            double range = skill.Range * Units.PerMeter;
+            if ((_entities.Find(targetId) is Creature target) && (target != caster) && ((target.X != caster.X) || (target.Z != caster.Z)))
             {
-                yaw = Units.YawOf(target.X - caster.X, target.Z - caster.Z);
+                (double aimX, double aimZ) = AimPoint(caster, target, speed);
+                yaw = Units.YawOf(aimX - caster.X, aimZ - caster.Z);
+                if (target is AiCreature)
+                {
+                    // 사거리 안에서 겨눈 몬스터가 쏘는 동안 한두 걸음 물러나도 그 자리까지는 난다.
+                    range = Math.Max(range, Math.Sqrt(Math.Pow(aimX - caster.X, 2) + Math.Pow(aimZ - caster.Z, 2)));
+                }
             }
 
-            uint speed = (uint)Math.Round(skill.ProjectileSpeed * Units.PerMeter);
             (double x, double z) = Units.Direction(yaw);
             var flying = new Flying
             {
@@ -102,13 +127,14 @@ namespace PortfolioMmo.Server
                 Generation = caster.StrikeGeneration,
                 Skill = skill,
                 Force = force,
+                TargetId = targetId,
                 StartX = caster.X,
                 StartZ = caster.Z,
                 LaunchTick = tick,
                 DirectionX = x,
                 DirectionZ = z,
                 UnitsPerTick = (double)speed / Units.TicksPerSecond,
-                Range = skill.Range * Units.PerMeter,
+                Range = range,
                 LastTick = tick,
             };
             _flying.Add(flying);
@@ -119,8 +145,27 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 전투 차례: 나간 차례대로 발사체를 지난번 틱의 자리에서 이 틱의 자리로 옮긴다(틱이 밀리면 그만큼 더 감). 그 선분에서 처음 닿는 적이 있고
-        /// 거기까지 벽이 없으면 맞히고, 벽이 있으면 맞히지 않고 사라진다. 사거리 끝에 닿았거나 쏜 쪽이 죽거나 기절하거나 월드에서 빠졌으면 사라진다.
+        /// 겨눌 자리: 걷는 몬스터는 발사체가 날아갈 시간만큼 앞선 자리(다음 꺾이는 점까지)다. 지금 자리를 겨누면 멀리서 옆으로 걷는 몬스터를 늘 빗나간다.
+        /// 플레이어는 비켜서 피할 수 있게 지금 자리다.
+        /// </summary>
+        private static (double X, double Z) AimPoint(Creature caster, Creature target, uint speed)
+        {
+            if (target is not AiCreature { Walked: true } mob)
+            {
+                return (target.X, target.Z);
+            }
+
+            double seconds = Math.Sqrt(Math.Pow(mob.X - caster.X, 2) + Math.Pow(mob.Z - caster.Z, 2)) / speed;
+            double dx = mob.Next.X - mob.X;
+            double dz = mob.Next.Z - mob.Z;
+            double left = Math.Sqrt((dx * dx) + (dz * dz));
+            double part = left == 0 ? 0 : Math.Min(1, mob.Template.Speed * (100 - mob.SlowPercent) / 100 * Units.PerMeter * seconds / left);
+            return (mob.X + (dx * part), mob.Z + (dz * part));
+        }
+
+        /// <summary>
+        /// 전투 차례: 나간 차례대로 발사체를 지난번 틱의 자리에서 이 틱의 자리로 옮긴다(틱이 밀리면 그만큼 더 감). 그 선분에서 처음 닿는 적(겨눈 것이
+        /// 있으면 그것)이 있고 거기까지 벽이 없으면 맞히고, 벽이 있으면 맞히지 않고 사라진다. 사거리 끝에 닿았거나 쏜 쪽이 죽거나 기절하거나 월드에서 빠졌으면 사라진다.
         /// </summary>
         public void Step(uint tick)
         {
@@ -162,7 +207,8 @@ namespace PortfolioMmo.Server
             double az = flying.StartZ + (flying.DirectionZ * from);
             double bx = flying.StartX + (flying.DirectionX * to);
             double bz = flying.StartZ + (flying.DirectionZ * to);
-            (Creature? hit, double t) = FirstEnemy(caster, flying.Force, ax, az, bx, bz);
+            Creature? aimed = _combat.Hittable(caster, flying.TargetId);
+            (Creature? hit, double t) = FirstEnemy(caster, flying.Force, (aimed is Monster) || flying.Force ? aimed : null, ax, az, bx, bz);
             double endX = ax + ((bx - ax) * t);
             double endZ = az + ((bz - az) * t);
             if (!_field.HasLine((int)Math.Round(ax), (int)Math.Round(az), (int)Math.Round(endX), (int)Math.Round(endZ)))
@@ -198,9 +244,9 @@ namespace PortfolioMmo.Server
 
         /// <summary>
         /// 선분 a→b가 원에 처음 닿는 점이 a에서 가장 가까운 적(살아 있고 CanAttack이 참이고 복귀 중이 아닌 몬스터, 강제 공격 표시가 있으면 CanAttack이 참인 플레이어도. 44)과 그 점의 비율(0–1).
-        /// 원의 가장자리에 닿기만 해도 맞는다. 없으면 (null, 1)이다. 같은 비율이면 격자의 차례(같은 상태면 같은 답)에서 먼저인 것이다.
+        /// 겨눈 것(aimed)이 있으면 그것만 본다. 원의 가장자리에 닿기만 해도 맞는다. 없으면 (null, 1)이다. 같은 비율이면 격자의 차례(같은 상태면 같은 답)에서 먼저인 것이다.
         /// </summary>
-        private (Creature? Hit, double T) FirstEnemy(Creature caster, bool force, double ax, double az, double bx, double bz)
+        private (Creature? Hit, double T) FirstEnemy(Creature caster, bool force, Creature? aimed, double ax, double az, double bx, double bz)
         {
             double dx = bx - ax;
             double dz = bz - az;
@@ -213,13 +259,12 @@ namespace PortfolioMmo.Server
             foreach (Entity entity in _query)
             {
                 var target = (Creature)entity;
-                if (target.Dead || (target == caster) || !_combat.CanAttack(caster, target) || CombatSystem.IsReturning(target))
+                if (((aimed != null) && (target != aimed)) || target.Dead || (target == caster) || !_combat.CanAttack(caster, target) || CombatSystem.IsReturning(target))
                 {
                     continue;
                 }
 
-                double radius = target is AiCreature mob ? mob.Template.Radius * Units.PerMeter : _playerRadius;
-                double t = FirstTouch(ax, az, dx, dz, target.X, target.Z, radius);
+                double t = FirstTouch(ax, az, dx, dz, target.X, target.Z, RadiusOf(target));
                 if ((t >= 0) && ((best == null) || (t < bestT)))
                 {
                     best = target;

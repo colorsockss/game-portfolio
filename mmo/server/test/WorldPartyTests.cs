@@ -309,6 +309,23 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 강화를 받은 파티원이 같은 틱에 시야 밖으로 순간 이동해도 쓴 쪽은 SkillUsed를 한 번 받는다(받지 못하면 클라이언트가 다음 스킬을 막은 채 기다린다).
+        /// </summary>
+        [Fact]
+        public void TheCasterHearsTheSkillWhenTheTargetTeleportsAwayInTheSameTick()
+        {
+            World world = PartyWorld();
+            Session knight = Fighter(world, "hero_01", 2, 0);
+            Session friend = Fighter(world, "hero_02", 6, 0);
+            Form(world, knight, friend);
+            UseSkill(world, knight, 103, friend.Player!.Id);
+            world.Receive(friend, new Packet { MapTeleport = new MapTeleport { X = Center(100), Z = Center(0) } });
+            Assert.Equal(Center(100), friend.Player.X);
+            world.Step();
+            Assert.Single(Skills(knight), Used(knight.Player!.Id, 103, friend.Player.Id));
+        }
+
+        /// <summary>
         /// 파티 채팅은 파티원에게만 가고, 시야 밖의 파티원의 체력과 위치도 1초마다 PartyMemberVitals로 온다.
         /// </summary>
         [Fact]

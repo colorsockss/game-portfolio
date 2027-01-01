@@ -59,7 +59,7 @@ namespace PortfolioMmo.Server.Tests
 
         /// <summary>
         /// 대상 없이 쓰면 캐릭터가 보는 쪽으로 나가 사거리 끝(12틱)에서 끝나고 SkillUsed의 대상은 쏜 쪽이다. 대상과 사거리와 선을 미리 보지 않아 벽 너머의
-        /// 대상에게도 쏠 수 있고, 발사체는 벽에 닿아 사라지며 벽 뒤의 대상은 맞지 않는다. 실려 온 대상이 나가는 틱에 죽어 있으면 보는 쪽으로 나간다.
+        /// 대상에게도 쏠 수 있고, 발사체는 벽에 닿아 사라지며 벽 뒤의 대상은 맞지 않는다. 실려 온 대상이 나가는 틱에 죽어 있어도 쓰러진 자리로 나간다.
         /// </summary>
         [Fact]
         public void ALineProjectileFliesWhereTheCasterFacesAndStopsAtWalls()
@@ -97,7 +97,43 @@ namespace PortfolioMmo.Server.Tests
             monster.Dead = true;
             player.Yaw = 64;
             StepFor(world, 6);
-            Assert.Equal(64u, Assert.Single(Launches(mage)).ProjectileLaunched.Yaw);
+            Assert.Equal(192u, Assert.Single(Launches(mage)).ProjectileLaunched.Yaw);
+        }
+
+        /// <summary>
+        /// 옆으로 걷는 몬스터는 닿을 때의 자리를 겨눠 맞힌다(걷는 동안 반지름 0.5 m보다 멀리 옮김).
+        /// </summary>
+        [Fact]
+        public void AWalkingMonsterIsLed()
+        {
+            World world = CombatWorld(TestData.Draw(64));
+            Monster monster = world.Monsters[0];
+            Session mage = Fighter(world, "hero_01", 10, 0, CharacterClass.Mage);
+            Session bait = Fighter(world, "hero_02", 0, 14);
+            monster.Damage.Add(bait.Player!.Id, 1);
+            UseSkill(world, mage, 201, monster.Id);
+            StepUntil(world, () => world.Projectiles.Count > 0, 10);
+            int z = monster.Z;
+            StepUntil(world, () => world.Projectiles.Count == 0, 20);
+            Assert.True(monster.Z - z > M / 2);
+            Assert.True(monster.Hp < 100);
+        }
+
+        /// <summary>
+        /// 사거리(12 m) 안에서 겨눈 몬스터가 타격까지의 시간에 물러나도 맞고, 플레이어처럼 사거리 끝에서 사라지지 않는다.
+        /// </summary>
+        [Fact]
+        public void AnAimedMonsterThatSteppedBackIsStillReached()
+        {
+            World world = CombatWorld(TestData.Draw(64));
+            Monster monster = world.Monsters[0];
+            Session mage = Fighter(world, "hero_01", 11, 0, CharacterClass.Mage);
+            UseSkill(world, mage, 201, monster.Id);
+            world.Step();
+            world.Place(monster, Center(-2), Center(0));
+            StepUntil(world, () => world.Projectiles.Count > 0, 10);
+            StepUntil(world, () => world.Projectiles.Count == 0, 20);
+            Assert.True(monster.Hp < 100);
         }
 
         /// <summary>
@@ -120,20 +156,23 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 경로에 적이 둘이면 처음 닿는 하나만 맞고 사라진다. 원의 가장자리를 스치면 맞고 반지름 바로 밖(한 칸)을 지나면 맞지 않는다.
+        /// 경로에 적이 둘이면 겨눈 것만 맞고 앞의 것은 지나간다. 겨눈 것이 없으면 처음 닿는 하나만 맞고 사라진다. 원의 가장자리를 스치면 맞고 반지름 바로 밖(한 칸)을 지나면 맞지 않는다.
         /// </summary>
         [Fact]
-        public void OnlyTheFirstEnemyTouchedIsHitIncludingAGraze()
+        public void TheAimedEnemyOrElseTheFirstTouchedIsHitIncludingAGraze()
         {
-            World world = CombatWorld(TestData.Draw(64), spawns: new[] { TestData.Spawn(1, 0, 0, 2), TestData.Spawn(2, -3, 0, 2) });
-            Monster near = world.Monsters.Single(monster => monster.X == Center(0));
-            Monster far = world.Monsters.Single(monster => monster.X == Center(-3));
-            Session mage = Fighter(world, "hero_01", 6, 0, CharacterClass.Mage);
-            UseSkill(world, mage, 201, far.Id);
-            StepUntil(world, () => world.Projectiles.Count > 0, 10);
-            StepUntil(world, () => world.Projectiles.Count == 0, 20);
-            Assert.True(near.Hp < 100);
-            Assert.Equal(100u, far.Hp);
+            foreach (bool aimed in new[] { true, false })
+            {
+                World world = CombatWorld(TestData.Draw(64), spawns: new[] { TestData.Spawn(1, 0, 0, 2), TestData.Spawn(2, -3, 0, 2) });
+                Monster near = world.Monsters.Single(monster => monster.X == Center(0));
+                Monster far = world.Monsters.Single(monster => monster.X == Center(-3));
+                Session mage = Fighter(world, "hero_01", 6, 0, CharacterClass.Mage);
+                mage.Player!.Yaw = 192;
+                UseSkill(world, mage, 201, aimed ? far.Id : 0);
+                StepUntil(world, () => world.Projectiles.Count > 0, 10);
+                StepUntil(world, () => world.Projectiles.Count == 0, 20);
+                Assert.Equal((!aimed, aimed), (near.Hp < 100, far.Hp < 100));
+            }
 
             foreach ((int offset, bool hit) in new[] { (16, true), (17, false) })
             {

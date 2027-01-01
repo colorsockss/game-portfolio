@@ -38,6 +38,11 @@ namespace PortfolioMmo.Server
         internal abstract Walker WalkerKind { get; }
 
         /// <summary>
+        /// 휘두른 기본 공격이 맞은 다음 틱. 그때까지 AI 차례를 쉬어 그 자리에 선다(CombatSystem이 둠).
+        /// </summary>
+        internal uint SwingEndTick { get; set; }
+
+        /// <summary>
         /// 인식할 차례(선공 몬스터와 경비병).
         /// </summary>
         internal Periodic Detect { get; }

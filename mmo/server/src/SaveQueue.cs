@@ -242,8 +242,9 @@ namespace PortfolioMmo.Server
                         Console.Error.WriteLine($"Writing a save batch failed; later jobs are dropped: {job.Failure}");
                         _writeFailed = true;
                     }
-                    else if (job.IsWrite)
+                    else if (job.IsWrite && (Volatile.Read(ref _pendingWrites) == 1))
                     {
+                        // 쓰기가 몰리면(내려갈 때 접속한 모두의 사본) 마지막 것 뒤에 한 번만 한다. 체크포인트마다 디스크에 맞추느라 커밋보다 몇 배 느리다.
                         // 남은 일로 세는 동안(Done 전에) 해서, 큐가 비기를 기다리는 쪽(내려가기, 시험)이 체크포인트까지 기다린다.
                         Checkpoint();
                     }

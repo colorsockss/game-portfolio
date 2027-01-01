@@ -68,6 +68,11 @@ namespace PortfolioMmo.Server
         internal HashSet<Player> Watchers { get; } = new HashSet<Player>();
 
         /// <summary>
+        /// 지금 시야 차례에 만든 EntityEnter. ViewSystem이 차례가 끝날 때 비운다.
+        /// </summary>
+        internal EntityEnter? SharedEnter { get; set; }
+
+        /// <summary>
         /// 시야에 들어올 때 보낼 원소. 모두가 싣는 것(번호, 종류, 위치와 방향)을 채운 뒤 종류마다의 것을 더한다.
         /// </summary>
         internal EntityEnter EnterMessage()

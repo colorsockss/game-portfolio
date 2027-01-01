@@ -26,6 +26,7 @@ namespace PortfolioMmo.Server
         /// </summary>
         private readonly Stack<Packet> _freeMoves = new Stack<Packet>();
         private readonly List<Entity> _stateChanged = new List<Entity>();
+        private readonly List<Entity> _shown = new List<Entity>();
         private readonly List<Summon> _summonsNow = new List<Summon>();
         private HashSet<Summon> _summons = new HashSet<Summon>();
         private HashSet<Summon> _summonsNext = new HashSet<Summon>();
@@ -138,7 +139,27 @@ namespace PortfolioMmo.Server
                 entity.StateChanged = false;
             }
 
+            foreach (Entity entity in _shown)
+            {
+                entity.SharedEnter = null;
+            }
+
+            _shown.Clear();
             _grid.ClearTouched();
+        }
+
+        /// <summary>
+        /// 이 차례에 시야에 들어오는 개체의 원소. 보는 쪽과 무관하므로 처음 만든 하나를 그 차례의 모든 연결에 함께 싣는다.
+        /// </summary>
+        private EntityEnter EnterMessage(Entity entity)
+        {
+            if (entity.SharedEnter == null)
+            {
+                entity.SharedEnter = entity.EnterMessage();
+                _shown.Add(entity);
+            }
+
+            return entity.SharedEnter;
         }
 
         /// <summary>
@@ -254,7 +275,7 @@ namespace PortfolioMmo.Server
             if (observer.JustEntered)
             {
                 // 처음 받는 EntityEnter가 지금 표시 상태를 실으므로 이 틱의 EntityState는 보내지 않는다.
-                observer.ViewEnter = new EntitiesEnter { Entities = { observer.EnterMessage() } };
+                observer.ViewEnter = new EntitiesEnter { Entities = { EnterMessage(observer) } };
                 observer.JustEntered = false;
             }
             else if (observer.StateChanged)
@@ -536,7 +557,7 @@ namespace PortfolioMmo.Server
             observer.Visible.Add(entity);
             entity.Watchers.Add(observer);
             observer.ViewEntered.Add(entity);
-            (observer.ViewEnter ??= new EntitiesEnter()).Entities.Add(entity.EnterMessage());
+            (observer.ViewEnter ??= new EntitiesEnter()).Entities.Add(EnterMessage(entity));
             if (entity is Player)
             {
                 observer.ViewPlayers++;

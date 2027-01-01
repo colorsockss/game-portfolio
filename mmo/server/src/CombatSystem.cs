@@ -24,6 +24,11 @@ namespace PortfolioMmo.Server
         private readonly uint _combatTicks;
 
         /// <summary>
+        /// 발사체 없는 타격이 사거리 밖으로 더 닿는 거리(1/32 m, 1 m). 무기와 팔의 길이, 통신이 늦은 만큼의 어긋남을 덮는다.
+        /// </summary>
+        private const int StrikeMargin = Units.PerMeter;
+
+        /// <summary>
         /// 이 틱에 죽은 개체(죽은 차례). 전투 차례의 끝에서 DeathSystem이 정리한다.
         /// </summary>
         private readonly List<Creature> _died = new List<Creature>();
@@ -228,6 +233,12 @@ namespace PortfolioMmo.Server
                 summon.Owner.CombatEndTick = tick + _combatTicks;
             }
             uint hitTick = tick + attack.HitDelayTicks;
+            if (attacker is AiCreature mob)
+            {
+                // 무기가 닿거나 발사체가 나가는 틱까지는 서서 휘두른다.
+                mob.SwingEndTick = hitTick + 1;
+            }
+
             if (attack.ProjectileUnitsPerTick > 0)
             {
                 // 대상을 따라가는 발사체: 시작한 틱의 거리 ÷ 속도(틱 수로 올림). 날아가는 동안 선을 다시 보지 않는다.
@@ -244,11 +255,19 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 타격: 대상이 결과를 받을 수 있으면 계수 1의 피해를 준다. 사거리 밖으로 나간 대상과 공격을 멈춘 공격자의 타격도 맞는다.
+        /// 타격: 대상이 결과를 받을 수 있으면 계수 1의 피해를 준다. 공격을 멈춘 공격자의 타격도 맞는다. 발사체는 대상을 따라가지만,
+        /// 무기를 휘두른 것은 그 사이에 사거리보다 StrikeMargin 넘게 멀어진 대상에 닿지 않는다.
         /// </summary>
         private void Strike(Creature attacker, uint targetId, uint tick)
         {
-            if (Hittable(attacker, targetId) is Creature target)
+            if (Hittable(attacker, targetId) is not Creature target)
+            {
+                return;
+            }
+
+            Attack attack = AttackOf(attacker);
+            long reach = attack.Range + StrikeMargin;
+            if ((attack.ProjectileUnitsPerTick > 0) || (DistanceSquared(attacker, target) <= reach * reach))
             {
                 Hit(attacker, target, 1, tick);
             }

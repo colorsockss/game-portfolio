@@ -90,7 +90,7 @@ namespace PortfolioMmo.Server
         internal ulong LifeGeneration { get; set; }
 
         /// <summary>
-        /// 범위 공격(43)을 다시 걸 수 있는 틱(쿨다운의 끝)과 걸린 범위 공격의 예약과 견주는 세대 번호(0이면 아직 받지 않음. 복귀를 시작하면 0으로 돌림).
+        /// 범위 공격(43)을 다시 걸 수 있는 틱(쿨다운의 끝)과 걸린 범위 공격의 예약과 견주는 세대 번호(0이면 걸린 것이 없음).
         /// </summary>
         internal uint AreaReadyTick { get; set; }
 

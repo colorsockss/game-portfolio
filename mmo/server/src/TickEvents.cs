@@ -135,6 +135,12 @@ namespace PortfolioMmo.Server
                 {
                     observer.Session.Send(PacketFor(observer, @event));
                 }
+
+                // 대상이 같은 틱에 순간 이동하거나 월드에서 빠져도 쓴 쪽은 받는다. 받지 못하면 클라이언트가 답을 기다리며 다음 스킬을 막는다.
+                if ((@event.Full.BodyCase == Packet.BodyOneofCase.SkillUsed) && (@event.Actor is Player caster) && (caster != @event.Target) && !@event.Target.Watchers.Contains(caster))
+                {
+                    caster.Session.Send(@event.Full);
+                }
             }
 
             _events.Clear();

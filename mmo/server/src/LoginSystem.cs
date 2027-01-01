@@ -212,6 +212,13 @@ namespace PortfolioMmo.Server
                 return;
             }
 
+            // 읽는 사이에 이 계정의 다른 캐릭터가 들어왔다 나가며 월드에 남았을 수 있다(46).
+            if (Lingering?.HasAccount(session.LoginId) == true)
+            {
+                session.Send(new Packet { EnterWorldResult = new EnterWorldResult { Result = EnterWorldResultCode.OtherCharacterInWorld } });
+                return;
+            }
+
             // 맵이 바뀌어 저장된 자리가 막혔거나 필드 밖이면 마을의 부활 지점으로 옮긴다(무법자도 같음. 죽은 것이 아님).
             // 들어올 때 옮기므로 다른 연결은 옮긴 자리의 EntityEnter만 본다.
             CharacterSnapshot state = character.State;

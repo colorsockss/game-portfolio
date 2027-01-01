@@ -250,7 +250,8 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 쓰기 묶음마다 저장 스레드가 WAL 체크포인트를 따로 돌리고, 큐가 비기를 기다리면 체크포인트까지 끝나 있다(57). 큐의 가장 긴 길이도 센다.
+        /// 쓰기 묶음 뒤에 저장 스레드가 WAL 체크포인트를 따로 돌리고, 몰린 묶음에는 마지막 것 뒤에 한 번만 돌린다. 큐가 비기를 기다리면 체크포인트까지
+        /// 끝나 있다(57). 큐의 가장 긴 길이도 센다.
         /// </summary>
         [Fact]
         public void WriteBatchesAreCheckpointedOnTheSaveThread()
@@ -272,7 +273,7 @@ namespace PortfolioMmo.Server.Tests
                     world.Step();
                     Assert.True(world.Saves.WaitIdle(TimeSpan.FromSeconds(5)));
                     SaveStats stats = world.Saves.TakeStats();
-                    Assert.Equal(2, stats.Checkpoints);
+                    Assert.Equal(1, stats.Checkpoints);
                     Assert.True(stats.CheckpointPages > 0);
                     Assert.True(stats.MaxPending >= 2, $"queue max {stats.MaxPending}");
                     world.Saves.Delay = TimeSpan.Zero;

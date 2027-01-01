@@ -325,6 +325,36 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 둘째 캐릭터를 읽는 사이에 첫 캐릭터가 들어왔다 전투 상태로 나가 남으면, 읽기가 끝난 둘째는 들어오지 못한다.
+        /// </summary>
+        [Fact]
+        public void ACharacterLoadedWhileAnotherLingersIsRefused()
+        {
+            using var store = new CharacterStore(":memory:");
+            var world = new World(10, spawnHalfExtent: 0, new Random(1), store, TestData.WithMonsters(new[] { TestData.Spawn(1, 30, 30, 2) }, TestData.Draw(64), null, null, null));
+            Session session = LogIn(world, "hero_01");
+            long main = CreateCharacter(world, session, "Arthur");
+            long second = CreateCharacter(world, session, "Lancelot");
+            Enter(world, session, main);
+            world.Saves.Delay = TimeSpan.FromMilliseconds(50);
+            world.Receive(session, new Packet { LeaveWorld = new LeaveWorld() });
+            world.Receive(session, new Packet { EnterWorld = new EnterWorld { CharacterId = (ulong)main } });
+            world.Receive(session, new Packet { EnterWorld = new EnterWorld { CharacterId = (ulong)second } });
+            while (session.Player == null)
+            {
+                world.Step();
+            }
+
+            session.Player.CombatEndTick = world.Tick + 1000;
+            Take(session);
+            world.Receive(session, new Packet { LeaveWorld = new LeaveWorld() });
+            world.Saves.Delay = TimeSpan.Zero;
+            world.CompleteSaves();
+            Assert.Null(session.Player);
+            Assert.Contains(Take(session), packet => packet.EnterWorldResult?.Result == EnterWorldResultCode.OtherCharacterInWorld);
+        }
+
+        /// <summary>
         /// 예외로 끊긴 플레이어는 전투 상태여도 남지 않고, 서버가 내려갈 때는 남아 있는 캐릭터도 저장된다. 남은 캐릭터는 동접 상한에 세지 않고,
         /// 귓속말과 파티 초대를 받지 못한다.
         /// </summary>

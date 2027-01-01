@@ -322,7 +322,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 자기 중심 범위 피해는 범위의 경계 안(4 m)의 몬스터만 맞히고, 중심에서 선이 막힌 몬스터, 플레이어, 복귀 중인 몬스터, 죽은 몬스터는 맞히지 않는다
+        /// 자기 중심 범위 피해는 몸(반지름 0.5 m)이 범위(4 m)에 걸친 몬스터만 맞히고, 중심에서 선이 막힌 몬스터, 플레이어, 복귀 중인 몬스터, 죽은 몬스터는 맞히지 않는다
         /// (맞지 않은 몬스터는 피해 표에도 들지 않음). 안전 지대 안에서 쓰면 몬스터를 맞히지 않는다. 감속을 거는 범위 피해는 맞은 대상마다 감속을 붙인다.
         /// </summary>
         [Fact]
@@ -334,8 +334,8 @@ namespace PortfolioMmo.Server.Tests
             Session knight = Fighter(world, "hero_01", 0, 0);
             Session other = Fighter(world, "hero_02", 1, 0);
             Player player = knight.Player!;
-            world.Place(edge, player.X + (4 * M), player.Z);
-            world.Place(beyond, player.X, player.Z + (4 * M) + 1);
+            world.Place(edge, player.X + (4 * M) + (M / 2), player.Z);
+            world.Place(beyond, player.X, player.Z + (4 * M) + (M / 2) + 1);
             world.Place(walled, Center(-3), player.Z);
             Return(world, returning);
             world.Place(returning, player.X, player.Z + (2 * M));

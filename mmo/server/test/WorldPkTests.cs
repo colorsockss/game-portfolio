@@ -97,7 +97,7 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 강제 공격 표시 없이 쓴 자기 중심 범위 스킬과 직선 발사체는 플레이어를 지나가고 몬스터만 맞는다. 표시가 있으면 CanAttack을 통과한 플레이어도 맞고
+        /// 강제 공격 표시 없이 쓴 자기 중심 범위 스킬과 겨누지 않고 쏜 직선 발사체는 플레이어를 지나가고 몬스터만 맞는다. 표시가 있으면 CanAttack을 통과한 플레이어도 맞고
         /// 파티원과 레벨 10 미만은 맞지 않는다. 단일 대상 스킬은 표시 없이도 CanAttack만으로 맞는다.
         /// </summary>
         [Fact]
@@ -127,7 +127,8 @@ namespace PortfolioMmo.Server.Tests
                 Session b = Duelist(world, "hero_02", 3, 0);
                 Monster monster = world.Monsters[0];
                 uint hp = monster.Hp;
-                world.Receive(mage, new Packet { UseSkill = new UseSkill { SkillId = 201, TargetId = monster.Id, ForceAttack = force } });
+                mage.Player!.Yaw = 64;
+                world.Receive(mage, new Packet { UseSkill = new UseSkill { SkillId = 201, TargetId = 0, ForceAttack = force } });
                 StepUntil(world, () => false, 30);
                 Assert.Equal((force, !force), (Hurt(b), monster.Hp < hp));
             }

@@ -115,21 +115,48 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
-        /// 시작한 뒤 사거리 밖으로 나간 대상도 맞고, 시작한 뒤 AttackStop을 보내도 맞는다.
+        /// 시작한 뒤 AttackStop을 보내도 맞는다. 무기를 휘두른 것은 사거리(2 m)보다 1 m 넘게 멀어진 대상에 닿지 않고, 발사체는 따라가 맞힌다.
         /// </summary>
         [Fact]
-        public void StartedSwingsHitEvenOutOfRangeOrAfterStopping()
+        public void StartedSwingsHitAfterStoppingButBladesDoNotReachFarTargets()
+        {
+            foreach ((CharacterClass job, int meters, bool hit) in new[]
+            {
+                (CharacterClass.Knight, 3, true), (CharacterClass.Knight, 4, false), (CharacterClass.Mage, 20, true),
+            })
+            {
+                World world = CombatWorld(TestData.Draw(64));
+                Monster monster = world.Monsters[0];
+                Session hero = Fighter(world, "hero_01", 1, 0, job);
+                Attack(world, hero, monster.Id);
+                world.Step();
+                // 맞은 몬스터가 쫓아오지 않게 플레이어를 옮긴다.
+                world.Place(hero.Player!, Center(meters), Center(0));
+                world.Receive(hero, new Packet { AttackStop = new AttackStop() });
+                StepFor(world, 8);
+                Assert.Equal(hit, monster.Hp < 100);
+                Assert.Equal(0u, hero.Player!.AttackTarget);
+            }
+        }
+
+        /// <summary>
+        /// 몬스터는 휘두른 무기가 맞는 틱까지 그 자리에 서고, 그 뒤에 달아난 대상을 쫓는다.
+        /// </summary>
+        [Fact]
+        public void MonstersStandUntilTheirBlowLands()
         {
             World world = CombatWorld(TestData.Draw(64));
             Monster monster = world.Monsters[0];
-            Session knight = Fighter(world, "hero_01", 1, 0);
-            Attack(world, knight, monster.Id);
-            world.Step();
-            world.Place(knight.Player!, Center(10), Center(0));
-            world.Receive(knight, new Packet { AttackStop = new AttackStop() });
+            Session hero = Fighter(world, "hero_01", 1, 0);
+            monster.Damage.Add(hero.Player!.Id, 1);
+            StepUntil(world, () => Combat(hero).Any(IsSwing), 20);
+            (int, int) stood = (monster.X, monster.Z);
+            world.Place(hero.Player!, Center(8), Center(0));
             StepFor(world, 6);
-            Assert.True(monster.Hp < 100);
-            Assert.Equal(0u, knight.Player!.AttackTarget);
+            Assert.Equal(stood, (monster.X, monster.Z));
+            Assert.Equal(150u, hero.Player!.Hp);
+            world.Step();
+            Assert.NotEqual(stood, (monster.X, monster.Z));
         }
 
         /// <summary>
@@ -340,7 +367,8 @@ namespace PortfolioMmo.Server.Tests
 
             Session knight = Fighter(world, "hero_02", (int)Math.Floor((double)monster.X / M), (int)Math.Floor((double)monster.Z / M));
             monster.Damage.Add(knight.Player!.Id, 100000);
-            world.Step();
+            // 이미 휘두른 것이 맞은 다음에 바꾼다.
+            StepFor(world, 7);
             Assert.Equal(knight.Player!.Id, monster.AttackTarget);
         }
 

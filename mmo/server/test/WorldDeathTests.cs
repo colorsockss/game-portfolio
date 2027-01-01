@@ -114,7 +114,25 @@ namespace PortfolioMmo.Server.Tests
             Assert.Equal(MonsterState.Return, monster.State);
             StepUntil(world, () => monster.State == MonsterState.Idle, 200);
             Assert.Equal(monster.Placed.X, monster.X);
-            Assert.True(monster.Hp > 10);
+            Assert.Equal(monster.MaxHp, monster.Hp);
+        }
+
+        /// <summary>
+        /// 놓인 점에서 싸우던 몬스터는 돌아갈 거리가 없어도 체력이 깎인 채 남지 않는다.
+        /// </summary>
+        [Fact]
+        public void KillingTheOnlyTargetAtTheSpawnPointRefillsTheMonster()
+        {
+            World world = CombatWorld(TestData.Draw(64), spawns: new[] { TestData.Spawn(1, 0, 0, 2) });
+            Monster monster = world.Monsters[0];
+            Session victim = Fighter(world, "hero_01", 1, 0);
+            victim.Player!.Hp = 1;
+            monster.Hp = 10;
+            monster.Damage.Add(victim.Player!.Id, 90);
+
+            StepUntil(world, () => victim.Player!.Dead, 200);
+            StepUntil(world, () => monster.State == MonsterState.Idle, 200);
+            Assert.Equal((monster.Placed.X, monster.Placed.Z, monster.MaxHp), (monster.X, monster.Z, monster.Hp));
         }
 
         /// <summary>

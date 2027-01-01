@@ -396,7 +396,7 @@ namespace PortfolioMmo.Server
         }
 
         /// <summary>
-        /// 범위 피해: 중심(대상이나 시전자)에서 범위 안의 적 가운데 중심에서 선이 트인 것마다 피해와 거는 효과를 준다. 적은 살아 있고 CanAttack이 참이고
+        /// 범위 피해: 중심(대상이나 시전자)에서 범위 안에 몸이 걸친 적 가운데 중심에서 선이 트인 것마다 피해와 거는 효과를 준다. 적은 살아 있고 CanAttack이 참이고
         /// 복귀 중이 아닌 몬스터와, 강제 공격 표시가 있을 때만 CanAttack을 통과한 플레이어다(44. 일반 플레이어가 맞으면 선공 표시가 붙음).
         /// </summary>
         private void Area(Creature caster, SkillsRow skill, uint targetId, bool force, uint tick)
@@ -409,10 +409,16 @@ namespace PortfolioMmo.Server
             }
 
             int radius = (int)Math.Round(skill.Radius * Units.PerMeter);
-            _grid.Query(center.X, center.Z, radius, entity => (entity is Monster) || (force && (entity is Player or Summon)), _query);
+            _grid.Query(center.X, center.Z, radius + _projectiles.MaxRadius, entity => (entity is Monster) || (force && (entity is Player or Summon)), _query);
             foreach (Entity entity in _query)
             {
                 var target = (Creature)entity;
+                // 몸이 큰 몬스터는 가운데가 밖이어도 눈에는 원 안에 있다.
+                if (Math.Sqrt(Square(target.X - center.X) + Square(target.Z - center.Z)) > radius + _projectiles.RadiusOf(target))
+                {
+                    continue;
+                }
+
                 if (!target.Dead && _combat.CanAttack(caster, target) && !CombatSystem.IsReturning(target) && _field.HasLine(center.X, center.Z, target.X, target.Z))
                 {
                     _pk.Attacked(caster, target, tick);
@@ -420,6 +426,11 @@ namespace PortfolioMmo.Server
                     AddEffect(skill, target, tick);
                 }
             }
+        }
+
+        private static double Square(double value)
+        {
+            return value * value;
         }
 
         private void AddEffect(SkillsRow skill, Creature target, uint tick)

@@ -26991,6 +26991,7 @@ namespace PortfolioMmo.Contract {
 
   /// <summary>
   /// 서버 → 클라이언트. 진행 중인 일이 끝나지 못했다. reason은 중간에 취소되면 CANCELLED, 끝나는 틱의 확인에서 걸리면 요청 때와 같은 이유다.
+  /// 범위 공격을 예고한 보스가 복귀를 시작해 그 공격을 버릴 때도 그 보스의 번호로 간다(CANCELLED).
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class ProgressCancelled : pb::IMessage<ProgressCancelled>

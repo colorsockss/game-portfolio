@@ -106,7 +106,7 @@ namespace PortfolioMmo.Server
             {
                 Rest(monster);
                 // 기절한 몬스터는 움직이지도 치지도 않는다(공격 상태는 남고 CombatSystem이 쉬게 함).
-                if (Awake(monster, tick) && !monster.Dead && !monster.Stunned)
+                if (Awake(monster, tick) && !monster.Dead && !monster.Stunned && (tick >= monster.SwingEndTick))
                 {
                     Think(monster, tick, elapsedTicks, regenerate);
                 }
@@ -115,7 +115,7 @@ namespace PortfolioMmo.Server
             foreach (Guard guard in _guards)
             {
                 Rest(guard);
-                if (Awake(guard, tick))
+                if (Awake(guard, tick) && (tick >= guard.SwingEndTick))
                 {
                     Think(guard, tick, elapsedTicks);
                 }
@@ -124,7 +124,7 @@ namespace PortfolioMmo.Server
             foreach (Summon summon in _summons)
             {
                 Rest(summon);
-                if (!summon.Dead && !summon.Stunned)
+                if (!summon.Dead && !summon.Stunned && (tick >= summon.SwingEndTick))
                 {
                     Think(summon, elapsedTicks);
                 }
@@ -234,6 +234,14 @@ namespace PortfolioMmo.Server
 
             var target = (Creature)_entities.Find(targetId.Value)!;
             monster.Wandering = false;
+            if (monster.AreaGeneration != 0)
+            {
+                // 범위 공격을 예고한 보스는 내려찍을 때까지 서서 준비한다. 그동안 쫓지도 치지도 않는다.
+                monster.State = MonsterState.Attack;
+                monster.Path.Clear();
+                return;
+            }
+
             int range = ToUnits(monster.Template.AttackRange);
             if ((DistanceSquared(monster.X, monster.Z, target.X, target.Z) <= Square(range)) && _field.HasLine(monster.X, monster.Z, target.X, target.Z))
             {
@@ -484,14 +492,14 @@ namespace PortfolioMmo.Server
         /// <summary>
         /// 복귀를 시작한다: 길을 비우고, 몬스터는 피해 표를 비우고 걸린 범위 공격을 버리며, 경비병은 대상을 놓는다.
         /// </summary>
-        private static void StartReturn(AiCreature mob)
+        private void StartReturn(AiCreature mob)
         {
             mob.State = MonsterState.Return;
             mob.Path.Clear();
             if (mob is Monster monster)
             {
                 // 걸린 범위 공격(43)의 예약을 버린다. 이미 시작한 기본 공격의 타격은 그대로다.
-                monster.AreaGeneration = 0;
+                Bosses?.CancelArea(monster);
                 monster.Damage.Clear();
                 monster.Wandering = false;
             }
@@ -503,7 +511,8 @@ namespace PortfolioMmo.Server
 
         /// <summary>
         /// 놓인 점으로 간다. 걷는 선이 트였으면 곧게, 아니면 놓인 점에서 "지금 거리 + 여유" 안의 칸으로 찾은 길로 가고, 길이 없으면 순간 이동한다.
-        /// 복귀하는 동안 1초마다 최대 체력의 일부가 차고(EntityVitals로 감), 놓인 점에 닿으면 대기로 돌아간다.
+        /// 복귀하는 동안 1초마다 최대 체력의 일부가 차고(EntityVitals로 감), 놓인 점에 닿으면 남은 체력을 마저 채우고 대기로 돌아간다.
+        /// 놓인 점 가까이에서 시작한 복귀는 금방 끝나, 채우지 않으면 체력이 깎인 채 남아 다음에 온 플레이어가 경험치와 드롭을 다 가져간다.
         /// </summary>
         private void Return(AiCreature mob, double step, bool regenerate)
         {
@@ -537,6 +546,7 @@ namespace PortfolioMmo.Server
 
             if ((mob.X == homeX) && (mob.Z == homeZ))
             {
+                mob.Restore(mob.MaxHp, 0);
                 mob.State = MonsterState.Idle;
                 mob.Path.Clear();
             }

@@ -37,6 +37,27 @@ namespace PortfolioMmo.Server.Tests
         }
 
         /// <summary>
+        /// 예고한 보스는 내려찍을 때까지 그 자리에 서서 치지도 쫓지도 않고, 다음 기본 공격은 내려찍은 뒤 공격 간격(1초)이 지나야 나간다.
+        /// </summary>
+        [Fact]
+        public void BossesStandAndOnlyPrepareTheSlam()
+        {
+            World world = BossWorld(TestData.Draw(256));
+            Monster boss = world.Monsters[0];
+            Session hero = Fighter(world, "hero_01", 1, 0);
+            NextWarning(world, hero, out uint warned);
+            (int, int) stood = (boss.X, boss.Z);
+            world.Place(hero.Player!, Center(5), Center(0));
+            StepTo(world, warned + WarnTicks - 2);
+            world.Place(hero.Player!, Center(1), Center(0));
+            StepTo(world, warned + WarnTicks + 20);
+            Assert.Equal(stood, (boss.X, boss.Z));
+            Assert.DoesNotContain(Take(hero), IsSwing);
+            world.Step();
+            Assert.Contains(Take(hero), IsSwing);
+        }
+
+        /// <summary>
         /// 예고 뒤에 대상이 옮겨도 중심은 그대로라, 원 안에서 옮기면 맞고 원 밖으로 걸어 나가거나 중심에서 벽 뒤로 가면 맞지 않는다.
         /// </summary>
         [Fact]
@@ -77,7 +98,10 @@ namespace PortfolioMmo.Server.Tests
             returning.Place(returning.Monsters[0], Center(-30), Center(0));
             StepTo(returning, warned + WarnTicks + 1);
             Assert.Equal(MonsterState.Return, returning.Monsters[0].State);
-            Assert.False(Hurt(second));
+            List<Packet> packets = Take(second);
+            Assert.DoesNotContain(packets, packet => packet.BodyCase == Packet.BodyOneofCase.Damaged);
+            // 예고를 받은 화면이 오지 않을 공격을 그리지 않게 취소를 한 번 알린다.
+            Assert.Single(packets, packet => packet.BodyCase == Packet.BodyOneofCase.ProgressCancelled && packet.ProgressCancelled.Id == returning.Monsters[0].Id);
         }
 
         /// <summary>
