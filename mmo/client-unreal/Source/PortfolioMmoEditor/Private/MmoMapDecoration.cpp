@@ -773,8 +773,6 @@ namespace MmoMapDecoration
 				}
 				Mist->SetActorScale3D(FVector((Zone.Battle ? Width * .46 : FMath::Max(Reach, Width * .46)) / ULocalFogVolumeComponent::GetBaseVolumeSize()));
 				ULocalFogVolumeComponent* Fog = Mist->GetComponent();
-				Fog->FogAlbedo = Zone.Kind == Boss ? FLinearColor(.84f, .57f, .46f)
-					: Zone.Kind == Gathering ? FLinearColor(.61f, .80f, .71f) : FLinearColor(.65f, .76f, .89f);
 				MmoBattleLighting::ApplyMist(*Fog, Zone.Battle);
 				Fog->MarkRenderStateDirty();
 			}

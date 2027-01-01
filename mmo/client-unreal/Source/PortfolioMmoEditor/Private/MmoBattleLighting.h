@@ -18,8 +18,11 @@ namespace MmoBattleLighting
 	void Apply(AActor& Floor, int32 Index);
 	void ConfigureFill(USpotLightComponent& Fill, int32 Index);
 	void ConfigureGrade(UPostProcessComponent& Volume, UBoxComponent& Bounds, int32 Index);
-	/** 마을은 공용 후처리에서 노출만 올린다. Extent는 상자의 반 크기(cm)다. */
+	/** 마을은 공용 후처리에서 노출과 색조만 바꾼다. Extent는 상자의 반 크기(cm)다. */
 	void ApplyTown(AActor& Town, const FVector& Extent);
+	/** 구역 번호가 아닌 안개의 자리. */
+	inline constexpr int32 FieldMist = 0;
+	inline constexpr int32 TownMist = -1;
 	void ApplyMist(ULocalFogVolumeComponent& Mist, int32 Index);
 	/** 들판의 안개를 전투 구역(중심 Zone) 앞까지 밀어낸다. */
 	void KeepMistOut(ALocalFogVolume& Field, const FVector& Zone);

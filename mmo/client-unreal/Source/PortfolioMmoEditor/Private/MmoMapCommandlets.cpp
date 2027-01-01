@@ -516,10 +516,10 @@ namespace
 		const auto& Air = Airs[Zone.Battle];
 		const FVector Center((Zone.Rect.Min.Y + Zone.Rect.Max.Y) * 50., (Zone.Rect.Min.X + Zone.Rect.Max.X) * 50., 4.);
 		TArray<AStaticMeshActor*> Swarms;
-		// 나무와 기둥 사이로 비껴드는 빛줄기. 바다와 눈밭, 바닥이 스스로 빛나는 구역에는 두지 않는다.
+		// 비껴드는 빛줄기. 바닥이 스스로 빛나는 용광로에만 두지 않는다. 들판과 마을의 것은 AddFieldShafts가 놓는다.
 		const FLinearColor Shafts[] = {
-			FLinearColor::Transparent, { 1.f, .70f, .32f, .22f }, { .62f, 1.f, .72f, .32f }, { 1.f, .56f, .26f, .24f }, FLinearColor::Transparent, { 1.f, .58f, .52f, .30f },
-			{ .44f, .74f, .84f, .22f }, FLinearColor::Transparent, { 1.f, .68f, .32f, .26f }, FLinearColor::Transparent, { .46f, .64f, 1.f, .30f } };
+			FLinearColor::Transparent, { 1.f, .70f, .32f, .22f }, { .62f, 1.f, .72f, .32f }, { 1.f, .50f, .24f, .24f }, { .50f, .90f, .98f, .22f }, { 1.f, .58f, .52f, .30f },
+			{ .44f, .74f, .84f, .22f }, { .80f, .90f, 1.f, .22f }, { 1.f, .74f, .34f, .26f }, FLinearColor::Transparent, { .46f, .64f, 1.f, .30f } };
 		for (int32 I = 1; I < 9 && Shafts[Zone.Battle].A > 0.f; I += 2)
 		{
 			Swarms.Add(AddAmbient(World, Sub, TEXT("Shaft"), Center + Scatter(I), Shafts[Zone.Battle], 1.5));
@@ -548,6 +548,45 @@ namespace
 			Swarm->Tags.Add(AirTag);
 		}
 		return true;
+	}
+
+	/** 전투 구역 밖의 들판과 마을에 비껴드는 빛줄기. 전투 구역처럼 30 m 안팎으로 벌려 한 화면에 한두 무리가 든다. */
+	int32 AddFieldShafts(UWorld& World, const FMmoFieldLayout& Layout, const AMmoTerrain& Terrain)
+	{
+		int32 Placed = 0;
+		for (const FMmoFieldLayout::FZone& Zone : Layout.Zones)
+		{
+			if (Zone.Battle)
+			{
+				continue;
+			}
+			// 들판은 밀짚색 볕. 마을은 희미하게 두어 광장의 무늬를 가리지 않는다.
+			const FLinearColor Ray = Zone.Kind == 1 ? FLinearColor(.96f, .90f, .80f, .12f) : FLinearColor(.94f, 1.f, .60f, .17f);
+			const FIntPoint Cells(FMath::RoundToInt(Zone.Rect.Width() / 30.), FMath::RoundToInt(Zone.Rect.Height() / 30.));
+			for (int32 I = 0; I < Cells.X * Cells.Y; ++I)
+			{
+				const double X = Zone.Rect.Min.X + (I % Cells.X + .5) * Zone.Rect.Width() / Cells.X + 8. * FMath::Sin(I * 2.4);
+				const double Z = Zone.Rect.Min.Y + (I / Cells.X + .5) * Zone.Rect.Height() / Cells.Y + 8. * FMath::Cos(I * 3.7);
+				// 전투 구역에는 그 구역의 색으로 놓은 빛줄기가 있다.
+				const bool bInside = Layout.Zones.ContainsByPredicate([X, Z](const FMmoFieldLayout::FZone& Other)
+				{
+					return Other.Battle && X > Other.Rect.Min.X - 15 && X < Other.Rect.Max.X + 15 && Z > Other.Rect.Min.Y - 15 && Z < Other.Rect.Max.Y + 15;
+				});
+				if (bInside)
+				{
+					continue;
+				}
+				AStaticMeshActor* Shaft = AddAmbient(World, World.PersistentLevel, TEXT("Shaft"), FVector(Z * 100., X * 100., Terrain.HeightAt(Z * 100., X * 100.) + 4.), Ray, 1.5);
+				if (!Shaft)
+				{
+					return 0;
+				}
+				// BattleTag가 붙은 것은 전투 구역을 다시 만들 때 지워진다.
+				Shaft->Tags = { AirTag };
+				++Placed;
+			}
+		}
+		return Placed;
 	}
 
 	/** 구역의 바닥을 낮게 흐르는 안개·먼지·연기. 싸우는 자리의 바닥이 보이게 옅게 둔다. */
@@ -779,7 +818,7 @@ namespace
 		return true;
 	}
 
-	/** 마을의 노출 상자를 새로 놓는다. 이미 있으면 바꾼다. */
+	/** 마을의 노출 상자와 안개를 새로 놓는다. 이미 있으면 바꾼다. */
 	bool PlaceTownGrade(UWorld& World, const FMmoFieldLayout& Layout)
 	{
 		const FName Tag(TEXT("MmoTownGrade"));
@@ -802,6 +841,13 @@ namespace
 		Grade->SetActorLabel(TEXT("TownGrade"));
 		MmoBattleLighting::ApplyTown(*Grade, FVector(Town->Rect.Height() * 50., Town->Rect.Width() * 50., 6000.));
 		Grade->SetActorLocation(FVector((Town->Rect.Min.Y + Town->Rect.Max.Y) * 50., (Town->Rect.Min.X + Town->Rect.Max.X) * 50., 0.) + MmoBattleLighting::CameraOffset);
+		// 들판의 안개와 같은 높이에 중심을 두어 같은 두께로 가라앉는다. 마을의 땅은 높이가 0이다.
+		auto* Mist = World.SpawnActor<ALocalFogVolume>(Grade->GetActorLocation() - MmoBattleLighting::CameraOffset + FVector(0., 0., 240.), FRotator::ZeroRotator, Spawn);
+		Mist->Tags.Add(Tag);
+		Mist->SetActorLabel(TEXT("TownMist"));
+		Mist->SetActorScale3D(FVector(5500. / ULocalFogVolumeComponent::GetBaseVolumeSize()));
+		MmoBattleLighting::ApplyMist(*Mist->GetComponent(), MmoBattleLighting::TownMist);
+		Mist->GetComponent()->MarkRenderStateDirty();
 		return true;
 	}
 
@@ -815,7 +861,7 @@ namespace
 			// 전투 구역의 안개는 아래에서 구역의 값으로 다시 맞춘다.
 			for (TActorIterator<ALocalFogVolume> Fog(&World); Fog; ++Fog)
 			{
-				MmoBattleLighting::ApplyMist(*Fog->GetComponent(), 0);
+				MmoBattleLighting::ApplyMist(*Fog->GetComponent(), Fog->ActorHasTag(TEXT("MmoTownGrade")) ? MmoBattleLighting::TownMist : MmoBattleLighting::FieldMist);
 				Fog->GetComponent()->MarkRenderStateDirty();
 				MistLevels.Add(Fog->GetLevel());
 			}
@@ -1058,6 +1104,13 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 				++Filled;
 			}
 		}
+		TActorIterator<AMmoTerrain> Terrain(World);
+		const int32 Shafts = World && Map && Terrain ? AddFieldShafts(*World, *Map, **Terrain) : 0;
+		if (!Shafts)
+		{
+			return 1;
+		}
+		Levels.Add(World->PersistentLevel);
 		for (ULevel* Part : Levels)
 		{
 			UE_LOG(LogMmoMap, Display, TEXT("Saving the air of %s."), *Part->GetOutermost()->GetName());
@@ -1066,7 +1119,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 				return 1;
 			}
 		}
-		UE_LOG(LogMmoMap, Display, TEXT("Replaced %d swarms: %d prop motes, %d zones."), Old.Num(), Motes, Filled);
+		UE_LOG(LogMmoMap, Display, TEXT("Replaced %d swarms: %d prop motes, %d zones, %d field shafts."), Old.Num(), Motes, Filled, Shafts);
 		return Filled == 10 ? 0 : 1;
 	}
 	if (FParse::Param(*Params, TEXT("TerrainOnly")))
@@ -1278,7 +1331,7 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 		}
 	}
 
-	if (!PlaceTownGrade(*World, *Layout) || !MmoMapDecoration::Decorate(*World, *Layout, Trees, *Terrain))
+	if (!PlaceTownGrade(*World, *Layout) || !MmoMapDecoration::Decorate(*World, *Layout, Trees, *Terrain) || !AddFieldShafts(*World, *Layout, *Terrain))
 	{
 		return 1;
 	}

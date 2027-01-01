@@ -685,14 +685,15 @@ def check_battle_lighting(actors):
             raise RuntimeError(f"Invalid battle grade bounds: {zone}")
         settings = volume.get_editor_property("settings")
         for name in ("auto_exposure_bias", "white_temp", "color_gamma_shadows", "color_gain_shadows", "color_gain_highlights",
-                     "color_saturation", "color_contrast", "bloom_intensity", "bloom_threshold",
+                     "color_saturation", "color_contrast",
                      "scene_fringe_intensity", "ambient_occlusion_intensity", "ambient_occlusion_radius",
                      "local_exposure_highlight_contrast_scale", "local_exposure_shadow_contrast_scale",
                      "local_exposure_detail_strength", "screen_space_reflection_intensity", "motion_blur_amount"):
             if not settings.get_editor_property("override_" + name):
                 raise RuntimeError(f"Missing {zone} override: {name}")
-        if settings.get_editor_property("override_vignette_intensity"):
-            raise RuntimeError(f"Vignette must stay shared by every map: {zone}")
+        for name in ("vignette_intensity", "bloom_intensity", "bloom_threshold", "bloom_size_scale"):
+            if settings.get_editor_property("override_" + name):
+                raise RuntimeError(f"Must stay shared by every map: {zone} {name}")
         signatures.add((start, fog.get_editor_property("radial_fog_extinction"), light.get_editor_property("intensity"),
                         settings.get_editor_property("white_temp"), settings.get_editor_property("auto_exposure_bias")))
         unreal.log(f"[mood] {zone}: {start:.0f} cm, {light.get_editor_property('intensity'):.0f} cd, "
@@ -726,7 +727,7 @@ def check_lighting(actors):
         raise RuntimeError("Inactive directional contact shadows")
     probes = [actor for actor in actors if actor.get_class().get_name() == "SphereReflectionCapture"]
     mist = [actor for actor in actors if actor.get_class().get_name() == "LocalFogVolume"]
-    if len(probes) != 16 or len(mist) != 14:
+    if len(probes) != 16 or len(mist) != 15:
         raise RuntimeError(f"Unexpected field lighting: {len(probes)} captures, {len(mist)} fog volumes")
     for actor in mist:
         fog = actor.get_component_by_class(unreal.LocalFogVolumeComponent)
@@ -762,7 +763,7 @@ def check_lighting(actors):
             or settings.get_editor_property("ambient_occlusion_radius") <= 0
             or fade - settings.get_editor_property("ambient_occlusion_fade_radius") < 3950):
         raise RuntimeError("AO inactive or fading at the field camera distance")
-    unreal.log("[lighting] Verified lights, lens, grading, local exposure, AO, contact shadows, 16 probes and 14 fog volumes")
+    unreal.log("[lighting] Verified lights, lens, grading, local exposure, AO, contact shadows, 16 probes and 15 fog volumes")
 
 
 def check_knight():

@@ -110,8 +110,8 @@ AMmoCharacter::AMmoCharacter()
 	Lens.BlueCorrection = 0.f;
 	// 블룸 여섯 겹의 비율(가는 것부터). 휴대폰용 렌더러는 가는 두 겹을 절반으로 깎고 BloomSizeScale을 쓰지 않아, 기본값(.35 .14 .12 .066 .066 .061)으로는
 	// 넓은 안개만 남아 이펙트가 솜뭉치처럼 뭉개진다. 심 바로 옆에서 가파르게 떨어지게 옮긴다. 넓은 겹(4~6)은 터지는 순간의
-	// 과장된 번짐을 만든다. 비우면 스킬의 번짐이 절반으로 줄어 번쩍임이 약해지므로 남긴다. 첫 겹은 절반, 둘째 겹은 한 배 반으로 더해지니 그 합(.76)을 지키면 맵의 뿌연 공기는 그대로다.
-	const float Bloom[] = { 1.f, .12f, .02f, .01f, .015f, .03f };
+	// 과장된 번짐을 만든다. 비우면 스킬의 번짐이 절반으로 줄어 번쩍임이 약해지므로 남긴다. 첫 겹은 절반, 둘째 겹은 한 배 반으로 더해진다.
+	const float Bloom[] = { 1.f, .16f, .03f, .01f, .015f, .04f };
 	Lens.bOverride_Bloom1Tint = Lens.bOverride_Bloom2Tint = Lens.bOverride_Bloom3Tint = true;
 	Lens.bOverride_Bloom4Tint = Lens.bOverride_Bloom5Tint = Lens.bOverride_Bloom6Tint = true;
 	FLinearColor* const Tints[] = { &Lens.Bloom1Tint, &Lens.Bloom2Tint, &Lens.Bloom3Tint, &Lens.Bloom4Tint, &Lens.Bloom5Tint, &Lens.Bloom6Tint };

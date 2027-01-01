@@ -31,7 +31,7 @@ def apply(sun, sky_light, fog, post):
     oval.import_text("(X=2.1,Y=1.45)")
     settings = post.get_editor_property("settings")
     for name, value in (
-        # 문턱을 두지 않아 풍경의 빛도 넓고 옅게 번진다. ROM의 뿌연 느낌은 색을 빼는 안개가 아니라 이 빛이다.
+        # 모든 맵이 이 값 하나를 쓴다. 맵마다 다르면 같은 스킬의 번짐이 달라진다. 문턱을 두지 않아 풍경의 빛도 넓고 옅게 번진다. ROM의 뿌연 느낌은 색을 빼는 안개가 아니라 이 빛이다.
         ("bloom_intensity", 4.0),
         ("bloom_threshold", -1.0),
         ("bloom_size_scale", 2.5),
@@ -44,20 +44,20 @@ def apply(sun, sky_light, fog, post):
         ("scene_fringe_intensity", 0.0),
         ("auto_exposure_speed_up", 2.2),
         ("auto_exposure_speed_down", 1.6),
-        ("auto_exposure_bias", -0.48),
+        ("auto_exposure_bias", -0.53),
         ("white_temp", 6500.0),
         ("motion_blur_amount", 0.0),
-        ("color_saturation", unreal.Vector4(0.94, 0.91, 0.94, 1.0)),
+        ("color_saturation", unreal.Vector4(0.94, 0.91, 0.94, 0.86)),
         # 풀의 초록을 ROM의 올리브빛으로 옮기고, 불과 이펙트처럼 밝은 것은 제 색을 지킨다.
-        ("color_gain", unreal.Vector4(1.12, 0.965, 0.95, 1.0)),
+        ("color_gain", unreal.Vector4(1.07, 0.985, 0.96, 1.0)),
         ("color_saturation_highlights", unreal.Vector4(1.0, 1.0, 1.0, 1.2)),
         ("color_contrast", unreal.Vector4(1.115, 1.10, 1.085, 0.9)),
-        ("color_gain_shadows", unreal.Vector4(0.96, 0.95, 0.92, 1.0)),
+        ("color_gain_shadows", unreal.Vector4(0.84, 1.0, 1.02, 1.0)),
         # 그늘은 땅의 색을 진하게 띤다. 회색으로 띄우면 뿌옇기는 해도 색이 죽는다.
         ("color_offset_shadows", unreal.Vector4(0.0, 0.0, 0.0, 0.0)),
         ("color_saturation_shadows", unreal.Vector4(1.0, 1.0, 1.0, 1.3)),
         ("color_gamma_midtones", unreal.Vector4(1.04, 1.025, 1.015, 1.0)),
-        ("color_gain_highlights", unreal.Vector4(1.04, 1.01, 0.97, 1.0)),
+        ("color_gain_highlights", unreal.Vector4(1.06, 1.03, 0.95, 1.0)),
         ("color_correction_shadows_max", 0.14),
         ("color_correction_highlights_min", 0.57),
         ("local_exposure_highlight_contrast_scale", 0.80),
