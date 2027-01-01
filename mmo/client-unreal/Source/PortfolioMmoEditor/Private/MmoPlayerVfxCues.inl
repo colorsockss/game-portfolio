@@ -394,7 +394,7 @@ void ComposeKnight(UMmoCues& Cues, const FVfxKit& Kit)
 	// 101 베기: 칼이 지나간 길에 빛 한 줄이 곧게 그어진다. 자리와 기울기는 실제 칼끝이 지나간 자리(UMmoSwordWake)에서 받는다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 101, {});
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 101, {
-		Kit.Strands(TEXT("Edge"), FLinearColor(8.3f, 4.25f, 1.2f), 1.2, .5f).Impact(true).Swing().Fade(0.f, .1f) }, Amber, 5.5f, 4.f, .22f, 0.f, 3.f);
+		Kit.Strands(TEXT("Edge"), FLinearColor(9.9f, 5.07f, 1.43f), 1.2, .5f).Impact(true).Swing().Fade(0.f, .1f) }, Amber, 5.5f, 4.f, .22f, 0.f, 3.f);
 
 	// 102 강타: 커다란 빛의 검이 손에 든 검에 겹쳐 함께 내려찍힌다. 찍힌 땅이 갈라지고 흙이 솟는다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 102, {
@@ -546,9 +546,9 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 		// 뿌리를 6 m로 뻗으면 맞은 몬스터가 덤불에 묻힌다. 몸을 감는 덩굴은 실제로 묶인 동안에만 나오므로 여기가 아니라 상태(Rooted)에 둔다.
 		Kit.Ground(TEXT("Root"), Leaf, 3.9, 4., 1.8f).Fade(0.f, .2f),
 		// 숲의 빛이 덩굴 사이로 비단처럼 접히며 한 번 피어올랐다 걷힌다. 오래 두면 덩굴을 가려 초록 불로 보인다.
-		Kit.Strands(TEXT("Wisp"), Leaf * .9f, .85, .5f),
-		Kit.Glow(Leaf, 4.8, .28f),
-		Kit.Flare(Leaf, 3., .22f),
+		Kit.Strands(TEXT("Wisp"), Leaf * 1.05f, .85, .5f),
+		Kit.Glow(Leaf * 1.2f, 4.8, .28f),
+		Kit.Flare(Leaf * 1.25f, 3., .22f),
 		Kit.Flood(Leaf * .7f, 6., .9f),
 		Kit.Dots(TEXT("Shard"), Dust * .7f, 1., .8f),
 		Kit.Dots(TEXT("Foliage"), Leaf * .35f, 1.1, 1.1f).Late(.12f),
@@ -573,7 +573,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 	const FLinearColor Quiet(.5f, .4f, 1.f);
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 305, { Shot(Moon * 1.15f, 1.1, .4f, .29f) }, Quiet, 3.f, 4.f, .2f, .29f, 1.f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 305, {
-		Kit.Strands(TEXT("Lodged"), Moon * 1.3f, 1., 1.7f).Impact(true).Fade(0.f, .05f),
+		Kit.Strands(TEXT("Lodged"), Moon * 1.45f, 1., 1.7f).Impact(true).Fade(0.f, .05f),
 		Kit.Strands(TEXT("Swallow"), Moon * 1.2f, 1., .62f).Impact(true).Late(.04f).Fade(0.f, .03f),
 		Kit.Glow(Moon * 1.3f, 2.2, .18f),
 		Kit.Dots(TEXT("Motes"), Moon * 1.1f, 1., .9f).Impact(true).Late(1.05f) }, Quiet, 7.f, 5.f, .35f, 0.f, 2.f);
@@ -686,7 +686,7 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 	SetVfx(Cues, EMmoCue::SkillCharge, 0, 203, { Kit.Dots(TEXT("Rise"), Life, .6, .4f).Hold() }, Life, 2.9f, 3.2f, .6f);
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 203, {});
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 203, {
-		Kit.Layer(TEXT("Panes"), TEXT("Silk"), FLinearColor(4.2f, 7.8f, 5.6f), 1.1f, FVector(1.12), FVector(1.12)).Fade(0.f, .1f),
+		Kit.Layer(TEXT("Panes"), TEXT("Silk"), FLinearColor(4.7f, 8.7f, 6.25f), 1.1f, FVector(1.12), FVector(1.12)).Fade(0.f, .1f),
 		Kit.Layer(TEXT("Cards"), TEXT("Heart"), Life * 1.2f, .5f, FVector(1.), FVector(1.)).Late(.46f).Fade(0.f, .15f),
 		Kit.Dots(TEXT("Rise"), FLinearColor(4.6f, 6.f, 3.6f), .7, 1.1f).Late(.5f) }, Life, 7.f, 4.8f, .9f, .25f);
 
@@ -751,9 +751,9 @@ bool RefinePlayerVfx(UMmoCues& Cues)
 		TEXT("float y = saturate((T-L)/.15); p = float3(cos(a)*d,sin(a)*d,-94.)+float3(-150.,0.,560.)*max(1.-y+e*1.05,0.);")),
 		*(Volley + TEXT("float y = (T-L)/.15; w = (3.8+3.2*r.w)*step(0.,y)*lerp(1.,.30,smoothstep(1.,1.25,y))*(1.-smoothstep(1.6,2.5,y)); h = w;")),
 		// 심이 한 픽셀보다 가늘면 사선에서 구슬을 꿴 점선으로 끊긴다. 화면의 한 픽셀 아래로는 가늘어지지 않게 하고, 굵어진 만큼 밝기를 낮춰 같은 빛을 낸다.
-		// 눈밭에서는 식은 줄기가 갈색 실로 남는다. 밝은 맵에서만 그만큼 더 태운다.
-		TEXT("float day_ = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9), soft = 1.-v*v, fade = (1.+.7*day_)*pow(1.-s,1.3)*smoothstep(0.,.14,s), px = max(fwidth(v),1e-4), fine = .34/(px*px), a_ = min(126.,fine), b_ = min(168.,fine);\n"
-			"return Power*fade*(Tint*soft*.18+pow(Tint/max(Tint.r,max(Tint.g,Tint.b)),1.7)*exp2(-a_*v*v)*sqrt(a_/126.)*32.+exp2(-b_*v*v)*sqrt(b_/168.)*6.);")));
+		// 눈밭에서 더 태우면 줄기마다 번진 빛이 이어져 화면이 흰 덩어리가 된다. 더 태우는 대신 번지는 금빛을 짙게 한다.
+		TEXT("float day_ = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9), soft = 1.-v*v, fade = 1.2*pow(1.-s,1.3)*smoothstep(0.,.14,s), px = max(fwidth(v),1e-4), fine = .34/(px*px), a_ = min(126.,fine), b_ = min(168.,fine);\n"
+			"return Power*fade*(Tint*soft*.18+pow(Tint/max(Tint.r,max(Tint.g,Tint.b)),1.7+1.*day_)*exp2(-a_*v*v)*sqrt(a_/126.)*32.+exp2(-b_*v*v)*sqrt(b_/168.)*(6.-3.*day_));")));
 	Kit.Surfaces.Add(TEXT("Splash"), MakeSwarm(TEXT("M_VfxSplash"), false, *(Volley + TEXT("p = float3(cos(a)*d,sin(a)*d,-88.);")),
 		*(Volley + TEXT("float y = saturate((T-L-.15)*5.); w = (15.+34.*sqrt(y))*step(.001,y)*step(y,.999); h = w*.60;")), *(Volley + TEXT(
 		"float y = saturate((T-L-.15)*5.); float2 q = float2(s*2.-1.,v); float D = length(q);\n"

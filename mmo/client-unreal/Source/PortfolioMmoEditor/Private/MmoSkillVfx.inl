@@ -90,14 +90,14 @@ bool AddSkillSurfaces(FVfxKit& Kit, UTexture2D* Streaks)
 			"float body = smoothstep(0.,5.,edge)*smoothstep(0.,.07,gap), mid = saturate(edge/max(half_,1.));\n"
 			"float2 tail_ = float2(body*(.10+.42*pow(mid,1.2)*(1.-.45*u)+1.25*exp2(-5.5*u)*mid*mid+.30*smoothstep(.55,.85,f2.x)*(1.-u))*(1.-.28*day_),body*.86*(1.-.6*u));\n"
 			"return Power*(id < .5 ? tail_ : id < 1.5 ? ball_ : saturate(1.-v*v)*float2(.9*pow(s,1.5),.2));"));
-	// 맞은 자리에서 대상의 등 뒤로 쏟아지는 불혀. 하얗게 나가 위로 말리며 끝부터 갈라져 식는다.
+	// 맞은 자리에서 대상의 등 뒤로 쏟아지는 불혀. 하얗게 나가 위로 말리며 끝부터 갈라져 식는다. 흰 심은 혀마다 가는 줄로 둔다. 넓히면 겹친 혀가 한 덩어리로 뭉쳐 번진다.
 	Add(TEXT("Fireburst"), ESwarmShape::Strands, false,
 		TEXT("float a = (id+.7*r.x)*.4833, c = .30+.62*r.y, g = 1.-exp2(-8.5*t*(1.+.4*r.w)); float3 dir = normalize(float3(1.,cos(a)*c*1.25,.16+(sin(a)*.6+.4)*c)); float L = 150.+190.*r.z;\n"
 			"p = float3(-26.,0.,0.)+dir*L*g*(.12+.88*e)+float3(0.,0.,(60.+80.*r.w)*t*e*e*2.4)+(1.-g*.4)*e*15.*float3(0.,sin(e*7.+id*2.-t*9.),cos(e*6.+id-t*8.));"),
 		TEXT("w = id < 13. ? (21.+20.*r.w)*pow(saturate(s*3.2),.6)*pow(saturate(1.-s),.42)*(.55+.75*saturate(t*4.)) : 0.;"),
 		TEXT("float day_ = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9), T = t*(1.5+.5*r.w)+r.x*5.; float2 f1 = texl(float2(s*.55-T*1.1,v*.17+r.y),0.).gb, f2 = texl(float2(s*1.1-T*1.7,v*.34+.2*f1.x+r.z),0.).gb; float flow = f1.y*.6+f2.y*.4;\n"
 			"float eat = lerp(-.12,.92,saturate(t*1.12)*(.62+.38*s)), edge = 1.-abs(v)*(1.+.55*(1.-f2.x))-.10*s, body = smoothstep(0.,.10,edge)*smoothstep(0.,.07,flow-eat), cool = exp2(-5.*t);\n"
-			"return Power*body*float2((.12+.44*edge*edge+.20*smoothstep(.55,.85,f2.x)+.95*cool*edge*edge)*(1.+.05*day_)*(1.-.45*t),.80*(1.-.5*t));"));
+			"return Power*body*float2((.12+.44*edge*edge+.20*smoothstep(.55,.85,f2.x)+1.25*cool*pow(saturate(edge),3.))*(1.+.05*day_)*(1.-.45*t),.80*(1.-.5*t));"));
 	// 206 정령 소환: 지팡이에 모인 빛이 정령이 설 땅으로 쏟아져 내린다. +X가 주인에게서 정령 쪽이다.
 	Add(TEXT("Inrush"), ESwarmShape::Strands, false,
 		TEXT("float y = saturate(t*1.35-r.z*.30-e*.26), go = y*y*(3.-2.*y), a = r.x*6.2832+y*4., d = (8.+26.*r.y)*(1.-go)+34.*(r.w-.35)*sin(3.1416*go);\n"

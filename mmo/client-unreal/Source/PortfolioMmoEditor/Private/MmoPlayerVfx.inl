@@ -165,10 +165,10 @@ constexpr const TCHAR* LightRegain = TEXT("clamp(1./max(ResolvedView.PreExposure
  * 세기 하나(heat_)로 색을 정한다. 약하면 짙은 그늘색, 세지면 제 색, 가장 센 곳은 가늘고 흰 심이다. 한 색을 고르게 칠하면 물감처럼 평평해진다.
  * 그늘색은 초록을 눌러 옆 색으로 돌리고 탁하게 한다(금빛 → 진홍, 하늘빛 → 남색, 비취 → 짙은 청록). 이펙트마다 둘째 색이 생긴다.
  * 눈밭처럼 노출이 내려간 밝은 맵에서는 짙은 그늘색이 진흙처럼 더러워 보이므로 제 색을 조금 섞는다. 흰색을 많이 섞으면 창백해진다.
- * 밝은 만큼 뒤를 가려 밝은 풀밭에서도 색을 지키고, 자동 노출이 내려간 맵에서는 내려간 만큼 되돌린다(LightRegain).
+ * 밝은 만큼 뒤를 가려 밝은 풀밭에서도 색을 지키고, 자동 노출이 내려간 맵에서는 내려간 만큼 되돌린다(LightRegain). 눈밭에서도 뒤를 가려야 번지는 빛이 흰 바닥에 묻혀 파스텔색이 되지 않는다.
  */
 const FString HeatRamp = FString(TEXT("half dim_ = ")) + ExposureRegain + TEXT(";\n"
-	"half snow_ = saturate((dim_-1.)*.9); veil_ *= 1.-.75*snow_;\n"
+	"half snow_ = saturate((dim_-1.)*.9); veil_ *= 1.-.15*snow_;\n"
 	"half3 hue_ = pow(max(Tint,0.)/max(max(Tint.r,max(Tint.g,Tint.b)),.0001),1.3);\n"
 	"half3 deep_ = hue_*hue_*half3(.62,.24,.66); deep_ = lerp(deep_,dot(deep_,.3333),.38);\n"
 	"deep_ = lerp(deep_,lerp(hue_,1.,.2),snow_*.4);\n"
@@ -184,16 +184,17 @@ const FString HeatRamp = FString(TEXT("half dim_ = ")) + ExposureRegain + TEXT("
 	// 흰 심은 제 색 그대로 화면이 그릴 수 있는 밝기의 수백 배로 올린다. 희게 빼는 일은 톤 커브가 하고, 둘레로 번지는 블룸은 제 색을 지킨다.
 	// 심에 흰색을 섞거나 밝기를 수십에서 묶으면 블룸이 희끄무레하고 흐리다. 0.12는 한 채널만 넘쳐 샛노랗게 잘리는 것을 막는 바닥이다.
 	// 붉은빛과 보랏빛은 같은 값이라도 휘도가 청록의 3분의 1이라 덜 번진다. 휘도로 나눠 어느 색이든 고르게 번쩍이게 한다.
-	// 결의 골은 어둡게 두고 센 획만 여섯제곱으로 치솟게 한다. 번지는 빛은 센 획에서만 나와, 쨍하게 번쩍이면서도 형체 그림의 붓 결이 남는다. 중간 세기를 고르게 올리면 결까지 넘쳐 흰 윤곽만 남고, 고르게 낮추면 번쩍임이 죽는다.
+	// 결의 골과 중간 세기는 제 색으로 두고, 0.86을 넘는 획만 열네제곱으로 치솟게 한다. 번지는 빛이 가는 획에서만 나와 흐린 화면 위에서 이펙트만 쨍하다. 여섯제곱일 때는 중간 세기까지 희게 타서 획이 두꺼운 흰 띠로 뭉갰다.
+	// 꼭대기는 자르지 않고 500에 완만하게 다가간다. 자르면 센 획끼리 고르게 희어져 결이 사라지고, 계수만 낮추면 번쩍임이 죽는다.
 	// 화면으로 옮기는 필름 곡선은 채널마다 따로 눌러, 밝을수록 약한 두 채널이 따라 올라와 진홍이 연어색, 보라가 연보라가 된다. 밝아지는 만큼 색을 미리 진하게 해서
-	// 심만 희고 둘레로 번지는 빛은 맑은 제 색으로 남긴다. 흰색을 6%만 섞어도 번짐이 파스텔색이 된다. 금빛과 불빛만 파랑을 받쳐 레몬색으로 잘리지 않게 한다.
+	// 심만 희고 둘레로 번지는 빛은 맑은 제 색으로 남긴다. 심은 수백 배로 타므로 흰색을 4%만 섞어도 번짐이 연어색이 된다. 1% 아래로 둔다. 금빛과 불빛만 파랑을 받쳐 레몬색으로 잘리지 않게 한다.
 	"half gold_ = saturate((hue_.g-.12)*8.)*saturate((hue_.r-hue_.g)*8.);\n"
 	"tone_ = lerp(tone_,pow(tone_,1.7),smoothstep(.35,1.,heat_)*(1.-gold_));\n"
 	// 금빛은 제곱하면 초록이 먼저 꺼져 붉게 번지고, 거기에 파랑을 많이 받치면 살구색이 된다. 초록을 지켜 금빛으로 번지게 한다. 옅은 금빛일수록 더 지킨다.
 	// 불빛(fire_)도 지키지 않으면 심의 초록이 절반 아래로 꺼져, 주황이 아니라 분홍빛 붉은 번짐이 된다.
-	"half3 pure_ = max(pow(tone_,2.),.010+.035*smoothstep(.72,1.05,heat_)); pure_.g = max(pure_.g,tone_.g*(.42+.48*pale_+.40*fire_)*gold_); pure_.b = max(pure_.b,pure_.g*(.44-.22*fire_-.12*pale_)*gold_);\n"
+	"half3 pure_ = max(pow(tone_,2.),.002+.007*smoothstep(.72,1.05,heat_)); pure_.g = max(pure_.g,tone_.g*(.42+.48*pale_+.20*fire_)*gold_); pure_.b = max(pure_.b,pure_.g*(.26-.08*fire_)*gold_);\n"
 	// 던전처럼 블룸이 약한 맵에서도 같은 만큼 번쩍이게, 이미 흰 심만 더 태운다(Glare). 식은 곳까지 올리면 결이 하얗게 묻힌다.
-	"half h2_ = heat_*heat_, glow_ = heat_*(1.9+5.9*h2_)*(1.+1.4*snow_), core_ = min(300.*h2_*h2_*h2_*(1.+1.4*snow_),640.)*clamp(.5/dot(hue_,half3(.21,.72,.07)),.6,1.8)*(1.+Glare*smoothstep(.45,.75,heat_));\n"
+	"half h2_ = heat_*heat_, glow_ = heat_*(1.9+2.6*h2_)*(1.+snow_), core_ = 500.*(1.-1./(1.+pow(min(heat_,1.6)/.86,14.)*(1.+snow_)))*clamp(.5/dot(hue_,half3(.21,.72,.07)),.6,1.8)*(1.+Glare*smoothstep(.45,.75,heat_));\n"
 	"return half4((tone_*glow_+pure_*core_)*") + LightRegain + TEXT(",max(veil_,(.4+.2*dim_)*(1.-exp(-1.1*(glow_+core_)*dim_))));");
 
 /** 세기와 가림(뒤를 어둡게 덮는 비율)을 돌려주는 코드에. 층의 색이 셀수록 세기도 커진다(6이 기준). */
@@ -213,13 +214,6 @@ FString Gilt(FString Code)
 FString Sheer(FString Code)
 {
 	verify(Code.ReplaceInline(TEXT("(.4+.2*dim_)*(1.-exp("), TEXT("lerp(1.,smoothstep(.05,.5,heat_),snow_)*(.4+.2*dim_)*(1.-exp("), ESearchCase::CaseSensitive) == 1);
-	return Code;
-}
-
-/** 그을음처럼 검어야 하는 것(Tone과 Hot의 결과에). 밝은 맵에서도 가림을 줄이지 않는다. */
-FString Sooty(FString Code)
-{
-	verify(Code.ReplaceInline(TEXT("1.-.75*snow_"), TEXT("1.-.12*snow_"), ESearchCase::CaseSensitive) == 1);
 	return Code;
 }
 
@@ -784,7 +778,7 @@ bool FVfxKit::Build()
 		"float die = pow(1.-Phase,1.5), dark = .46*(1.-smoothstep(.05,.95,r))*exp2(-5.*Phase);\n"
 		"return Power*(1.-smoothstep(.92,1.,r))*float2(heat*die,max(dark,.40*rod*in_*trail*die));"))), OverGrass, BLEND_AlphaComposite, Streaks));
 	// 남아서 이글거리다가 노이즈로 갉아먹히는 땅.
-	Keep(TEXT("Scorch"), MakeStreakMaterial(TEXT("M_VfxScorch"), *Sooty(Hot(TEXT(
+	Keep(TEXT("Scorch"), MakeStreakMaterial(TEXT("M_VfxScorch"), *Hot(TEXT(
 		"float2 p = UV*2.-1.; float r = length(p);\n"
 		"float2 flow = Texture2DSample(Noise,NoiseSampler,UV*1.1+Phase*.12).rg-.5;\n"
 		"float n = Texture2DSample(Noise,NoiseSampler,UV*2.3+flow*.22-Phase*float2(.05,.16)).b;\n"
@@ -797,7 +791,7 @@ bool FVfxKit::Build()
 		"float vein = exp2(-1500.*pow(n-.5,2.))+.5*exp2(-1900.*pow(m-.52,2.));\n"
 		"float cool = 1.-Phase*.72;\n"
 		"float3 light = Tint*(vein*(1.05+1.7*exp2(-2.6*Phase))+.02)*cool+float3(1.,.85,.6)*vein*vein*cool*cool*.8;\n"
-		"return Power*float4(light*body*eat,soot*.78);"), true)), OverGrass, BLEND_AlphaComposite, Noise));
+		"return Power*float4(light*body*eat,soot*.78);"), true), OverGrass, BLEND_AlphaComposite, Noise));
 
 	// 스킬 하나만 쓰는 땅 -----------------------------------------------------------------------------------------------------------------------
 	// 105 벤 쪽(+X)으로 흩뿌려진 피. 방울이 길게 튀고, 젖은 자리만 번들거린다.
@@ -902,7 +896,7 @@ bool FVfxKit::Build()
 		"float3 P = Parameters.WorldPosition_CamRelative, F = normalize(cross(ddx(P),ddy(P))+1e-5); F *= dot(F,V) < 0. ? -1. : 1.;\n"
 		"float facet = saturate(dot(F,L)), glint = pow(saturate(dot(reflect(-V,F),L)),12.);\n"
 		"float3 glass = lerp(float3(.03,.12,.18),float3(.42,.70,.86),facet*facet)*(.55+.8*n)+glint*float3(3.4,3.8,4.);\n"
-		"return lerp(body+rim*float3(.20,.36,.44)+shine*(.4+.6*grain)*float3(2.6,2.8,2.9),glass,T > .75 ? .9 : 0.)+burst*(T > .75 ? 0. : 1.)*float3(.12,.16,.18)\n"
+		"return lerp(body+rim*float3(.16,.62,1.05)+shine*(.4+.6*grain)*float3(5.5,8.5,11.),glass,T > .75 ? .9 : 0.)+burst*(T > .75 ? 0. : 1.)*float3(.12,.16,.18)\n"
 		// 멎어 있는 동안 모서리와 서리의 알갱이로만 빛이 밑동에서 끝까지 한 번 훑는다. 얼음은 끝까지 불투명하다.
 		"+(T < .75 ? exp2(-90.*pow(UV.y-(T-.12)*2.1+tone*.25,2.))*(exp2(-260.*side*side)*20.+grain*grain*1.1+rim*3.) : 0.)*float3(.55,1.5,3.4)*clamp(1./max(ResolvedView.PreExposure,.05),1.,10.)\n"
 		// 가시마다 제가 솟는 순간(멀수록 늦다, IceMotion의 U)과 깨지는 순간에만 모서리가 하얗게 타며 푸르게 번지고, 곧 서리 낀 불투명한 얼음으로 식는다. 계속 빛나면 유리 등으로 보인다.
@@ -1287,8 +1281,8 @@ bool FVfxKit::Build()
 		"float lead = saturate(1.-s/.30), tail = saturate((s-.30)/.70), torn = .02+.90*lead*lead+.80*tail*sqrt(tail)*(.35+1.5*k_.g)+.9*smoothstep(.55,1.,s)+.12*k_.r+.55*saturate(t*1.6-.55), tip = smoothstep(0.,.16,s), sheet = smoothstep(torn,torn+.12,o)*smoothstep(1.,.95,o)*smoothstep(tip*.60,tip*.60-.06,abs(o-.90)-.012);\n"
 		"float eat = smoothstep(t*1.5-.62,t*1.5-.35,n_.b*.30+.42*(1.-s)+.28*o), glow = .07+.62*exp2(-4.2*t)+1.5*exp2(-22.*(s-.26)*(s-.26)-4.6*t);\n"
 		"float edge = exp2(-pow((o-.91+.05*(1.-tip))*20.,2.))*pow(1.-s,2.)*smoothstep(0.,.05,s);\n"
-		// 휘두르는 첫 순간에 면까지 고르게 넘치면 날 전체가 흰 띠로 뭉갠다. 첫 0.1초에는 면의 밝은 결까지 희게 태워 크게 번쩍이고, 그 뒤에는 바깥 날과 가는 올에만 흰 심을 남긴다.
-		"return Power*eat*float2(sheet*((.22+.60*o)*(.14+.70*k_.g*k_.g)*min(glow,.85)*(1.+1.8*exp2(-7.*t))+.85*k_.r*k_.r*k_.r*min(glow,1.2)+edge*(.60+1.50*exp2(-4.*t))),sheet*(.42+.55*k_.g));")), BLEND_AlphaComposite, Streaks));
+		// 면까지 고르게 넘치면 날 전체가 흰 띠로 뭉갠다. 첫 순간부터 바깥 날과 가는 올만 희게 태우고 면은 검붉게 둔다.
+		"return Power*eat*float2(sheet*((.22+.60*o)*(.14+.70*k_.g*k_.g)*min(glow,.85)*.70+1.9*k_.r*k_.r*k_.r*min(glow,1.2)+edge*(.85+1.60*exp2(-4.*t))),sheet*(.42+.55*k_.g));")), BLEND_AlphaComposite, Streaks));
 	// 날아가는 것의 머리와 뒤로 꼬이는 꼬리. 진행도는 날아온 거리(m)다.
 	Keep(TEXT("Comet"), MakeSwarm(TEXT("M_VfxComet"), true, TEXT(
 		"float cool = t < 0. ? frac(-t) : 0., go = t < 0. ? floor(-t) : t, reach = min(go*95.,430.), a = r.x*6.2832-go*2.6+e*7., d = (id < 2. ? 0. : (4.+20.*r.y)*sin(3.1416*min(e*.75+.12,1.))+(8.+44.*r.z)*cool*(1.2-cool));\n"
