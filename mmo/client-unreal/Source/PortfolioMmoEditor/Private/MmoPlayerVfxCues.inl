@@ -294,7 +294,7 @@ void ComposeMonsters(UMmoCues& Cues, const FVfxKit& Kit)
 	SetVfx(Cues, EMmoCue::Work, 0, 3, { Kit.Glow(Leaf, 1.2, .16f).At(FVector(0., 0., -50.)), Kit.Dots(TEXT("Sprig"), Foliage * 1.7f, 1.25, 1.1f).At(FVector(0., 0., -40.)), Kit.Dots(TEXT("Dust"), Dust * .6f, .5, .7f) });
 	for (const int32 Kind : { 0, 2 })
 	{
-		SetVfx(Cues, EMmoCue::Work, 0, Kind, { Kit.Glow(Blaze, 1.7, .14f), Kit.Dots(TEXT("Burst"), Blaze, .9, .5f), Kit.Dots(TEXT("Shard"), Dust, .7, .6f) }, Gold, 8.f, 3.5f, .22f);
+		SetVfx(Cues, EMmoCue::Work, 0, Kind, { Kit.Glow(Crest, 1.7, .14f), Kit.Dots(TEXT("Burst"), Crest * 1.5f, .9, .5f), Kit.Dots(TEXT("Shard"), Dust, .7, .6f) }, Gold, 8.f, 3.5f, .22f);
 	}
 
 	// 물약: 마신 약의 물결이 몸을 감고 올라 가슴에 스민다.
@@ -475,8 +475,8 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	// 활은 가슴에서 앞으로 60 cm쯤이고 활줄을 놓는 때는 0.3초다.
 	const FVector Bow(70., 0., 35.);
-	// 초록 빛은 풀밭을 형광색으로 물들인다. 땅은 옅은 빛으로만 비춘다.
-	const FLinearColor Dusk(2.6f, 3.3f, 3.4f);
+	// 진한 초록 빛은 풀밭을 형광색으로, 센 흰빛은 허옇게 만든다. 스킬의 색을 띤 약한 빛으로만 비추면 땅이 어두워 스킬이 또렷하다.
+	const FLinearColor Dusk(1.5f, 3.6f, 2.6f), Night(3.f, 2.5f, 4.6f);
 	// 살이 활을 떠나는 순간: 가는 선 하나. 길면 붙어 선 대상을 맞기도 전에 뚫고 나가 보인다. 하늘로 쏘는 304만 길다.
 	const auto Shot = [&](const FLinearColor& Color, double Size, float Duration, float Delay, double Reach = .4) { return Kit.Layer(TEXT("Strands"), TEXT("Shot"), Color, Duration, FVector(Size * Reach, Size, Size), FVector(Size * Reach, Size, Size)).At(Bow).Late(Delay); };
 
@@ -490,7 +490,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 	};
 	const auto Join = [](TArray<FVfx> A, const TArray<FVfx>& B) { A.Append(B); return A; };
 
-	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::ArcherKey(), Blow(Kit, EBlow::Pierce, Jade, Leaf, 1.), Dusk, 7.f, 4.5f, .15f);
+	SetVfx(Cues, EMmoCue::Hit, Player, UMmoEntityVisuals::ArcherKey(), Blow(Kit, EBlow::Pierce, Jade, Leaf, 1.), Dusk, 3.6f, 4.5f, .15f);
 	SetVfx(Cues, EMmoCue::Projectile, Player, UMmoEntityVisuals::ArcherKey(), {
 		// 살은 마법의 탄보다 가늘고 길다.
 		Kit.Layer(TEXT("Strands"), TEXT("Comet"), Jade, 1.f, FVector(1.5, .7, .7), FVector(1.5, .7, .7)) });
@@ -517,7 +517,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Lance(Jade, 4.4, .075, .24f).At(Bow + FVector(60., 0., 0.)).Late(.3f),
 		Kit.Flare(Jade, 1.45, .16f).At(Bow).Late(.3f),
 		Kit.Gash(Jade, .8, 0., .18f).Turn(0., 90., 0.).At(Bow + FVector(60., 0., 0.)).Late(.3f),
-		Kit.Dots(TEXT("Spray"), Jade, .8, .35f).At(Bow).Late(.3f) }, Dusk, 6.f, 6.f, .45f, .3f);
+		Kit.Dots(TEXT("Spray"), Jade, .8, .35f).At(Bow).Late(.3f) }, Dusk, 3.5f, 6.f, .45f, .3f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 301, {
 		// 바람의 고깔이 몸을 뚫고 등 뒤로 벌어진다. 결은 제 자리에서 4 m 뒤까지 끌리므로 앞으로 내야 가까이서 쏴도 궁수에게 닿지 않는다.
 		Kit.Strands(TEXT("Gale"), Jade * 1.6f, .95, .62f).At(FVector(230., 0., 0.)).Impact(true),
@@ -533,7 +533,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Flare(Jade, 3.4, .22f),
 		Kit.Dots(TEXT("Burst"), Jade, 1.1, .42f),
 		// 맞은 자리에서 잎이 팍 터져 흩날리며 떨어진다.
-		Kit.Dots(TEXT("Leaf"), Leaf * .35f, 1.3, 1.7f).Fade(0.f, .1f) }, Dusk, 9.f, 6.f, .6f, 0.f, 2.f);
+		Kit.Dots(TEXT("Leaf"), Leaf * .35f, 1.3, 1.7f).Fade(0.f, .1f) }, Dusk, 4.f, 6.f, .6f, 0.f, 2.f);
 
 	// 302 덩굴 올가미: 꿇은 무릎 아래로 숲의 빛이 모이고, 맞은 자리에서 덩굴이 땅을 뚫고 감긴다.
 	SetVfx(Cues, EMmoCue::SkillCast, 0, 302, Join({
@@ -541,7 +541,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Ground(TEXT("Draw"), Leaf * .4f, 3., 2.6, .32f).Fade(.06f, .1f),
 		Kit.Dots(TEXT("Gather"), Leaf, 1., .3f).At(Bow),
 		// 덩굴을 세우면 꿇어앉은 궁수가 통째로 가려진다. 뿌리만 발밑으로 뻗는다.
-		Kit.Ground(TEXT("Root"), Leaf, 1.8, 2.3, .75f).Fade(.04f, .3f) }, Loose(Leaf, .9, .3f)), Dusk, 5.f, 6.f, .25f, .29f);
+		Kit.Ground(TEXT("Root"), Leaf, 1.8, 2.3, .75f).Fade(.04f, .3f) }, Loose(Leaf, .9, .3f)), Dusk, 3.f, 6.f, .25f, .29f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 302, {
 		// 뿌리를 6 m로 뻗으면 맞은 몬스터가 덤불에 묻힌다. 몸을 감는 덩굴은 실제로 묶인 동안에만 나오므로 여기가 아니라 상태(Rooted)에 둔다.
 		Kit.Ground(TEXT("Root"), Leaf, 3.9, 4., 1.8f).Fade(0.f, .2f),
@@ -552,7 +552,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Flood(Leaf * .7f, 6., .9f),
 		Kit.Dots(TEXT("Shard"), Dust * .7f, 1., .8f),
 		Kit.Dots(TEXT("Foliage"), Leaf * .35f, 1.1, 1.1f).Late(.12f),
-		Kit.Dots(TEXT("Dust"), Dust * .6f, 1.2, .9f) }, Dusk, 8.f, 6.f, .8f, 0.f, 4.f);
+		Kit.Dots(TEXT("Dust"), Dust * .6f, 1.2, .9f) }, Dusk, 3.6f, 6.f, .8f, 0.f, 4.f);
 
 	SetVfx(Cues, EMmoCue::Rooted, 0, 0, { Kit.Strands(TEXT("Vine"), Leaf, 1.15, .05f).Fade(.02f, .4f).Hold() });
 
@@ -589,7 +589,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Strands(TEXT("Beam"), Sky, 1.1, .42f).Late(.29f),
 		// 빛줄기가 꺼진 자리에 보랏빛 연기 굴이 0.8초 남는다.
 		Kit.Strands(TEXT("Tunnel"), FLinearColor(2.6f, 2.1f, 6.2f), 1., .85f).Late(.31f),
-		Kit.Dots(TEXT("Stardust"), Star, 1.1, 1.5f).At(FVector(330., 0., 0.)).Late(.31f) }, Dusk, 6.f, 7.f, .5f, .28f, 5.f);
+		Kit.Dots(TEXT("Stardust"), Star, 1.1, 1.5f).At(FVector(330., 0., 0.)).Late(.31f) }, Night, 3.5f, 7.f, .5f, .28f, 5.f);
 	SetVfx(Cues, EMmoCue::SkillHit, 0, 306, {
 		// 살 셋이 0.1초 간격으로 몸을 꿰뚫고, 지나간 길에 별가루가 걸린다.
 		Kit.Form(TEXT("Arrow"), Star, 1.25, .62f),
@@ -602,7 +602,7 @@ void ComposeArcher(UMmoCues& Cues, const FVfxKit& Kit)
 		Kit.Flare(Star, 3.8, .24f).Late(.20f),
 		Kit.Dots(TEXT("Stardust"), Star, 1.2, 1.7f).Impact(true),
 		Kit.Dots(TEXT("Stardust"), Sky, 1., 1.5f).Turn(0., 0., 120.).Late(.10f).Impact(true),
-		Kit.Dots(TEXT("Spray"), Sky, 1.6, .5f).Late(.10f) }, Dusk, 10.f, 8.f, .9f, 0.f, 9.f);
+		Kit.Dots(TEXT("Spray"), Sky, 1.6, .5f).Late(.10f) }, Night, 4.5f, 8.f, .9f, 0.f, 9.f);
 }
 
 void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
@@ -731,6 +731,11 @@ void ComposeMage(UMmoCues& Cues, const FVfxKit& Kit)
 
 bool RefinePlayerVfx(UMmoCues& Cues)
 {
+	// 자리 표시 파티클을 모두 비운다. 자기 줄이 없는 스킬(보스의 내려찍기)에 남으면 흰 실선이 다른 이펙트와 어긋난다.
+	for (FMmoCueRow& Row : Cues.Rows)
+	{
+		Row.Effect.Reset();
+	}
 	FVfxKit Kit;
 	UTexture2D* Noise = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Effects/Textures/noise.noise"));
 	if (!Kit.Build())
@@ -746,7 +751,8 @@ bool RefinePlayerVfx(UMmoCues& Cues)
 		TEXT("float y = saturate((T-L)/.15); p = float3(cos(a)*d,sin(a)*d,-94.)+float3(-150.,0.,560.)*max(1.-y+e*1.05,0.);")),
 		*(Volley + TEXT("float y = (T-L)/.15; w = (3.8+3.2*r.w)*step(0.,y)*lerp(1.,.30,smoothstep(1.,1.25,y))*(1.-smoothstep(1.6,2.5,y)); h = w;")),
 		// 심이 한 픽셀보다 가늘면 사선에서 구슬을 꿴 점선으로 끊긴다. 화면의 한 픽셀 아래로는 가늘어지지 않게 하고, 굵어진 만큼 밝기를 낮춰 같은 빛을 낸다.
-		TEXT("float soft = 1.-v*v, fade = pow(1.-s,1.3)*smoothstep(0.,.14,s), px = max(fwidth(v),1e-4), fine = .34/(px*px), a_ = min(126.,fine), b_ = min(168.,fine);\n"
+		// 눈밭에서는 식은 줄기가 갈색 실로 남는다. 밝은 맵에서만 그만큼 더 태운다.
+		TEXT("float day_ = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9), soft = 1.-v*v, fade = (1.+.7*day_)*pow(1.-s,1.3)*smoothstep(0.,.14,s), px = max(fwidth(v),1e-4), fine = .34/(px*px), a_ = min(126.,fine), b_ = min(168.,fine);\n"
 			"return Power*fade*(Tint*soft*.18+pow(Tint/max(Tint.r,max(Tint.g,Tint.b)),1.7)*exp2(-a_*v*v)*sqrt(a_/126.)*32.+exp2(-b_*v*v)*sqrt(b_/168.)*6.);")));
 	Kit.Surfaces.Add(TEXT("Splash"), MakeSwarm(TEXT("M_VfxSplash"), false, *(Volley + TEXT("p = float3(cos(a)*d,sin(a)*d,-88.);")),
 		*(Volley + TEXT("float y = saturate((T-L-.15)*5.); w = (15.+34.*sqrt(y))*step(.001,y)*step(y,.999); h = w*.60;")), *(Volley + TEXT(

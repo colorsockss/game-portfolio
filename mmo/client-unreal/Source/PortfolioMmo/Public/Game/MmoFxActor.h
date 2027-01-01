@@ -20,6 +20,12 @@ class PORTFOLIOMMO_API AMmoFxActor : public AActor
 	GENERATED_BODY()
 
 public:
+	/** 겹의 재질이 Glare를 읽는 커스텀 프리미티브 데이터의 자리. */
+	static constexpr int32 GlareIndex = 7;
+
+	/** 그 자리의 맵이 초원보다 블룸이 약한 만큼 이펙트의 흰 심이 더 타야 할 몫(0이면 그대로). 배경의 뿌연 정도는 맵마다 다르지만 이펙트의 번쩍임은 같아야 한다. */
+	static float Glare(const AActor& Actor);
+
 	AMmoFxActor();
 
 	/** 겹과 빛을 펴고 시작한다. 메시와 머티리얼을 아직 불러오지 않은 겹은 건너뛴다. Hold는 bHold인 겹이 남는 시간(초)이다. bEndAtHold면 Hold에 맞춰 나타나고 서버 확인까지 두 틱 더 이어진다. */

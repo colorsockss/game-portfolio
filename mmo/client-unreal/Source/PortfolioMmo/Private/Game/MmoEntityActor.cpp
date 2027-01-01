@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Game/MmoCharacterLook.h"
+#include "Game/MmoFxActor.h"
 #include "Materials/MaterialInterface.h"
 
 AMmoEntityActor::AMmoEntityActor()
@@ -65,6 +66,7 @@ UStaticMeshComponent* AMmoEntityActor::Wrap(const TCHAR* Model, const TCHAR* Pat
 	Glow->RegisterComponent();
 	Glow->SetCustomPrimitiveDataVector3(0, FVector(Color.R, Color.G, Color.B));
 	Glow->SetCustomPrimitiveDataFloat(4, Phase);
+	Glow->SetCustomPrimitiveDataFloat(AMmoFxActor::GlareIndex, AMmoFxActor::Glare(*this));
 	return Glow;
 }
 
@@ -78,7 +80,8 @@ void AMmoEntityActor::Loom(bool bOn)
 {
 	if (bOn && !Aura)
 	{
-		const FLinearColor Blaze(1.f, .045f, .018f);
+		// 초록이 이보다 적으면 번지는 빛이 불이 아니라 분홍 네온이 된다.
+		const FLinearColor Blaze(1.f, .45f, .09f);
 		Aura = Wrap(TEXT("/Game/Effects/SM_VfxStrands.SM_VfxStrands"), TEXT("/Game/Effects/M_VfxMenace.M_VfxMenace"), Blaze, 0.f);
 		UStaticMeshComponent* Embers = Wrap(TEXT("/Game/Effects/SM_VfxDots.SM_VfxDots"), TEXT("/Game/Effects/M_VfxMenaceEmber.M_VfxMenaceEmber"), Blaze, 0.f);
 		if (!Aura || !Embers)

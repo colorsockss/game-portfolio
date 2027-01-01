@@ -447,9 +447,9 @@ namespace
 		auto* Shape = NewObject<UMaterialExpressionCustom>(Material);
 		Shape->OutputType = CMOT_Float4;
 		// 냉기에 느려진 몸의 서리(Frost 0–1). 자세를 잡기 전의 자리로 무늬를 붙여 움직여도 미끄러지지 않는다. 발에서 위로 번지고 위를 본 면과 윤곽에 두껍다.
-		// 스킬에 맞은 몸은 그 스킬의 색으로 달아올랐다가 식는다(Glow의 A가 1에서 0으로).
-		Shape->Code = Code + TEXT("\nfloat ember = saturate(Glow.a*(.16+1.5*rim)); float whole = ember+intensity*(1.-ember);\n"
-			"gleam = (gleam*intensity*(1.-ember)+Glow.rgb*(.55+1.9*rim*Glow.a)*ember)/max(whole,.001); intensity = whole;")
+		// 스킬에 맞은 몸은 가장자리가 그 스킬의 색으로 하얗게 달아올랐다가 식는다(Glow의 A가 1에서 0으로). 안쪽까지 칠하면 몸의 무늬와 음영이 지워진다.
+		Shape->Code = Code + TEXT("\nfloat ember = saturate(Glow.a*(.04+1.9*rim*rim)); float whole = ember+intensity*(1.-ember);\n"
+			"gleam = (gleam*intensity*(1.-ember)+Glow.rgb*(.7+9.*keen*Glow.a)*ember)/max(whole,.001); intensity = whole;")
 			+ TEXT("\nif (Frost <= 0. && Mire <= 0.) return float4(gleam*") + ExposureRegain + TEXT(", intensity);\n"
 			// 느려진 몸은 종아리까지 검은 늪물이 묻어 천천히 흘러내린다. 물이 닿은 끝에만 가는 빛이 선다. 옆으로 벌어진 자리를 빼지 않으면 늘어뜨린 손과 무기까지 묻는다.
 			"if (Frost <= 0.) {\n"
@@ -612,6 +612,11 @@ namespace
 		Salt->ParameterName = TEXT("Salt");
 		Salt->bUseCustomPrimitiveData = true;
 		Salt->PrimitiveDataIndex = 5;
+		// 블룸이 약한 맵에서 흰 심을 더 태울 몫(AMmoFxActor::Glare).
+		auto* Glare = NewObject<UMaterialExpressionScalarParameter>(Material);
+		Glare->ParameterName = TEXT("Glare");
+		Glare->bUseCustomPrimitiveData = true;
+		Glare->PrimitiveDataIndex = 7;
 		auto* UV = NewObject<UMaterialExpressionTextureCoordinate>(Material);
 		auto* Shader = NewObject<UMaterialExpressionCustom>(Material);
 		Shader->OutputType = Blend == BLEND_AlphaComposite ? CMOT_Float4 : CMOT_Float3;
@@ -635,8 +640,10 @@ namespace
 		}
 		Pin(TEXT("Phase"), Progress);
 		Pin(TEXT("Salt"), Salt);
+		Pin(TEXT("Glare"), Glare);
 		Material->GetExpressionCollection().AddExpression(Progress);
 		Material->GetExpressionCollection().AddExpression(Salt);
+		Material->GetExpressionCollection().AddExpression(Glare);
 		if (bWorldTravel)
 		{
 			// 가닥의 난수는 정점에서 한 번만 구한다. 화면을 덮는 안개에서는 픽셀마다 구하는 값이 그대로 비용이 된다.

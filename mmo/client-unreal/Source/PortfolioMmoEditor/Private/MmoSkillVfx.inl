@@ -97,7 +97,7 @@ bool AddSkillSurfaces(FVfxKit& Kit, UTexture2D* Streaks)
 		TEXT("w = id < 13. ? (21.+20.*r.w)*pow(saturate(s*3.2),.6)*pow(saturate(1.-s),.42)*(.55+.75*saturate(t*4.)) : 0.;"),
 		TEXT("float day_ = saturate((clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6)-1.)*.9), T = t*(1.5+.5*r.w)+r.x*5.; float2 f1 = texl(float2(s*.55-T*1.1,v*.17+r.y),0.).gb, f2 = texl(float2(s*1.1-T*1.7,v*.34+.2*f1.x+r.z),0.).gb; float flow = f1.y*.6+f2.y*.4;\n"
 			"float eat = lerp(-.12,.92,saturate(t*1.12)*(.62+.38*s)), edge = 1.-abs(v)*(1.+.55*(1.-f2.x))-.10*s, body = smoothstep(0.,.10,edge)*smoothstep(0.,.07,flow-eat), cool = exp2(-5.*t);\n"
-			"return Power*body*float2((.12+.44*edge*edge+.20*smoothstep(.55,.85,f2.x)+.95*cool*edge*edge)*(1.-.30*day_)*(1.-.45*t),.80*(1.-.5*t));"));
+			"return Power*body*float2((.12+.44*edge*edge+.20*smoothstep(.55,.85,f2.x)+.95*cool*edge*edge)*(1.+.05*day_)*(1.-.45*t),.80*(1.-.5*t));"));
 	// 206 정령 소환: 지팡이에 모인 빛이 정령이 설 땅으로 쏟아져 내린다. +X가 주인에게서 정령 쪽이다.
 	Add(TEXT("Inrush"), ESwarmShape::Strands, false,
 		TEXT("float y = saturate(t*1.35-r.z*.30-e*.26), go = y*y*(3.-2.*y), a = r.x*6.2832+y*4., d = (8.+26.*r.y)*(1.-go)+34.*(r.w-.35)*sin(3.1416*go);\n"

@@ -295,8 +295,8 @@ float3 hot = lerp(Light.rgb,float3(1.,1.,1.),.62*saturate(1.6*surge));
 float far = smoothstep(700.,2600.,Depth);
 // 지팡이 머리나 활의 넓은 날개를 통째로 덮지 않게 줄기를 짧게 하고, 면보다 모서리에 싣는다.
 float run = pow(saturate(.5+.5*sin(along*.052-Seconds*3.4)),46.)*(.30+.95*rim);
-heat = lerp(heat,.34+.55*rim+(5.+7.*Power)*run,far);
-hot = lerp(hot,lerp(Light.rgb,float3(1.,1.,1.),.42*run),far*.85);
+heat = lerp(heat,.08+1.1*rim*rim+(6.+9.*Power)*run,far);
+hot = lerp(hot,lerp(Light.rgb,float3(1.,1.,1.),.60*run),far*.85);
 return hot*heat*blade*Power*clamp(1./max(ResolvedView.PreExposure,.05),1.,2.6);
 """, unreal.MaterialProperty.MP_EMISSIVE_COLOR, 0, ("P", "N", "V", "Seconds", "Light", "Power", "Grip", "Spine", "Depth"))
     custom("return N*(.2+.35*Power)*lerp(1.,4.,smoothstep(700.,2600.,length(At-Eye)));", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET, 400, ("N", "Power", "At", "Eye"))
@@ -384,6 +384,8 @@ jewel = lerp(jewel,float3(.01,.18,.24),table);
 jewel += stone*glint*float3(.28,.64,.66);
 float3 metal = lerp(brass,jewel,seat*(.26+.74*fine));
 float shadow = max(ink,backing*.81);
+float core_ = exp2(-pow((r-.807)/max(thick*.42,w*.75),2.))*smoothstep(.10,.80,span);
+metal += float3(6.,3.6,1.25)*core_*1.4;
 return float4(lerp(float3(.018,.008,.004),metal,face)+warm*float3(.60,.30,.07),max(shadow,face));
 """)
 
@@ -396,17 +398,18 @@ float d = abs(r-.970+(n.g-.4)*.030), body = lerp(.45,1.,n.b);
 float ember = exp2(-pow(d/max(.0085*(.6+n.r),w*.8),2.))*body;
 float lick = smoothstep(.80,.965,r)*(1.-smoothstep(.965,.99,r))*k.r*k.g*2.2;
 float ash = smoothstep(.86,.955,r)*(1.-smoothstep(.985,1.,r));
-float heat = .55+.45*Countdown+.8*smoothstep(.86,1.,Countdown);
+float heat = .55+.45*Countdown+6.*smoothstep(.84,1.,Countdown);
 float3 color = float3(.018,.004,.002)+heat*(lick*float3(1.7,.13,.012)+ember*lerp(float3(3.4,.34,.03),float3(6.5,2.6,.62),ember*ember));
 return float4(color,saturate(.52*ash+.5*lick+ember)*(1.-smoothstep(1.-2.*w,1.,r)));
 """, warning=True)
 
-# 달아오른 기운이 가운데에서 고르게 번지고, 그 끝이 경계에 닿을 때 내려찍는다. 끝나기 직전에 한 번 더 달아올라 피할 때를 알린다.
+# 달아오른 기운이 가운데에서 고르게 번지고, 그 끝이 경계에 닿을 때 내려찍는다. 끝나기 직전에는 경계가 하얗게 타올라 피할 때를 알린다.
+# 안쪽을 고르게 밝히면 바닥을 가린 납작한 원판이 된다. 가장자리에서만 결을 따라 달아오르고 안에는 바닥 무늬가 비친다.
 # 갈라진 금은 넣지 않는다. 사용자가 두 번 빼라고 했다(2026-12-28, 2026-12-29). check_environment.py가 다시 들어왔는지 본다.
 build('M_WarningProgress', """
 float3 n = Texture2DSample(Streaks,StreaksSampler,p*.17+float2(ResolvedView.GameTime*.02,.2)).rgb;
 float gap = Countdown*1.10-r-(n.b-.4)*.08, open = smoothstep(0.,.16,gap), front = exp2(-pow(gap*8.,2.)), edge = smoothstep(.30,1.,r); edge *= edge;
-float heat = .55+.45*Countdown+1.1*smoothstep(.86,1.,Countdown);
-float3 color = float3(.020,.004,.003)+heat*(open*(.7+.5*n.b)*float3(.17,.011,.002)+front*float3(.95,.085,.010)+open*edge*float3(.95,.062,.008));
-return float4(color,saturate(.08+open*(.30+.18*edge)+front*.32)*(1.-smoothstep(.93,.985,r)));
+float heat = .55+.45*Countdown+.8*smoothstep(.86,1.,Countdown), rim = pow(saturate(r),10.);
+float3 color = float3(.020,.004,.003)+heat*(open*(.7+.5*n.b)*float3(.13,.008,.0015)+front*(.45+.9*n.r)*float3(.95,.085,.010)+open*rim*(.30+1.5*n.r*n.r)*float3(1.9,.17,.018));
+return float4(color,saturate(.08+open*(.26+.14*rim)+front*.24)*(1.-smoothstep(.93,.985,r)));
 """, warning=True)

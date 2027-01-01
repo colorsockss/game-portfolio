@@ -1072,6 +1072,10 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 	}
 	const int32 Player = UMmoEntityVisuals::PlayerKind();
 	const int32 Monster = UMmoEntityVisuals::MonsterKind();
+	for (const FMmoCueRow& Row : Cues->Rows)
+	{
+		TestTrue(TEXT("No placeholder particle"), Row.Effect.IsNull());
+	}
 	TSet<FColor> FlightColors;
 	const auto* Bolt = Cues->Find(EMmoCue::Projectile, 0, 201);
 	const auto* Plain = Cues->Find(EMmoCue::Projectile, Player, UMmoEntityVisuals::MageKey());
@@ -1088,7 +1092,6 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 			return false;
 		}
 		const FMmoFxLayer& Layer = Cue->Layers[0];
-		TestTrue(TEXT("No fountain particle fallback"), Cue->Effect.IsNull());
 		TestTrue(TEXT("Matched projectile"), Cue->Kind == Key.Key && Cue->Key == Key.Value);
 		TestNotNull(TEXT("Bolt mesh is available"), Layer.Mesh.LoadSynchronous());
 		TestNotNull(TEXT("Bolt material is available"), Layer.Material.LoadSynchronous());

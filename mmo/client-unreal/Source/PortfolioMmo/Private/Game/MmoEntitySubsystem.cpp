@@ -2534,7 +2534,8 @@ void UMmoEntitySubsystem::OutlineTarget(USkeletalMeshComponent* Body)
 		return;
 	}
 	TargetOutline->SetVisibility(Body != nullptr);
-	if (!Body || (TargetOutline->GetAttachParent() == Body && TargetOutline->GetSkeletalMeshAsset() == Body->GetSkeletalMeshAsset()))
+	// 몸이 엔진에 다시 등록되면 따라가던 자세의 연결만 끊긴다. 붙은 자리가 아니라 그 연결을 봐야 껍데기가 기본 자세로 굳지 않는다.
+	if (!Body || (TargetOutline->LeaderPoseComponent == Body && TargetOutline->GetSkeletalMeshAsset() == Body->GetSkeletalMeshAsset()))
 	{
 		return;
 	}

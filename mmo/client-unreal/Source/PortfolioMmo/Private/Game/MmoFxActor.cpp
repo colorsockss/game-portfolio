@@ -8,6 +8,8 @@
 #include "Game/MmoArrowFlight.h"
 #include "Game/MmoSwordWake.h"
 #include "Materials/MaterialInterface.h"
+#include "Engine/World.h"
+#include "Interfaces/Interface_PostProcessVolume.h"
 
 AMmoFxActor::AMmoFxActor()
 {
@@ -17,8 +19,35 @@ AMmoFxActor::AMmoFxActor()
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 }
 
+float AMmoFxActor::Glare(const AActor& Actor)
+{
+	// 초원의 블룸(field_light.py). 이펙트의 빛은 여기서 맞췄다.
+	constexpr float Field = 4.f;
+	float Bloom = Field;
+	// 우선순위가 낮은 것부터 늘어서 있다. 뒤의 것이 앞의 것을 덮는다.
+	for (IInterface_PostProcessVolume* const Volume : Actor.GetWorld()->PostProcessVolumes)
+	{
+		const FPostProcessVolumeProperties Zone = Volume->GetProperties();
+		if (!Zone.bIsEnabled || !Zone.Settings->bOverride_BloomIntensity)
+		{
+			continue;
+		}
+		float Share = Zone.BlendWeight;
+		if (!Zone.bIsUnbound)
+		{
+			float Away = 0.f;
+			Volume->EncompassesPoint(Actor.GetActorLocation(), 0.f, &Away);
+			Share *= Away < 0.f ? 0.f : 1.f - Away / FMath::Max(Zone.BlendRadius, 1.f);
+		}
+		Bloom = FMath::Lerp(Bloom, Zone.Settings->BloomIntensity, FMath::Clamp(Share, 0.f, 1.f));
+	}
+	// 모자란 만큼 그대로 곱하면(던전 6.7배) 심이 굵게 뭉갠다.
+	return FMath::Pow(FMath::Clamp(Field / FMath::Max(Bloom, .1f), 1.f, 7.f), .6f) - 1.f;
+}
+
 void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMmoFxLight& InLight, bool bEndAtHold)
 {
+	const float Flare = Glare(*this);
 	for (const FMmoFxLayer& Layer : Layers)
 	{
 		UStaticMesh* Mesh = Layer.Mesh.Get();
@@ -38,6 +67,7 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		Component->SetVisibility(false);
 		// 같은 연출을 되풀이해도 알갱이와 결의 무늬가 달라지게 하는 수.
 		Component->SetCustomPrimitiveDataFloat(5, static_cast<float>(FMath::RandRange(0, 31)));
+		Component->SetCustomPrimitiveDataFloat(GlareIndex, Flare);
 		Component->RegisterComponent();
 		Live.Add({ Layer, Layer.bHold ? FMath::Max(Layer.Duration, Hold - Layer.Delay) : Layer.Duration, Component });
 		if (bEndAtHold)
@@ -75,10 +105,12 @@ void AMmoFxActor::Start(const TArray<FMmoFxLayer>& Layers, float Hold, const FMm
 		LightComponent->SetMobility(EComponentMobility::Movable);
 		LightComponent->SetIntensityUnits(ELightUnits::Unitless);
 		LightComponent->bUseInverseSquaredFalloff = false;
-		LightComponent->LightFalloffExponent = 2.0f;
+		// 빛은 이펙트 가까이에만 모은다. 완만하게 퍼지면 몇 미터 떨어진 풀밭까지 허옇게 바래 이펙트의 윤곽이 묻힌다.
+		LightComponent->LightFalloffExponent = 6.0f;
 		LightComponent->SetIntensity(0.0f);
-		// 원색에 가까운 빛이라야 초록 풀밭이 스킬의 색으로 물든다. 조금만 바래게 해 형광색을 피한다.
-		LightComponent->SetLightColor(Light.Color.Desaturate(.26f));
+		// 원색에 가까운 빛이라야 초록 풀밭이 스킬의 색으로 물든다. 조금 바래게 해 형광색을 피하고, 제곱해 약한 채널을 눌러 땅이 허옇게 뜨지 않게 한다.
+		const FLinearColor Hue = Light.Color.Desaturate(.26f);
+		LightComponent->SetLightColor(Hue * Hue);
 		LightComponent->SetAttenuationRadius(Light.Radius * 100.0f);
 		LightComponent->SetCastShadows(false);
 		LightComponent->SetupAttachment(GetRootComponent());
@@ -132,6 +164,7 @@ UStaticMeshComponent* AMmoFxActor::AttachShot(UStaticMesh* Mesh)
 	Part->SetCastShadow(false);
 	Part->SetReceivesDecals(false);
 	Part->SetupAttachment(GetRootComponent());
+	Part->SetCustomPrimitiveDataFloat(GlareIndex, Glare(*this));
 	Part->RegisterComponent();
 	return Part;
 }
