@@ -126,8 +126,8 @@ for path in ("Frontier/M_Frontier", "Frontier/M_FrontierWind", "Frontier/M_Fract
         raise RuntimeError(f"Invalid primitive data on {path}: {actual}")
 wind = unreal.load_asset(atlas + "M_FrontierWind")
 if (not wind or not wind.get_editor_property("two_sided")
-        or wind.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE):
-    raise RuntimeError("Missing two-sided foliage shading")
+        or wind.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_DEFAULT_LIT):
+    raise RuntimeError("Leaves must use the default shading model (leaf_light.py)")
 for channel in ("SUBSURFACE_COLOR", "WORLD_POSITION_OFFSET", "OPACITY_MASK", "NORMAL", "AMBIENT_OCCLUSION"):
     if not unreal.MaterialEditingLibrary.get_material_property_input_node(wind, getattr(unreal.MaterialProperty, "MP_" + channel)):
         raise RuntimeError(f"Missing foliage input: {channel}")
@@ -245,7 +245,7 @@ def check_turf():
     root = "/Game/Environment/Turf/"
     turf = unreal.load_asset(root + "M_Turf")
     library = unreal.MaterialEditingLibrary
-    if (not turf or turf.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE
+    if (not turf or turf.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_DEFAULT_LIT
             or not turf.get_editor_property("used_with_instanced_static_meshes")
             or not library.get_material_property_input_node(turf, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)):
         raise RuntimeError("Missing grass shading or motion")
@@ -551,7 +551,8 @@ def check_battles(actors):
             pigment = library.get_material_instance_texture_parameter_value(material, "BaseColor")
             if (not parent.get_editor_property("two_sided") or not pigment
                     or pigment.get_editor_property("compression_no_alpha")
-                    or parent.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE):
+                    or parent.get_editor_property("shading_model") != (unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE if master == "M_Cherry"
+                                                                       else unreal.MaterialShadingModel.MSM_DEFAULT_LIT)):
                 raise RuntimeError(f"Missing foliage shading: {master}")
             for pin in ("MP_SUBSURFACE_COLOR", "MP_WORLD_POSITION_OFFSET", "MP_NORMAL", "MP_OPACITY_MASK"):
                 if not library.get_material_property_input_node(parent, getattr(unreal.MaterialProperty, pin)):

@@ -4,9 +4,13 @@ import json
 import math
 import os
 import runpy
+import sys
 from pathlib import Path
 
 import unreal
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from leaf_light import fold_leaf_light
 
 ART = Path(__file__).resolve().parents[2] / "art"
 ROCKS = runpy.run_path(str(ART / "models/field/outcrops.py"))["ROCKS"]
@@ -262,8 +266,6 @@ def make_material(textures, wind):
     else:
         mat = tools.create_asset(name, ATLAS, unreal.Material, unreal.MaterialFactoryNew())
     mat.set_editor_property("two_sided", True)
-    if wind:
-        mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     mat.set_editor_property("used_with_instanced_static_meshes", True)
 
     def node(cls, x, y):
@@ -334,11 +336,11 @@ Color *= lerp(1.,(.62+.46*smoothstep(-.55,.35,Fissure))*(.86+.22*Blot),(1.-Leaf)
 float Slot = floor(frac(UV.x)*8.)+8.*floor(Band);
 if (Slot >= 32. && Slot < 37.) Color *= .56;
 if (Slot == 14.) Color = lerp(Y.xxx,Color,.50)*.34;
-#if !MATERIAL_SHADINGMODEL_TWOSIDED_FOLIAGE
+#if !LEAFY
 // 호두·참·삼나무 껍질은 햇빛에서 벽돌처럼 붉어진다.
 if (Slot >= 8. && Slot < 12.) Color = lerp(Y.xxx,Color,.46)*float3(.74,.80,.74);
 #endif
-#if MATERIAL_SHADINGMODEL_TWOSIDED_FOLIAGE
+#if LEAFY
 // 나무의 줄기는 젖은 껍질처럼 어둡고 덜 붉다. 열매(포도주색 칸)는 제 색을 지킨다.
 Color = lerp(Color, lerp(Y.xxx,Color,.34)*float3(1.,.97,.90)*lerp(.70,.26,smoothstep(.08,.42,Y))*lerp(.55,1.,smoothstep(-.6,.5,Fissure)), (1.-Leaf)*(Slot != 24.));
 if (Slot == 24.) Color *= 1.2;
@@ -360,7 +362,7 @@ else {
     Crown = lerp(Crown, lerp(Y.xxx,Color,.42)*float3(.74,1.16,.92)*(.50+.72*Rise)*lerp(.5,1.,Contact), Silver);
 }
 return lerp(Base,Crown,Leaf);
-""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Lobe", vertex, "G"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, ""), ("Silver", silver, "")], -660)
+""".replace("LEAFY", str(int(wind))), [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Lobe", vertex, "G"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, ""), ("Silver", silver, "")], -660)
     wire(shaded, "", outputs.MP_BASE_COLOR)
     mat.set_editor_property("tangent_space_normal", not wind)
     if wind:
@@ -404,6 +406,7 @@ float Wave = sin(Clock*1.7+Phase)+.27*sin(Clock*3.8+Phase*1.7);
 return float3(.58,.32,.09)*Wave*Sway*Tip*Tip;
 """, [("Sway", sway, ""), ("UV", coord, ""), ("Pos", pos, ""), ("Clock", time, "")], 630)
         wire(offset, "", outputs.MP_WORLD_POSITION_OFFSET)
+        fold_leaf_light(mat)
     materials.recompile_material(mat)
     save(mat)
     return mat
@@ -1160,6 +1163,8 @@ def prop_shader(mat, master, maps, fade):
         expr.set_editor_property("sampler_type", kind)
     if master in ("M_Cherry", "M_Willow", "M_Fir"):
         mat.set_editor_property("two_sided", True)
+    if master == "M_Cherry":
+        # 벚꽃은 바로 옆 등불의 빛이 꽃잎을 통과해 분홍으로 밝아진다. 기본 음영은 그 빛을 통과시키지 못해 이 나무만 잎 음영으로 둔다.
         mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     if master not in ("M_SmelterDrive", "M_QuarryWall", "M_TideBeacon", "M_TideReef", "M_RimeWall", "M_SunPillar", "M_Pharaoh"):
         output(orm, "R", prop.MP_AMBIENT_OCCLUSION)
@@ -1399,6 +1404,8 @@ return .092*sqrt(max(.0,Paint))*float3(.85,.96,1.12) + max(Heat,0.)*fire*Origina
 	+ max(-Heat,0.)*pane*beat*(float3(.16,1.,.05)*1.1+float3(.62,1.,.36)*pow(front,7.)*11.);
 """, Original=(base, "RGB"), Paint=(mask, ""), Heat=(heat, ""))
             output(fill, "", prop.MP_EMISSIVE_COLOR)
+    if master in ("M_Willow", "M_Fir"):
+        fold_leaf_light(mat)
     materials.recompile_material(mat)
     save(mat)
 

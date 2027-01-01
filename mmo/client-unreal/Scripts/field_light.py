@@ -19,7 +19,10 @@ def apply(sun, sky_light, fog, post):
         (fog.component, {
             "fog_density": 0.21,
             "fog_height_falloff": 0.18,
-            "fog_inscattering_luminance": unreal.LinearColor(0.32, 0.40, 0.53, 1.0),
+            # 안개가 하늘 대기에서 받는 빛(.1163, .1713, .2405)까지 더한 색이다. 게임은 하늘을 한 번 찍은 뒤 대기를 끄므로(AMmoPlayerController::RestSky)
+            # 엔진이 더하던 몫을 여기에 둔다. 해의 방향이나 색을 바꾸면 이 값도 다시 잰다.
+            "fog_inscattering_luminance": unreal.LinearColor(0.4363, 0.5713, 0.7705, 1.0),
+            "sky_atmosphere_ambient_contribution_color_scale": unreal.LinearColor(0.0, 0.0, 0.0, 1.0),
             "start_distance": 3950.0,
             "fog_max_opacity": 0.20,
         }),

@@ -11,6 +11,8 @@ HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / "art/models/field/turf"
 sys.path.insert(0, str(HERE.parents[1] / "art/models/field/battle"))
 from layout import zones
+sys.path.insert(0, str(HERE))
+from leaf_light import fold_leaf_light
 LAWN = (HERE / "Lawn.ush").read_text(encoding="utf-8")
 assets = unreal.EditorAssetLibrary
 library = unreal.MaterialEditingLibrary
@@ -31,8 +33,7 @@ def material():
         library.delete_all_material_expressions(mat)
     else:
         mat = tools.create_asset("M_Turf", ROOT, unreal.Material, unreal.MaterialFactoryNew())
-    for name, value in (("two_sided", True), ("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE),
-                        ("used_with_instanced_static_meshes", True), ("tangent_space_normal", False)):
+    for name, value in (("two_sided", True), ("used_with_instanced_static_meshes", True), ("tangent_space_normal", False)):
         mat.set_editor_property(name, value)
 
     def node(cls, y, **values):
@@ -143,6 +144,7 @@ return lerp(C, Shade.rgb, step(.95,UV.x));
     code("return .24;", outputs.MP_SPECULAR, kinds.CMOT_FLOAT1, 440)
     code("float Tip = 1.-UV.y, Kind = UV.x, Tall = Rise*100.;\n" + (HERE / "Grass.ush").read_text(encoding="utf-8"),
          outputs.MP_WORLD_POSITION_OFFSET, kinds.CMOT_FLOAT3, 700, WorldPos=position, UV=uv, Rise=(vertex, "A"), Keep=keep, TexNoise=noise, T=clock, **brush)
+    fold_leaf_light(mat)
     library.recompile_material(mat)
     save(mat)
     return mat
