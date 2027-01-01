@@ -10,6 +10,8 @@ namespace MmoWorld
 		Leader = 0;
 		List.clear();
 		Pending.reset();
+		bLeaving = false;
+		End = EPartyEnd::None;
 		++Changes;
 	}
 
@@ -31,6 +33,12 @@ namespace MmoWorld
 				Row.Class = Member.character_class();
 				Next.push_back(Row);
 			}
+			// 둘이던 파티는 누가 빠지든 없어진다. 셋이 넘으면 빈 것은 빠진 쪽만 받는다.
+			if (PartyId != 0 && State.party_id() == 0 && !bLeaving)
+			{
+				End = List.size() > 2 ? EPartyEnd::Kicked : EPartyEnd::Dissolved;
+			}
+			bLeaving = false;
 			PartyId = State.party_id();
 			Leader = State.leader_id();
 			List = std::move(Next);

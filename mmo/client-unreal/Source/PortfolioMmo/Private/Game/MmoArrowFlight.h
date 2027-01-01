@@ -10,14 +10,6 @@ namespace MmoArrowFlight
 		FVector Tangent;
 	};
 
-	// 바람살의 두 번째 빛은 발사 9/60초 뒤에 나타나며 팔을 내리는 동안 사라진다.
-	inline constexpr float EchoStart = .5f + 9.f / 60.f;
-	inline constexpr float EchoDuration = .125f;
-	inline double EchoTravel(float ActionTime, double Speed)
-	{
-		return Speed * FMath::Clamp(ActionTime - EchoStart, 0.f, EchoDuration);
-	}
-
 	// 활이나 지팡이의 끝(Launch)에서 닿을 곳까지 곧게 난다. Span은 그곳까지의 거리, Rise는 서버의 궤도(땅에서 1 m)보다 높은 만큼이다.
 	// 처음 몇 m에서 높이를 맞추면 탄이 땅으로 내려갔다가 날아가는 것처럼 꺾인다.
 	inline FPath Line(const FVector& Launch, const FVector& Direction, double Travel, double Span, double Rise)

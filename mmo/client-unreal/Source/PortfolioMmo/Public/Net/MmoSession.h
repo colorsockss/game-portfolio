@@ -144,15 +144,13 @@ private:
 
 	/** EnterWorld를 보낸다(캐릭터 선택에서 누른 것과 다시 붙은 뒤의 것). */
 	void SendEnterWorld(uint64 CharacterId);
+	void SendLeaveWorld();
 	/** Delay초 뒤에 같은 서버로 다시 연결한다(64). */
 	void ScheduleReconnect(double Delay);
 
 	/** 세션의 단계와 다시 붙을지(117, 64). */
 	MmoWorld::FSessionFlow Flow;
 	FTSTicker::FDelegateHandle ReconnectTimer;
-
-	/** 마지막으로 패킷을 받은 때(초. 백그라운드에서 돌아올 때 봄). */
-	double LastReceived = 0.0;
 
 	/** 연결할 서버. UMmoSettings의 값이고, 명령줄의 -MmoServer=호스트:포트가 이긴다. */
 	FString Host;

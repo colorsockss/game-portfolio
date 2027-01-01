@@ -34,6 +34,16 @@ namespace MmoWorld
 		uint32_t ExpireTick = 0;
 	};
 
+	/** 내가 떠나지 않았는데 파티가 없어진 까닭. */
+	enum class EPartyEnd : uint8_t
+	{
+		None,
+		/** 파티장이 나를 내보냈다. */
+		Kicked,
+		/** 나만 남아 없어졌다. */
+		Dissolved,
+	};
+
 	class FParty
 	{
 	public:
@@ -42,6 +52,12 @@ namespace MmoWorld
 
 		/** PartyState, PartyMemberVitals, PartyInvited를 반영한다. 다른 패킷은 무시한다. */
 		void Apply(const portfolio::mmo::Packet& Packet);
+
+		/** 떠나기를 보냈다: 이어서 올 빈 PartyState는 알리지 않는다. */
+		void Leaving() { bLeaving = true; }
+
+		/** 마지막으로 읽은 뒤 내 뜻과 상관없이 파티가 없어졌는가. 읽으면 지운다. */
+		EPartyEnd TakeEnd() { return std::exchange(End, EPartyEnd::None); }
 
 		/** 파티 번호(없으면 0). */
 		uint32_t Id() const { return PartyId; }
@@ -74,6 +90,8 @@ namespace MmoWorld
 		uint32_t Leader = 0;
 		std::vector<FPartyMember> List;
 		std::optional<FPartyInvite> Pending;
+		bool bLeaving = false;
+		EPartyEnd End = EPartyEnd::None;
 		uint64_t Changes = 0;
 	};
 }

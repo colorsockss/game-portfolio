@@ -92,6 +92,14 @@ namespace MmoWorld
 				}
 				break;
 			}
+			if (bEntered && Policy.LoggedIn() == 0)
+			{
+				Policy.Finish();
+				Current = ESessionPhase::Characters;
+				Step.bReconnected = true;
+				Step.bLeave = true;
+				break;
+			}
 			// 다시 들어갔으면 끊기기 전의 월드를 비우고 새로 받은 것으로 바꾼다. 거절됐으면 다시 붙는 것을 그만두고 끊김으로 알린다.
 			Policy.Finish();
 			Step.ResetChat = !bEntered;

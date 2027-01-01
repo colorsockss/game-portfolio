@@ -45,12 +45,14 @@ namespace MmoWorld
 		}
 		const uint32_t SelfId = World.SelfId();
 
-		bAttacking = true;
 		Self = SelfId;
 		// 간격이나 스킬의 동작이 남았으면 서버도 그만큼 기다렸다 친다. 미리 휘두르면 헛동작이 되고 진짜 타격에는 동작이 없다.
 		bPredicted = NowSeconds >= NextSwingSeconds && !IsActing(World, NowSeconds);
+		bAttacking = true;
 		if (bPredicted)
 		{
+			// 맞는 때는 서버의 AttackSwing이 정한다. 끝내 오지 않아도 누른 스킬이 묶이지 않게 여기까지만 기다린다.
+			SwingHitSeconds = NowSeconds + 0.5;
 			Events.push_back({ ECombatEventKind::Swing, SelfId, TargetId, 0, false, true });
 		}
 		portfolio::mmo::Packet Packet;
@@ -110,6 +112,7 @@ namespace MmoWorld
 			if (Attack && Swing.attacker_id() == Me)
 			{
 				NextSwingSeconds = NowSeconds + Attack->IntervalMs / 1000.0;
+				SwingHitSeconds = NowSeconds + Attack->HitDelayMs / 1000.0;
 			}
 			if (Attack && Attack->ProjectileSpeed > 0)
 			{
@@ -119,6 +122,15 @@ namespace MmoWorld
 				Projectile.Target = Swing.target_id();
 				Projectile.LaunchSeconds = NowSeconds + Attack->HitDelayMs / 1000.0;
 				Projectile.Speed = Attack->ProjectileSpeed * Units::PerMeter;
+				Projectile.HitSeconds = Projectile.LaunchSeconds;
+				if (const auto Target = World.Entities().find(Swing.target_id()); Target != World.Entities().end())
+				{
+					// 서버의 식(거리 ÷ 틱마다의 거리, 올림)이다.
+					const FPose From = World.DrawnPose(Attacker->second, NowSeconds);
+					const FPose To = World.DrawnPose(Target->second, NowSeconds);
+					const double PerTick = Projectile.Speed / Units::TicksPerSecond;
+					Projectile.HitSeconds += std::ceil(std::hypot(To.X - From.X, To.Z - From.Z) / PerTick) / Units::TicksPerSecond;
+				}
 				Flying.push_back(Projectile);
 			}
 			break;
@@ -134,6 +146,7 @@ namespace MmoWorld
 		}
 		case portfolio::mmo::Packet::kDied:
 			Events.push_back({ ECombatEventKind::Death, Packet.died().killer_id(), Packet.died().id(), 0, false, Packet.died().id() == Me });
+			DropShots(Packet.died().id());
 			if (Packet.died().id() == Me)
 			{
 				// 서버가 내 공격 상태를 이미 끝냈으므로 AttackStop을 보내지 않고 대상과 공격 중 표시만 내린다.
@@ -152,9 +165,15 @@ namespace MmoWorld
 		case portfolio::mmo::Packet::kEffectApplied:
 		{
 			const portfolio::mmo::data::EffectsRow* Effect = Data.Effect(Packet.effect_applied().effect().effect_id());
-			if (Packet.effect_applied().id() == Me && Effect && Effect->kind() == portfolio::mmo::data::EFFECT_KIND_STUN)
+			if (Effect && Effect->kind() == portfolio::mmo::data::EFFECT_KIND_STUN)
 			{
-				DropAwaiting(Me);
+				const uint32_t Id = Packet.effect_applied().id();
+				Events.push_back({ ECombatEventKind::Stun, 0, Id, 0, false, Id == Me });
+				DropShots(Id);
+				if (Id == Me)
+				{
+					DropAwaiting(Me);
+				}
 			}
 			break;
 		}
@@ -178,7 +197,7 @@ namespace MmoWorld
 			const portfolio::mmo::ProjectileLaunched& Launched = Packet.projectile_launched();
 			const auto Skill = LastSkills.find(Launched.caster_id());
 			Lines.push_back({ Launched.id(), Launched.caster_id(), Launched.x(), Launched.z(), Launched.tick(), Launched.yaw(), Launched.speed(),
-				Skill != LastSkills.end() ? Skill->second : 0 });
+				Skill != LastSkills.end() ? Skill->second.Skill : 0, Skill != LastSkills.end() ? Skill->second.Target : 0 });
 			break;
 		}
 		case portfolio::mmo::Packet::kProjectileEnded:
@@ -200,10 +219,26 @@ namespace MmoWorld
 			break;
 		}
 		case portfolio::mmo::Packet::kActionFailed:
+			// 쓰는 사이 대상이 물러나면 서버에서는 사거리 밖이다. 버리지 않고 더 다가가 다시 쓴다.
+			if (Packet.action_failed().request() == portfolio::mmo::REQUEST_KIND_SKILL && Packet.action_failed().reason() == portfolio::mmo::FAIL_REASON_OUT_OF_RANGE
+				&& bRetry && Pending == 0 && Awaiting != 0)
+			{
+				Pending = Awaiting;
+				bQueued = false;
+				bRetry = false;
+				Inside = 1;
+				DropAwaiting(Me);
+				break;
+			}
 			Notices.push_back(Packet.action_failed().reason());
 			// 다른 요청의 실패는 공격도 스킬도 건드리지 않는다.
 			if (Packet.action_failed().request() == portfolio::mmo::REQUEST_KIND_ATTACK)
 			{
+				if (bPredicted)
+				{
+					// 미리 휘두른 평타는 없던 일이다.
+					SwingHitSeconds = 0;
+				}
 				bAttacking = false;
 				bPredicted = false;
 			}
@@ -215,7 +250,7 @@ namespace MmoWorld
 		case portfolio::mmo::Packet::kSkillUsed:
 		{
 			const portfolio::mmo::SkillUsed& Used = Packet.skill_used();
-			LastSkills[Used.caster_id()] = Used.skill_id();
+			LastSkills[Used.caster_id()] = { Used.skill_id(), Used.target_id() != Used.caster_id() ? Used.target_id() : 0 };
 			if (const portfolio::mmo::data::SkillsRow* Skill = Used.caster_id() == Me ? Data.Skill(Used.skill_id()) : nullptr)
 			{
 				// 받은 때는 서버가 쓴 틱보다 이르지 않으므로, 이 틱에 보낸 다음 스킬은 서버에서도 동작이 끝난 뒤다.
@@ -328,17 +363,15 @@ namespace MmoWorld
 			const FPose To = World.DrawnPose(Target->second, NowSeconds);
 			Projectile.TargetX = To.X;
 			Projectile.TargetZ = To.Z;
-			const double DX = To.X - Projectile.X;
-			const double DZ = To.Z - Projectile.Z;
-			const double Distance = std::sqrt(DX * DX + DZ * DZ);
-			const double Step = Projectile.Speed * (NowSeconds - Projectile.LastSeconds);
-			Projectile.LastSeconds = NowSeconds;
-			if (Distance <= Step)
+			if (NowSeconds >= Projectile.HitSeconds)
 			{
 				return true;
 			}
-			Projectile.X += DX / Distance * Step;
-			Projectile.Z += DZ / Distance * Step;
+			// 남은 길을 남은 시간으로 나눠 난다. 선 대상에게는 제 속도와 같다.
+			const double Part = (NowSeconds - Projectile.LastSeconds) / (Projectile.HitSeconds - Projectile.LastSeconds);
+			Projectile.LastSeconds = NowSeconds;
+			Projectile.X += (To.X - Projectile.X) * Part;
+			Projectile.Z += (To.Z - Projectile.Z) * Part;
 			return false;
 		});
 	}
@@ -349,6 +382,7 @@ namespace MmoWorld
 		bAttacking = false;
 		bPredicted = false;
 		NextSwingSeconds = 0;
+		SwingHitSeconds = 0;
 		Pending = 0;
 		Awaiting = 0;
 		Casting = 0;
@@ -396,9 +430,14 @@ namespace MmoWorld
 		if (Awaiting != 0)
 		{
 			SkillCooldowns.Revert();
-			Events.push_back({ ECombatEventKind::Interrupt, 0, Me, 0, false, true });
+			Events.push_back({ ECombatEventKind::Interrupt, 0, Me, 0, false, true, Awaiting });
 			Awaiting = 0;
 		}
+	}
+
+	void FCombatState::DropShots(uint32_t Attacker)
+	{
+		std::erase_if(Flying, [Attacker](const FProjectile& Shot) { return Shot.Attacker == Attacker; });
 	}
 
 	bool FCombatState::Launches(const portfolio::mmo::data::SkillsRow& Skill)
@@ -408,7 +447,9 @@ namespace MmoWorld
 
 	bool FCombatState::IsActing(const FWorldState& World, double NowSeconds) const
 	{
-		return Awaiting != 0 || Casting != 0 || World.Clock().Now(NowSeconds) < ActionEndTick;
+		// 다음 평타의 소식은 NextSwingSeconds에 오지만 서버는 가고 오는 길만큼 앞서 시작한다. 사거리를 벗어나 오지 않으면 0.1초 뒤에 풀린다.
+		const bool bNextSwing = bAttacking && NowSeconds >= NextSwingSeconds - RoundTripSeconds && NowSeconds < NextSwingSeconds + 0.1;
+		return Awaiting != 0 || Casting != 0 || NowSeconds < SwingHitSeconds || bNextSwing || World.Clock().Now(NowSeconds) < ActionEndTick;
 	}
 
 	portfolio::mmo::FailReason FCombatState::PressSkill(uint32_t SkillId, const FWorldState& World, const MmoData::FGameData& Data, double NowSeconds)
@@ -427,6 +468,9 @@ namespace MmoWorld
 		}
 		Pending = SkillId;
 		bQueued = IsActing(World, NowSeconds);
+		bAimed = TargetId != 0;
+		bRetry = true;
+		Inside = 0;
 		return Reason;
 	}
 
@@ -468,6 +512,7 @@ namespace MmoWorld
 
 	FSkillStep FCombatState::UpdateSkill(const FWorldState& World, const FFieldMap& Field, const MmoData::FGameData& Data, int32_t X, int32_t Z, const FParty* Party)
 	{
+		const bool bWaited = bQueued;
 		bQueued = false;
 		const portfolio::mmo::data::SkillsRow* Skill = Data.Skill(Pending);
 		if (!Skill)
@@ -475,6 +520,8 @@ namespace MmoWorld
 			Pending = 0;
 			return {};
 		}
+		// 걸어가다 사거리 끝에 닿자마자 쓰면 몇 cm만 어긋나도 서버가 거절하므로, 다가가기 시작했으면 조금 안쪽까지 간다(짧은 사거리는 절반까지).
+		const double Range = std::max(Skill->range() - Inside, Skill->range() / 2);
 		if (!TargetsOther(*Skill))
 		{
 			// 대상이 시야 안의 파티원이면 회복과 강화는 그 파티원에게 쓰는 스킬이라, 사거리 밖이거나 선이 막혔으면 다가간다(42).
@@ -482,8 +529,9 @@ namespace MmoWorld
 			if (bSupport && Party && TargetId != World.SelfId() && Party->IsTargetable(World, TargetId))
 			{
 				const FEntity& Member = World.Entities().at(TargetId);
-				if (!CanStrikeFrom(Field, X, Z, Member, Skill->range()))
+				if (!CanStrikeFrom(Field, X, Z, Member, Range))
 				{
+					Inside = std::max(Inside, 0.5);
 					return { FSkillStep::EKind::Approach, { Member.X, Member.Z } };
 				}
 			}
@@ -493,17 +541,19 @@ namespace MmoWorld
 		const auto Target = World.Entities().find(TargetId);
 		if (Target == World.Entities().end() || Target->second.Info.dead())
 		{
-			if (Launches(*Skill))
+			// 기다리는 사이에 겨눈 대상이 쓰러졌으면 헛되이 쏘지 않는다.
+			if (Launches(*Skill) && !(bWaited && bAimed))
 			{
 				return { FSkillStep::EKind::Fire };
 			}
 			Pending = 0;
 			return {};
 		}
-		if (CanStrikeFrom(Field, X, Z, Target->second, Skill->range()))
+		if (CanStrikeFrom(Field, X, Z, Target->second, Range))
 		{
 			return { FSkillStep::EKind::Fire };
 		}
+		Inside = std::max(Inside, 0.5);
 		return { FSkillStep::EKind::Approach, { Target->second.X, Target->second.Z } };
 	}
 

@@ -1183,9 +1183,6 @@ bool FMmoProjectilesTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Rain launches from the nocked tip"), MmoArrowFlight::Rise(Draw, 0.).Offset.IsNearlyZero());
 			TestTrue(TEXT("Rain travels upward before impact"), Rise.Offset.Z > 370. && Rise.Tangent.Z > 0.);
 			TestTrue(TEXT("Short shot stays behind target"), MmoArrowFlight::Homing(Start, 45.).X < 45.);
-			TestTrue(TEXT("Wind echo waits until the second release"), MmoArrowFlight::EchoTravel(.65f, 3000.) == 0.);
-			TestTrue(TEXT("Wind echo uses the server speed"), FMath::IsNearlyEqual(MmoArrowFlight::EchoTravel(.7f, 3000.), 150., .001));
-			TestTrue(TEXT("Wind echo ends as the bow drops"), MmoArrowFlight::EchoTravel(1.f, 3000.) == 375.);
 		}
 		const UMaterialInterface* Gold = Look->ArrowTrail->GetMaterial(0);
 		TestTrue(TEXT("Arrow uses its own trailing material"), Gold && Gold->GetFName() == TEXT("M_ArrowWake"));
@@ -1209,6 +1206,9 @@ bool FMmoStrikesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A skill waits for a swing about to land"), Order(.35, .43, .43 + FollowThrough, .63, true) == EJoin::Wait);
 	TestTrue(TEXT("A skill that lands first cuts the swing"), Order(.05, .43, .43 + FollowThrough, .33, true) == EJoin::Now);
 	TestTrue(TEXT("A skill is always drawn"), Order(.2, .43, .43 + FollowThrough, .48, true) == EJoin::Now);
+	TestTrue(TEXT("A skill misses a body someone else felled"), Misses(0., false));
+	TestTrue(TEXT("A skill misses a body my swing felled first"), Misses(.15, true));
+	TestTrue(TEXT("The blow that fells the body is drawn"), !Misses(Early, true) && !Misses(-.05, true));
 	return true;
 }
 

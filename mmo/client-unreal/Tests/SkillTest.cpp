@@ -247,7 +247,7 @@ namespace
 		Scene.Apply(Failed(portfolio::mmo::REQUEST_KIND_SKILL));
 		Expect(Scene.Combat.Cooldowns().End(101) == 0, "a skill failure turns the cooldown back");
 		const std::vector<MmoWorld::FCombatEvent> Events = Scene.Combat.TakeEvents();
-		Expect(Events.size() == 1 && Events[0].Kind == ECombatEventKind::Interrupt && Events[0].Target == Me, "a skill failure interrupts my motion");
+		Expect(Events.size() == 1 && Events[0].Kind == ECombatEventKind::Interrupt && Events[0].Target == Me && Events[0].Skill == 101, "a skill failure interrupts my motion and names the skill");
 
 		Scene.Fire(101, Map);
 		Scene.Apply(Cooldown(101, Start + 30));
@@ -323,6 +323,65 @@ namespace
 		Far.Combat.PressSkill(101, Far.World, Far.GameData, 0);
 		Far.Combat.CancelApproach();
 		Expect(Far.Combat.PendingSkill() == 0, "steering cancels a skill I walk to use");
+	}
+
+	/**
+	 * 시작한 평타가 무기를 떠날 때까지(0.3초) 누른 스킬은 기다리고, 움직여도 남는다. 미리 휘두른 첫 평타는 AttackSwing이 온 때부터 재고, 오지 않거나
+	 * 거절되면 풀린다. 기다리는 사이에 대상이 쓰러진 직선 발사체의 스킬은 그만둔다. 보낸 스킬이
+	 * 닿기 전에 서버가 다음 평타를 시작할 때도 그 평타를 기다린다.
+	 */
+	void SkillsWaitForTheSwingToLand()
+	{
+		const MmoWorld::FFieldMap Map = Field(32);
+		Packet Swing;
+		Swing.mutable_attack_swing()->set_attacker_id(Me);
+		Swing.mutable_attack_swing()->set_target_id(Monster);
+		auto Archer = []
+		{
+			FScene Scene(5);
+			portfolio::mmo::data::ClassesRow* Row = Scene.GameData.Classes.add_rows();
+			Row->set_hit_delay_ms(300);
+			Row->set_attack_interval_ms(1000);
+			return Scene;
+		};
+
+		FScene Scene = Archer();
+		Scene.Apply(Swing, 1);
+		Expect(Scene.Combat.PressSkill(201, Scene.World, Scene.GameData, 1.1) == portfolio::mmo::FAIL_REASON_NONE && Scene.Combat.IsActing(Scene.World, 1.29), "a skill waits for my swing");
+		Scene.Combat.CancelApproach();
+		Expect(Scene.Combat.PendingSkill() == 201 && !Scene.Combat.IsActing(Scene.World, 1.31), "steering keeps it and the landed swing lets it go");
+		Expect(Scene.Combat.UpdateSkill(Scene.World, Map, Scene.GameData, 0, 0).Kind == FSkillStep::EKind::Fire, "the skill fires after the swing");
+
+		FScene First = Archer();
+		First.Combat.StartAttack(First.World, 1);
+		Expect(First.Combat.IsActing(First.World, 1.4), "a predicted swing holds the skill until its AttackSwing");
+		Expect(!First.Combat.IsActing(First.World, 1.6), "a swing that never comes lets the skill go");
+		First.Apply(Swing, 1.1);
+		Expect(First.Combat.IsActing(First.World, 1.39) && !First.Combat.IsActing(First.World, 1.41), "AttackSwing sets when the swing lands");
+
+		FScene Next = Archer();
+		Next.Combat.StartAttack(Next.World, 0);
+		Next.Apply(Swing, 1);
+		Next.Combat.SetRoundTrip(0.2);
+		Expect(!Next.Combat.IsActing(Next.World, 1.79) && Next.Combat.IsActing(Next.World, 1.81), "a skill that would reach the server after its next swing waits for it");
+		Expect(!Next.Combat.IsActing(Next.World, 2.11), "a next swing that never comes lets the skill go");
+		Next.Combat.StopAttack();
+		Expect(!Next.Combat.IsActing(Next.World, 1.81), "no next swing once I stop");
+
+		FScene Refused = Archer();
+		Refused.Combat.StartAttack(Refused.World, 1);
+		Packet Failed;
+		Failed.mutable_action_failed()->set_request(portfolio::mmo::REQUEST_KIND_ATTACK);
+		Refused.Apply(Failed, 1.05);
+		Expect(!Refused.Combat.IsActing(Refused.World, 1.05), "a refused attack lets the skill go");
+
+		FScene Killed = Archer();
+		Killed.Apply(Swing, 1);
+		Killed.Combat.PressSkill(201, Killed.World, Killed.GameData, 1.1);
+		Packet Died;
+		Died.mutable_died()->set_id(Monster);
+		Killed.Apply(Died, 1.2);
+		Expect(Killed.Combat.UpdateSkill(Killed.World, Map, Killed.GameData, 0, 0).Kind == FSkillStep::EKind::None && Killed.Combat.PendingSkill() == 0, "a waiting shot is dropped when its target dies");
 	}
 
 	/** 내 스킬의 동작은 보낼 때 한 번만 쌓이고 SkillUsed나 Progress가 와도 다시 쌓이지 않는다. 남의 사건과 ProgressCancelled는 쌓인다. */
@@ -409,6 +468,12 @@ namespace
 		Expect(!Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_SLOW, 3), "the slow ends at its end tick");
 
 		Scene.Combat.StartAttack(Scene.World, 0);
+		Scene.Combat.TakeEvents();
+		Scene.Apply(Effect(Monster, 2, Start + 40));
+		Expect(Scene.Combat.TakeEvents().empty(), "a slow stops nothing");
+		Scene.Apply(Effect(Monster, 1, Start + 40));
+		const std::vector<MmoWorld::FCombatEvent> Stuns = Scene.Combat.TakeEvents();
+		Expect(Stuns.size() == 1 && Stuns[0].Kind == ECombatEventKind::Stun && Stuns[0].Target == Monster && !Stuns[0].bMine, "a stun comes out as an event");
 		Scene.Apply(Effect(Me, 1, Start + 40));
 		Expect(Scene.World.SelfEffect(Scene.GameData, portfolio::mmo::data::EFFECT_KIND_STUN, 0).has_value(), "I am stunned");
 		Expect(Scene.Combat.PressSkill(104, Scene.World, Scene.GameData, 0) == portfolio::mmo::FAIL_REASON_STUNNED, "a stunned player cannot press skills");
@@ -660,6 +725,15 @@ namespace
 		Expect(Near(Later.X, 320 + 320) && Near(Later.Z, -64), "it moves speed × ticks ÷ 20 along its yaw");
 		Expect(Near(Scene.Combat.LineProjectiles()[1].At(Start + 5.5).Z, 80), "fractional server ticks move it smoothly");
 
+		// 겨눈 개체를 실어 그것만 막게 그린다. 대상 없이 쓴 스킬의 SkillUsed는 쏜 쪽을 싣는다.
+		Scene.Apply(Used(Monster, 201, Me));
+		Scene.Apply(Launched(9, Monster, 0, 0, Start + 3, 0, 640));
+		Scene.Apply(Used(Monster, 201, Monster));
+		Scene.Apply(Launched(10, Monster, 0, 0, Start + 3, 0, 640));
+		Expect(Scene.Combat.LineProjectiles()[2].Target == Me && Scene.Combat.LineProjectiles()[3].Target == 0, "a line carries what its skill aimed at");
+		Scene.Apply(Ended(9));
+		Scene.Apply(Ended(10));
+
 		Scene.Apply(Ended(99));
 		Expect(Scene.Combat.LineProjectiles().size() == 2, "an unknown end is ignored");
 		Scene.Apply(Ended(7));
@@ -799,6 +873,44 @@ namespace
 		Expect(Scene.Combat.TakeNotices().empty(), "notices are taken once");
 	}
 
+	/** "사거리 밖"으로 거절된 스킬은 한 번 더 다가가 다시 쓰고, 또 거절되면 알린다. 그 사이 대상을 바꾸거나 움직이면 되살아나지 않는다. */
+	void AnOutOfRangeSkillIsRetriedCloser()
+	{
+		const MmoWorld::FFieldMap Open = Field(64);
+		Packet Far = Failed(portfolio::mmo::REQUEST_KIND_SKILL);
+		Far.mutable_action_failed()->set_reason(portfolio::mmo::FAIL_REASON_OUT_OF_RANGE);
+
+		FScene Scene(2);
+		Expect(!Scene.Fire(101, Open).Packets.empty(), "the skill fires at the edge of its range");
+		Scene.Apply(Far);
+		Expect(Scene.Combat.TakeNotices().empty() && Scene.Combat.PendingSkill() == 101, "the refused skill waits without a notice");
+		Expect(Scene.Combat.UpdateSkill(Scene.World, Open, Scene.GameData, 0, 0).Kind == FSkillStep::EKind::Approach, "it walks closer than the range");
+		Expect(Scene.Combat.UpdateSkill(Scene.World, Open, Scene.GameData, M, 0).Kind == FSkillStep::EKind::Fire, "it fires again inside the range");
+		MmoWorld::FMoveSender Sender;
+		Expect(!Scene.Combat.FireSkill(Scene.World, Scene.GameData, Sender, M, 0, 0, false, 0).Packets.empty(), "the cooldown was given back");
+		Scene.Apply(Far);
+		Expect(Scene.Combat.TakeNotices().size() == 1 && !Scene.Combat.IsSkillBusy(), "a second refusal is a notice and ends the skill");
+		Expect(!Scene.Fire(101, Open).Packets.empty(), "a new press uses the whole range again");
+
+		FScene Walked(5);
+		Walked.Combat.PressSkill(101, Walked.World, Walked.GameData, 0);
+		Walked.Combat.UpdateSkill(Walked.World, Open, Walked.GameData, 0, 0);
+		Expect(Walked.Combat.UpdateSkill(Walked.World, Open, Walked.GameData, 3 * M, 0).Kind == FSkillStep::EKind::Approach
+			&& Walked.Combat.UpdateSkill(Walked.World, Open, Walked.GameData, 3 * M + M / 2, 0).Kind == FSkillStep::EKind::Fire, "a walked approach goes half a meter inside the range");
+
+		FScene Released(2);
+		Released.Fire(101, Open);
+		Released.Combat.CancelSkill();
+		Released.Apply(Far);
+		Expect(Released.Combat.PendingSkill() == 0 && Released.Combat.TakeNotices().size() == 1, "choosing another target ends the retry");
+
+		FScene Steered(2);
+		Steered.Fire(101, Open);
+		Steered.Combat.CancelApproach();
+		Steered.Apply(Far);
+		Expect(Steered.Combat.PendingSkill() == 0 && Steered.Combat.TakeNotices().size() == 1, "moving by hand ends the retry");
+	}
+
 	/** LeaveWorld를 보내면(월드를 비움) 월드 밖이라 월드의 요청을 만들지 않는다. */
 	void LeavingTheWorldStopsRequests()
 	{
@@ -886,9 +998,11 @@ int main(int ArgumentCount, char** Arguments)
 	PredictedCooldownsRevertOnlyOnSkillFailures();
 	AMeleeSkillSendsTheReachedPositionFirst();
 	TheNextSkillWaitsForTheCurrentOne();
+	SkillsWaitForTheSwingToLand();
 	MySkillMotionStartsOnce();
 	EffectsAndProgressExpireOnTheirOwn();
 	MySlowAndStunAreAnswered();
+	AnOutOfRangeSkillIsRetriedCloser();
 	TargetSkillsApproachAndSelfSkillsFireInPlace();
 	PlayersNeedForceAttack();
 	AnUnansweredSkillEndsWithDeathOrStun();

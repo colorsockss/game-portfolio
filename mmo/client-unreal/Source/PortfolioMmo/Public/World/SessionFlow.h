@@ -64,6 +64,8 @@ namespace MmoWorld
 			uint64_t Reenter = 0;
 			/** 다시 붙기가 끝났다(다시 들어갔거나 캐릭터 선택에 섬). 화면에 알린다. */
 			bool bReconnected = false;
+			/** 다시 들어간 월드에서 바로 나온다(답을 기다리는 사이에 캐릭터 선택으로 나갔음): LeaveWorld를 보내고, 이 패킷은 화면에 알리지 않는다. */
+			bool bLeave = false;
 		};
 		FReceived Received(const portfolio::mmo::Packet& Packet);
 
@@ -81,6 +83,9 @@ namespace MmoWorld
 		 * (로그인 화면이 바로 실패를 보임). Roll은 FReconnectPolicy::Closed의 것이다.
 		 */
 		FClosed Closed(bool bMine, double NowSeconds, double Roll = 0.5);
+
+		/** 앱이 앞으로 돌아왔다(FReconnectPolicy::Restart). */
+		void Foreground(double NowSeconds) { Policy.Restart(NowSeconds); }
 
 	private:
 		/** 다시 붙는 중이 아닐 때의 단계. 다시 붙는 동안에는 끊기기 전의 값이 남아 있다. */

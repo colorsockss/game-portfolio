@@ -278,6 +278,10 @@ void UMmoUiFlow::ShowEvents()
 	{
 		ShowNotice(MmoText::Get(&Net, TEXT("notice.revivedOnEnter")));
 	}
+	if (const MmoWorld::EPartyEnd End = Net.Party().TakeEnd(); End != MmoWorld::EPartyEnd::None)
+	{
+		ShowNotice(MmoText::Get(&Net, End == MmoWorld::EPartyEnd::Kicked ? TEXT("notice.partyKicked") : TEXT("notice.partyDissolved")), EMmoNoticeTone::Warning);
+	}
 	// 필드 보스의 등장(43): 가운데 위의 큰 글과 소리. 죽음은 채팅의 시스템 줄로만 알린다.
 	for (const uint32_t Boss : Net.Bosses().TakeAppeared())
 	{
@@ -415,7 +419,8 @@ void UMmoUiFlow::TickLoading(float DeltaTime)
 		const auto& World = Session().World();
 		const UMmoEntitySubsystem* Entities = GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoEntitySubsystem>();
 		bFieldReady = World.SelfEntity() && Entities && Entities->EntryReady() && PC && PC->GetPawn()
-			&& PC->GetPawn() == Entities->FindActor(World.SelfId()) && PC->GetViewTarget() == PC->GetPawn();
+			&& PC->GetPawn() == Entities->FindActor(World.SelfId()) && PC->GetViewTarget() == PC->GetPawn()
+			&& GetLocalPlayer()->GetWorld()->GetSubsystem<UMmoCueSubsystem>()->Ready();
 #if WITH_EDITOR
 		// -game의 첫 실행에서는 메시가 있어도 가림용 셰이더가 아직 기본 머티리얼일 수 있다.
 		// 에디터의 다른 월드와 패키지 실행은 기다리지 않는다. 기존 전환 제한 시간은 유지한다.

@@ -65,6 +65,7 @@ void UMmoPartyViewModel::Leave()
 {
 	portfolio::mmo::Packet Packet;
 	Packet.mutable_party_leave();
+	Session().Party().Leaving();
 	Session().Send(Packet);
 }
 

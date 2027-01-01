@@ -13,6 +13,7 @@ namespace MmoWorld
 		Money = 0;
 		++Changes;
 		Waiting.clear();
+		Done.clear();
 		Gains.clear();
 		Failures.clear();
 		EnchantResults.clear();

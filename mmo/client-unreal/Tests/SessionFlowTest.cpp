@@ -157,6 +157,13 @@ namespace
 		Expect(!Left.LeaveWorld() && Left.Phase() == ESessionPhase::Reconnecting, "leaving while reconnecting sends nothing");
 		const FSessionFlow::FReceived Back = Left.Received(Login(true));
 		Expect(Back.Reenter == 0 && Back.bReconnected && Left.Phase() == ESessionPhase::Characters, "and it comes back at the character list");
+
+		// 다시 들어가는 답을 기다리는 사이에 나가면, 답이 온 월드에서 바로 나온다.
+		FSessionFlow Late = InWorld();
+		Late.Closed(false, 0);
+		Expect(Late.Received(Login(true)).Reenter != 0 && !Late.LeaveWorld(), "leaving while re-entering sends nothing yet");
+		const FSessionFlow::FReceived Again = Late.Received(Entered(true));
+		Expect(Again.bLeave && Again.bReconnected && Late.Phase() == ESessionPhase::Characters, "and it leaves the world it re-entered");
 	}
 
 	void ControlsFollowOneTable()

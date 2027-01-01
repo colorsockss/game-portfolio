@@ -39,7 +39,7 @@ namespace MmoWorld
 		/** 로그아웃하거나 끊겼을 때 비운다. */
 		void Reset();
 
-		/** AreaWarning과 FieldNotice를 반영한다. 등장과 죽음은 Chat에 시스템 줄(Strings의 글)을 넣는다. 다른 패킷은 무시한다. */
+		/** AreaWarning과 FieldNotice, 복귀한 보스의 취소(ProgressCancelled)를 반영한다. 등장과 죽음은 Chat에 시스템 줄(Strings의 글)을 넣는다. 다른 패킷은 무시한다. */
 		void Apply(const portfolio::mmo::Packet& Packet, double ServerTick, FChatLog& Chat, const MmoData::FGameData& Data, const MmoData::FStrings& Strings);
 
 		/** 끝난 예고를 빼고, 시전자가 살아 있어 지금 착지 연출을 틀 수 있는 것만 한 번 돌려준다. */

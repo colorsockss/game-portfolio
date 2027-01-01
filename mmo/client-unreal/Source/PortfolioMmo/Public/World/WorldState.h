@@ -240,6 +240,12 @@ namespace MmoWorld
 		/** 끝나는 틱이 지난 효과와 진행 중인 일을 패킷 없이 뺀다(어림한 서버 틱으로). 화면이 프레임마다 부른다. */
 		void Expire(double NowSeconds);
 
+		/**
+		 * 걷는 개체의 X, Z를 NowSeconds의 서버 자리로 옮긴다. 서버는 움직임이 바뀔 때만 알리므로(54), 옮기지 않으면 걷기 시작한 자리에 남아
+		 * 사거리와 다가갈 자리가 어긋난다. 화면이 프레임마다 부른다.
+		 */
+		void Advance(double NowSeconds);
+
 		/** 내게 걸린 그 종류의 효과의 값(여럿이면 큰 값). 없거나 끝나는 틱이 지났으면 nullopt. 기절은 값이 0이라 있는지만 본다. */
 		std::optional<uint32_t> SelfEffect(const MmoData::FGameData& Data, portfolio::mmo::data::EffectKind Kind, double NowSeconds) const;
 

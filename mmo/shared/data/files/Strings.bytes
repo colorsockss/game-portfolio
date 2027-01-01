@@ -984,6 +984,10 @@ I
 notice.bossAppeared{0}이(가) 나타났습니다.{0} has appeared.
 C
 notice.bossDied{0}이(가) 쓰러졌습니다.{0} has fallen.
+k
+notice.partyKicked-파티장이 파티에서 내보냈습니다.&The leader removed you from the party.
+S
+notice.partyDissolved 파티가 해산되었습니다.The party was disbanded.
 
 	npc.guard	경비병Guard
 �

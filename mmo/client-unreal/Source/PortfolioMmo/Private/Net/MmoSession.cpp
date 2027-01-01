@@ -171,6 +171,13 @@ void UMmoSession::SendEnterWorld(uint64 CharacterId)
 	Connection().Send(Packet);
 }
 
+void UMmoSession::SendLeaveWorld()
+{
+	portfolio::mmo::Packet Packet;
+	Packet.mutable_leave_world();
+	Connection().Send(Packet);
+}
+
 void UMmoSession::SetLanguage(MmoData::ELanguage Language)
 {
 	if (StringTable.SetLanguage(Language))
@@ -214,9 +221,7 @@ void UMmoSession::LeaveWorld()
 	// 다시 붙는 중이면 보내지 않는다(다시 붙은 뒤 캐릭터 선택에 섬).
 	if (Flow.LeaveWorld())
 	{
-		portfolio::mmo::Packet Packet;
-		Packet.mutable_leave_world();
-		Connection().Send(Packet);
+		SendLeaveWorld();
 	}
 	// 캐릭터 선택으로 가면 서버가 파티에서 뺀다(42). 채팅 기록은 남긴다.
 	State.Reset(false);
@@ -259,7 +264,6 @@ void UMmoSession::HandlePacket(const portfolio::mmo::Packet& Packet)
 		bDemoAvailable = Packet.login_result().demo_available();
 	}
 	const double Now = FPlatformTime::Seconds();
-	LastReceived = Now;
 	// 단계가 이 패킷으로 세션이 할 일을 정한다(117).
 	const MmoWorld::FSessionFlow::FReceived Step = Flow.Received(Packet);
 	if (Step.ResetChat)
@@ -289,6 +293,12 @@ void UMmoSession::HandlePacket(const portfolio::mmo::Packet& Packet)
 		UE_LOG(LogMmoNet, Display, TEXT("Reconnected (%s)"), Flow.Phase() == MmoWorld::ESessionPhase::InWorld ? TEXT("re-entered the world") : TEXT("at the character list"));
 		OnReconnecting.Broadcast(false);
 	}
+	if (Step.bLeave)
+	{
+		SendLeaveWorld();
+		State.Reset(false);
+		return;
+	}
 	OnPacket.Broadcast(Packet);
 }
 
@@ -305,11 +315,19 @@ void UMmoSession::ScheduleReconnect(double Delay)
 
 void UMmoSession::HandleForeground()
 {
-	if (Connection().IsConnected() && MmoWorld::FReconnectPolicy::StaleAfterBackground(LastReceived, FPlatformTime::Seconds()))
+	Flow.Foreground(FPlatformTime::Seconds());
+	if (!Connection().IsConnected())
 	{
-		// 서버는 이미 무응답으로 끊었을 것이므로 기다리지 않고 닫은 뒤 다시 붙는다. 2분 한도는 지금부터 센다.
-		Connection().Close();
-		HandleClosed(TEXT("Stale after the background"));
+		// 뒤로 가기 전부터 다시 붙던 중이면 남은 간격을 기다리지 않고 지금 시도한다.
+		if (Flow.Phase() == MmoWorld::ESessionPhase::Reconnecting)
+		{
+			ScheduleReconnect(0.0);
+		}
+	}
+	else
+	{
+		// 서버가 이미 끊었으면 쌓인 것을 읽는 대로, 망이 죽었으면 1초 뒤에 연결이 닫힘을 알린다.
+		Connection().Resume();
 	}
 }
 

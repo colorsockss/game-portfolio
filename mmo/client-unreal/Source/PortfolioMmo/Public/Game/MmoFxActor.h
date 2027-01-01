@@ -75,6 +75,9 @@ public:
 	/** 옮긴 몫(cm). 화살에는 없다. */
 	double Reach() const { return Forward.Get(0.); }
 
+	/** 남는 겹(bHold)이 지금부터 Seconds 뒤에 끝나게 한다. */
+	void Extend(float Seconds);
+
 	/** 남은 겹을 FinishSeconds 동안 흐리고 끝낸다(시전이 끝나거나 끊김). */
 	void Finish();
 

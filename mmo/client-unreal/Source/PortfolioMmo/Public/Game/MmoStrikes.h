@@ -50,6 +50,15 @@ namespace MmoStrikes
 		return Skill == 304 ? .3f : 0.f;
 	}
 
+	/** 피해의 소식이 맞는 때보다 이만큼(초. 서버의 한 틱)까지 일러도 그 스킬의 것으로 본다. */
+	inline constexpr double Early = .05;
+
+	/** 대상이 쓰러졌을 때 맞기까지 Remaining초 남은 스킬이 빗나가는가. 남이 쓰러뜨렸거나, 시전자가 쓰러뜨렸어도 이 스킬이 맞을 때가 아직이면(앞서 휘두른 평타) 서버는 결과를 버린다. */
+	inline bool Misses(double Remaining, bool bByCaster)
+	{
+		return !bByCaster || Remaining > Early;
+	}
+
 	/** 동작을 트는 빠르기. Ready까지는 Rate로, 그 뒤는 Recovery로 튼다. */
 	struct FPace
 	{

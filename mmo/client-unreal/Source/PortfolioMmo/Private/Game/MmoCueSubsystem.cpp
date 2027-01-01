@@ -1,6 +1,8 @@
 #include "Game/MmoCueSubsystem.h"
 
 #include "Components/AudioComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Game/MmoCharacter.h"
@@ -33,6 +35,16 @@ namespace
 		const float Share = Color.R / EarthDust.R;
 		return Share > 0.f && FMath::IsNearlyEqual(Color.G, EarthDust.G * Share, .001f) && FMath::IsNearlyEqual(Color.B, EarthDust.B * Share, .001f);
 	}
+
+	/** 연출 표에 없지만 처음 보일 때 셰이더가 필요한 것: 전리품과 보스의 빛(AMmoEntityActor), 범위 예고와 대상 표시(UMmoEntitySubsystem). */
+	const TPair<const TCHAR*, const TCHAR*> Fixtures[] = {
+		{ TEXT("/Game/Effects/SM_VfxDots.SM_VfxDots"), TEXT("/Game/Effects/M_VfxLoot.M_VfxLoot") },
+		{ TEXT("/Game/Effects/SM_VfxStrands.SM_VfxStrands"), TEXT("/Game/Effects/M_VfxMenace.M_VfxMenace") },
+		{ TEXT("/Game/Effects/SM_VfxDots.SM_VfxDots"), TEXT("/Game/Effects/M_VfxMenaceEmber.M_VfxMenaceEmber") },
+		{ TEXT("/Engine/BasicShapes/Plane.Plane"), TEXT("/Game/Effects/M_WarningBoundary.M_WarningBoundary") },
+		{ TEXT("/Engine/BasicShapes/Plane.Plane"), TEXT("/Game/Effects/M_WarningProgress.M_WarningProgress") },
+		{ TEXT("/Engine/BasicShapes/Plane.Plane"), TEXT("/Game/Effects/M_TargetSigil.M_TargetSigil") },
+	};
 
 	/** 배경음을 바꿀 때 줄이고 키우는 시간(초). */
 	constexpr float MusicFadeSeconds = 1.5f;
@@ -100,48 +112,14 @@ const FMmoCueRow* UMmoCueSubsystem::Row(EMmoCue Cue, int32 Kind, int32 Key)
 				All.Add(Layer.Material.ToSoftObjectPath());
 			}
 		}
+		for (const auto& [Mesh, Material] : Fixtures)
+		{
+			All.Add(FSoftObjectPath(Mesh));
+			All.Add(FSoftObjectPath(Material));
+		}
 		All.RemoveAll([this](const FSoftObjectPath& Path) { return Path.IsNull() || Requested.Contains(Path); });
 		Requested.Append(All);
-		FStreamableDelegate Ready;
-#if WITH_EDITOR
-		// -game에서는 첫 표시 때에야 개별 셰이더를 요청할 수 있다. 짧은 타격이 끝나기 전에 준비하도록
-		// 연출 겹과 무기 잔상의 재질을 모아 비동기 컴파일을 앞당긴다. 패키지와 에디터 월드는 그대로 둔다.
-		if (!GIsEditor)
-		{
-			Ready = FStreamableDelegate::CreateWeakLambda(this, [this]()
-			{
-				TSet<UMaterialInterface*> Prepared;
-				const auto Prepare = [&Prepared](UMaterialInterface* Surface)
-				{
-					if (Surface && !Prepared.Contains(Surface))
-					{
-						Surface->CacheShaders();
-						Prepared.Add(Surface);
-					}
-				};
-				for (const FMmoCueRow& Entry : Cues->Rows)
-				{
-					for (const FMmoFxLayer& Layer : Entry.Layers)
-					{
-						Prepare(Layer.Material.Get());
-					}
-				}
-				// 화살은 연출 겹을 거치지 않고 메시의 재질을 직접 사용한다.
-				if (const auto* Looks = FindObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path))
-				{
-					for (const FMmoEntityVisual& Look : Looks->Rows)
-					{
-						if (Look.ArrowTrail)
-						{
-							Prepare(Look.ArrowTrail->GetMaterial(0));
-						}
-					}
-				}
-				UE_LOG(LogMmoNet, Verbose, TEXT("Prepared %d effect materials"), Prepared.Num());
-			});
-		}
-#endif
-		Loads.Add(Streamable.RequestAsyncLoad(All, MoveTemp(Ready)));
+		Loads.Add(Streamable.RequestAsyncLoad(All, FStreamableDelegate::CreateUObject(this, &UMmoCueSubsystem::Warm)));
 	}
 	const FMmoCueRow* Found = Cues->Find(Cue, Kind, Key);
 	if (!Found)
@@ -168,6 +146,82 @@ const FMmoCueRow* UMmoCueSubsystem::Row(EMmoCue Cue, int32 Kind, int32 Key)
 		Loads.Add(Streamable.RequestAsyncLoad(Missing));
 	}
 	return Found;
+}
+
+void UMmoCueSubsystem::Warm()
+{
+	TSet<TPair<UStaticMesh*, UMaterialInterface*>> Pairs;
+	for (const FMmoCueRow& Entry : Cues->Rows)
+	{
+		for (const FMmoFxLayer& Layer : Entry.Layers)
+		{
+			Pairs.Add({ Layer.Mesh.Get(), Layer.Material.Get() });
+		}
+	}
+	for (const auto& [Mesh, Material] : Fixtures)
+	{
+		Pairs.Add({ FindObject<UStaticMesh>(nullptr, Mesh), FindObject<UMaterialInterface>(nullptr, Material) });
+	}
+	// 화살은 연출 겹을 거치지 않고 메시의 재질을 직접 사용한다.
+	if (const auto* Looks = FindObject<UMmoEntityVisuals>(nullptr, UMmoEntityVisuals::Path))
+	{
+		for (const FMmoEntityVisual& Look : Looks->Rows)
+		{
+			Pairs.Add({ Look.ArrowTrail.Get(), Look.ArrowTrail ? Look.ArrowTrail->GetMaterial(0) : nullptr });
+		}
+	}
+	for (const auto& [Mesh, Material] : Pairs)
+	{
+		if (!Mesh || !Material)
+		{
+			continue;
+		}
+#if WITH_EDITOR
+		// -game에서는 첫 표시 때에야 개별 셰이더를 컴파일하므로 그것을 앞당긴다. 에디터 월드는 그대로 둔다.
+		if (!GIsEditor)
+		{
+			Material->CacheShaders();
+		}
+#else
+		// 그릴 때(AMmoFxActor::Start)와 설정이 같아야 같은 셰이더가 준비된다.
+		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetCastShadow(false);
+		Part->SetReceivesDecals(false);
+		Part->SetMaterial(0, Material);
+		Part->SetStaticMesh(Mesh);
+		Warming.Add(Part);
+#endif
+	}
+	UE_LOG(LogMmoNet, Log, TEXT("Warming %d effect surfaces"), Pairs.Num());
+}
+
+void UMmoCueSubsystem::WarmBody(USkeletalMesh* Body)
+{
+#if !WITH_EDITOR
+	if (!Body || WarmBodies.Contains(Body))
+	{
+		return;
+	}
+	WarmBodies.Add(Body);
+	const auto Load = [](const TCHAR* Path) { return LoadObject<UMaterialInterface>(nullptr, Path); };
+	for (UMaterialInterface* Overlay : { HitFlashMaterial(), Load(TEXT("/Game/Effects/M_OccludedPlayer.M_OccludedPlayer")), Load(TEXT("/Game/Effects/M_WeaponAura.M_WeaponAura")), Load(TEXT("/Game/Effects/M_TargetOutline.M_TargetOutline")) })
+	{
+		if (Overlay)
+		{
+			USkeletalMeshComponent* Part = NewObject<USkeletalMeshComponent>(this);
+			Part->SetSkeletalMeshAsset(Body);
+			Part->SetOverlayMaterial(Overlay);
+			Warming.Add(Part);
+		}
+	}
+#endif
+}
+
+bool UMmoCueSubsystem::Ready()
+{
+	Warming.RemoveAll([](const UPrimitiveComponent* Part) { return !Part || !Part->IsPSOPrecaching(); });
+	return Warming.IsEmpty() && !Loads.ContainsByPredicate([](const TSharedPtr<FStreamableHandle>& Load) { return Load && Load->IsLoadingInProgress(); });
 }
 
 USoundConcurrency* UMmoCueSubsystem::ConcurrencyFor(USoundBase* Sound)

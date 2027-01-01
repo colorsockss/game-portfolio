@@ -415,6 +415,20 @@ namespace MmoWorld
 		return Entity.Track.Sample(RenderTick(NowSeconds));
 	}
 
+	void FWorldState::Advance(double NowSeconds)
+	{
+		const double Tick = ServerClock.Now(NowSeconds);
+		for (auto& [Id, Entity] : Visible)
+		{
+			if (Id != Self && !Entity.Track.History().empty())
+			{
+				const FPose Pose = Entity.Track.Sample(Tick);
+				Entity.X = static_cast<int32_t>(std::lround(Pose.X));
+				Entity.Z = static_cast<int32_t>(std::lround(Pose.Z));
+			}
+		}
+	}
+
 	void FWorldState::Expire(double NowSeconds)
 	{
 		const double Tick = ServerClock.Now(NowSeconds);

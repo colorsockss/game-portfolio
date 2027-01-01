@@ -29,6 +29,7 @@ namespace
 	constexpr uint32_t Me = 1;
 	constexpr uint32_t Monster = 2;
 	constexpr uint32_t Node = 3;
+	constexpr uint32_t Npc = 4;
 
 	/** 시험용 데이터: 기사(1, 근접 2 m), 상호작용의 거리 3 m. */
 	MmoData::FGameData Data()
@@ -38,6 +39,9 @@ namespace
 		Knight->set_id(1);
 		Knight->set_attack_range(2);
 		Result.Constants.set_interact_range(3);
+		portfolio::mmo::data::NpcsRow* Guide = Result.Npcs.add_rows();
+		Guide->set_id(1);
+		Guide->set_role(portfolio::mmo::data::NPC_ROLE_QUEST);
 		return Result;
 	}
 
@@ -175,6 +179,32 @@ namespace
 		Expect(Scene.Intent.IsIdle(), "a stun ends the interaction and its path");
 	}
 
+	/** 목표까지 걷기: 그 자리에 NPC가 보이면 겹쳐 서지 않고 거리 안에서 서서 말한다. NPC가 없는 자리는 끝까지 걷는다. */
+	void WalkingToAnNpcStopsInFrontAndTalks()
+	{
+		FScene Scene;
+		const MmoWorld::FPoint Spot{ 12 * M, 0 };
+		Expect(Scene.Intent.WalkToGoal(Scene.Map, { 0, 0 }, Spot, Scene.Combat), "the goal is reachable");
+		Expect(Scene.Update(0, 0).Direction && Scene.Intent.Kind() == EIntent::Walk, "it walks while the NPC is out of view");
+		Packet Enter;
+		portfolio::mmo::EntityEnter* Guide = Enter.mutable_entities_enter()->add_entities();
+		Guide->set_id(Npc);
+		Guide->set_kind(portfolio::mmo::ENTITY_KIND_NPC);
+		Guide->set_template_id(1);
+		Guide->set_x(Spot.X);
+		Scene.World.Apply(Enter, 0);
+		Expect(Scene.Update(4, 0).Direction && Scene.Intent.Kind() == EIntent::Interact, "once in view it walks to talk");
+		const FIntentStep Close = Scene.Update(10, 0);
+		Expect(Close.Act && Close.Act->Id == Npc && !Close.Direction && Scene.Intent.IsIdle(), "it stops in front and talks once");
+
+		Scene.Intent.WalkToGoal(Scene.Map, { 0, 0 }, { -8 * M, 0 }, Scene.Combat);
+		Scene.Update(0, 0);
+		Expect(Scene.Update(-8, 0).bArrived && Scene.Intent.IsIdle(), "a goal without an NPC is walked to its end");
+		Scene.Intent.WalkToGoal(Scene.Map, { 0, 0 }, Spot, Scene.Combat);
+		Scene.Intent.Steer(Scene.Combat);
+		Expect(!Scene.Update(10, 0).Act, "moving by hand drops the talk");
+	}
+
 	/** 새 일은 앞의 일과 그 길을 바꾼다. 대상을 고르면 다가가던 일은 그만두고, 땅으로 걷던 것은 이어 걷는다. */
 	void ANewIntentReplacesTheOldOne()
 	{
@@ -224,6 +254,7 @@ int main()
 {
 	EngagingWalksIntoRangeThenAttacksOnce();
 	ARefusedAttackIsNotSentAgain();
+	WalkingToAnNpcStopsInFrontAndTalks();
 	InteractingWalksThenActsOnce();
 	ANewIntentReplacesTheOldOne();
 	WithoutAPathTheGroundPressIsIgnoredAndAnApproachEnds();

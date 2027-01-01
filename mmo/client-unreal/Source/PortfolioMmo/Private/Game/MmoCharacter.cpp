@@ -393,9 +393,18 @@ void AMmoCharacter::Tick(float DeltaSeconds)
 	const FCollisionShape Probe = FCollisionShape::MakeSphere(30.0f);
 	// 줌 입력과 가림 해제는 부드럽게 따라가되, 충돌할 때는 같은 프레임에 당긴다.
 	float Length = FMath::FInterpTo(CameraArm->TargetArmLength, WantedArmLength, DeltaSeconds, 12.f);
-	while (Length > 0.0f && GetWorld()->OverlapBlockingTestByChannel(Pivot + Back * Length, FQuat::Identity, ECC_Camera, Probe))
+	const auto Blocked = [&](float At) { return GetWorld()->OverlapBlockingTestByChannel(Pivot + Back * At, FQuat::Identity, ECC_Camera, Probe); };
+	float Wall = Length;
+	while (Length > 0.0f && Blocked(Length))
 	{
+		Wall = Length;
 		Length -= 50.0f;
+	}
+	// 0.5 m 단위로 멈추면 몸이 움직이는 동안 카메라가 그만큼씩 튄다. 막힌 곳 바로 앞까지 좁힌다.
+	for (Length = FMath::Max(Length, 0.f); Wall - Length > 1.f;)
+	{
+		const float Middle = (Length + Wall) * .5f;
+		(Blocked(Middle) ? Wall : Length) = Middle;
 	}
 	CameraArm->TargetArmLength = FMath::Max(Length, 0.0f);
 	Camera->PostProcessSettings.DepthOfFieldFocalDistance = CameraArm->TargetArmLength;

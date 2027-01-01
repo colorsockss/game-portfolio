@@ -121,6 +121,28 @@ namespace
 		Expect(!MmoWorld::FInteraction::CanPickUp(Item, 1, 100, 8) && !MmoWorld::FInteraction::CanPickUp(Item, 1, 100), "others wait");
 		Expect(MmoWorld::FInteraction::CanPickUp(Item, 1, 200, 8), "anyone picks up after the owner-only time");
 	}
+
+	/** 내보내지거나 나만 남으면 그 까닭을 한 번 알리고, 내가 떠났거나 로그아웃했으면 알리지 않는다. */
+	void AnEndedPartyTellsWhy()
+	{
+		MmoWorld::FParty Party;
+		Party.Apply(State(0, {}));
+		Expect(Party.TakeEnd() == MmoWorld::EPartyEnd::None, "an empty state without a party is no end");
+		Party.Apply(State(5, { 2, 1, 3 }));
+		Party.Apply(State(0, {}));
+		Expect(Party.TakeEnd() == MmoWorld::EPartyEnd::Kicked && Party.TakeEnd() == MmoWorld::EPartyEnd::None, "leaving a party of three unasked is a kick, told once");
+		Party.Apply(State(5, { 2, 1 }));
+		Party.Apply(State(0, {}));
+		Expect(Party.TakeEnd() == MmoWorld::EPartyEnd::Dissolved, "a party of two ends for both");
+		Party.Apply(State(5, { 2, 1, 3 }));
+		Party.Leaving();
+		Party.Apply(State(0, {}));
+		Expect(Party.TakeEnd() == MmoWorld::EPartyEnd::None, "leaving on my own is not told");
+		Party.Apply(State(5, { 2, 1, 3 }));
+		Party.Apply(State(0, {}));
+		Party.Reset();
+		Expect(Party.TakeEnd() == MmoWorld::EPartyEnd::None, "a logout drops it");
+	}
 }
 
 int main()
@@ -128,6 +150,7 @@ int main()
 	StatesReplaceMembersAndKeepVitals();
 	OnlySeenMembersAreTargetable();
 	InvitesExpire();
+	AnEndedPartyTellsWhy();
 	PartyOwnedItemsArePickable();
 	if (Failures > 0)
 	{

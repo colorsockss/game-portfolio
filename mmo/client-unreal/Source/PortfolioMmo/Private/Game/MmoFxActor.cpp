@@ -278,6 +278,17 @@ bool AMmoFxActor::LeadingSphere(FVector& Center, double& Radius) const
 	return Radius > 0.;
 }
 
+void AMmoFxActor::Extend(float Seconds)
+{
+	for (FLive& Item : Live)
+	{
+		if (Item.Layer.bHold)
+		{
+			Item.Duration = Age + Seconds - Item.Layer.Delay;
+		}
+	}
+}
+
 void AMmoFxActor::Finish()
 {
 	if (FinishedAt < 0.0f)
@@ -361,6 +372,7 @@ void AMmoFxActor::Tick(float DeltaSeconds)
 			Layer.FadeOut > 0.0f ? (Item.Duration - Local) / Layer.FadeOut : 1.0f), 0.0f, 1.0f) * FMath::Max(Ending, 0.0f);
 		FVector Place = FMath::Lerp(Layer.From, Layer.To, T * T);
 		const FQuat Turn(FRotator(Layer.Rotation.Pitch, Layer.Rotation.Yaw + Layer.Spin * Local, Layer.Rotation.Roll));
+		const FVector Scale = FMath::Lerp(Layer.StartScale, Layer.EndScale, Ease) * (Layer.bGround ? GroundScale : 1.);
 		if (Layer.bHeld)
 		{
 			FTransform Held;
@@ -395,12 +407,13 @@ void AMmoFxActor::Tick(float DeltaSeconds)
 				Place = Aim.RotateVector(Place);
 			}
 			Item.Mesh->SetVisibility(true);
-			Item.Mesh->SetRelativeLocation(Place + FVector(0.0, 0.0, Layer.bGround ? GroundLift : 0.0) + (Layer.bImpact ? ImpactShift : FVector::ZeroVector));
-			Item.Mesh->SetRelativeRotation(Layer.bGround ? GroundTilt * Aim * Turn : Aim * Turn);
+			// 자리, 회전, 크기를 따로 넣으면 월드 변환을 세 번 계산한다.
+			Item.Mesh->SetRelativeTransform(FTransform(Layer.bGround ? GroundTilt * Aim * Turn : Aim * Turn,
+				Place + FVector(0.0, 0.0, Layer.bGround ? GroundLift : 0.0) + (Layer.bImpact ? ImpactShift : FVector::ZeroVector), Scale));
 		}
 		// 땅의 판은 위로 솟는 불과 연기보다 먼저 그린다. 뒤에 까는 섬광(bBehind)도 어두운 장막이 다른 빛을 덮지 않게 먼저 그린다.
 		Item.Mesh->SetTranslucentSortPriority(Layer.bGround || Layer.bBehind ? -1 : 0);
-		Item.Mesh->SetRelativeScale3D(FMath::Lerp(Layer.StartScale, Layer.EndScale, Ease) * (Layer.bGround ? GroundScale : 1.));
+		Item.Mesh->SetRelativeScale3D(Scale);
 		// 큰 몸에서 가늘어진 빛은 그만큼 더 뜨겁게 해 흰 심과 번짐을 지킨다. 1을 크게 넘지 않는 색은 흙과 연기라 그대로 둔다.
 		const FLinearColor Color = Layer.Color.GetMax() > 2.f && !Layer.bGround ? Layer.Color * static_cast<float>(1. / GroundScale) : Layer.Color;
 		Item.Mesh->SetCustomPrimitiveDataVector4(0, FVector4(Color.R, Color.G, Color.B, Opacity));

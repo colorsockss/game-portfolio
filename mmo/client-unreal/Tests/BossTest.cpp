@@ -92,6 +92,17 @@ namespace
 		Scene.World.Apply(Death, .1);
 		Expect(Scene.Watch.Expire(130, Scene.World).empty() && Scene.Watch.Warnings().empty(), "no impact after caster death");
 
+		FScene Returning;
+		Returning.World.Apply(Enter, 0);
+		Returning.Watch.Apply(Warning, 100, Returning.Chat, Returning.Data, Returning.Strings);
+		Packet Cancelled;
+		Cancelled.mutable_progress_cancelled()->set_id(6);
+		Returning.Watch.Apply(Cancelled, 110, Returning.Chat, Returning.Data, Returning.Strings);
+		Expect(Returning.Watch.Warnings().size() == 1, "another creature's cancel keeps the warning");
+		Cancelled.mutable_progress_cancelled()->set_id(5);
+		Returning.Watch.Apply(Cancelled, 110, Returning.Chat, Returning.Data, Returning.Strings);
+		Expect(Returning.Watch.Warnings().empty() && Returning.Watch.Expire(130, Returning.World).empty(), "a returning boss lands no area");
+
 		Warning.mutable_area_warning()->set_caster_id(6);
 		Scene.Watch.Apply(Warning, 100, Scene.Chat, Scene.Data, Scene.Strings);
 		Expect(Scene.Watch.Expire(101, Scene.World).empty(), "unseen caster has no landing");

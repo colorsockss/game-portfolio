@@ -92,6 +92,12 @@ namespace
 		Whole.mutable_inventory();
 		Inventory.Apply(Whole);
 		Expect(!Inventory.IsWaiting(2) && Inventory.UseItem(0).use_item().request_id() == 1, "the whole Inventory releases all and restarts the ids");
+
+		portfolio::mmo::Packet Accepted;
+		Accepted.mutable_request_result()->set_request_id(1);
+		Inventory.Apply(Accepted);
+		Inventory.Reset();
+		Expect(Inventory.TakeDone().empty(), "a reset drops the accepted requests of the old world");
 	}
 
 	/** 물약의 쿨다운은 쓰는 종류의 키로 들어가 스킬의 쿨다운과 섞이지 않는다. */

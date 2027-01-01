@@ -48,6 +48,12 @@ public:
 
 	bool IsConnected() const { return bConnected; }
 
+	/**
+	 * 앱이 앞으로 돌아왔다: 멈춰 있던 수신 스레드가 그동안 쌓인 것(끊긴 이유 포함)을 읽도록 무응답 판정을 잠깐 미룬다.
+	 * 바로 닫으면 쌓여 있던 Kicked(중복 로그인)를 읽지 못하고 다시 붙어, 나중에 들어온 기기를 쫓아낸다.
+	 */
+	void Resume();
+
 	/** Ping을 보내고 Pong을 받기까지의 지연(시연 표시). 넣는 지연도 그대로 들어간다. */
 	const MmoWorld::FLatency& Latency() const { return LatencyMeter; }
 

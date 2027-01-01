@@ -92,6 +92,9 @@ namespace MmoWorld
 		 */
 		bool WalkTo(const FFieldMap& Field, FPoint From, FPoint To, FCombatState& Combat);
 
+		/** WalkTo와 같되, 그 자리에 NPC가 있으면 보이는 때부터 그 NPC와 상호작용하러 간다(겹쳐 서지 않고 앞에 서서 말함). */
+		bool WalkToGoal(const FFieldMap& Field, FPoint From, FPoint To, FCombatState& Combat);
+
 		/**
 		 * 대상을 고른다(0이면 푼다). 공격하러 가던 것, 상호작용하러 가던 것, 누른 스킬을 그만두고 선다. 땅으로 걷던 것은 이어 걷는다.
 		 * 공격 중이었으면 보낼 AttackStop을 낸다.
@@ -147,6 +150,8 @@ namespace MmoWorld
 		std::optional<FPoint> Goal;
 		/** 필드로 처음 걸을 때 만든다(버퍼가 필드 크기라 한 번만). */
 		std::optional<FPathFinder> Finder;
+		/** WalkToGoal로 걷는 자리(Current가 Walk일 때만 있음). */
+		std::optional<FPoint> TalkAt;
 		FPathFollower Follower;
 		std::vector<FPoint> Points;
 		std::vector<FPoint> Found;

@@ -185,6 +185,11 @@ void UMmoConnection::Close()
 	Shutdown();
 }
 
+void UMmoConnection::Resume()
+{
+	LastReceivedSeconds = FMath::Max(LastReceivedSeconds, FPlatformTime::Seconds() - portfolio::mmo::CONSTANT_IDLE_TIMEOUT_SECONDS + 1.0);
+}
+
 void UMmoConnection::Send(const portfolio::mmo::Packet& Packet)
 {
 	if (!bConnected)

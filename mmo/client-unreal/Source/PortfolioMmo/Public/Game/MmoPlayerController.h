@@ -132,6 +132,7 @@ private:
 
 	/** 대상을 고른다(0이면 푼다). 공격 중에 바뀌면 AttackStop을 보낸다. 다가가던 일(공격, 상호작용)은 그만둔다. */
 	void SelectTarget(uint32 Id);
+	void RestSky();
 
 	/** 대상에게 공격하러 간다(FPlayerIntent가 이어 감). */
 	void Engage();
@@ -175,6 +176,7 @@ private:
 	double ManualUntil = 0;
 	/** 마지막으로 다가가거나 주우러 간 개체. 길이 없으면 이것을 후보에서 뺀다. */
 	uint32 AutoGoal = 0;
+	int32 DrawnFrames = 0;
 
 	UiCore::FTouchGestures Gestures;
 	/** 손가락마다 카메라의 것이었는지(뗄 때 탭인지 보려고. 주인은 뗄 때 이미 놓임). */

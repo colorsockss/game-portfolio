@@ -23,9 +23,6 @@ namespace MmoWorld
 		/** 간격을 흩는 폭(±). */
 		static constexpr double JitterRatio = 0.25;
 
-		/** 백그라운드에서 돌아왔을 때 이만큼 받은 것이 없으면 기다리지 않고 닫고 다시 붙는다(서버의 무응답 끊기와 같은 15초). */
-		static constexpr double StaleSeconds = 15.0;
-
 		/** 받은 패킷에서 끊긴 이유(Kicked)와 로그인 결과를 기억하고, 월드에 들어간 캐릭터(EnterWorldResult)를 기억한다. */
 		void Note(const portfolio::mmo::Packet& Packet);
 
@@ -48,8 +45,15 @@ namespace MmoWorld
 		/** 다시 붙는 중이다(첫 끊김부터 다시 들어갈 때까지). */
 		bool Reconnecting() const { return Since.has_value(); }
 
-		/** 백그라운드에서 돌아온 때에, 마지막으로 받은 때부터 15초가 지났으면 바로 닫고 다시 붙어야 한다. */
-		static bool StaleAfterBackground(double LastReceivedSeconds, double NowSeconds) { return NowSeconds - LastReceivedSeconds >= StaleSeconds; }
+		/** 앱이 앞으로 돌아왔다: 뒤에 있는 동안은 시도하지 못했으므로 2분 한도와 간격을 지금부터 다시 센다. 다시 붙는 중이 아니면 그대로다. */
+		void Restart(double NowSeconds)
+		{
+			if (Since)
+			{
+				Since = NowSeconds;
+				Attempts = 0;
+			}
+		}
 
 	private:
 		/** 다시 붙을 수 있는 끊김인가(마지막으로 받은 이유로). */

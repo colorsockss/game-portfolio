@@ -9,6 +9,8 @@
 
 class AMmoFxActor;
 class UAudioComponent;
+class UPrimitiveComponent;
+class USkeletalMesh;
 class UNiagaraComponent;
 struct FMmoEntityVisual;
 class USoundConcurrency;
@@ -76,6 +78,12 @@ public:
 	/** 스킬에 맞은 몸이 달아오르는 색. 맞는 연출의 빛과 같은 색이고 가장 밝은 성분이 1이다. */
 	FLinearColor GlowOf(int32 Skill);
 
+	/** 이 몸에 처음 덧씌우는 재질(피격 섬광, 가림 윤곽, 무기의 빛, 대상 윤곽)의 셰이더를 미리 준비한다. 준비하지 않으면 덧씌우는 순간 몸이 사라졌다 나타난다. */
+	void WarmBody(USkeletalMesh* Body);
+
+	/** 연출의 에셋과 셰이더가 모두 준비되었는지. 로딩 화면이 기다린다. */
+	bool Ready();
+
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 
@@ -124,4 +132,11 @@ private:
 	/** 불러온 에셋을 잡아 두는 핸들. 버리면 아무것도 가리키지 않는 에셋이 GC에 지워지고(Requested에 있어 다시 부르지 않음) 연출이 사라진다(104에서 고침). */
 	TArray<TSharedPtr<FStreamableHandle>> Loads;
 	TSet<FSoftObjectPath> Requested;
+
+	/** 연출의 셰이더를 준비한다. 패키지는 처음 그릴 때에야 셰이더를 만들고 그동안 그 메시를 그리지 않아, 짧은 연출은 통째로 빠진다. */
+	void Warm();
+	/** 준비가 끝날 때까지 잡아 두는 보이지 않는 컴포넌트. */
+	UPROPERTY()
+	TArray<TObjectPtr<UPrimitiveComponent>> Warming;
+	TSet<TWeakObjectPtr<USkeletalMesh>> WarmBodies;
 };

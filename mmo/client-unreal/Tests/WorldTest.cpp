@@ -544,6 +544,33 @@ namespace
 		World.Apply(Entered, 0.0);
 		Expect(!World.TakeRevivedOnEnter(), "a normal entry is not an event");
 	}
+
+	/** 서버는 출발할 때만 알리므로, 걷는 몬스터의 X, Z는 다음 알림이 없어도 꺾이는 점까지 서버의 지금 자리를 따라간다. 내 개체는 옮기지 않는다. */
+	void WalkersAdvanceToTheServerPosition()
+	{
+		MmoWorld::FWorldState World;
+		portfolio::mmo::Packet Entered;
+		Entered.mutable_enter_world_result()->set_self_id(1);
+		Entered.mutable_enter_world_result()->set_tick(100);
+		World.Apply(Entered, 0);
+		portfolio::mmo::Packet Enter;
+		for (const uint32_t Id : { 1u, 2u })
+		{
+			portfolio::mmo::EntityEnter* Entity = Enter.mutable_entities_enter()->add_entities();
+			Entity->set_id(Id);
+			Entity->set_kind(Id == 1 ? portfolio::mmo::ENTITY_KIND_PLAYER : portfolio::mmo::ENTITY_KIND_MONSTER);
+		}
+		World.Apply(Enter, 0);
+		// 3 m/s로 6 m 앞까지 걷기 시작했다.
+		portfolio::mmo::Packet Leg = Moves(100, 2, 0, 0, 0, 96);
+		Leg.mutable_entity_moves()->mutable_entities(0)->set_next_x(192);
+		World.Apply(Leg, 0);
+		World.Advance(1.0);
+		Expect(World.Entities().at(2).X == 96 && World.Entities().at(2).Z == 0, "after a second of walking the position is 3 m on");
+		World.Advance(5.0);
+		Expect(World.Entities().at(2).X == 192, "it stops at the next point");
+		Expect(World.Entities().at(1).X == 0, "my own position is not advanced");
+	}
 }
 
 int main()
@@ -567,6 +594,7 @@ int main()
 	ExpAndLevelUpsAreKept();
 	CombatFollowsTheServerClock();
 	TeleportsDoNotSlide();
+	WalkersAdvanceToTheServerPosition();
 	if (Failures > 0)
 	{
 		return EXIT_FAILURE;

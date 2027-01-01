@@ -11,6 +11,7 @@ namespace MmoWorld
 		Follower.Start({});
 		Points.clear();
 		Goal.reset();
+		TalkAt.reset();
 	}
 
 	void FPlayerIntent::Stop(FCombatState& Combat)
@@ -49,6 +50,16 @@ namespace MmoWorld
 		Current = EIntent::Walk;
 		Points = Found;
 		Follower.Start(Points);
+		return true;
+	}
+
+	bool FPlayerIntent::WalkToGoal(const FFieldMap& Field, FPoint From, FPoint To, FCombatState& Combat)
+	{
+		if (!WalkTo(Field, From, To, Combat))
+		{
+			return false;
+		}
+		TalkAt = To;
 		return true;
 	}
 
@@ -114,6 +125,17 @@ namespace MmoWorld
 	FIntentStep FPlayerIntent::Update(const FIntentFrame& Frame)
 	{
 		FIntentStep Step;
+		if (TalkAt)
+		{
+			const auto Npc = FInteraction::Nearest(Frame.World, TalkAt->X, TalkAt->Z, 1, [&Frame](const FEntity& Entity)
+			{
+				return FInteraction::KindOf(Entity, Frame.Data) == EInteractKind::Talk ? EInteractKind::Talk : EInteractKind::None;
+			});
+			if (Npc)
+			{
+				Interact(*Npc, Frame.Combat);
+			}
+		}
 		if (Current == EIntent::Interact)
 		{
 			UpdateInteraction(Frame, Step);
@@ -136,7 +158,7 @@ namespace MmoWorld
 		}
 		if (Current == EIntent::Walk && Follower.IsDone())
 		{
-			Current = EIntent::None;
+			Become(EIntent::None);
 		}
 		return Step;
 	}

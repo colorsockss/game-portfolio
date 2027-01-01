@@ -281,7 +281,7 @@ namespace
 		Expect(Combat.TakeEvents().size() == 1 && Combat.IsPredicted(), "after the interval the swing is predicted again");
 	}
 
-	/** 발사체는 AttackSwing에서 타격까지의 시간(0.3초) 뒤에 공격자의 자리에서 나가 대상 쪽으로 속도대로 가고, 닿으면 지워진다. 근접 공격은 발사체가 없다. */
+	/** 발사체는 AttackSwing에서 타격까지의 시간(0.3초) 뒤에 공격자의 자리에서 나가 대상 쪽으로 가고, 서버가 피해를 주는 때에 닿아 지워진다. 근접 공격은 발사체가 없다. */
 	void ProjectilesLaunchAfterTheHitDelay()
 	{
 		const MmoData::FGameData Info = Data();
@@ -332,16 +332,19 @@ namespace
 		Apply(World, Archer, Info, Swing(5, 1), 20.0);
 		Archer.UpdateProjectiles(World, 20.3);
 		Archer.UpdateProjectiles(World, 20.4);
-		// 15 m/s로 0.1 s면 1.5 m(48칸)를 내 캐릭터 쪽(-x)으로 간다.
-		Expect(Archer.Projectiles().size() == 1 && std::abs(Archer.Projectiles()[0].X - (960 - 48)) < 1e-6, "a projectile at me flies toward my drawn position");
+		// 10 m를 15 m/s로 나는 0.667초는 서버의 틱으로 14틱(0.7초)이다. 0.1초면 그 7분의 1을 내 캐릭터 쪽(-x)으로 간다.
+		Expect(Archer.Projectiles().size() == 1 && std::abs(Archer.Projectiles()[0].X - (960 - 320 / 7.0)) < 1e-6, "a projectile at me flies toward my drawn position");
 		Expect(Archer.Projectiles()[0].TargetX == 640 && Archer.Projectiles()[0].TargetZ == 0, "arrow faces the drawn target at launch");
 		World.SetSelfPosition(680, 96, 64);
 		Archer.UpdateProjectiles(World, 20.41);
 		Expect(Archer.Projectiles().size() == 1 && Archer.Projectiles()[0].TargetX == 680 && Archer.Projectiles()[0].TargetZ == 96
 			&& Archer.Projectiles()[0].Z > 0, "arrow direction follows a moving target before impact");
-		World.SetSelfPosition(940, 0, 64);
-		Archer.UpdateProjectiles(World, 20.5);
-		Expect(Archer.Projectiles().empty(), "it hits when it reaches where I am drawn now");
+		// 달아나도 다가가도 서버가 피해를 주는 때에 닿는다.
+		World.SetSelfPosition(320, 0, 64);
+		Archer.UpdateProjectiles(World, 20.99);
+		Expect(Archer.Projectiles().size() == 1 && Archer.Projectiles()[0].X < 340, "the arrow catches up with a fleeing target just before the hit tick");
+		Archer.UpdateProjectiles(World, 21.0);
+		Expect(Archer.Projectiles().empty(), "it lands exactly when the server deals the damage");
 
 		// 다른 개체: 틱 10에 x = 0, 틱 12에 x = 64를 받았고 지금 서버 틱이 13이면 틱 11의 자리(32)에서 나간다.
 		MmoWorld::FWorldState Others;
@@ -363,6 +366,13 @@ namespace
 		Watcher.UpdateProjectiles(Others, 30.1501);
 		Expect(Watcher.Projectiles().size() == 1 && Watcher.Projectiles()[0].bLaunched && std::abs(Watcher.Projectiles()[0].X - 32) < 0.1,
 			"another entity's projectile leaves from its interpolated position");
+		portfolio::mmo::Packet Death;
+		Death.mutable_died()->set_id(1);
+		Apply(Others, Watcher, Info, Death, 30.2);
+		Expect(Watcher.Projectiles().size() == 1, "the target's death leaves the projectile flying");
+		Death.mutable_died()->set_id(5);
+		Apply(Others, Watcher, Info, Death, 30.2);
+		Expect(Watcher.Projectiles().empty(), "the shooter's death drops its projectile");
 	}
 
 	/** 다가가기: 벽 너머의 대상에게 길을 따라 걷다가 사거리 안이고 선이 트인 첫 자리에서 멈춘다. 안전 지대 안에서 밖의 몬스터를 치러 갈 때는

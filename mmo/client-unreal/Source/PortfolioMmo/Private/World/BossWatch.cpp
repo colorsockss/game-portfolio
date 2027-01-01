@@ -20,6 +20,11 @@ namespace MmoWorld
 			Areas.push_back({ Warning.caster_id(), Warning.skill_id(), Warning.x(), Warning.z(), Warning.hit_tick(), ServerTick });
 			return;
 		}
+		if (Packet.body_case() == portfolio::mmo::Packet::kProgressCancelled)
+		{
+			std::erase_if(Areas, [&](const FAreaWarning& Area) { return Area.CasterId == Packet.progress_cancelled().id(); });
+			return;
+		}
 		if (Packet.body_case() != portfolio::mmo::Packet::kFieldNotice)
 		{
 			return;

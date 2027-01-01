@@ -34,8 +34,10 @@ namespace MmoWorld
 		Skill,
 		/** 진행 중인 일의 시작(Progress). Target이 그 개체, Skill이 종류에 따른 번호(시전은 Skills)다. 끝나는 틱이 지나면 화면이 끝낸다. */
 		ProgressStart,
-		/** 진행 중인 일이나 내 스킬의 예측이 끊김(ProgressCancelled, 기다리던 스킬의 실패). Target이 그 개체다. */
+		/** 진행 중인 일이나 내 스킬의 예측이 끊김(ProgressCancelled, 기다리던 스킬의 실패). Target이 그 개체, Skill이 끊긴 내 예측의 번호(아니면 0)다. */
 		Interrupt,
+		/** 기절이 걸림(EffectApplied). Target이 그 개체다. 서버가 그 개체의 아직 맞지 않은 공격과 스킬을 버렸다. */
+		Stun,
 	};
 
 	/** 화면이 받은 순서대로 그릴 사건. 공격자 번호 0은 받지 않은 개체다(개체를 찾지 않고 대상 쪽만 그린다). */
@@ -78,6 +80,8 @@ namespace MmoWorld
 		uint32_t Target = 0;
 		/** 나가는 때(내 시간, 초): AttackSwing을 받은 때 + 타격까지의 시간. */
 		double LaunchSeconds = 0;
+		/** 닿는 때(내 시간, 초). 서버가 공격을 시작한 때의 거리로 정한 타격 틱과 같다. 대상이 달아나거나 다가와도 피해와 함께 닿는다. */
+		double HitSeconds = 0;
 		bool bLaunched = false;
 		double X = 0;
 		double Z = 0;
@@ -103,9 +107,18 @@ namespace MmoWorld
 		uint32_t Speed = 0;
 		/** 쏜 스킬(쏜 쪽이 나가기 전에 마지막으로 쓴 것. SkillUsed를 받지 못했으면 0). */
 		uint32_t Skill = 0;
+		/** 그 스킬이 겨눈 개체(없으면 0). 살아 있으면 서버는 이것만 맞힌다. */
+		uint32_t Target = 0;
 
 		/** 서버 틱 ServerTick(어림한 소수 틱)에 그릴 자리: 나간 자리 + 방향 × 속도 × (ServerTick − 나간 틱). 나간 틱 전이면 나간 자리다. */
 		FPose At(double ServerTick) const;
+	};
+
+	/** 개체가 마지막으로 쓴 스킬과 겨눈 개체(없으면 0). */
+	struct FLastSkill
+	{
+		uint32_t Skill = 0;
+		uint32_t Target = 0;
 	};
 
 	class FCombatState
@@ -193,17 +206,30 @@ namespace MmoWorld
 		/** 누른 스킬이 기다리는가(다가가는 중 포함). */
 		uint32_t PendingSkill() const { return Pending; }
 
-		/** 내 스킬이 아직 끝나지 않았다: 답을 기다리거나, 시전 중이거나, 동작 시간이 남았다. 그동안 누른 스킬은 기다렸다가 끝나면 나간다. */
+		/**
+		 * 내 동작이 아직 끝나지 않았다: 스킬의 답을 기다리거나, 시전 중이거나, 스킬의 동작 시간이 남았거나, 시작한 평타가 아직 무기를 떠나지 않았거나,
+		 * 지금 보낸 스킬이 닿기 전에 서버가 다음 평타를 시작한다.
+		 * 그동안 누른 스킬은 기다렸다가 끝나면 나간다(평타를 끊으면 동작은 스킬로 바뀌고 평타의 화살만 따로 나감).
+		 */
 		bool IsActing(const FWorldState& World, double NowSeconds) const;
+
+		/** 잰 왕복 지연(초). 매 프레임 바꾼다. */
+		void SetRoundTrip(double Seconds) { RoundTripSeconds = Seconds; }
 
 		/** 누른 스킬이 기다리거나 보낸 스킬의 답을 기다리는 중이다(자동 사냥이 기다림. 40). */
 		bool IsSkillBusy() const { return Pending != 0 || Awaiting != 0; }
 
 		/** 누른 스킬을 그만둔다(대상을 바꿈, 다른 일을 시작함). */
-		void CancelSkill() { Pending = 0; }
+		void CancelSkill() { Pending = 0; bRetry = false; }
 
 		/** 손으로 움직이면 스킬을 쓰러 다가가던 것을 그만둔다. 앞 스킬이 끝나기를 기다리는 스킬은 남는다(움직이며 싸울 때 이어 쓰기가 끊기지 않게). */
-		void CancelApproach() { Pending = bQueued ? Pending : 0; }
+		void CancelApproach()
+		{
+			if (!bQueued)
+			{
+				CancelSkill();
+			}
+		}
 
 		/**
 		 * 누른 스킬을 (X, Z)에서 할 일: 그 자리에서 쓰는 스킬은 Fire. 대상에게 쓰는 스킬은 지금 자리에서 칠 수 있으면(사거리, 선, 몬스터면 안전 지대 밖)
@@ -248,6 +274,9 @@ namespace MmoWorld
 		/** 답을 기다리던 스킬을 접는다. 서버는 발동하기 전에 죽거나 기절한 스킬을 답 없이 버린다. */
 		void DropAwaiting(uint32_t Me);
 
+		/** 쏜 쪽이 죽거나 기절해 서버가 버린, 대상을 따라가는 발사체를 지운다. */
+		void DropShots(uint32_t Attacker);
+
 		void Release(std::optional<portfolio::mmo::Packet>& Stop, const FWorldState& World);
 
 		/** PressSkill의 확인(보내기 전에 걸리는 이유). */
@@ -258,12 +287,21 @@ namespace MmoWorld
 		bool bPredicted = false;
 		/** 서버가 내 다음 공격을 시작할 수 있는 때(내 시간, 초). 멈추거나 대상을 바꿔도 남는다. */
 		double NextSwingSeconds = 0;
+		/** 시작한 내 평타가 맞거나 발사체가 나가는 때(내 시간, 초). */
+		double SwingHitSeconds = 0;
+		double RoundTripSeconds = 0;
 		uint32_t Self = 0;
 		/** 누른 스킬(0이면 없음)과, 보내고 답(SkillUsed, Progress, 실패)을 기다리는 스킬. */
 		uint32_t Pending = 0;
 		/** Pending이 앞 스킬이 끝나기를 기다린다(아직 쓰러 가지 않았음). */
 		bool bQueued = false;
+		/** 대상을 잡고 누른 스킬이다. */
+		bool bAimed = false;
 		uint32_t Awaiting = 0;
+		/** 누른 스킬이 "사거리 밖"으로 거절되면 한 번은 버리지 않고 다시 쓴다. 그 사이 대상을 바꾸거나 움직이면 거짓이 된다. */
+		bool bRetry = false;
+		/** 사거리보다 이만큼(m) 안쪽까지 다가가서 쓴다. 누른 자리가 이미 사거리 안이면 0이다. */
+		double Inside = 0;
 		/** 내가 시전 중인 스킬(0이면 없음)과, 마지막으로 쓴 스킬의 동작이 끝나는 서버 틱. */
 		uint32_t Casting = 0;
 		uint32_t ActionEndTick = 0;
@@ -279,6 +317,6 @@ namespace MmoWorld
 		std::vector<FProjectile> Flying;
 		std::vector<FLineProjectile> Lines;
 		/** 쏜 쪽마다 마지막 SkillUsed의 스킬. ProjectileLaunched에는 스킬 번호가 없다. */
-		std::unordered_map<uint32_t, uint32_t> LastSkills;
+		std::unordered_map<uint32_t, FLastSkill> LastSkills;
 	};
 }

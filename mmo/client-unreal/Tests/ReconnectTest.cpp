@@ -62,6 +62,13 @@ namespace
 		MmoWorld::FReconnectPolicy Late;
 		Late.Closed(false, 0);
 		Expect(Late.Closed(false, 119.5, 1.0) == 0.5, "jitter never pushes an attempt past the two minutes");
+
+		MmoWorld::FReconnectPolicy Background;
+		Background.Restart(0);
+		Expect(!Background.Reconnecting(), "coming to the foreground does not start reconnecting by itself");
+		Background.Closed(false, 0);
+		Background.Restart(500);
+		Expect(Background.Closed(false, 510) == 1.0, "time spent in the background does not use up the two minutes");
 	}
 
 	/** 망이 끊긴 것과 무응답·서버 내려감·서버 오류로 끊긴 것은 다시 붙고, 내가 닫은 것과 그 밖의 끊긴 이유, 로그인 거절은 다시 붙지 않는다. */
@@ -109,9 +116,6 @@ namespace
 		Rejected.mutable_enter_world_result()->set_result(portfolio::mmo::ENTER_WORLD_RESULT_CODE_NO_SUCH_CHARACTER);
 		Policy.Note(Rejected);
 		Expect(Policy.LoggedIn() == 0, "a rejected EnterWorld leaves it at the character list");
-
-		Expect(!MmoWorld::FReconnectPolicy::StaleAfterBackground(100, 114.9), "under 15 s in the background keeps the connection");
-		Expect(MmoWorld::FReconnectPolicy::StaleAfterBackground(100, 115), "15 s without packets closes and reconnects");
 	}
 }
 

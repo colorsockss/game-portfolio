@@ -38,17 +38,6 @@ struct FMmoConditionMark
 	void Clear();
 };
 
-/** 바람살의 두 번째 섬광. 서버가 보낸 첫 화살의 직선 위에서만 짧게 보인다. */
-struct FMmoArrowEcho
-{
-	FVector Start = FVector::ZeroVector;
-	FVector Direction = FVector::ZeroVector;
-	double Speed = 0.;
-	/** 첫 화살과 같은 곳으로 난다(AMmoFxActor::Goal). */
-	FVector2D Goal = FVector2D(800., 0.);
-	TWeakObjectPtr<AMmoFxActor> Arrow;
-};
-
 /** 놓는 순간 먼저 띄우는 직선 탄. 서버의 탄이 오면 그것이 이어받는다. */
 struct FMmoEarlyShot
 {
@@ -96,7 +85,6 @@ struct FMmoEntityView
 	float Mire = 0.f;
 	/** 별빛 관통을 준비하는 동안만 들고 있는 두 고리. 발사 뒤에는 이펙트의 수명만 남는다. */
 	TWeakObjectPtr<AMmoFxActor> StarLens;
-	TOptional<FMmoArrowEcho> ArrowEcho;
 	TOptional<FMmoEarlyShot> EarlyShot;
 
 	/** 트는 공격·스킬이 맞는 때와 덮어도 되는 때(초), 그때까지 기다리는 다음 동작(스킬 0이면 평타)의 시작·맞는 때. */
@@ -303,6 +291,9 @@ private:
 	/** 동작을 끊는다(시전의 끝, 취소, 내 스킬의 실패). */
 	void StopAction(uint32 Id);
 
+	/** 서버가 버린 스킬의 맞는 연출을 지운다(Skill이 0이면 그 시전자의 모두). */
+	void DropHits(uint32 Caster, uint32 Skill = 0);
+
 	/** 공격·스킬 동작 동안 행위자를 대상 쪽으로 돌려 그린다. 행위자나 대상을 받지 않았거나 같은 개체면 돌리지 않는다. */
 	void FaceTarget(uint32 Attacker, uint32 Target, double Now);
 
@@ -381,6 +372,8 @@ private:
 		uint32 Skill = 0;
 		uint32 Anchor = 0;
 		uint32 Caster = 0;
+		/** 대상이 먼저 쓰러져 맞지 않는다. 쏜 것은 날아가고 맞는 연출만 없다. */
+		bool bMissed = false;
 
 		// 손을 떠난 화살이나 불덩이. 닿을 때(화살비는 하늘로 사라질 때) 없앤다.
 		TWeakObjectPtr<AMmoFxActor> Shot = nullptr;
@@ -388,7 +381,6 @@ private:
 		FVector Aim = FVector::ZeroVector;
 	};
 	void DrawFlight(FPendingHit& Hit, double Remaining);
-	void DrawArrowEcho(FMmoEntityView& View);
 	TArray<FPendingHit> PendingHits;
 
 	/** 보스의 예고된 범위의 바깥 원과 차오르는 안쪽 원(43). 예고마다 하나씩 쓰고 남는 것은 감춘다. */

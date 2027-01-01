@@ -7,14 +7,19 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Game/MmoCharacter.h"
 #include "Game/MmoCoordinates.h"
 #include "Game/MmoCueSubsystem.h"
 #include "DrawDebugHelpers.h"
+#include "EngineUtils.h"
 #include "Game/MmoEntityActor.h"
 #include "Game/MmoEntitySubsystem.h"
 #include "Game/MmoEntityVisuals.h"
@@ -319,8 +324,30 @@ void AMmoPlayerController::OnPossess(APawn* InPawn)
 	SetControlRotation(FRotator(DefaultPitch, DefaultYaw, 0.0));
 }
 
+void AMmoPlayerController::RestSky()
+{
+	// 하늘과 해는 움직이지 않는다. 첫 프레임들이 하늘빛을 찍고 나면 대기 계산과 캡처를 끄고 그 결과를 계속 쓴다.
+	// Galaxy Z Flip5에서 GPU 2~3%, 렌더 스레드 1.5 ms가 줄었다(2027-01-01). 햇빛이 대기를 지나며 잃는 몫은 상수라 색에 곱한다.
+	// 안개가 받는 하늘빛은 field_light.py가 안개 색에 넣어 둔다.
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	TActorIterator<ASkyAtmosphere> Sky(GetWorld());
+	TActorIterator<ADirectionalLight> Sun(GetWorld());
+	if (Viewport && Sky && Sun)
+	{
+		ULightComponent& Light = *Sun->GetLightComponent();
+		Light.SetLightColor(Light.GetLightColor() * Sky->GetComponent()->GetAtmosphereTransmitanceOnGroundAtPlanetTop(Cast<UDirectionalLightComponent>(&Light)));
+		Viewport->EngineShowFlags.SetAtmosphere(false);
+	}
+}
+
 void AMmoPlayerController::PlayerTick(float DeltaTime)
 {
+	// 엔진은 첫 두 프레임에 하늘을 통째로 찍는다. 넉넉히 기다린다.
+	constexpr int32 SkyFrames = 30;
+	if (DrawnFrames < SkyFrames && ++DrawnFrames == SkyFrames)
+	{
+		RestSky();
+	}
 	// 회전 입력은 Super::PlayerTick 안에서 적용되고 액터 틱 끝에 지워지므로, 그 앞에서 넣어야 한다.
 	UpdateTouchCamera();
 	if (AutoHunt.IsOn())
@@ -433,8 +460,9 @@ bool AMmoPlayerController::WalkToQuestGoal()
 	{
 		return false;
 	}
-	// 눌러서 이동(88)과 같다: 대상에게 가던 것과 상호작용을 그만두고 걷는다.
-	const bool bWalking = WalkTo(MmoCoordinates::ToWorld(Goal->X, Goal->Z));
+	// 눌러서 이동(88)과 같다: 대상에게 가던 것과 상호작용을 그만두고 걷는다. 목표가 NPC면 앞에 서서 말한다.
+	const MmoWorld::FFieldMap* Field = Session().Field();
+	const bool bWalking = Field && Intent.WalkToGoal(*Field, { MmoCoordinates::ToX(Location), MmoCoordinates::ToZ(Location) }, *Goal, Session().Combat());
 	if (bWalking && AutoHunt.IsOn())
 	{
 		// 켠 채로 두면 길에서 만난 몬스터를 치느라 목표에 가지 못한다.
@@ -560,6 +588,12 @@ void AMmoPlayerController::UseQuickslot(int32 Index)
 	if (Slot.kind() != portfolio::mmo::QUICKSLOT_KIND_SKILL)
 	{
 		return;
+	}
+	// 대상에게 쓰는 스킬을 대상 없이 누르면 공격 버튼처럼 가장 가까운 적을 잡는다. 코앞의 적을 두고 허공에 쏘거나 "대상이 없습니다"로 끝나지 않게.
+	const portfolio::mmo::data::SkillsRow* Skill = Session().Data().Skill(Slot.id());
+	if (Skill && MmoWorld::FCombatState::TargetsOther(*Skill) && Session().Combat().Target() == 0)
+	{
+		TargetNearest();
 	}
 	// 실패의 이유는 전투 모델이 알림으로 쌓고 HUD가 띄운다.
 	const portfolio::mmo::FailReason Reason = Session().Combat().PressSkill(Slot.id(), Session().World(), Session().Data(), FPlatformTime::Seconds());
@@ -1077,8 +1111,12 @@ void AMmoPlayerController::UpdateAutoHunt()
 		Combat.PressSkill(Decision.Id, Net.World(), Net.Data(), Now);
 		break;
 	case MmoWorld::EAutoAction::PickUp:
-		AutoGoal = Decision.Id;
-		Intent.Interact({ Decision.Id, MmoWorld::EInteractKind::PickUp }, Combat);
+		// 이미 가는 중이면 그대로 둔다. 판단마다 새로 시작하면 길을 그때마다 다시 찾는다.
+		if (Intent.Kind() != MmoWorld::EIntent::Interact || AutoGoal != Decision.Id)
+		{
+			AutoGoal = Decision.Id;
+			Intent.Interact({ Decision.Id, MmoWorld::EInteractKind::PickUp }, Combat);
+		}
 		break;
 	case MmoWorld::EAutoAction::SelectTarget:
 		SelectTarget(Decision.Id);
