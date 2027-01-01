@@ -1218,6 +1218,38 @@ def ginseng():
             patches[k]=mat,points,(.23+.19*l,.28,.23+.19*r,.57)
 
 
+def mugwort():
+    """쑥. 한 뿌리에서 곧게 선 줄기마다 갈라진 잎이 층층이 어긋나게 달리고, 위로 갈수록 잎이 작아진다."""
+    own = Random('mugwort')
+    for j in range(8):
+        a = j*2.399963
+        d = X*cos(a)+Y*sin(a)
+        lean = .05+.27*(j/7)**.6
+        height = own.uniform(.86,1.04)-.30*(j/7)
+        foot = d*lean*.30
+        head = d*lean+Z*height
+        bar('cedar',foot,head,.013,.006,4)
+        for k in range(7):
+            t = min(.16+.80*k/5,.93)
+            b = a+k*2.4+own.uniform(-.25,.25)
+            out = X*cos(b)+Y*sin(b)
+            size = (.36-.20*t)*own.uniform(.9,1.1)
+            p = foot.lerp(head,t)
+            # 잎은 줄기에서 비스듬히 올라갔다가 끝이 처진다. 맨 위의 두 장은 엇갈려 곧게 서서 줄기 끝을 감싼다.
+            rise = .35 if k<5 else 1.5
+            edge = out.cross(Z)*size*.46
+            for n in range(3):
+                s = n/2
+                center = p+out*size*s+Z*size*(rise*s-.42*s*s)
+                l,r = center-edge,center+edge
+                if n:
+                    quad('oakleaf',left,right,r,l,(0,(n-1)/2,1,s))
+                left,right = l,r
+    for _ in range(36):
+        # 예전 다발이 쓰던 만큼 넘겨 뒤에 만드는 모델의 모양을 지킨다.
+        rng.random()
+
+
 def shrub(key,leaf):
     # 줄기에서 잎자루가 갈라지고 가지 끝으로 가며 잎 무리가 살짝 처진다.
     def sprig(p,a,length,rise,width,roll,pieces):
@@ -1351,7 +1383,7 @@ def wild():
         elif name in ('copper','iron'):
             lode('rust' if name=='copper' else 'ore')
         elif name=='ginseng':ginseng()
-        else:clump('herb',9)
+        else:mugwort()
     spoils()
 
 

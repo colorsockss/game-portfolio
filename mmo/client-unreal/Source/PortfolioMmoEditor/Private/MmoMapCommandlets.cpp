@@ -1255,6 +1255,11 @@ int32 UMmoBuildMapCommandlet::Main(const FString& Params)
 			}
 			Object->Mesh().SetStaticMesh(Asset);
 			Object->SetHeight(Asset->GetBoundingBox().Max.Z / 100.);
+			// 장미창 벽의 뒷면은 장식 없는 돌판이다. 카메라의 방향은 고정이므로 뒤가 보이는 벽은 그림만 돌려 앞면을 보인다(서버와 함께 쓰는 방향은 그대로).
+			if (Kind->MeshKey == TEXT("SM_BattleRoseWall") && Placed.Rotation >= 180)
+			{
+				Object->Mesh().SetRelativeRotation(FRotator(0.0, 180.0, 0.0));
+			}
 			const bool bOnRails = Kind->MeshKey == TEXT("SM_BattleOreCart") && Track.Contains(FIntPoint(Placed.X, Placed.Z));
 			Object->AddActorWorldOffset(FVector(0., 0., bOnRails ? 24. : Kind->bBlocks ? 4. : 5.));
 			AddPropLight(*World, *Object);

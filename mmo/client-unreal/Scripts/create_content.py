@@ -232,12 +232,14 @@ bool HasTurf = Cobble < 1. || Moss > 0.;
 // 2% 아래로 비치는 흙은 색 한 단계에도 못 미친다.
 bool HasSoil = Dirt * (1.-Cobble) + Traffic + Medallion + Verge > 0. || Bare > .02;
 half3 Grass = 0., ForestFloor = 0.;
+// 눈밭 둘레의 서리. 풀에만 앉으면 옆의 맨흙이 그대로 갈색이라 경계가 칼로 자른 듯 드러난다.
+half Frost = HasVerge > 0. && Biome == 7. ? smoothstep(.0,.34,Land.b) : 0.;
 [branch] if (HasTurf || Biome == 1.) {
 // 풀의 색은 그 위에 심은 풀잎(M_Turf)과 같은 식에서 나온다. 텍스처는 잎 사이의 명암만 준다.
 float2 LawnAt = Meters;
 half3 LawnWide = Big;
 half LawnHill = HasVerge > 0. && Biome == 1. ? smoothstep(.40,.72,Land.b) : 0.;
-half LawnFleck = 0., LawnFrost = HasVerge > 0. && Biome == 7. ? smoothstep(.0,.34,Land.b) : 0.;
+half LawnFleck = 0., LawnFrost = Frost;
 """ + LAWN + """
 Grass = Lawn * clamp(dot(Texture2DSampleGrad(TexGrass, TexGrassSampler, UV, Ux, Uy).rgb, half3(3.6,7.1,1.3)), .3, 1.9) * .82;
 }
@@ -253,6 +255,7 @@ DirtColor *= lerp(.9,1.13,Drift.b) + Grit*.16;
 // 젖어 다져진 짙은 흙과 볕에 마른 흙을 나누고, 그 사이에 마른 잎과 풀 부스러기를 섞는다.
 DirtColor *= lerp(half3(1.10,1.05,.93), half3(.50,.50,.49), Damp);
 DirtColor = lerp(DirtColor, ForestFloor * half3(1.12,.98,.80), smoothstep(.44,.70,Gravel.r*.55+Grain.g*.45) * .58);
+DirtColor = lerp(DirtColor, half3(.36,.40,.43)*(.55+.70*Gravel.b), .78*Frost*smoothstep(.05,.62,Frost+Grain.r-.5));
 }
 half3 Fleck = Gravel;
 half3 CobbleColor = 0.;
@@ -282,7 +285,7 @@ half3 Color = 0.;
 half Worn = smoothstep(.54,.77,Big.r * .34 + Grain.b * .39 + Fleck.r * .27);
 Grass = lerp(Grass, ForestFloor * half3(1.02,.92,.78), Worn*.18);
 // 풀과 흙은 한 줄의 경계로 갈리지 않는다. 흙에 닿은 풀은 밟혀 누렇게 마르고, 풀에 닿은 흙은 뿌리의 그늘에 젖어 짙다.
-Grass = lerp(Grass, Grass*half3(2.05,1.22,.86) + half3(.016,.010,.003), smoothstep(.07,.42,Loam)*(.45+.5*Grain.r));
+Grass = lerp(Grass, Grass*half3(2.05,1.22,.86) + half3(.016,.010,.003), smoothstep(.07,.42,Loam)*(.45+.5*Grain.r)*(1.-Frost));
 half3 Rooted = DirtColor * (1.-.46*Rutted) * lerp(half3(.40,.41,.42), 1., smoothstep(.46,.93,Loam + (Gravel.b-.5)*.22));
 // 나무 아래는 덩어리진 그늘에 이끼와 마른 잎의 밝은 부분을 남긴다.
 half Patches = smoothstep(.42, .73, Grain.r * .52 + Fleck.g * .48);
@@ -330,7 +333,7 @@ Color = lerp(Color, half3(.68,.387,.131) * (.7+.48*Grain.b), InlayMask*.78);
     if (Biome == 4.) SoilTint *= half3(1.42,1.16,.88);
     if (Biome == 8.) SoilTint *= 1.5;
     half CoverAmount = (Biome==1. ? (1.-Dirt) : .96) * (1.-.42*Cobble);
-    Color = lerp(Color, SoilTint*SoilDetail*lerp(.77+.34*Grain.g+.14*GravelEdge,.98,Snow),Verge*CoverAmount);
+    Color = lerp(Color, SoilTint*SoilDetail*lerp(.77+.34*Grain.g+.14*GravelEdge,.80+.17*Grain.g,Snow),Verge*CoverAmount);
 }
 Pigment = Color * lerp(.74,1.,MaterialData.w) * (1. - .52 * Contact);
 }
@@ -390,6 +393,8 @@ MaterialData.z = lerp(MaterialData.z,.29,max(InlayMask,Carving));
 // 광원과 무관한 물체 아래의 가림은 흙과 포장에만 한 번 곱한다.
 half Occluded = Land.r;
 Occluded *= 1. - smoothstep(.495,.5,max(abs(FieldUV.x-.5),abs(FieldUV.y-.5)));
+// 전투 구역의 바닥에는 이 가림이 없다. 경계에서 옅어지지 않으면 나무 그늘이 두 땅의 이음매에서 톱니처럼 갈린다.
+if (HasVerge > 0.) Occluded *= 1. - smoothstep(.40,.60,Land.b);
 [branch] if (Verge > 0.) {
 half4 BorderData = lerp(Soil, Ash, AshWeight);
 // 모래는 흙덩이처럼 울퉁불퉁하지 않다.

@@ -35,6 +35,8 @@ if '--trees' in sys.argv:
     targets.update(key for key in model_list if key.startswith(('tree','entities/gather_oak','entities/gather_pine')))
 if '--lodes' in sys.argv:
     targets.update(('entities/gather_copper','entities/gather_iron','entities/gather_ginseng'))
+if '--herb' in sys.argv:
+    targets.add('entities/gather_mugwort')
 if '--rustic' in sys.argv:
     targets.update(('fence','foliage/stump','foliage/log','foliage/pebble'))
 if '--wares' in sys.argv:
@@ -223,7 +225,7 @@ def export(key,geometry,i):
         # 휘는 줄기와 잎 덩어리처럼 노멀을 직접 정한 모델(forms.py의 limb, crown).
         mesh.polygons.foreach_set("use_smooth",np.ones(len(mesh.polygons),dtype=bool))
         mesh.normals_split_custom_set_from_vertices(facing)
-    if name in SHRUBS or name in ROSETTES or name in TUFTS:
+    if name in SHRUBS or name in ROSETTES or name in TUFTS or name=='gather_mugwort':
         # 여러 면으로 접은 잎의 경계가 광원 아래에서 잘려 보이지 않도록 수관의 바깥 방향과 섞는다.
         normals = [None]*len(mesh.vertices)
         fruit = {}

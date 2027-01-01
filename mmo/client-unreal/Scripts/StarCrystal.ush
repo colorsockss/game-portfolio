@@ -32,6 +32,9 @@ if (Z.y > .001) {
     float clarity = 1.-smoothstep(1.45,4.3,pixelSpan);
     float3 glints = float3(.31,1.05,1.58)*(.39*cut*(.23+.77*heart)+(.12+.21*heart)*edge+.49*vein*heart);
     float3 glass = inner*(.73+.46*wave)+glints*clarity+float3(.49,1.01,1.51)*(.40*rim+.82*returnLight);
+    // 면의 빛은 가라앉히고 속심과 모서리만 희게 태운다. 고르게 밝으면 빛나는 돌이 아니라 하늘색 조각으로 보인다.
+    float ember = pow(saturate(heart*1.05),3.)*(.25+.75*facing*facing)+.7*edge*heart*clarity;
+    glass = glass*.6+float3(1.3,3.4,6.)*ember*(.9+.5*wave);
     result += glass * Z.y;
 }
 return result;

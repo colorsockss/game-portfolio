@@ -134,6 +134,8 @@ def texture(path, folder, kind, *, ground=False):
     return tex
 
 
+# 스스로 빛나는 소품. 양수는 불꽃, 음수는 초록 유리다(M_BattleProp의 Fire).
+PROP_FIRE = {"SM_BattleFireBowl": 1., "SM_BattleWispCage": -1.}
 CANOPY_MATERIALS = ("M_Frontier", "M_FrontierWind", "M_BattleProp", "M_Cherry", "M_Willow", "M_Fir")
 
 
@@ -311,6 +313,9 @@ def make_material(textures, wind):
     pos = node(unreal.MaterialExpressionWorldPosition, -840, 890)
     foot = node(unreal.MaterialExpressionActorPositionWS, -840, 990)
     size = node(unreal.MaterialExpressionObjectRadius, -840, 1190)
+    # 쑥처럼 잎이 은빛인 식물(MI_Herb)만 1로 둔다.
+    silver = node(unreal.MaterialExpressionScalarParameter, -840, 1290)
+    silver.set_editor_property("parameter_name", "Silver")
     # 투명한 잎 묶음에 구운 가림은 줄기보다 완화한다. 구멍을 포함한 사각 면끼리의 가림이기 때문이다.
     shaded = formula("""
 float Band = (1.-UV.y)*8.;
@@ -352,9 +357,10 @@ else {
     // 옅은 연두 잎은 풀밭에서 상추처럼 하얗게 뜬다. 밝은 잎일수록 누르고 밑동을 그늘지게 한다.
     float Pale = smoothstep(.07,.24,dot(Color,float3(.2126,.7152,.0722)))*(1.-Petal);
     Crown = lerp(Crown*.80*lerp(1.,lerp(.30,.66,Rise),Pale), Color*1.25*lerp(.69,1.,Contact), Petal);
+    Crown = lerp(Crown, lerp(Y.xxx,Color,.42)*float3(.74,1.16,.92)*(.50+.72*Rise)*lerp(.5,1.,Contact), Silver);
 }
 return lerp(Base,Crown,Leaf);
-""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Lobe", vertex, "G"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, "")], -660)
+""", [("Color", pigment, "RGB"), ("Contact", vertex, "R"), ("Lobe", vertex, "G"), ("Cavity", packed, "R"), ("UV", coord, ""), ("Pos", pos, ""), ("Foot", foot, ""), ("Size", size, ""), ("Silver", silver, "")], -660)
     wire(shaded, "", outputs.MP_BASE_COLOR)
     mat.set_editor_property("tangent_space_normal", not wind)
     if wind:
@@ -1242,6 +1248,13 @@ float3 c = Worn.rgb;
 float Y = dot(c,float3(.2126,.7152,.0722));
 c = lerp(c, lerp(Y.xxx,c,.94)*float3(.80,.62,.56)*lerp(.55,1.30,smoothstep(.25,.75,patch)), tile);
 c = lerp(c, lerp(Y.xxx,c,.92)*.90, (1.-tile)*smoothstep(.45,.80,sat));
+// 테라스와 발코니의 넓은 바닥은 원본에 이음이 없어 햇빛에서 하얀 판이 된다. 돌판의 줄눈과 판마다의 색을 새긴다.
+float slab = smoothstep(.78,.94,N.z)*(1.-smoothstep(.40,.60,sat));
+float2 S = P.xy/float2(94.,58.); S.x += .5*fmod(abs(floor(S.y)),2.);
+float2 E = (.5-abs(frac(S)-.5))*float2(94.,58.);
+float joint = 1.-smoothstep(1.4,4.6,min(E.x,E.y)+(patch-.5)*5.);
+float own = frac(sin(dot(floor(S),float2(12.9898,78.233)))*43758.5453);
+c *= lerp(1., (.50+.34*own)*(.46+.90*patch)*(1.-.74*joint), slab);
 float moss = smoothstep(.50,.62,patch)*smoothstep(.30,.62,N.z);
 c = lerp(c, float3(.050,.062,.022)*(.55+1.5*Y), moss*.50);
 return float4(c, lerp(Worn.a,.92,moss));
@@ -1380,7 +1393,10 @@ return float3(4.4,2.3,.81)*move*rise + float3(1.05,-.74,.61)*flutter;
             heat.set_editor_property("parameter_name", "Fire")
             fill = code(-250, -640, types.CMOT_FLOAT3, """
 float fire = smoothstep(.41,.86,Original.r)*smoothstep(.12,.37,Original.g)*saturate(1.-Original.b*4.);
-return .092*sqrt(max(.0,Paint))*float3(.85,.96,1.12) + Heat*fire*Original*2.7;
+// 도깨비불 등은 초록 유리 칸이 안에서 빛난다. 마주 보는 가운데가 가장 희다. Heat가 음수면 불꽃 대신 유리를 켠다.
+float pane = saturate((Original.g-max(Original.r,Original.b)-.10)*4.), front = saturate(dot(Parameters.WorldNormal,Parameters.CameraVector)), beat = .88+.12*sin(ResolvedView.GameTime*5.3+Original.r*9.);
+return .092*sqrt(max(.0,Paint))*float3(.85,.96,1.12) + max(Heat,0.)*fire*Original*2.7
+	+ max(-Heat,0.)*pane*beat*(float3(.16,1.,.05)*1.1+float3(.62,1.,.36)*pow(front,7.)*11.);
 """, Original=(base, "RGB"), Paint=(mask, ""), Heat=(heat, ""))
             output(fill, "", prop.MP_EMISSIVE_COLOR)
     materials.recompile_material(mat)
@@ -1422,8 +1438,7 @@ def field_props(master, keys, *, fade=False, shader_only=False, rebind=False, re
         for kind, value in maps.items():
             materials.set_material_instance_texture_parameter_value(instance, kind, value)
         if master == "M_BattleProp":
-            fire = key == "SM_BattleFireBowl"
-            materials.set_material_instance_scalar_parameter_value(instance, "Fire", float(fire))
+            materials.set_material_instance_scalar_parameter_value(instance, "Fire", PROP_FIRE.get(key, 0.))
         if master == "M_RimeWall":
             materials.set_material_instance_scalar_parameter_value(instance, "Gatehouse", float(key == "SM_BattleWolfGate"))
         if master == "M_QuarryWall":
@@ -2086,16 +2101,20 @@ if (Life < -.5) {
     return float4(tint*opacity + sky*regain*(weight*glint*1.5 + halo*.46),opacity);
 }
 float2 current = float2(p.x, p.y*.89);
-float2 q = current*float2(16.,11.) + Seed*31.;
+// 스킬이 만든 큰 물결은 발자국의 무늬를 늘리면 뭉툭한 얼룩이 된다. 커진 만큼 촘촘히 하고 얇은 거품 그물로 바꾼다.
+float2 ground = WSDemote(GetWorldPosition(Parameters)).xy;
+float grain = clamp(length(ddx(ground))/max(length(ddx(UV)),1e-5)/150.,1.,6.), wide = saturate(grain-1.);
+float2 q = current*float2(16.,11.)*lerp(1.,grain*.8,wide) + Seed*31.;
+q += wide*(1.3*sin(q.yx*.37+Life*2.)+.7*sin(q.yx*.83-Life*3.));
 float forward = sin(q.y*1.3 + q.x*.58 - Life*4.5);
 float swirl = cos(q.x*1.14 - q.y*.9 + Life*6.3);
 float breakup = sin(q.x*2.3 + q.y*1.64 + forward) + cos(q.y*2.65+swirl) + .84*forward;
 float radius = length(current) + .019*forward + .016*swirl;
 float cycle = Life*(1.35-Life*.35);
 float phase = radius - (.096 + .655*cycle);
-float crest = 1.-smoothstep(.007,.062,abs(phase));
+float crest = 1.-smoothstep(.007/grain,.062/lerp(1.,grain*.8,wide),abs(phase));
 float tail = 1.-smoothstep(.005,.038,abs(phase + .173 + swirl*.025));
-float flecks = smoothstep(-.25,1.7,breakup);
+float flecks = lerp(smoothstep(-.25,1.7,breakup),pow(1.-smoothstep(0.,.62,abs(breakup-.2)),1.6),wide);
 float sides = smoothstep(.16,.84,abs(p.x)/max(.01,radius));
 float pulse = (crest+.38*tail*smoothstep(.15,.35,Life))*(.1+.90*flecks)*(.25+.75*sides);
 float edge = smoothstep(.014,.105,Life)*(1.-smoothstep(.2,.96,Life));
@@ -2503,7 +2522,7 @@ def import_details(directory, root, mat, flame):
 
 
 group = os.environ.get("MMO_TRIPO_PROPS_ONLY", "")
-if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "frontier_shader", "shrubs", "trees", "rustic", "market", "solid", "distance"):
+if group not in ("", "frontier", "1", "town", "battle", "ground", "surface", "soil", "shader", "foundry", "crucible", "smelter", "quarry", "beacon", "reef", "cherry", "willow", "fir", "rime", "papyrus", "pharaoh", "mirror", "water", "waves", "steps", "powder", "weather", "astral", "crystal", "aperture", "awning", "loot", "harvest", "rocks", "rock_shader", "effects", "details", "detail_mesh", "contacts", "leaves", "frontier_shader", "shrubs", "trees", "herb", "rustic", "market", "solid", "distance"):
     raise ValueError("Invalid MMO_TRIPO_PROPS_ONLY value")
 if group in ("", "frontier"):
     frontier()
@@ -2525,6 +2544,18 @@ if group == "shrubs":
     for name, fit, meters, sway in PROPS:
         if name == "gather_ginseng":
             bring(ART / "entities" / f"{name}.fbx", "/Game/Props", name, fit, meters, None, unreal.load_asset(f"{ATLAS}/MI_Wind_{sway}"))
+if group == "herb":
+    leaf = make_material({k: unreal.load_asset(f"{ATLAS}/T_Frontier_{k}") for k in ("BaseColor", "Normal", "ORME")}, True)
+    path = f"{ATLAS}/MI_Herb"
+    herb = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
+        "MI_Herb", ATLAS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    materials.set_material_instance_parent(herb, leaf)
+    materials.set_material_instance_scalar_parameter_value(herb, "Sway", 4.)
+    materials.set_material_instance_scalar_parameter_value(herb, "Silver", 1.)
+    save(herb)
+    for name, fit, meters, sway in PROPS:
+        if name == "gather_mugwort":
+            bring(ART / "entities" / f"{name}.fbx", "/Game/Props", name, fit, meters, None, herb)
 if group == "trees":
     make_material({k: unreal.load_asset(f"{ATLAS}/T_Frontier_{k}") for k in ("BaseColor", "Normal", "ORME")}, True)
     for name, fit, meters, footprint, sway in ENVIRONMENT:

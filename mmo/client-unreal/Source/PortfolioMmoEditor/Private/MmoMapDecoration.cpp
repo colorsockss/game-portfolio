@@ -1435,6 +1435,23 @@ namespace MmoMapDecoration
 					}
 				}
 			}
+			// 눈밭의 가장자리에는 눈을 맞지 않은 초록 식물이 서지 않는다. 풀 조각과 돌, 마른 가지는 남긴다.
+			for (const auto& Zone : Layout.Zones)
+			{
+				if (Zone.Battle != 7)
+				{
+					continue;
+				}
+				for (const int32 Index : { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16 })
+				{
+					Instances[Index].RemoveAll([&](const FTransform& Plant)
+					{
+						const FVector Foot = Plant.GetLocation() * .01;
+						const FVector2D Out(FMath::Max3(Zone.Rect.Min.X - Foot.Y, Foot.Y - Zone.Rect.Max.X, 0.), FMath::Max3(Zone.Rect.Min.Y - Foot.X, Foot.X - Zone.Rect.Max.Y, 0.));
+						return Out.Size() < 7.;
+					});
+				}
+			}
 			for (TActorIterator<AActor> It(&World); It; ++It)
 			{
 				if (It->Tags.Contains(FoliageTag))
